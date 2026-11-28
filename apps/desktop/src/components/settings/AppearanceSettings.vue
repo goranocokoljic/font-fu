@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Settings › Appearance (board 15): the colour themes as `ThemeCard`s in one row, light or dark
-// as three choice cards with small figures, and the language as a setting row. Every choice
-// saves at once.
-import { computed } from 'vue';
-import type { Language, SettingsUpdate, Theme } from '../../api/types';
+// as three choice cards with small figures, the interface size (E58.8) as three choice cards,
+// and the language as a setting row. Every choice saves and applies at once.
+import { computed, ref } from 'vue';
+import type { InterfaceSize, Language, SettingsUpdate, Theme } from '../../api/types';
 import { CATALOGS, LOCALES, resolveLocale, t, type Catalog } from '../../i18n';
 import { useSettingsStore } from '../../stores/settings';
 import { useThemesStore } from '../../stores/themes';
@@ -61,6 +61,61 @@ const paperStyle = computed(() => {
   };
 });
 
+/**
+ * The size of the interface text at 100 per cent, read from the design token so the cards'
+ * lines follow it; 13 px until the page has its styles.
+ */
+function baseTextPx(): number {
+  const token = getComputedStyle(document.documentElement).getPropertyValue('--fm-text-md');
+  const px = parseFloat(token);
+  return Number.isFinite(px) && px > 0 ? px : 13;
+}
+
+/**
+ * The interface sizes as fm-api sends them, with their factors. Each card's line names the per
+ * cent and the text size it gives; the size is rounded down to a whole pixel, as board 15
+ * writes it (19 px at 150 per cent).
+ */
+const sizes = computed<ChoiceCard<InterfaceSize>[]>(() => {
+  const base = baseTextPx();
+  return (s.value?.interfaceSizes ?? []).map((choice) => {
+    const factor = choice.factor ?? 1;
+    const px = Math.floor(base * factor);
+    return {
+      value: choice.size,
+      title: t(`settings.appearance.sizes.${choice.size}`),
+      line:
+        factor === 1
+          ? t('settings.appearance.sizeLineDefault', { px })
+          : t('settings.appearance.sizeLine', { percent: Math.round(factor * 100), px }),
+    };
+  });
+});
+
+const sizeGroup = ref<HTMLElement | null>(null);
+
+/**
+ * Saves the size; the shell (or, in browser mode, the page) applies it at once. The whole
+ * page then reflows at the new size, so the chosen card is kept in view and keeps the focus:
+ * after the next frames and once more when the window reports its new size (the webview's
+ * zoom changes the viewport).
+ */
+async function chooseSize(size: InterfaceSize): Promise<void> {
+  const saved = await store.update({ interfaceSize: size });
+  if (!saved) return;
+  const settle = () => {
+    const card = sizeGroup.value?.querySelector<HTMLElement>(
+      `[role="radio"][data-value="${CSS.escape(size)}"]`,
+    );
+    if (!card) return;
+    card.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (document.activeElement !== card) card.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(settle));
+  window.addEventListener('resize', settle, { once: true });
+  window.setTimeout(() => window.removeEventListener('resize', settle), 1000);
+}
+
 function chooseLanguage(value: string): void {
   choose({ language: value as Language });
 }
@@ -106,6 +161,24 @@ function chooseLanguage(value: string): void {
           </template>
         </UiChoiceCards>
       </section>
+      <section
+        ref="sizeGroup"
+        class="group"
+        aria-labelledby="size-heading"
+        aria-describedby="size-note"
+        data-testid="interface-size"
+      >
+        <h3 id="size-heading" class="heading">{{ t('settings.appearance.interfaceSize') }}</h3>
+        <p id="size-note" class="note">{{ t('settings.appearance.interfaceSizeNote') }}</p>
+        <UiChoiceCards
+          name="interface-size"
+          :columns="3"
+          :label="t('settings.appearance.interfaceSize')"
+          :model-value="s.interfaceSize ?? 'default'"
+          :options="sizes"
+          @update:model-value="chooseSize"
+        />
+      </section>
       <UiSettingGroup :heading="t('language.label')">
         <UiSettingRow v-slot="{ control }" :title="t('language.label')" :line="t('language.hint')">
           <UiSelect
@@ -136,6 +209,13 @@ function chooseLanguage(value: string): void {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+/* The group's note between its heading and the cards (board 15). */
+.note {
+  max-width: 64ch;
+  margin: 0 0 var(--fm-space-3);
+  color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
 }
 /* The themes in one row, however many there are. */
 .theme-cards {

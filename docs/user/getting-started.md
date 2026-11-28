@@ -290,6 +290,13 @@ these places:
 
 There you can choose the theme, the size of the rows, and how activation works.
 
+### Interface size
+
+To make the app larger, open Settings → Appearance and choose an **Interface size**:
+**Default**, **Large** (125%) or **Extra large** (150%). The change applies at once.
+Everything in the app grows except the fonts you look at: previews, specimens and
+glyphs keep the size you set for them.
+
 ## Connect other programs
 
 While Font Fu runs, other programs on your computer (the `fm` command, plugins for

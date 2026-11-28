@@ -488,6 +488,61 @@ describe('Settings window', () => {
     wrapper.unmount();
   });
 
+  it('draws the interface size as three choice cards after light or dark (E58.8)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    const groups = wrapper.findAll('[role="radiogroup"]').map((g) => g.attributes('aria-label'));
+    expect(groups).toEqual(['Light or dark', 'Interface size']);
+    const group = wrapper.get('[role="radiogroup"][aria-label="Interface size"]');
+    expect(group.classes()).toContain('cols-3');
+    const cards = group.findAll('[role="radio"]');
+    expect(cards.map((c) => c.get('.title').text())).toEqual(['Default', 'Large', 'Extra large']);
+    expect(cards.map((c) => c.get('.line').text())).toEqual([
+      'Text at 13 px.',
+      '125%. Text at 16 px.',
+      '150%. Text at 19 px.',
+    ]);
+    expect(cards[0]!.attributes('aria-checked')).toBe('true');
+    // The group's note says the fonts on show keep their size; it describes the group.
+    const section = wrapper.get('[data-testid="interface-size"]');
+    expect(document.getElementById(section.attributes('aria-describedby')!)?.textContent).toBe(
+      'Makes everything in the app larger except the fonts you look at: previews, specimens and glyphs keep the size you set for them.',
+    );
+    // Language of the app comes after the sizes.
+    const order = [
+      ...wrapper.element.querySelectorAll(
+        '[data-testid="interface-size"], select, [role="combobox"]',
+      ),
+    ];
+    expect(order[0]).toBe(section.element);
+    wrapper.unmount();
+  });
+
+  it('saves and applies an interface size at once, the focus on the chosen card (E58.8)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    const group = wrapper.get('[role="radiogroup"][aria-label="Interface size"]');
+    const large = group.get('[data-value="large"]');
+    (large.element as HTMLElement).focus();
+    await large.trigger('click');
+    await flushPromises();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    expect((await client.getSettings()).interfaceSize).toBe('large');
+    expect(large.attributes('aria-checked')).toBe('true');
+    expect(large.attributes('tabindex')).toBe('0');
+    expect(document.documentElement.style.getPropertyValue('--fm-interface-factor')).toBe('1.25');
+    expect(document.activeElement).toBe(large.element);
+    // The keyboard: an arrow moves the choice, saves it and keeps the focus on the card.
+    await large.trigger('keydown', { key: 'ArrowRight' });
+    await flushPromises();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const extra = group.get('[data-value="extraLarge"]');
+    expect((await client.getSettings()).interfaceSize).toBe('extraLarge');
+    expect(document.activeElement).toBe(extra.element);
+    expect(document.documentElement.style.getPropertyValue('--fm-interface-factor')).toBe('1.5');
+    wrapper.unmount();
+    document.documentElement.style.removeProperty('--fm-interface-factor');
+    document.documentElement.style.zoom = '';
+  });
+
   it('lists the platform notes under About', async () => {
     const { wrapper } = await mountAt('/settings?section=about');
     const notes = wrapper.get('ul[aria-labelledby="platform-notes-title"]');

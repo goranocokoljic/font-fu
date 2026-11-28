@@ -605,6 +605,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('Appearance at each interface size (E58.8)', async ({ page }) => {
+      await open(page, '/settings?section=appearance');
+      await inTheme(page);
+      const sizes = page.getByRole('radiogroup', { name: 'Interface size' });
+      for (const [title, zoom] of [
+        ['Large', '1.25'],
+        ['Extra large', '1.5'],
+        ['Default', '1'],
+      ] as const) {
+        await sizes.getByRole('radio', { name: title, exact: true }).click();
+        await expect(page.locator('html')).toHaveCSS('zoom', zoom);
+        expect(await violations(page), title).toEqual([]);
+        expect(await unnamedControls(page), title).toEqual([]);
+      }
+    });
+
     test('Compare', async ({ page }) => {
       await page.route('**/fmfont/*', (r) =>
         r.fulfill({ status: 200, contentType: 'font/ttf', body: fixture }),
