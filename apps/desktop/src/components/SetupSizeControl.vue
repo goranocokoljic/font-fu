@@ -3,7 +3,7 @@
 // ADR 0026): three segments, each the letter A at its size. It is the setting Settings ›
 // Appearance shows (E58.8), saved through the settings store; the page applies it on the
 // `interfaceSizeChanged` event (App.vue, E58.7). It is not a step: the setup store does not
-// know of it.
+// know of it. The letter is a string, so a language may draw its own.
 import { computed, nextTick, ref } from 'vue';
 import type { InterfaceSize } from '../api/types';
 import { t } from '../i18n';
@@ -57,7 +57,7 @@ async function choose(size: InterfaceSize): Promise<void> {
           class="letter"
           aria-hidden="true"
           :style="{ fontSize: `calc(var(--fm-text-md) * ${factorOf(option.value)})` }"
-          >A</span
+          >{{ t('setup.sizeLetter') }}</span
         >
       </template>
     </UiSegmentedControl>

@@ -2333,6 +2333,7 @@
   },
   "setup": {
     "label": "First-run setup",
+    "sizeLetter": "A",
     "stepsLabel": "Setup steps",
     "steps": {
       "fontFolders": "Font folders",
