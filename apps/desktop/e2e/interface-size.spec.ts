@@ -142,20 +142,46 @@ test('a larger interface shows fewer columns on the wall; the card specimen keep
   await page.close();
 });
 
-test('a change of size applies at once, without a reload', async ({ browser }) => {
+test('Appearance › Interface size: each card applies at once; the theme cards keep their size (E58.8)', async ({
+  browser,
+}) => {
   const page = await pageAt(browser, 'default');
+  // A short window, so the cards sit low in the section and a larger size could push them off.
+  await page.setViewportSize({ width: 1280, height: 700 });
   await page.goto('/#/settings?section=appearance');
   const heading = page.getByRole('heading', { level: 2 }).first();
   await expect(heading).toBeVisible();
-  const before = await drawnPx(heading);
-  const specimen = await drawnPx(page.getByTestId('theme-specimen').first());
-  // No size picker yet (E58.8): the client the page uses, as the picker will call it.
-  await page.evaluate(async () => {
-    const mod = await import('/src/api/client.ts');
-    await mod.useClient().updateSettings({ interfaceSize: 'large' });
-  });
-  await expect(page.locator('html')).toHaveCSS('zoom', '1.25');
-  expect(await drawnPx(heading)).toBeCloseTo(before * 1.25, 2);
-  expect(await drawnPx(page.getByTestId('theme-specimen').first())).toBeCloseTo(specimen, 2);
+  const text = await drawnPx(heading);
+  const wall = page.getByTestId('theme-specimen').first();
+  const specimen = await drawnPx(wall);
+  const group = page.getByRole('radiogroup', { name: 'Interface size' });
+  await expect(group.getByRole('radio')).toHaveText([
+    'DefaultText at 13 px.',
+    'Large125%. Text at 16 px.',
+    'Extra large150%. Text at 19 px.',
+  ]);
+
+  for (const [title, size, factor] of [
+    ['Large', 'large', 1.25],
+    ['Extra large', 'extraLarge', 1.5],
+    ['Default', 'default', 1],
+  ] as const) {
+    const card = group.getByRole('radio', { name: title, exact: true });
+    await card.click();
+    await expect(page.locator('html')).toHaveCSS('zoom', String(factor));
+    await expect(card).toHaveAttribute('aria-checked', 'true');
+    // Saved: the mock's settings say so.
+    const saved = await page.evaluate(async () => {
+      const mod = await import('/src/api/client.ts');
+      return (await mod.useClient().getSettings()).interfaceSize;
+    });
+    expect(saved).toBe(size);
+    // The interface text grows by the factor; a theme card's small wall does not.
+    expect(await drawnPx(heading)).toBeCloseTo(text * factor, 2);
+    expect(await drawnPx(wall)).toBeCloseTo(specimen, 2);
+    // The focus stays on the chosen card, and the card stays in view.
+    await expect(card).toBeFocused();
+    await expect(card).toBeInViewport({ ratio: 1 });
+  }
   await page.close();
 });

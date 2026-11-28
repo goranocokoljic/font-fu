@@ -1554,7 +1554,16 @@
         "system": "Wie das System",
         "light": "Hell",
         "dark": "Dunkel"
-      }
+      },
+      "interfaceSize": "Größe der Oberfläche",
+      "interfaceSizeNote": "Macht alles in der App größer außer den Schriften, die du ansiehst: Vorschauen, Schriftmuster und Glyphen behalten die Größe, die du für sie eingestellt hast.",
+      "sizes": {
+        "default": "Standard",
+        "large": "Groß",
+        "extraLarge": "Sehr groß"
+      },
+      "sizeLine": "{percent} %. Text in {px} px.",
+      "sizeLineDefault": "Text in {px} px."
     },
     "advanced": {
       "cacheSize": "Größe des Vorschau-Caches (MB)",
@@ -1631,7 +1640,7 @@
     },
     "lead": {
       "activation": "Wie die Schaltfläche „Aktivieren“ arbeitet und was mit aktiven Schriften geschieht, wenn das Fenster schließt.",
-      "appearance": "Farben und Sprache. Schriftmuster zeichnen immer in der Textfarbe des Themas auf seinem Papier.",
+      "appearance": "Farben, die Größe der Oberfläche und die Sprache der App. Schriftmuster zeichnen immer in der Textfarbe des Themas auf seinem Papier.",
       "languages": "Die Sprachen, in denen du arbeitest, stehen überall zuerst, wo Sprachen aufgelistet sind: in den Filtern, im Menü der Beispieltexte und im Modul Duplikate.",
       "advanced": "Grenzen und Wartung. Die Vorgaben passen zu den meisten Bibliotheken."
     },

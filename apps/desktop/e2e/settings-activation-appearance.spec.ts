@@ -86,6 +86,23 @@ test('Appearance works by keyboard: themes, light or dark, and the language', as
   await expect(scheme.getByRole('radio', { name: 'Dark' })).toBeFocused();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
+  // Interface size (E58.8): one tab stop, the chosen card; the arrows choose.
+  await page.keyboard.press('Tab');
+  const size = page.getByRole('radiogroup', { name: 'Interface size' });
+  await expect(size.getByRole('radio', { name: 'Default' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(size.getByRole('radio', { name: 'Large', exact: true })).toBeFocused();
+  await expect(size.getByRole('radio', { name: 'Large', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.locator('html')).toHaveCSS('zoom', '1.25');
+  await page.keyboard.press('Space');
+  await expect(size.getByRole('radio', { name: 'Large', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+
   await page.keyboard.press('Tab');
   const language = page.getByRole('combobox', { name: 'Language of the app', exact: true });
   await expect(language).toBeFocused();
@@ -97,4 +114,10 @@ test('Appearance works by keyboard: themes, light or dark, and the language', as
   await expect(
     page.getByRole('radiogroup', { name: 'Light or dark' }).getByRole('radio', { name: 'Dark' }),
   ).toHaveAttribute('aria-checked', 'true');
+  await expect(
+    page
+      .getByRole('radiogroup', { name: 'Interface size' })
+      .getByRole('radio', { name: 'Large', exact: true }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('html')).toHaveCSS('zoom', '1.25');
 });

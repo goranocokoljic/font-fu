@@ -1554,7 +1554,16 @@
         "system": "Same as the system",
         "light": "Light",
         "dark": "Dark"
-      }
+      },
+      "interfaceSize": "Interface size",
+      "interfaceSizeNote": "Makes everything in the app larger except the fonts you look at: previews, specimens and glyphs keep the size you set for them.",
+      "sizes": {
+        "default": "Default",
+        "large": "Large",
+        "extraLarge": "Extra large"
+      },
+      "sizeLine": "{percent}%. Text at {px} px.",
+      "sizeLineDefault": "Text at {px} px."
     },
     "advanced": {
       "cacheSize": "Preview cache size (MB)",
@@ -1631,7 +1640,7 @@
     },
     "lead": {
       "activation": "How the Activate button behaves, and what happens to active fonts when the window closes.",
-      "appearance": "Colours and language. Specimens always draw in the theme’s text colour on its paper.",
+      "appearance": "Colours, the size of the interface and the language of the app. Specimens always draw in the theme’s text colour on its paper.",
       "languages": "The languages you work in come first wherever languages are listed: in the filters, in the sample text menu and in Duplicates.",
       "advanced": "Limits and maintenance. The defaults suit most libraries."
     },
