@@ -586,6 +586,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await unnamedControls(page), 'from Settings').toEqual([]);
     });
 
+    test('the first-run setup at each interface size (E58.10)', async ({ page }) => {
+      await open(page, '/', '?mockSetup=first');
+      const setup = page.getByRole('main', { name: 'First-run setup' });
+      await expect(setup).toBeVisible();
+      await inTheme(page);
+      const sizes = setup.getByRole('group', { name: 'Interface size' });
+      for (const [name, zoom] of [
+        ['Large', '1.25'],
+        ['Extra large', '1.5'],
+        ['Default', '1'],
+      ] as const) {
+        await sizes.getByRole('button', { name, exact: true }).click();
+        await expect(page.locator('html')).toHaveCSS('zoom', zoom);
+        expect(await violations(page), name).toEqual([]);
+        expect(await unnamedControls(page), name).toEqual([]);
+      }
+    });
+
     test('the quiet update notice and the dot on Settings (E55.8)', async ({ page }) => {
       await open(page, '/', '?mockAutoUpdate=1&mockUpdate=1');
       await expect(page.getByRole('region', { name: 'Update available' })).toBeVisible();

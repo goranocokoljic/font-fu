@@ -45,6 +45,14 @@ answer of its own: it closes when the user chooses the folder
 (`update_settings` with `download_folder`), and `answer_setup_step` refuses it,
 because a catalog install needs it to be one click.
 
+**The interface size is in the head, not a step (E58.10).** The setup's head
+carries the interface size (ADR 0029) as a segmented control of three, each the
+letter A at its size, on every step and when the setup is reopened from
+Settings. It is in the head and not a step, because the user must be able to
+read the setup itself; a step would come too late or delay the first question.
+It is the setting Settings → Appearance shows, saved with `update_settings`; it
+adds no `SetupStep`, no request and no answer under `setupAnswers`.
+
 **Answers are kept in `config.json`.** `answer_setup_step` records an answered
 or skipped step under `setupAnswers` (a key with a default, so a file from an
 earlier version reads as "nothing answered"). A skipped step is not asked

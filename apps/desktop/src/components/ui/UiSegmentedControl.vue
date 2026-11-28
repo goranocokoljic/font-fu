@@ -100,8 +100,12 @@ watch(
       :aria-describedby="o.reason ? `${uid}-${o.value}-why` : undefined"
       @click="choose(o)"
     >
-      <UiIcon v-if="o.icon" :name="o.icon" />
-      <template v-else>{{ o.label }}</template>
+      <!-- A caller may draw the segment itself (E58.10: the letter A at each size); the label
+           stays its accessible name. -->
+      <slot name="segment" :option="o">
+        <UiIcon v-if="o.icon" :name="o.icon" />
+        <template v-else>{{ o.label }}</template>
+      </slot>
     </button>
     <template v-for="o in options" :key="`why-${o.value}`">
       <span v-if="o.reason" :id="`${uid}-${o.value}-why`" class="sr-only">{{ o.reason }}</span>
