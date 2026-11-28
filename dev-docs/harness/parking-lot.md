@@ -629,3 +629,6 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E58.3 #714] apps/desktop/src/components/ui/UiSelect.vue:316 — the listbox is named only by `aria-labelledby` pointing at the trigger, so a Select without a visible label names its menu by the chosen value.
 - [E58.3 #714] apps/desktop/src/components/DuplicatesRules.vue:28 — `languagePresets` follows the order of `myLanguages`, not `store.presets` (the user's own list; likely intended).
 - [E58.4 #715] crates/fm-mcp/src/tools.rs:1114 — fm-mcp and fm-core (crates/fm-core/src/specimen.rs:650) each keep their own base64 encoder; the interface-size test adds a third, as fm-platform cannot depend on fm-core.
+- [E58.8 #719] apps/desktop/src/components/ui/UiChoiceCards.vue:73 — an arrow key moves focus to the next card before the save; when the save fails, focus sits on an unchecked card and the tab stop stays on the old one (every card group).
+- [E58.8 #719] apps/desktop/src/stores/settings.ts:96 — the settings store does not follow `interfaceSizeChanged`; a future second writer of the size would leave the checked card stale.
+- [E58.8 #719] apps/desktop/src/components/ui/UiChoiceCards.vue:98 — with every option disabled, `tabStop` is undefined and the group cannot be reached by Tab.
