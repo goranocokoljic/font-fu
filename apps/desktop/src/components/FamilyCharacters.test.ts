@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setClient } from '../api/client';
+import { applyInterfaceSize } from '../api/interfaceSize';
 import { createMockClient } from '../api/mock';
 import type { FaceDetail } from '../api/types';
 import { setFaceLoader, type FaceLoader } from '../preview/faceLoader';
@@ -95,6 +96,24 @@ describe('the Characters section', () => {
     expect(row.attributes('style')).toContain('repeat(auto-fill, minmax(88px, 1fr))');
     expect(row.attributes('style')).toContain('height: 90px');
     expect(row.attributes('style')).toContain('font-size: 45px');
+  });
+
+  it('at a larger interface size keeps the cells true to the slider: more of them fit (E58.7)', async () => {
+    // The grid is 720 interface px wide; at 150 % its rows have 1080 true px.
+    applyInterfaceSize(1.5, document.documentElement, true);
+    await flushPromises();
+    try {
+      const w = await mountWith(1);
+      expect(w.get('[role="grid"]').attributes('aria-colcount')).toBe('12');
+      const row = w.findAll('[role="row"]')[0]!;
+      expect(row.findAll('[role="gridcell"]')).toHaveLength(12);
+      expect(row.attributes('style')).toContain('height: 90px');
+      expect(row.attributes('style')).toContain('font-size: 45px');
+      w.unmount();
+    } finally {
+      applyInterfaceSize(1, document.documentElement, true);
+      await flushPromises();
+    }
   });
 
   it('the cell slider changes the cell size, and the view remembers it', async () => {

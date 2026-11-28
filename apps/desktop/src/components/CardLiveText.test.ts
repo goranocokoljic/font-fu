@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyInterfaceSize } from '../api/interfaceSize';
 import { FaceLoader, setFaceLoader, type FontFaceSetLike } from '../preview/faceLoader';
 import CardLiveText from './CardLiveText.vue';
 
@@ -56,6 +57,24 @@ describe('CardLiveText fits its width', () => {
     await flushPromises();
     expect(fontPx(card)).toBeCloseTo(50);
     card.unmount();
+  });
+
+  it('at a larger interface size fits the card in true pixels (E58.7)', async () => {
+    // The card is 500 interface px wide; at 150 % that is 750 true px, where the text lives.
+    applyInterfaceSize(1.5, document.documentElement, true);
+    await flushPromises();
+    try {
+      layOut((px) => px * 10);
+      const card = mount(CardLiveText, {
+        props: { face: 7, text: 'Wide', sizePx: 120, fitWidth: 500 },
+      });
+      await flushPromises();
+      expect(fontPx(card)).toBeCloseTo(75);
+      card.unmount();
+    } finally {
+      applyInterfaceSize(1, document.documentElement, true);
+      await flushPromises();
+    }
   });
 
   it('keeps shrinking when whole-pixel glyphs leave the first size too wide', async () => {

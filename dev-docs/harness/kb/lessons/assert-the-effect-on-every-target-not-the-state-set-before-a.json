@@ -1,0 +1,19 @@
+{
+  "id": "assert-the-effect-on-every-target-not-the-state-set-before-a",
+  "title": "Assert the effect on every target, not the state set before a call the mock makes a no-op",
+  "category": "testing",
+  "rule": "When the behaviour a test must prove is a call into the runtime that the mock runtime turns into a no-op (Tauri MockRuntime `set_zoom`, `eval`, window calls), do not assert the app state that the code sets just before that call: deleting the call leaves the test green. Record what each target was actually given (per window or webview label, only on a successful call) and assert that record for every target the feature must reach, at start (through the same setup the app runs) and after the change. Check that deleting each call makes the test fail.",
+  "rationale": "E58.7 (#718): the interface-size tests polled the stored zoom factor, which `on_app_event` set before `apply_current`; removing the webview zoom at start or on a change left every test green while the real app would draw every font surface at 1/f.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    718
+  ],
+  "file_globs": [
+    "apps/desktop/src-tauri/src/**/*.rs",
+    "apps/desktop/src-tauri/tests/**/*.rs"
+  ],
+  "first_seen": "2026-11-28T15:54:48.348Z",
+  "last_seen": "2026-11-28T15:54:48.348Z"
+}

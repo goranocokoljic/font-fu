@@ -1,0 +1,20 @@
+{
+  "id": "test-a-scale-or-unit-conversion-at-a-factor-other-than-1",
+  "title": "Test a scale or unit conversion at a factor other than 1",
+  "category": "testing",
+  "rule": "When code converts between two spaces by a factor that is 1 by default (interface px and true px under the interface size, device pixels, a zoom), test every place that uses the conversion with the factor set to another value (for example 1.5) and assert the converted result (a fitted size, a column count, a window range). Tests that run only at the default factor pass when the conversion is dropped. Check that reverting the conversion makes the test fail.",
+  "rationale": "E58.7 (#718): the card fit and the glyph-grid columns converted interface px to true px, but every test ran at factor 1, so reverting the conversion left them green while at 150 % the card text fit two thirds of the card.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    718
+  ],
+  "file_globs": [
+    "apps/desktop/src/components/**/*.vue",
+    "apps/desktop/src/**/*.test.ts",
+    "apps/desktop/src/preview/**"
+  ],
+  "first_seen": "2026-11-28T15:54:48.348Z",
+  "last_seen": "2026-11-28T15:54:48.348Z"
+}
