@@ -30,10 +30,22 @@ fn the_zoom_at_start_is_the_size_in_the_settings() {
         ..Default::default()
     })
     .unwrap();
-    let app = setup_state(mock_builder(), AppState::new(Arc::new(api)))
+    let mut app = setup_state(mock_builder(), AppState::new(Arc::new(api)))
         .build(mock_context(noop_assets()))
         .unwrap();
     assert_eq!(app.state::<InterfaceZoom>().factor(), 1.5);
+    // The windows exist before the setup hook runs (as `run` makes the
+    // configured window first); the hook zooms every one of them.
+    for label in ["main", "help"] {
+        WebviewWindowBuilder::new(&app, label, Default::default())
+            .build()
+            .unwrap();
+    }
+    #[allow(deprecated)]
+    app.run_iteration(|_, _| {});
+    let zoom = app.state::<InterfaceZoom>();
+    assert_eq!(zoom.applied("main"), Some(1.5));
+    assert_eq!(zoom.applied("help"), Some(1.5));
 }
 
 #[test]
@@ -42,6 +54,9 @@ fn a_change_of_size_zooms_at_once_without_a_restart() {
         .build(mock_context(noop_assets()))
         .unwrap();
     let webview = WebviewWindowBuilder::new(&app, "main", Default::default())
+        .build()
+        .unwrap();
+    WebviewWindowBuilder::new(&app, "help", Default::default())
         .build()
         .unwrap();
     // `setup` hooks run on the first turn of the event loop; one turn starts
@@ -67,13 +82,17 @@ fn a_change_of_size_zooms_at_once_without_a_restart() {
     )
     .expect("update_settings answered");
 
-    // The event reaches the zoom on the app's event thread.
+    // The event reaches every webview on the app's event thread.
     let deadline = Instant::now() + Duration::from_secs(5);
-    while app.state::<InterfaceZoom>().factor() != 1.25 {
+    let zoom = app.state::<InterfaceZoom>();
+    while zoom.applied("main") != Some(1.25) || zoom.applied("help") != Some(1.25) {
         assert!(
             Instant::now() < deadline,
-            "the zoom did not follow the setting"
+            "the zoom did not reach every window: main {:?}, help {:?}",
+            zoom.applied("main"),
+            zoom.applied("help")
         );
         std::thread::sleep(Duration::from_millis(10));
     }
+    assert_eq!(zoom.factor(), 1.25);
 }
