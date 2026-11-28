@@ -4,7 +4,9 @@
 // one (--fm-surface) shows what the answer leads to. The steps and which are open come from
 // the setup store (`setupStatus`, decided in fm-core); this file only lays them out. Focus
 // moves to each step's heading (the step focuses it when it mounts, after the fade); reopened from Settings, the step names are links and a close
-// button appears.
+// button appears. Its head carries the interface size (E58.10), which is not a step. Below
+// 1000 px (the smallest window at 125 and 150 per cent, E58.6) the asking pane takes the
+// whole width and the pane beside it folds away.
 import { onBeforeUnmount, onMounted } from 'vue';
 import { t, type MessageKey } from '../i18n';
 import FmFade from '../motion/FmFade.vue';
@@ -15,6 +17,7 @@ import SetupCatalogsPane from './SetupCatalogsPane.vue';
 import SetupCatalogsStep from './SetupCatalogsStep.vue';
 import SetupFoldersStep from './SetupFoldersStep.vue';
 import SetupLibraryPane from './SetupLibraryPane.vue';
+import SetupSizeControl from './SetupSizeControl.vue';
 import SetupUpdatesPane from './SetupUpdatesPane.vue';
 import SetupUpdatesStep from './SetupUpdatesStep.vue';
 import UiButton from './ui/UiButton.vue';
@@ -46,13 +49,17 @@ function onKey(e: KeyboardEvent): void {
     <section class="ask">
       <header class="top">
         <AppLogo class="logo" />
-        <UiIconButton
-          v-if="setup.again"
-          icon="close"
-          :label="t('setup.close')"
-          data-testid="setup-close"
-          @click="setup.close()"
-        />
+        <!-- The interface size (E58.10): the first tab stop after the logo, on every step. -->
+        <div class="head-controls">
+          <SetupSizeControl />
+          <UiIconButton
+            v-if="setup.again"
+            icon="close"
+            :label="t('setup.close')"
+            data-testid="setup-close"
+            @click="setup.close()"
+          />
+        </div>
       </header>
 
       <nav class="indicator" :aria-label="t('setup.stepsLabel')">
@@ -138,12 +145,20 @@ function onKey(e: KeyboardEvent): void {
 }
 .top {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3);
   align-items: center;
   justify-content: space-between;
   min-height: 28px;
 }
 .logo {
+  flex: none;
   height: 28px;
+}
+.head-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-3);
 }
 .indicator {
   margin-top: 72px;
@@ -226,5 +241,24 @@ function onKey(e: KeyboardEvent): void {
 }
 .show {
   min-height: 0;
+}
+/* A small window (E58.6's breakpoint): the asking pane keeps its content at the full width,
+   with less padding and air; what the answer leads to folds away. */
+@media (max-width: 999.98px) {
+  .setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ask {
+    padding: var(--fm-space-6) var(--fm-space-6) var(--fm-space-5);
+  }
+  .indicator {
+    margin-top: var(--fm-space-6);
+  }
+  .step {
+    margin-top: var(--fm-space-6);
+  }
+  .show {
+    display: none;
+  }
 }
 </style>

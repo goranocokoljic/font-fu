@@ -632,3 +632,6 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E58.8 #719] apps/desktop/src/components/ui/UiChoiceCards.vue:73 — an arrow key moves focus to the next card before the save; when the save fails, focus sits on an unchecked card and the tab stop stays on the old one (every card group).
 - [E58.8 #719] apps/desktop/src/stores/settings.ts:96 — the settings store does not follow `interfaceSizeChanged`; a future second writer of the size would leave the checked card stale.
 - [E58.8 #719] apps/desktop/src/components/ui/UiChoiceCards.vue:98 — with every option disabled, `tabStop` is undefined and the group cannot be reached by Tab.
+- [E58.10 #721] apps/desktop/src/App.vue:118 — the interfaceSizeChanged handler applies the zoom but does not refresh the settings store, so a size changed by the CLI/MCP leaves the setup's pressed segment and Appearance's checked card stale.
+- [E58.10 #721] apps/desktop/src/components/ui/UiSegmentedControl.vue:161 — the pressed segment is marked only by background-color/box-shadow, which forced-colors mode overrides.
+- [E58.10 #721] apps/desktop/src/components/SetupLibraryPane.vue:35 — its aria-live found count is hidden with the pane below 1000 px; the folder cards still show counts.

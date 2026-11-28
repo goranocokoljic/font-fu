@@ -2333,6 +2333,7 @@
   },
   "setup": {
     "label": "Ersteinrichtung",
+    "sizeLetter": "A",
     "stepsLabel": "Schritte der Einrichtung",
     "steps": {
       "fontFolders": "Schriftordner",
