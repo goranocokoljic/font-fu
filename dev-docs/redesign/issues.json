@@ -131,6 +131,11 @@
       "name": "launch",
       "color": "0E8A16",
       "description": "Before the public release (E54 and later)"
+    },
+    {
+      "name": "ci:defer",
+      "color": "FEF2C0",
+      "description": "Native change checked on Linux; the three-system run waits for the end of the epic"
     }
   ],
   "epics": [
@@ -2484,6 +2489,299 @@
             "at each size, on each system: a popover and a tooltip open where their button is, the drag ghost follows the pointer, a virtualized list shows no gap and no overlap while it scrolls, the text field menu opens at the pointer, and a PDF from the Studio (ADR 0013) has the same page size and the same text sizes as at 100 per cent",
             "the result is a comment on this issue per system, with the build, the version of the system and a screenshot of what is wrong, if anything is",
             "a fault becomes an issue of its own; a fault of the way itself (not of one surface) reopens the decision of the ADR 'Interface size', and the ADR's list of open checks is closed when both systems are done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E59",
+      "title": "The app in nine languages: plural forms everywhere, an own code and a complete message for every error, and Spanish, French, Italian, Portuguese, Serbian and Croatian",
+      "phase": 3,
+      "track": "ui",
+      "milestone": "Launch",
+      "depends": [
+        "E58"
+      ],
+      "labels": [
+        "launch"
+      ],
+      "summary": "Font Fu speaks English and German today, through message catalogs (apps/desktop/src/locales) that a test keeps complete. Three things stand between that and a third language. (1) The tray's counted label is written by Rust code that knows two plural forms; Serbian and Croatian have three ('1 font', '2 fonta', '5 fontova', and '21 font' again), so the tray would say '2 fontova'. (2) An error is a finished English sentence made in the core, with the path or the name already inside it; the window gets that one string and cannot tell which sentence it is or which part is the path, so a language other than English can only show one general line per kind of error and loses what went wrong and where. From this epic every error a user can meet has its own code, a stable name such as `folder.notFound`, and its values; each catalog says it in full, the window shows the code with the message, and the CLI and MCP, which stay English, give the code too. (3) A language is registered in three places, two of them native, so each new language costs a full CI run. From this epic the native side is prepared once for all seven, and a catalog is a frontend change. Then the seven catalogs are written against one glossary of type terms, each language is run in the window by the end-to-end tests, the owner reads the two he speaks, and the others ship with an invitation to correct them. Decisions (Goran, 29 Nov 2026): Serbian is Latin script only, ekavian; Portuguese has two catalogs, of Brazil and of Portugal; Spanish, French, Italian and both Portuguese ship without a native reader's review, and users are asked to help improve them; error codes are names, not numbers; the CLI and MCP are not translated; pages on the website that explain each code are for later; the three-system CI run is skipped on this epic's pull requests and the build is checked at the end of the epic (E59.14); E59 is in `contract_epics`, because it adds values to `Language` and optional fields to `ApiError` (rule 6; nothing is removed or renamed). Drafted, to be confirmed in E59.13: a system set to Serbian in Cyrillic gets the Latin catalog rather than English; a system set to Portuguese with no region gets Brazilian, any region but Brazil gets European; a bug (ErrorCode::Internal) keeps one general line and has no code of its own; the names of languages in the filters and the sample menu come from data/charsets and stay English in this epic.",
+      "stories": [
+        {
+          "id": "E59.1",
+          "title": "The native side, once: plural rules for every language, and the seven languages registered",
+          "size": "M",
+          "track": "platform",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [
+            "E59.14"
+          ],
+          "criteria": [
+            "`count` in shell_text.rs picks the form the language's plural rule names, for every language this epic ships: en, de (one, other); es, it, pt-br, pt-pt (one, many, other); fr (one for 0 and 1, many, other); sr-latn and hr (one, few, other, by the last digits: 1, 21, 31 are 'one'; 2 to 4, 22 to 24 are 'few'; 11 to 14 are 'other'); `zero`, when the catalog has it, still wins for 0; a form the catalog lacks falls back to `other`, then to English",
+            "the rule is a small table written in fm-app, with no new crate; one fixture file (language, number, expected form) for 0 to 200, 1,000 and 1,000,000 is checked from both sides: a Vitest test proves it against `Intl.PluralRules`, a Rust test proves `count` against the same file, so the menu and the window cannot disagree; where the two disagree for a language (Portuguese of Brazil and 0), the fixture follows `Intl.PluralRules`",
+            "the shell's catalogs are no longer a hand-written list: the build embeds every `<tag>.json` of apps/desktop/src/locales, so a catalog added later needs no change in Rust; the existing shell_text tests run over whatever is embedded",
+            "`Language` in crates/fm-api/src/settings.rs gains Es, Fr, Hr, It, PtBr (wire name `pt-br`), PtPt (`pt-pt`) and SrLatn (`sr-latn`), nothing removed or renamed; `pnpm gen:types` only adds values; a language whose catalog is not there yet is not offered in Settings and reads as English, as an unknown one does today",
+            "'System' finds the new languages: `resolveLocale` and the shell's start match a tag with a script (`sr-Latn-RS` finds `sr-latn`); a system set to Serbian in Cyrillic or with no script (`sr`, `sr-Cyrl-RS`) gets `sr-latn` while no Cyrillic catalog exists; `pt` and `pt-BR` find `pt-br`, `pt-PT` and every other region of Portuguese find `pt-pt`; tests for each",
+            "the catalog test asks more of a counted message: a catalog must give exactly the forms `Intl.PluralRules` names for its language (and may add `zero`); it reports a missing or needless form by key",
+            "a new ADR, 'Languages of the app', records the catalogs, the tags, the plural table and its fixture, the fall-backs of 'System', and the additions to `Language` under rule 6 (Goran, 29 Nov 2026); E59 is in `contract_epics`, so the harness merges this story itself; it carries `ci:defer` (E59.14)"
+          ]
+        },
+        {
+          "id": "E59.2",
+          "title": "Every error has its own code and its values",
+          "size": "L",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [
+            "E59.14"
+          ],
+          "criteria": [
+            "`ApiError` gains two optional fields, added with `#[serde(default)]`: `key`, the error's own code, a stable name (`folder.notFound`), and `params`, its values by name (`path`: `D:\\Fonts`); `code` stays the kind of error (`ErrorCode`, nine values) and `message` stays the English sentence it is today, so older callers read what they read now; nothing is removed or renamed",
+            "a code is a name, not a number: two parts in camelCase joined by a dot, the thing and what happened (`folder.notFound`, `collection.nameTaken`, `export.licenseForbids`); once released it is never renamed, renumbered or used for another error; a test holds the list of released codes and fails when one disappears or changes its kind",
+            "`FmError` is built from a code and values, and its English sentence is made from them in one place; the helpers (`not_found`, `invalid`, `unsupported`, `io`) take a code; `internal` takes none: a bug has one general message for the user and its detail for the log",
+            "the codes are one list in the core: each with its `ErrorCode`, its English sentence with `{placeholders}`, and one sample of values; a test proves that every code is used and that no two say the same thing in different words; the list is the one source the website's pages on error codes will later be generated from (not in this epic)",
+            "the list is exported like the API types: a generated file the UI reads (codes, placeholders, samples), written by `pnpm gen:types`, checked in, and part of the pre-push diff check",
+            "the CLI and MCP stay English and give the code: `fm` prints it in brackets after the message on stderr and as `key` in `--json`; an MCP tool's error carries `key` and `params` beside its message; their tests cover one error each",
+            "this story converts the errors of fm-api, fm-platform, the shell (apps/desktop/src-tauri) and of fm-core's api, activation and settings modules; the rest of fm-core is E59.3; an error not yet converted still works and has no code of its own",
+            "MockApi and the TypeScript mock give the code and values for the errors they make; a path, a file name or a font's name is always a value, never part of the sentence's fixed words",
+            "the ADR of the fm-api contract (0006) or the new ADR of E59.1 records the two fields, the rule for codes and the decisions (named codes; the CLI and MCP in English; under rule 6: Goran, 29 Nov 2026); it carries `ci:defer`"
+          ]
+        },
+        {
+          "id": "E59.3",
+          "title": "The rest of the core's errors, and a test that keeps every one coded",
+          "size": "L",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [
+            "E59.2"
+          ],
+          "criteria": [
+            "every other place in fm-core that makes an error a user can meet gives a code and values: scanning and parsing, the index and search, collections, rules and tags, export and web export, catalogs and installs, duplicates, sets, the Studio and print, updates",
+            "where several places said the same thing in slightly different words, they share one code and one sentence; the pull request lists the sentences that changed in English",
+            "a test fails when an error with a kind other than `Internal` is made without a code, in any crate; it reads the source, not a list kept by hand",
+            "the CLI and MCP tests pass with only the changes of wording the pull request lists",
+            "the generated list of E59.2 is complete after this story: its count is in the pull request; cold start stays under 1 s; it carries `ci:defer`"
+          ]
+        },
+        {
+          "id": "E59.4",
+          "title": "Errors in the language of the app, with their code; German complete",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E59.3"
+          ],
+          "criteria": [
+            "`errorMessage` shows the catalog's message for the error's code with its values filled in; an error without a code of its own, or with one the catalog does not know (a newer core), shows the general line of its kind and, under it or in its hint, the core's own sentence, so nothing is lost",
+            "wherever the window shows an error (the toast, a dialog, an inline note, the Problems rows that come from one), its code stands with it: small, in the quiet text colour, in the monospace token, after or under the message; it can be selected and copied, a toast has 'Copy' for the message with its code, and a screen reader reads it after the message; the code is never translated; DESIGN.md gets the rule",
+            "en.json gains one message per code, the same sentence the core makes: a test fills each with the sample of the generated list and compares it with the core's sentence, so the two cannot drift",
+            "de.json has every one of them in German, written to the tone of the German catalog as it is (informal, short); the nine general lines stay for errors without a code",
+            "the catalog test no longer excuses the `errors` group: a missing message, an extra one or a placeholder that does not match English fails for errors as for every other message, and a code of the generated list with no message in en.json fails too",
+            "values are shown as they are, not translated: a path or a name goes in `<bdi>` where the message is shown as markup, and a number is formatted for the language",
+            "a Playwright spec on the mock, in German, provokes three errors (a folder that is not there, a name already in use, an export a license forbids) and reads the full German sentence with the path or the name in it, and the code beside it; the a11y and contrast specs pass in both themes; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.5",
+          "title": "One glossary of type terms for all the languages",
+          "size": "S",
+          "track": "ops",
+          "depends": [],
+          "criteria": [
+            "dev-docs/i18n/glossary.md lists the terms the app uses again and again (font, family, style, typeface, weight, width, activate and deactivate, collection, smart collection, tag, set, glyph, ligature, kerning, tracking, line height, variable font, axis, waterfall, specimen, pangram, foundry, license, duplicate, keeper, library, folder, catalog, tofu) with the word chosen in de, es, fr, it, pt-br, pt-pt, sr-latn and hr, and a short note where a language keeps the English word because designers there say it so",
+            "the German column is read from de.json as it is; a term German translates in two ways is listed for E59.4 to settle, not changed here",
+            "it says the tone per language (informal 'you' as in German; sentence case; no exclamation marks), the form of a button (infinitive or imperative, per language), and what is never translated: 'Font Fu', names of fonts, of foundries and of OpenType features' tags, file extensions, keys of the keyboard, the codes of errors",
+            "for Serbian and Croatian, and for the two Portuguese, it lists side by side the words that differ (file, folder, save, print, screen, list, system, the names of the months; for Portuguese also the word for a font and the form of address), so that neither catalog of a pair is a copy of the other; Serbian is ekavian in Latin script",
+            "apps/desktop/src/locales/README.md points to it; light scope"
+          ]
+        },
+        {
+          "id": "E59.6",
+          "title": "Spanish",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E59.1",
+            "E59.4",
+            "E59.5"
+          ],
+          "criteria": [
+            "apps/desktop/src/locales/es.json translates every message of en.json, the error messages included, with `meta.name` 'Español', and is registered in `CATALOGS`; the catalog test reports nothing for it",
+            "the terms follow the glossary; neutral Spanish that reads well in Spain and in Latin America; counted messages give the forms the test asks for",
+            "nothing is left in English but what the glossary keeps; the pull request lists the messages that are the same as English and why",
+            "Settings › Appearance offers 'Español', choosing it relabels the window, the Help menu and the tray without a restart, and a system set to Spanish starts in it",
+            "the end-to-end language spec (E59.12, or i18n.spec as it stands) passes for it; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.7",
+          "title": "French",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E59.1",
+            "E59.4",
+            "E59.5"
+          ],
+          "criteria": [
+            "apps/desktop/src/locales/fr.json translates every message of en.json, the error messages included, with `meta.name` 'Français', and is registered in `CATALOGS`; the catalog test reports nothing for it",
+            "the terms follow the glossary; French typography in the messages themselves: a narrow no-break space before ; : ? ! and inside « », and an apostrophe that is ’",
+            "counted messages give the forms the test asks for, and 0 reads as the singular where no `zero` form is given ('0 police')",
+            "nothing is left in English but what the glossary keeps; the pull request lists the messages that are the same as English and why",
+            "Settings › Appearance offers 'Français' and a system set to French starts in it; the end-to-end language spec passes for it; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.8",
+          "title": "Italian",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E59.1",
+            "E59.4",
+            "E59.5"
+          ],
+          "criteria": [
+            "apps/desktop/src/locales/it.json translates every message of en.json, the error messages included, with `meta.name` 'Italiano', and is registered in `CATALOGS`; the catalog test reports nothing for it",
+            "the terms follow the glossary; counted messages give the forms the test asks for",
+            "nothing is left in English but what the glossary keeps; the pull request lists the messages that are the same as English and why",
+            "Settings › Appearance offers 'Italiano' and a system set to Italian starts in it; the end-to-end language spec passes for it; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.9",
+          "title": "Portuguese (Brazil)",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E59.1",
+            "E59.4",
+            "E59.5"
+          ],
+          "criteria": [
+            "apps/desktop/src/locales/pt-br.json translates every message of en.json, the error messages included, with `meta.name` 'Português (Brasil)', and is registered in `CATALOGS`; the catalog test reports nothing for it",
+            "it is Brazilian Portuguese: 'você', the gerund, and the words of the glossary's Brazilian column ('arquivo', 'tela', 'salvar', 'fonte')",
+            "the terms follow the glossary; counted messages give the forms the test asks for",
+            "nothing is left in English but what the glossary keeps; the pull request lists the messages that are the same as English and why",
+            "Settings › Appearance offers 'Português (Brasil)'; a system set to pt-BR, or to Portuguese with no region, starts in it; the end-to-end language spec passes for it; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.10",
+          "title": "Serbian (Latin)",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E59.1",
+            "E59.4",
+            "E59.5"
+          ],
+          "criteria": [
+            "apps/desktop/src/locales/sr-latn.json translates every message of en.json, the error messages included, with `meta.name` 'Srpski (latinica)', and is registered in `CATALOGS`; the catalog test reports nothing for it",
+            "ekavian, Latin script, with č ć đ š ž written as letters; the terms follow the glossary",
+            "every counted message has the three forms (one, few, other) and reads right for 1, 2, 5, 11, 21 and 22; where the words around the number agree with it ('aktivan', 'aktivna', 'aktivno'), each form agrees; a message that English builds from parts is checked for case and gender and, where it cannot be said well, listed in the pull request for the owner",
+            "the tray's label is right for 1, 2, 5, 21 and 22 fonts (a test in fm-app with this catalog, run in the local preflight)",
+            "Settings › Appearance offers 'Srpski (latinica)'; a system set to Serbian, in either script, starts in it; the end-to-end language spec passes for it; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.11",
+          "title": "Croatian",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E59.1",
+            "E59.4",
+            "E59.5",
+            "E59.10"
+          ],
+          "criteria": [
+            "apps/desktop/src/locales/hr.json translates every message of en.json, the error messages included, with `meta.name` 'Hrvatski', and is registered in `CATALOGS`; the catalog test reports nothing for it",
+            "it is Croatian, not the Serbian catalog with a few words swapped: ijekavian, the words of the glossary's side-by-side list ('datoteka', 'mapa', 'spremi', 'ispis', 'popis', 'sustav'), the infinitive in place of 'da' with the present, the Croatian names of the months; the pull request counts the messages that are the same as in sr-latn.json",
+            "every counted message has the three forms (one, few, other) and reads right for 1, 2, 5, 11, 21 and 22, with the words around the number agreeing",
+            "Settings › Appearance offers 'Hrvatski' and a system set to Croatian starts in it; the end-to-end language spec passes for it; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.12",
+          "title": "Every language run in the window, and a way to help with a translation",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E59.4"
+          ],
+          "criteria": [
+            "e2e/i18n.spec.ts runs for every catalog, not for German alone: choosing the language relabels the main window, Settings and the command palette without a reload, no text that only English has is left on those views, and 'System' follows the browser's language; a catalog added later is covered without a change to the spec",
+            "a Playwright sweep opens the library, the family page, Settings (every section), Duplicates, Problems, the Studio and the first-run setup in each language, at the default interface size and at 150 per cent, and asserts no horizontal overflow, no button or tab whose label is cut off, and that every toolbar control can be reached; what it finds is fixed in the layout (room for longer words), not by shortening a translation until it is wrong",
+            "the Language select lists English first, then the others by their own names from A to Z; the first-run setup needs no language step: it starts in the system's language",
+            "under the Language select, one quiet line in the language chosen: 'Found a mistake in this translation? Help improve it.', whose link opens the catalogs' folder of the repository in the browser (a user action; the app makes no request itself); it is not shown for English; strings in every catalog",
+            "numbers, dates and 'two hours ago' follow each language; a test per language for one number with thousands, one date and one relative time",
+            "apps/desktop/src/locales/README.md is rewritten for the new way and for a visitor who only wants to correct a sentence: where the file is, what must not be changed (keys, `{placeholders}`), the glossary, how to send the correction; then the steps for a new language: one file and one line in `CATALOGS` when the language's value is already in `Language`, the native steps only for one that is not, the plural fixture",
+            "this story is written first for English and German and passes; each language story then passes it by being registered; frontend scope"
+          ]
+        },
+        {
+          "id": "E59.13",
+          "title": "The owner reads Serbian and Croatian",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [
+            "E59.6",
+            "E59.7",
+            "E59.8",
+            "E59.9",
+            "E59.10",
+            "E59.11",
+            "E59.12",
+            "E59.15"
+          ],
+          "criteria": [
+            "the owner uses the app in Serbian and in Croatian (main window, a family page, Settings, Duplicates, the first-run setup, the tray, one error) and notes what reads wrong; the notes are fixed as frontend changes and the glossary follows",
+            "the owner confirms the drafted points of this epic's summary: the Latin catalog for a Serbian system in Cyrillic, which Portuguese a system without a region gets, the general line for bugs, and whether the names of languages stay English for now",
+            "Spanish, French, Italian and both Portuguese ship as they are (decided 29 Nov 2026): the repository's README says that these five were not read by a native speaker and that corrections are welcome, with the way of E59.12's README; the site's copy gets the same sentence when the site is written",
+            "the full run the keeper starts on main at the end of the epic is green on the three systems"
+          ]
+        },
+        {
+          "id": "E59.14",
+          "title": "Harness: a native pull request can wait for the three-system run until the end of its epic",
+          "size": "M",
+          "track": "ops",
+          "depends": [],
+          "criteria": [
+            "a label, `ci:defer`, that a story's issue carries from dev-docs/redesign/issues.json (E59.1, E59.2 and E59.3 do; the import creates the label); the harness copies it from the issue to the story's pull request, and creates it at every lane start like `ci:full`",
+            "`ci-scope.mjs` gains a fourth answer, `linux`: a change that would be `full` and whose pull request carries `ci:defer` runs the Linux job of the three alone (lint, Rust tests, Vitest, the end-to-end tests, the Tauri build), not Windows and not macOS; `ci:full` wins over `ci:defer`; `light` and `frontend` changes are as before; the push to main that the merge makes follows the same scope",
+            "a change is never `linux` when it touches `crates/fm-platform/`, `apps/desktop/src-tauri/src/` files that are per system (the list is in the script, with a test), `.github/` or a release script: those are code that differs by system, and stay `full` whatever the label says; E59.1's change to shell_text.rs and the build script is on the script's allow-list by path and the test names it",
+            "`ci-wait.mjs` and the merge gate read `ci / linux` alone for such a pull request; `main-check.mjs` and `full-run.mjs` count its commits as not covered by a full run, so the keeper's run at the end of the epic covers them, and a red one gives `/fix-main` every commit since the last green full run, as today",
+            "the local preflight does not change: Rust is compiled and tested on the developer's system (Windows) before every push",
+            "dev-docs/harness/go-harness.md, 'CI scopes', gains the row and says what is given up: a break that only Windows or macOS shows is found at the end of the epic, among its commits; the label is for changes whose logic does not differ by system, and a person decides that per story",
+            "the script tests cover the new answer, the two labels together, and a labelled change that touches fm-platform; this story changes `.github/workflows/ci.yml`, so its own pull request runs the full matrix, the last one before the end of the epic"
+          ]
+        },
+        {
+          "id": "E59.15",
+          "title": "Portuguese (Portugal)",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E59.1",
+            "E59.4",
+            "E59.5",
+            "E59.9"
+          ],
+          "criteria": [
+            "apps/desktop/src/locales/pt-pt.json translates every message of en.json, the error messages included, with `meta.name` 'Português (Portugal)', and is registered in `CATALOGS`; the catalog test reports nothing for it",
+            "it is European Portuguese, not the Brazilian catalog with a few words swapped: the words of the glossary's European column ('ficheiro', 'ecrã', 'guardar', 'tipo de letra'), 'a' with the infinitive in place of the gerund, the European form of address and spelling ('ativar' but 'facto', 'equipa'); the pull request counts the messages that are the same as in pt-br.json",
+            "the terms follow the glossary; counted messages give the forms the test asks for",
+            "Settings › Appearance offers 'Português (Portugal)'; a system set to pt-PT, or to another region of Portuguese but Brazil, starts in it; the end-to-end language spec passes for it; frontend scope"
           ]
         }
       ]
