@@ -361,7 +361,8 @@ period, lane, outcome.
 | Full CI runs on main | the full runs the keeper started (`keeper.jsonl`): when, why, green or red, and the commits each one covered |
 
 When a story's issue closes, `epic-sync.mjs` posts its summary line on the epic
-(lane start and end, or `-EpicSync`) and closes an epic whose stories are all closed.
+(lane start and end, or `-EpicSync`) and closes every open epic whose stories are all
+closed, also when a person closed the last story by hand.
 
 The verifier's `rejected` count is the false-positive signal: watch it per lens
 in `review-cycles.jsonl`. A lens with many rejections needs a narrower charter.
