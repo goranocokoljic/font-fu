@@ -21,7 +21,7 @@ import DuplicatesRules from '../components/DuplicatesRules.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiEmptyState from '../components/ui/UiEmptyState.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
-import { errorMessage, formatNumber, t, type MessageKey } from '../i18n';
+import { formatNumber, t, type MessageKey } from '../i18n';
 import { fileSizeText } from '../list/columns';
 import { fadeIn } from '../motion/fadeIn';
 import { useAppStore } from '../stores/app';
@@ -30,6 +30,7 @@ import { useCommandsStore } from '../stores/commands';
 import { useDuplicateSummaryStore } from '../stores/duplicateSummary';
 import { useDuplicatesStore } from '../stores/duplicates';
 import { useSettingsStore } from '../stores/settings';
+import ErrorText from '../components/ErrorText.vue';
 
 const store = useDuplicatesStore();
 const cleanup = useCleanupStore();
@@ -243,7 +244,7 @@ onMounted(async () => {
         role="alert"
         class="error"
       >
-        {{ errorMessage(store.error) }}
+        <ErrorText :error="store.error" />
       </p>
 
       <!-- Overview -->

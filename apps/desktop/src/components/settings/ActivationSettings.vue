@@ -5,7 +5,7 @@
 import { computed, ref } from 'vue';
 import type { FullSettings } from '../../api/client';
 import type { SettingsUpdate } from '../../api/types';
-import { errorMessage, t } from '../../i18n';
+import { errorCode, errorMessage, t } from '../../i18n';
 import { useSettingsStore } from '../../stores/settings';
 import UiChoiceCards, { type ChoiceCard } from '../ui/UiChoiceCards.vue';
 import UiSettingGroup from '../ui/UiSettingGroup.vue';
@@ -51,6 +51,7 @@ const conflicts = computed<ChoiceCard<Conflict>[]>(() => [
 
 /** The message of a failed "Start at login" change, said on its row until the next change. */
 const startAtLoginError = ref<string>();
+const startAtLoginCode = ref<string | null>(null);
 
 /**
  * "Start at login": the OS may refuse the login entry; then the row says so (in place of the
@@ -60,6 +61,7 @@ const startAtLoginError = ref<string>();
 async function toggleStartAtLogin(): Promise<void> {
   startAtLoginError.value = undefined;
   if (await store.update({ startAtLogin: !s.value?.startAtLogin })) return;
+  startAtLoginCode.value = errorCode(store.error);
   startAtLoginError.value = store.error
     ? errorMessage(store.error)
     : t('settings.activation.startAtLoginFailed');
@@ -136,6 +138,7 @@ async function toggleStartAtLogin(): Promise<void> {
           :title="t('settings.activation.startAtLogin')"
           :line="t('settings.activation.startAtLoginHint')"
           :error="startAtLoginError"
+          :error-code="startAtLoginCode"
         >
           <UiSwitch
             v-bind="control"

@@ -71,10 +71,9 @@ describe('useFileDragStore', () => {
         throw { code: 'internal', message: 'no window to drag from', detail: null };
       },
     });
-    const show = vi.spyOn(useToastStore(), 'show');
     drag.hold();
     await drag.dragOut({ faces: [1], families: [] });
-    expect(show).toHaveBeenCalledWith(
+    expect(useToastStore().toast?.message).toBe(
       'The font files could not be dragged out: no window to drag from',
     );
     expect(drag.hold()).toBe(true);

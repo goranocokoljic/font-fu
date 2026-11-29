@@ -9,10 +9,11 @@
 // Tab cycles inside it, and the list's shortcuts behind it never see a key.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { RuleOp } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useRuleEditorStore, type DraftGroup, type DraftItem } from '../stores/ruleEditor';
 import SmartRuleRow from './SmartRuleRow.vue';
 import UiSelect from './ui/UiSelect.vue';
+import ErrorText from './ErrorText.vue';
 
 const editor = useRuleEditorStore();
 const panel = ref<HTMLElement | null>(null);
@@ -259,7 +260,7 @@ function onFocusIn(e: FocusEvent): void {
         <p v-if="editor.incomplete" class="hint">
           {{ t('rules.incomplete', { count: editor.incomplete }) }}
         </p>
-        <p v-if="editor.error" role="alert" class="error">{{ errorMessage(editor.error) }}</p>
+        <p v-if="editor.error" role="alert" class="error"><ErrorText :error="editor.error" /></p>
         <footer class="foot">
           <button type="button" class="button" @click="editor.close">
             {{ t('common.cancel') }}

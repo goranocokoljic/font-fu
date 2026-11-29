@@ -14,7 +14,7 @@ import type { ConflictSide } from '../api/types';
 import { copyText } from '../api/clipboard';
 import UiIcon from '../components/ui/UiIcon.vue';
 import UiIconButton from '../components/ui/UiIconButton.vue';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { scrollToShow, windowRange } from '../list/virtual';
 import { useCommandsStore } from '../stores/commands';
 import { useDuplicateSummaryStore } from '../stores/duplicateSummary';
@@ -29,6 +29,7 @@ import {
   type ProblemSection,
 } from '../stores/problems';
 import { useToastStore } from '../stores/toast';
+import ErrorText from '../components/ErrorText.vue';
 
 const store = useProblemsStore();
 const dupes = useDuplicateSummaryStore();
@@ -328,9 +329,9 @@ onBeforeUnmount(() => {
           <p class="line">{{ headingLine }}</p>
         </header>
 
-        <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+        <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
         <p v-if="store.actionError" role="alert" class="error">
-          {{ errorMessage(store.actionError) }}
+          <ErrorText :error="store.actionError" />
         </p>
 
         <div v-if="empty" class="good" data-testid="problems-empty">

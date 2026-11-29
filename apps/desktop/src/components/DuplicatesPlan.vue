@@ -10,11 +10,12 @@
 // one line says what was done, with Undo.
 import { computed, nextTick, ref, watch } from 'vue';
 import type { CleanupFile, MetadataConflict, MetadataValue } from '../api/types';
-import { errorMessage, formatNumber, t, type MessageKey } from '../i18n';
+import { formatNumber, t, type MessageKey } from '../i18n';
 import { conflictKey, useCleanupStore } from '../stores/cleanup';
 import { useDuplicatesStore } from '../stores/duplicates';
 import UiButton from './ui/UiButton.vue';
 import UiChevron from './ui/UiChevron.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   trash: string;
@@ -185,7 +186,7 @@ const sentence = (f: CleanupFile) => f.sentence;
       {{ t('duplicatesModule.plan.clear') }}
     </UiButton>
 
-    <p v-if="cleanup.error" role="alert" class="error">{{ errorMessage(cleanup.error) }}</p>
+    <p v-if="cleanup.error" role="alert" class="error"><ErrorText :error="cleanup.error" /></p>
 
     <!-- The end of the last apply: what was done, and Undo. -->
     <section

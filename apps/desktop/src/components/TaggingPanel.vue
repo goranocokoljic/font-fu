@@ -5,9 +5,10 @@
 // applies the staged toggles in one go, or makes a new tag when no tag has the typed
 // name. Escape closes without applying; focus returns to where it was.
 import { computed, nextTick, ref, watch } from 'vue';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { highlight } from '../keyboard/fuzzy';
 import { useTaggingStore, type TagRow } from '../stores/tagging';
+import ErrorText from './ErrorText.vue';
 
 const tagging = useTaggingStore();
 const input = ref<HTMLInputElement | null>(null);
@@ -185,7 +186,7 @@ const summary = computed(() => {
           {{ t('tagging.noTags') }}
         </li>
       </ul>
-      <p v-if="tagging.error" role="alert" class="error">{{ errorMessage(tagging.error) }}</p>
+      <p v-if="tagging.error" role="alert" class="error"><ErrorText :error="tagging.error" /></p>
       <footer class="foot">
         <button type="button" class="button" @click="tagging.close">
           {{ t('common.cancel') }}

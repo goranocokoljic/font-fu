@@ -38,7 +38,7 @@ const englishOnly: RegExp[] = (() => {
           !german.has(text) &&
           /\p{L}{3}/u.test(text.replace(/\{\w+\}/g, '')),
       )
-      .filter(([key]) => !key.startsWith('meta.') && !key.startsWith('errors.'))
+      .filter(([key]) => !key.startsWith('meta.'))
       .map(
         ([, text]) =>
           new RegExp(

@@ -572,14 +572,15 @@ describe('Settings window', () => {
     (field(0).element as HTMLInputElement).value = '1';
     await field(0).trigger('input');
     await flushPromises();
-    expect(wrapper.text()).not.toContain('between 64 and 16384');
+    expect(wrapper.text()).not.toContain('between 64 and 16,384');
     expect((await client.getSettings()).cacheLimitMb).toBe(1024);
 
     await commit(0, '2048');
     expect((await client.getSettings()).cacheLimitMb).toBe(2048);
 
     await commit(0, '1');
-    expect(wrapper.get('[role="alert"]').text()).toContain('between 64 and 16384');
+    // E59.4: the number is formatted for the language.
+    expect(wrapper.get('[role="alert"]').text()).toContain('between 64 and 16,384');
     expect((field(0).element as HTMLInputElement).value).toBe('2048');
 
     await commit(1, '');

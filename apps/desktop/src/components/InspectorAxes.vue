@@ -8,7 +8,7 @@
 // reloaded.
 import { computed, onMounted, ref, useId, watch } from 'vue';
 import type { ApiError, Axis, NamedInstance } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { errorCode, errorMessage, t } from '../i18n';
 import { axisStep, instanceNear, useAxesStore, weightMarks } from '../stores/axes';
 import CopyCss from './CopyCss.vue';
 import UiButton from './ui/UiButton.vue';
@@ -20,6 +20,7 @@ import { useSelectionStore } from '../stores/selection';
 import { useSetsStore } from '../stores/sets';
 import { useToastStore } from '../stores/toast';
 import { useVirtualStylesStore } from '../stores/virtualStyles';
+import ErrorCode from './ErrorCode.vue';
 
 const selection = useSelectionStore();
 const axesSet = useAxesStore();
@@ -122,6 +123,8 @@ const holderOptions = computed(() => holders.value.map((h) => ({ value: h.key, l
 const holderKey = ref('');
 const pinName = ref('');
 const pinError = ref<string | null>(null);
+/** The code of the failed pin's error (E59.4). */
+const pinErrorCode = ref<string | null>(null);
 const pinning = ref(false);
 
 // The open manual collection is the first choice, else the first holder.
@@ -171,6 +174,7 @@ async function pin(): Promise<void> {
     await page.readPins();
   } catch (e) {
     pinError.value = (e as ApiError).message ? errorMessage(e) : t('axes.pinFailed');
+    pinErrorCode.value = errorCode(e);
   } finally {
     pinning.value = false;
   }
@@ -284,7 +288,9 @@ onMounted(() => {
           {{ t('common.reset') }}
         </UiButton>
       </div>
-      <p v-if="pinError" class="error pin-error" role="alert">{{ pinError }}</p>
+      <p v-if="pinError" class="error pin-error" role="alert">
+        {{ pinError }} <ErrorCode :code="pinErrorCode" />
+      </p>
     </template>
   </div>
 </template>

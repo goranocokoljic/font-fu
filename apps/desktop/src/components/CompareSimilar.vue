@@ -12,11 +12,12 @@
 // icon is disabled, the reason in its title. A face already in the set is listed once, filled.
 import { computed, watch } from 'vue';
 import type { FaceSummary } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { fontNameSample } from '../preview/sampleText';
 import { MAX_PINS, useCompareStore } from '../stores/compare';
 import { groupByReason, useCompareSimilarStore } from '../stores/compareSimilar';
 import CompareToggle from './CompareToggle.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   /** The compare size in px; the rows show the text at half of it. */
@@ -87,7 +88,10 @@ function onToggle(face: FaceSummary): void {
       {{ t('compare.similar.loading') }}
     </p>
     <p v-else-if="similar.error" class="message error" role="alert">
-      {{ t('compare.similar.error', { message: errorMessage(similar.error) }) }}
+      <ErrorText
+        :error="similar.error"
+        :around="(m) => t('compare.similar.error', { message: m })"
+      />
     </p>
     <p v-else-if="!groups.length" class="message" role="status">
       {{ t('compare.similar.none', { name: fontNameSample(similar.base) }) }}

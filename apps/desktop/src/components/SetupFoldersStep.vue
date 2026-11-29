@@ -13,6 +13,7 @@ import { useSourcesStore } from '../stores/sources';
 import UiBadge from './ui/UiBadge.vue';
 import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
+import ErrorCode from './ErrorCode.vue';
 
 const setup = useSetupStore();
 const sources = useSourcesStore();
@@ -106,9 +107,11 @@ async function dismiss(key: number): Promise<void> {
             :max="sources.progressOf(source.id)!.total || 1"
             :aria-label="t('setup.folders.scanningLabel', { name: folderName(source.path) })"
           />
-          <span v-if="setup.removeErrors[source.id]" class="refusal" role="alert">{{
-            setup.removeErrors[source.id]
-          }}</span>
+          <span v-if="setup.removeErrors[source.id]" class="refusal" role="alert"
+            >{{ setup.removeErrors[source.id]
+            }}<template v-if="setup.removeErrorCodes[source.id]">
+              <ErrorCode :code="setup.removeErrorCodes[source.id]" /></template
+          ></span>
         </div>
         <div class="stats" data-testid="setup-folder-count">
           <span>{{ countLine(source) }}</span>
@@ -135,7 +138,9 @@ async function dismiss(key: number): Promise<void> {
             <UiBadge tone="warning">{{ t('setup.folders.refusedBadge') }}</UiBadge>
           </span>
           <bdi class="path" :title="row.path">{{ row.path }}</bdi>
-          <span class="refusal" role="alert">{{ row.message }}</span>
+          <span class="refusal" role="alert"
+            >{{ row.message }}<template v-if="row.code"> <ErrorCode :code="row.code" /></template
+          ></span>
         </div>
         <span />
         <UiIconButton

@@ -44,7 +44,7 @@ import SourcesSidebar from '../components/SourcesSidebar.vue';
 import SmartRuleEditor from '../components/SmartRuleEditor.vue';
 import TaggingPanel from '../components/TaggingPanel.vue';
 import TagsSidebar from '../components/TagsSidebar.vue';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { WALL_SIZE, wallLayout } from '../list/grid';
 import FmFade from '../motion/FmFade.vue';
 import FmSlide from '../motion/FmSlide.vue';
@@ -74,6 +74,7 @@ import { useTextLayoutsStore } from '../stores/textLayouts';
 import { LAYOUT_PRESETS, PRESET_LABELS, useViewsStore, VIEW_MODES } from '../stores/views';
 import { useFamilyNavigation } from './useFamilyNavigation';
 import { useLiveLibrary } from './useLiveLibrary';
+import ErrorText from '../components/ErrorText.vue';
 
 const app = useAppStore();
 const updates = useUpdatesStore();
@@ -762,7 +763,9 @@ async function openFace(face: FaceId): Promise<void> {
             />
           </FmFade>
           <section v-else class="empty" :aria-label="t('home.fontList')">
-            <p v-if="library.error" role="alert" class="error">{{ errorMessage(library.error) }}</p>
+            <p v-if="library.error" role="alert" class="error">
+              <ErrorText :error="library.error" />
+            </p>
             <UiEmptyState
               v-else-if="search.hits && emptyCollection"
               :title="t('home.emptyCollection.title')"
@@ -810,7 +813,7 @@ async function openFace(face: FaceId): Promise<void> {
         {{ t('home.fontsActive', { count: activation.count }) }}
       </p>
       <RouterLink :to="{ name: 'conflicts' }" class="hint">{{ t('home.conflicts') }}</RouterLink>
-      <p v-if="app.error" role="alert" class="error">{{ errorMessage(app.error) }}</p>
+      <p v-if="app.error" role="alert" class="error"><ErrorText :error="app.error" /></p>
       <span class="status-end">
         <RouterLink
           :to="{ name: 'settings' }"

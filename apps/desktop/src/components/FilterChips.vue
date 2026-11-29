@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ApiError } from '../api/types';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { useActiveFilters } from '../search/activeFilters';
 import {
   chipsThatFit,
@@ -21,6 +21,7 @@ import { useSearchStore } from '../stores/search';
 import UiBadge from './ui/UiBadge.vue';
 import UiChevron from './ui/UiChevron.vue';
 import UiDrawer from './ui/UiDrawer.vue';
+import ErrorText from './ErrorText.vue';
 
 const search = useSearchStore();
 const collections = useCollectionsStore();
@@ -368,7 +369,7 @@ async function save(): Promise<void> {
           <button type="submit" class="chip">{{ t('common.save') }}</button>
           <button type="button" class="chip" @click="endSave">{{ t('common.cancel') }}</button>
           <p v-if="saveError" id="fm-save-smart-error" role="alert" class="error">
-            {{ errorMessage(saveError) }}
+            <ErrorText :error="saveError" />
           </p>
         </form>
         <button

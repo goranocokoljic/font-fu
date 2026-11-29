@@ -39,7 +39,7 @@ import {
 } from '../glyphs/layout';
 import { useFaceLoader } from '../preview/faceLoader';
 import { metricsSpecimen, specimenRulers } from '../preview/metricsSpecimen';
-import { errorMessage, inlineKey, t } from '../i18n';
+import { inlineKey, t } from '../i18n';
 import { windowRange } from '../list/virtual';
 import { useAxesStore } from '../stores/axes';
 import { useCoverageStore } from '../stores/coverage';
@@ -60,6 +60,7 @@ import { useCopy } from './useCopy';
 import { likeThisLabel } from '../search/like';
 import { localWidth, useInterfaceFactor } from '../preview/trueSize';
 import type { TraitTag } from '../search/traits';
+import ErrorText from './ErrorText.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -808,7 +809,7 @@ const noResults = computed(
         {{ t('glyphs.broken', { reason: broken }) }}
       </p>
       <p v-else-if="glyphs.error" class="placeholder" role="alert">
-        {{ errorMessage(glyphs.error) }}
+        <ErrorText :error="glyphs.error" />
       </p>
       <p v-else-if="noResults" class="placeholder" role="status">
         {{ glyphs.query.trim() ? t('glyphs.noMatch') : t('glyphs.empty') }}
@@ -933,7 +934,7 @@ const noResults = computed(
           </div>
         </div>
         <p v-if="glyphs.detailError" class="muted" role="alert">
-          {{ errorMessage(glyphs.detailError) }}
+          <ErrorText :error="glyphs.detailError" />
         </p>
         <p v-else-if="detailBroken" class="muted" role="status">
           {{ t('glyphs.detailBroken', { reason: detailBroken }) }}

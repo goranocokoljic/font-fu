@@ -12,7 +12,7 @@ import type {
   MissingFace,
 } from '../api/types';
 import type { IconName } from '../components/ui/icons';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { formatChord, type Chord } from '../keyboard/keymap';
 import { fontNameSample } from '../preview/sampleText';
 import { useCompareSimilarStore } from './compareSimilar';
@@ -306,7 +306,7 @@ export const useCompareStore = defineStore('compare', () => {
     try {
       return await work();
     } catch (e) {
-      useToastStore().show(errorMessage(e));
+      useToastStore().showError(e);
       return undefined;
     }
   }

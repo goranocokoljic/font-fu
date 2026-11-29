@@ -12,8 +12,23 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useToastStore } from '../stores/toast';
 import { FmSlide } from '../motion';
 import { retireToast } from './retireToast';
+import ErrorCode from './ErrorCode.vue';
+import { copyText } from '../api/clipboard';
+import { t } from '../i18n';
 
 const toasts = useToastStore();
+
+// E59.4: a toast for an error shows its code after the message and has Copy, which puts
+// the message with its code on the clipboard; the button says so once it has.
+const copied = ref<number | null>(null);
+async function onCopy(id: number, text: string): Promise<void> {
+  try {
+    await copyText(text);
+    copied.value = id;
+  } catch {
+    copied.value = null;
+  }
+}
 
 /** The gap between the page's top bar and the first toast, in px. */
 const GAP = 8;
@@ -154,7 +169,21 @@ watch(
         @focusout="onFocusOut(item.id, $event)"
         @keydown.esc.stop="onEscape(item.id, $event)"
       >
-        <span class="message">{{ item.message }}</span>
+        <span class="message"
+          >{{ item.message }}<template v-if="item.code"> <ErrorCode :code="item.code" /></template
+        ></span>
+        <button
+          v-if="item.copy"
+          type="button"
+          class="copy"
+          data-testid="toast-copy"
+          @pointerenter="enter(item.id, 'pointer')"
+          @pointerleave="leave(item.id, 'pointer')"
+          @pointerdown="onPointerDown(item.id, $event)"
+          @click="onCopy(item.id, item.copy)"
+        >
+          {{ copied === item.id ? t('common.copiedError') : t('common.copyError') }}
+        </button>
         <button
           v-if="item.action"
           type="button"
@@ -216,6 +245,19 @@ button {
 button:focus-visible {
   outline: 2px solid var(--fm-accent);
   outline-offset: 1px;
+}
+.message :deep(.fm-error-code) {
+  /* The code can be selected in a click-through toast, and reads quiet on its dark ground. */
+  pointer-events: auto;
+  color: color-mix(in srgb, var(--fm-bg) 80%, var(--fm-fg));
+}
+.copy {
+  padding: 2px 10px;
+  border-color: color-mix(in srgb, var(--fm-bg) 60%, var(--fm-fg));
+  pointer-events: auto;
+}
+.toast:has(.copy) {
+  padding-inline-end: 6px;
 }
 .action {
   padding: 2px 12px;

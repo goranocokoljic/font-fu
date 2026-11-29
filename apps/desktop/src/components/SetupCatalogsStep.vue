@@ -9,12 +9,14 @@
 // the setup and catalogs stores; this file only lays them out.
 import { computed, nextTick, onMounted } from 'vue';
 import type { SourceId } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { installPath, useCatalogsStore } from '../stores/catalogs';
 import { useSetupStore } from '../stores/setup';
 import UiButton from './ui/UiButton.vue';
 import UiSelect from './ui/UiSelect.vue';
 import UiSwitch from './ui/UiSwitch.vue';
+import ErrorText from './ErrorText.vue';
+import ErrorCode from './ErrorCode.vue';
 
 const setup = useSetupStore();
 const catalogs = useCatalogsStore();
@@ -63,7 +65,7 @@ const landing = computed(() => {
         />
       </li>
     </ul>
-    <p v-if="catalogs.error" class="refusal" role="alert">{{ errorMessage(catalogs.error) }}</p>
+    <p v-if="catalogs.error" class="refusal" role="alert"><ErrorText :error="catalogs.error" /></p>
 
     <fieldset v-if="setup.catalogsOn.length" class="place" data-testid="setup-download-place">
       <legend class="legend">{{ t('setup.catalogs.placeLegend') }}</legend>
@@ -109,7 +111,10 @@ const landing = computed(() => {
       </div>
     </fieldset>
     <p v-if="setup.folderError" class="refusal" role="alert" data-testid="setup-folder-error">
-      {{ setup.folderError }}
+      {{ setup.folderError
+      }}<template v-if="setup.folderErrorCode">
+        <ErrorCode :code="setup.folderErrorCode"
+      /></template>
     </p>
 
     <div v-if="landing.length" class="landing" data-testid="setup-landing">

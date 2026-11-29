@@ -27,13 +27,14 @@ import type {
   LayoutRole,
   PairingSuggestion,
 } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { faceFamily, useFaceLoader } from '../preview/faceLoader';
 import { partnerOf, useStudioStore } from '../stores/studio';
 import { sizeLabel } from '../textLayout/gesture';
 import UiIconButton from './ui/UiIconButton.vue';
 import UiSelect from './ui/UiSelect.vue';
 import type { SelectOption } from './ui/types';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   /** The layout's block-font scope (`blockScope`). */
@@ -230,7 +231,7 @@ const roleName = (role: BlockRole) => t(`studio.role.${role}`);
       <h2 :id="headingId" class="title">{{ t('studio.roles') }}</h2>
       <span class="note">{{ t('studio.rolesNote') }}</span>
     </div>
-    <p v-if="studio.error" class="error" role="alert">{{ errorMessage(studio.error) }}</p>
+    <p v-if="studio.error" class="error" role="alert"><ErrorText :error="studio.error" /></p>
     <ul class="cards">
       <li
         v-for="r in roles"
@@ -283,7 +284,7 @@ const roleName = (role: BlockRole) => t(`studio.role.${role}`);
         {{ t('studio.tryFor', { role: roleName(tryRole.role) }) }}
       </h3>
       <p v-if="tryList?.error" class="error" role="alert">
-        {{ errorMessage(tryList.error) }}
+        <ErrorText :error="tryList.error" />
       </p>
       <div
         v-else-if="tryList && !tryList.loading && !trySuggestions.length"

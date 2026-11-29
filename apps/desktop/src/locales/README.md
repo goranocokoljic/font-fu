@@ -38,10 +38,25 @@ every other `<tag>.json` translates it. The UI reads them through `t()` in
 Add it to `en.json` and to every other catalog in the same change; the
 catalog test fails otherwise. In a `.vue` template write `{{ t('group.key') }}`
 — `src/i18n/templates.test.ts` fails on literal text and on literal
-`aria-label`, `title` or `placeholder` values. Show an API error with
-`errorMessage(error)`: the catalog has one message per `ErrorCode` (English
-shows the core's own sentence through `{message}`). Format numbers and dates
+`aria-label`, `title` or `placeholder` values. Format numbers and dates
 with `formatNumber` and `formatDate`, never by hand.
+
+## Errors
+
+Every error a user can meet has its own code (`folder.notFound`, E59.2) and
+its values (`path`). The `errors` group says each code in full:
+`errors.folder.notFound` is `"The folder {path} was not found."` in English,
+the core's own sentence (`ERROR_KEYS` in `src/api/types.ts`, generated from
+`crates/fm-api/src/error_key.rs`), and the same in every other language with
+the same placeholders. A code the core adds needs its message in `en.json`
+and every catalog; `src/i18n/catalog.test.ts` fails on one missing, extra, or
+whose English drifts from the core's sentence. The nine general lines
+(`errors.notFound` …) stay for an error without a code of its own.
+
+Show an error with `<ErrorText :error="e" />` (message, values in `<bdi>`,
+the code after it), a toast with `toast.showError(e)`, or, where a sentence of
+its own says the message, `errorMessage(e)` and `<ErrorCode :error="e" />`
+beside it. The code is never translated (DESIGN.md, "Errors").
 
 ## Right-to-left languages
 

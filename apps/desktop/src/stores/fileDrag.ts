@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useClient } from '../api/client';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import type { FontPick } from './collections';
 import { useAppStore } from './app';
 import { useToastStore } from './toast';
@@ -65,8 +65,9 @@ export const useFileDragStore = defineStore('fileDrag', () => {
       if (!files.paths.length) toast.show(t('selection.bar.filesNone'));
       else if (files.missing) toast.show(t('selection.bar.filesMissing', { count: files.missing }));
     } catch (e) {
-      const reason = errorMessage(e) || t('selection.bar.filesFailedReason');
-      toast.show(t('selection.bar.filesFailed', { reason }));
+      toast.showError(e, t('selection.bar.filesFailedReason'), (reason) =>
+        t('selection.bar.filesFailed', { reason }),
+      );
     } finally {
       outgoing.value = false;
     }

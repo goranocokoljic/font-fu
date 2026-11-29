@@ -10,9 +10,10 @@ import UiIconButton from './ui/UiIconButton.vue';
 // readers (the progress bars come and go with the scan, too late to announce).
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import type { Source } from '../api/types';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { useFolded } from './useFolded';
 import { useSourcesStore, type ScanProgress } from '../stores/sources';
+import ErrorText from './ErrorText.vue';
 
 const store = useSourcesStore();
 onMounted(() => {
@@ -66,7 +67,7 @@ const { folded, toggle } = useFolded('sources');
         />
       </template>
     </SidebarHead>
-    <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+    <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
     <p class="sr-only" role="status" data-testid="scan-status">{{ announcement }}</p>
     <div v-if="store.otherScan" class="scan library-scan" data-testid="library-scan">
       <progress

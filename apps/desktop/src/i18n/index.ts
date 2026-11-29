@@ -2,7 +2,7 @@
 // Every user-visible string goes through `t`; numbers and dates through `Intl`.
 // `src/locales/README.md` explains how to add a locale.
 import { ref } from 'vue';
-import type { ApiError, ErrorCode, Language } from '../api/types';
+import type { ApiError, Language } from '../api/types';
 import de from '../locales/de.json';
 import en from '../locales/en.json';
 
@@ -253,17 +253,100 @@ export function t(key: MessageKey, params?: MessageParams): string {
   });
 }
 
+/** One piece of an error message: catalog text, or a value of the error (a path, a name, a number). */
+export interface ErrorPart {
+  text: string;
+  /** A value of the error, shown as it is: in `<bdi>` where the message is markup. */
+  value: boolean;
+}
+
+/** What `errorParts` gives: the message in pieces, the core's own sentence when it adds something, and the code. */
+export interface ErrorView {
+  parts: ErrorPart[];
+  /**
+   * The core's English sentence, for an error the catalog cannot say by its code
+   * (none of its own, or one a newer core made): shown under the general line of its
+   * kind, so nothing is lost. `null` when the message already says it all.
+   */
+  detail: string | null;
+  /** The error's own code (`folder.notFound`), never translated; `null` without one. */
+  code: string | null;
+}
+
+/** A value that reads as a number (`10240`, `2.5`); formatted for the language. */
+const NUMBER = /^-?\d+(\.\d+)?$/;
+/** Values that are numbers but not amounts (an id, a version's major): shown as they are. */
+const NOT_AN_AMOUNT = /^(id|index|major|code)$|Id$/;
+
+function errorValue(name: string, value: string, tag: string): string {
+  if (!NUMBER.test(value) || NOT_AN_AMOUNT.test(name)) return value;
+  return numberFormatOf(tag).format(Number(value));
+}
+
+/** The catalog message `key` of `catalog` filled from `params`, in pieces; `undefined` when it lacks it or a value. */
+function fillParts(
+  message: string,
+  params: Readonly<Record<string, string>>,
+  tag: string,
+): ErrorPart[] | undefined {
+  const parts: ErrorPart[] = [];
+  let at = 0;
+  for (const m of message.matchAll(/\{(\w+)\}/g)) {
+    const name = m[1]!;
+    if (!Object.prototype.hasOwnProperty.call(params, name)) return undefined;
+    if (m.index > at) parts.push({ text: message.slice(at, m.index), value: false });
+    parts.push({ text: errorValue(name, params[name]!, tag), value: true });
+    at = m.index + m[0].length;
+  }
+  if (at < message.length) parts.push({ text: message.slice(at), value: false });
+  return parts;
+}
+
 /**
- * The text to show for a failed request: the catalog's message for its `ErrorCode`,
- * where the core's English message fills `{message}` (the English catalog shows just
- * that). Anything that is not an `ApiError` shows the generic internal message.
+ * A failed request, ready to show (E59.4): the catalog's message for the error's own
+ * code (`errors.folder.notFound`) with its values filled in, in the UI's locale (English
+ * when the locale lacks it). An error without a code, or with one no catalog knows (a
+ * newer core), shows the general line of its kind (`errors.notFound`) and the core's own
+ * sentence as `detail`; in English the core's sentence is the message. Anything that is
+ * not an `ApiError` shows the general line of `internal`.
  */
-export function errorMessage(error: unknown): string {
+export function errorParts(error: unknown): ErrorView {
   const e = error as Partial<ApiError> | null | undefined;
-  const message = typeof e?.message === 'string' ? e.message : '';
-  const code: ErrorCode = typeof e?.code === 'string' ? e.code : 'internal';
-  const key = `errors.${code}` as MessageKey;
-  const text = t(key, { message });
-  // An unknown code (a newer core) has no message: show the core's own words.
-  return text === key || text === '' ? message || t('errors.internal', { message }) : text;
+  const sentence = typeof e?.message === 'string' ? e.message : '';
+  const code = typeof e?.key === 'string' && e.key !== '' ? e.key : null;
+  const params = e?.params && typeof e.params === 'object' ? e.params : {};
+  const tag = current.value;
+  if (code) {
+    for (const used of tag === FALLBACK_LOCALE ? [tag] : [tag, FALLBACK_LOCALE]) {
+      const message = lookup(CATALOGS[used], `errors.${code}`);
+      if (typeof message !== 'string') continue;
+      const parts = fillParts(message, params, tag);
+      if (parts) return { parts, detail: null, code };
+    }
+  }
+  const kind = typeof e?.code === 'string' ? e.code : 'internal';
+  // English: the core's sentence is already in the language of the window.
+  if (tag === FALLBACK_LOCALE && sentence) {
+    return { parts: [{ text: sentence, value: false }], detail: null, code };
+  }
+  let general =
+    lookup(CATALOGS[tag], `errors.${kind}`) ?? lookup(CATALOGS[FALLBACK_LOCALE], `errors.${kind}`);
+  if (typeof general !== 'string') general = t('errors.internal');
+  return {
+    parts: [{ text: general, value: false }],
+    detail: sentence && sentence !== general ? sentence : null,
+    code,
+  };
+}
+
+/** The text of `errorParts`: the message, then the core's sentence when it adds one. No code. */
+export function errorMessage(error: unknown): string {
+  const view = errorParts(error);
+  const text = view.parts.map((p) => p.text).join('');
+  return view.detail ? `${text} ${view.detail}` : text;
+}
+
+/** The error's own code (`folder.notFound`), never translated; `null` without one. */
+export function errorCode(error: unknown): string | null {
+  return errorParts(error).code;
 }

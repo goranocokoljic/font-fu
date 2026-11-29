@@ -282,7 +282,9 @@ describe('inspector info tab', () => {
 
   it('shows the API error when the face cannot be loaded', async () => {
     const wrapper = await mountWith(999);
-    expect(wrapper.get('[role="alert"]').text()).toBe('Face 999 was not found.');
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Face 999 was not found. Error code face.notFound',
+    );
   });
 });
 

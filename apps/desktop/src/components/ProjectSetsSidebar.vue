@@ -8,8 +8,9 @@ import { useFolded } from './useFolded';
 // active); pressing it again clears it. The parent view loads the sets store.
 // "Import set…" and each set's "Export set…" go through the native file dialog
 // (E28.2); after an import, the fonts this library does not have are listed.
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { useSetsStore } from '../stores/sets';
+import ErrorText from './ErrorText.vue';
 
 const store = useSetsStore();
 const { folded, toggle } = useFolded('sets');
@@ -52,7 +53,7 @@ const { folded, toggle } = useFolded('sets');
           </ul>
         </template>
       </div>
-      <p v-if="store.error" class="side-quiet" role="alert">{{ errorMessage(store.error) }}</p>
+      <p v-if="store.error" class="side-quiet" role="alert"><ErrorText :error="store.error" /></p>
       <ul v-else-if="store.sets.length" class="side-list" aria-labelledby="fm-sets-heading">
         <li v-for="set in store.sets" :key="set.id" class="item">
           <button

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 import { useClient } from '../api/client';
 import type { ApiError, FaceId, SelectionTag, Tag, TagId } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { fuzzyMatch } from '../keyboard/fuzzy';
 import { pickOf } from '../list/drag';
 import type { FontPick } from './collections';
@@ -261,7 +261,7 @@ export const useTaggingStore = defineStore('tagging', () => {
       useClient().tagFaces({ faces: dropped.faces, families: dropped.families, tags: [name] }),
     );
     if (!made) {
-      if (error.value) useToastStore().show(errorMessage(error.value));
+      if (error.value) useToastStore().showError(error.value);
       return false;
     }
     const tag = made[0];

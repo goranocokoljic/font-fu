@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useClient } from '../api/client';
 import type { ApiError, ImportSetResponse, ProjectSet, SetId } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useToastStore } from './toast';
 
 /**
@@ -48,7 +48,7 @@ export const useSetsStore = defineStore('sets', () => {
       const saved = await useClient().saveSetFile(id, fileName);
       if (saved) toast.show(t('sets.saved', { count: saved.fonts }));
     } catch (e) {
-      toast.show(errorMessage(e));
+      toast.showError(e);
     }
   }
 
@@ -63,7 +63,7 @@ export const useSetsStore = defineStore('sets', () => {
       imported.value = got;
       await load();
     } catch (e) {
-      useToastStore().show(errorMessage(e));
+      useToastStore().showError(e);
     }
   }
 

@@ -7,8 +7,9 @@
 // panel passes its own store (E24.3); without one, the library's store is used.
 import { computed, ref, useId } from 'vue';
 import UiButton from './ui/UiButton.vue';
-import { errorMessage, formatDate, t } from '../i18n';
+import { formatDate, t } from '../i18n';
 import { type TextLayoutsStore, useTextLayoutsStore } from '../stores/textLayouts';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   /** The text layouts store the actions work on; the library's when not given. */
@@ -112,9 +113,11 @@ const when = (iso: string) => {
       {{ t('textLayout.file.history') }}
     </UiButton>
     <span v-if="layouts.dirty" class="note">{{ t('textLayout.file.unsaved') }}</span>
-    <span class="note" role="status">{{
-      layouts.error ? errorMessage(layouts.error) : (status?.() ?? '')
-    }}</span>
+    <span class="note" role="status"
+      ><ErrorText v-if="layouts.error" :error="layouts.error" /><template v-else>{{
+        status?.() ?? ''
+      }}</template></span
+    >
     <slot />
   </div>
   <section

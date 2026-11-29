@@ -23,7 +23,10 @@
     "reset": "Reset",
     "rename": "Rename",
     "delete": "Delete",
-    "remove": "Remove"
+    "remove": "Remove",
+    "errorCode": "Error code",
+    "copyError": "Copy",
+    "copiedError": "Message and code copied"
   },
   "language": {
     "label": "Language of the app",
@@ -34,15 +37,575 @@
     "add": "Add a language"
   },
   "errors": {
-    "notFound": "{message}",
-    "invalidRequest": "{message}",
-    "conflict": "{message}",
-    "permissionDenied": "{message}",
-    "unsupported": "{message}",
-    "busy": "{message}",
-    "io": "{message}",
-    "cancelled": "{message}",
-    "internal": "{message}"
+    "notFound": "What you looked for was not found.",
+    "invalidRequest": "This input is not valid.",
+    "conflict": "This clashes with something already there (a name already in use, say).",
+    "permissionDenied": "This is not allowed.",
+    "unsupported": "This is not supported on this system or for this font.",
+    "busy": "Another task is running. Try again in a moment.",
+    "io": "A file could not be read or written.",
+    "cancelled": "Cancelled.",
+    "internal": "Something went wrong. The log file has the details.",
+    "settings": {
+      "cacheSizeOutOfRange": "The cache size must be between {min} and {max} MB.",
+      "rescanIntervalOutOfRange": "The rescan interval must be between 0 (off) and {max} minutes.",
+      "notRead": "The settings file could not be read.",
+      "notValid": "The settings file is not valid. Fix or remove it to use the defaults.",
+      "notSaved": "The settings could not be saved."
+    },
+    "downloadFolder": {
+      "notAbsolute": "Choose the folder for installed fonts with its full path."
+    },
+    "startAtLogin": {
+      "unavailable": "Start at login is not available on this system.",
+      "notTurnedOn": "Start at login could not be turned on: the system refused the login entry.",
+      "notTurnedOff": "Start at login could not be turned off: the system refused to remove the login entry."
+    },
+    "language": {
+      "unknown": "This language is not in the list of languages."
+    },
+    "theme": {
+      "unknown": "This theme does not exist."
+    },
+    "setup": {
+      "unavailable": "The first-run setup is not available here.",
+      "downloadFolderChosen": "The folder for installed fonts is answered by choosing it, not by skipping it."
+    },
+    "mcp": {
+      "unavailable": "The MCP server is not available here.",
+      "noGrantNeeded": "{tool} needs no grant: only the tools that change something do.",
+      "toolNotAllowed": "AI assistants may not use {tool} yet. Turn on \"{label}\" in Settings → AI assistants to allow it.",
+      "userRefused": "The user did not allow {tool}. Nothing was changed.",
+      "requestGone": "This request from an AI assistant was already answered or timed out.",
+      "mutationsRefused": "Font Fu does not allow AI assistants to change fonts here.",
+      "badArguments": "The arguments for {tool} are not valid: {reason}.",
+      "toolNotFound": "The tool {tool} was not found.",
+      "sourceAndFolder": "Give source_id or folder, not both.",
+      "halfFolderPair": "A folder pair needs keep_folder and remove_folder.",
+      "manyScopes": "Give one scope: source_id, folder, set_ids, or keep_folder with remove_folder.",
+      "languagesAndText": "Give either languages or text, not both.",
+      "noLanguagesOrText": "Give languages or text to check.",
+      "manyTargets": "Give only one of face_ids, family_id, collection_id or set_id.",
+      "noTarget": "Give face_ids, family_id, collection_id or set_id to activate.",
+      "previewTextTooLong": "Preview text must be at most {max} characters.",
+      "presetsAndText": "Give either subset_presets or subset_text, not both.",
+      "noSpecimenFolder": "Choose a folder for the specimen.",
+      "specimenExists": "{path} is already there. Pass overwrite to replace it."
+    },
+    "endpoint": {
+      "unavailable": "The local API is not available here.",
+      "fileNotRemoved": "The local API file could not be removed.",
+      "tokenNotSaved": "The local API token could not be saved.",
+      "fileNotWritten": "The local API file could not be written.",
+      "mcpOff": "The MCP server is off. Turn it on in Settings > AI assistants.",
+      "tokenRequired": "A valid token is required (Authorization: Bearer <token>).",
+      "badVersionHeader": "The {header} header must be a version like {version}.",
+      "versionTakesGet": "The version route takes GET.",
+      "eventsTakeGet": "The event stream takes GET.",
+      "routesTakePost": "Every route takes POST.",
+      "routeNotFound": "The route {route} was not found.",
+      "bodyTooLarge": "The request body is too large.",
+      "bodyUnreadable": "The request body could not be read.",
+      "fromWebPage": "Requests from a web page are not allowed.",
+      "badHost": "The Host header must be 127.0.0.1 or localhost with this port.",
+      "notJsonForMethod": "The request is not valid JSON for this method.",
+      "noRequestTaken": "This method takes no request.",
+      "windowOnly": "Only the Font Fu window can change what AI assistants may do."
+    },
+    "update": {
+      "quitInstallRefused": "Font Fu cannot install updates when you quit here. {reason}",
+      "noLongerOffered": "Version {version} is no longer the update on offer. Check for updates again.",
+      "confirmMajor": "Version {version} is a major update. Confirm it a second time to install it.",
+      "badVersion": "\"{version}\" is not a version number.",
+      "downloadGone": "The downloaded update is gone.",
+      "notSigned": "The update was not installed: it is not signed with Font Fu's release key. Download Font Fu from its releases page instead.",
+      "notInstalled": "The update could not be downloaded or installed. Try again later.",
+      "serverUnreachable": "Font Fu could not reach its release server. Check your connection and try again.",
+      "notOffered": "{reason}",
+      "noneOnOffer": "No update is on offer. Check for updates first.",
+      "notSaved": "The downloaded update could not be saved.",
+      "notPrepared": "The update could not be prepared."
+    },
+    "cleanupPlan": {
+      "otherVersion": "This plan was made by another version of Font Fu. Plan the cleanup again.",
+      "fileTwice": "{path} is in the plan twice.",
+      "choiceNotAConflict": "A choice names a value that is not a conflict of this plan.",
+      "notWritten": "The plan could not be written to {path}.",
+      "notAPlan": "{path} is not a cleanup plan made by Font Fu."
+    },
+    "cleanupDraft": {
+      "notACopy": "{path} is not a copy of this font.",
+      "namedTwice": "{path} is named twice.",
+      "systemCopyStays": "A copy in a system font folder always stays. Font Fu never moves system fonts.",
+      "keepOneCopy": "Keep at least one copy of the font."
+    },
+    "duplicateSet": {
+      "gone": "{set} is not a duplicate set any more.",
+      "notFound": "Duplicate set {id} was not found.",
+      "notACopy": "{path} is not a copy of {set}."
+    },
+    "folderPair": {
+      "sameFolder": "Choose two different folders.",
+      "gone": "{keep} and {remove} do not hold the same fonts any more.",
+      "notASide": "{folder} is not a side of this folder pair.",
+      "sourceRootKept": "{folder} is a folder you added to the library: it can be the side that is kept, never the side that is removed.",
+      "systemFolderKept": "{folder} is a system font folder: it can be the side that is kept, never the side that is removed.",
+      "libraryFolderKept": "{folder} is the library folder: it can be the side that is kept, never the side that is removed.",
+      "noLibraryFont": "The folder holds no font of the library."
+    },
+    "preferredFolder": {
+      "notAbsolute": "Choose each preferred folder with its full path."
+    },
+    "keepCopy": {
+      "noKeep": "Choose the copy to keep.",
+      "noTrash": "Choose at least one copy to move to the trash.",
+      "keepIsTrashed": "The copy to keep cannot also move to the trash.",
+      "listedTwice": "{path} is listed twice.",
+      "notADuplicate": "{path} is not a duplicate any more.",
+      "notOfKept": "{path} is not a copy of the font you keep.",
+      "keepGone": "The copy to keep is not there any more, so nothing was moved: {path}."
+    },
+    "api": {
+      "serverTooOld": "The client speaks API {client} but Font Fu serves API {served}: update Font Fu to a version that serves API {major}.x.",
+      "clientTooOld": "The client speaks API {client} but Font Fu serves API {served}: update the client to a version built for API {major}.x."
+    },
+    "font": {
+      "unnamed": "Name a font: a face id or a font name.",
+      "notCalled": "No font in the library is called \"{font}\".",
+      "ambiguous": "\"{font}\" matches {count} fonts. Use one of their ids instead.",
+      "ambiguousFamily": "\"{font}\" matches {count} families. Name one family."
+    },
+    "source": {
+      "notFound": "Source {id} was not found.",
+      "noFolder": "Choose a folder to add.",
+      "noCopyFolder": "Choose a library folder to copy the fonts into.",
+      "alreadyAdded": "This folder is already in the library.",
+      "systemNotRemovable": "System fonts cannot be removed.",
+      "fontsActive": "Deactivate the fonts of this folder before removing it.",
+      "notAFolder": "The source is not a folder."
+    },
+    "folder": {
+      "notFound": "The folder {path} was not found.",
+      "insideSource": "This folder is inside {folder}, which is already in the library.",
+      "unreadable": "A folder could not be read.",
+      "unreadableToEnd": "A folder could not be read to the end."
+    },
+    "import": {
+      "copyNotAvailable": "Copying fonts into a folder is not available in this version yet."
+    },
+    "catalogs": {
+      "notAvailable": "Online catalogs is not available in this version yet."
+    },
+    "layouts": {
+      "notAvailable": "Saving layouts is not available in this version yet.",
+      "folderNotRead": "The layouts folder could not be read."
+    },
+    "layoutExport": {
+      "notAvailable": "Exporting layouts is not available in this version yet.",
+      "badScale": "A layout exports at 1x or 2x.",
+      "unknownBlock": "A font was given for a block that does not exist."
+    },
+    "trash": {
+      "notAvailable": "Moving files to the trash is not available in this version yet."
+    },
+    "receipt": {
+      "appDataNotAvailable": "Keeping receipts in the app's data folder is not available in this version yet.",
+      "notTrashed": "The old receipt could not be moved to the trash: {reason}",
+      "notNextToFont": "The receipt cannot be kept next to this font: its folder is a system folder, paused or not there. Keep it in the app's data folder instead.",
+      "fileMissing": "The receipt file is not there. Pick the file again.",
+      "notCopied": "The receipt could not be copied.",
+      "notAFile": "The receipt must be a file.",
+      "tooManyNamed": "The folder \"{folder}\" already holds too many receipts named like this one."
+    },
+    "setFile": {
+      "notAbsolute": "Choose where the set file is.",
+      "notFound": "The set file {path} was not found.",
+      "notSaved": "The set could not be saved there.",
+      "notASetFile": "This file is not a Font Fu set file.",
+      "notOpened": "The set file could not be opened.",
+      "notWritten": "The set could not be written to {path}."
+    },
+    "compare": {
+      "sameCopy": "Choose two different copies to compare.",
+      "fontCount": "Compare 2 to 4 fonts.",
+      "textTooLong": "Comparison text must be at most 500 characters."
+    },
+    "export": {
+      "nothingPicked": "Pick at least one font and one format.",
+      "noOutputFolder": "Choose an output folder.",
+      "familyEmpty": "The family has no fonts to export.",
+      "licenseForbids": "{reasons}. Declare a web license for the family to export it.",
+      "fileExists": "{name} already exists in the output folder. Choose another folder, or move the file first.",
+      "nameClash": "Two of the fonts would both be written as {name}. Export them separately."
+    },
+    "snippet": {
+      "noFontPicked": "Pick at least one font."
+    },
+    "specimen": {
+      "noFile": "Choose a file to save the specimen to.",
+      "pdfNeedsApp": "PDF export needs the Font Fu app running.",
+      "collectionEmpty": "The collection {name} is empty. Add fonts to it to export a specimen.",
+      "embeddingRestricted": "{fonts}: Embedding restricted and no license declared, so the font may not be embedded in a specimen. Declare a license for the family to export it.",
+      "notSaved": "The specimen could not be saved.",
+      "notPrepared": "The specimen could not be prepared.",
+      "pdfNotPrinted": "The PDF specimen could not be printed."
+    },
+    "brief": {
+      "limitOutOfRange": "Ask for 1 to {max} fonts."
+    },
+    "download": {
+      "notAddedFolder": "Fonts can be downloaded only into a folder you added."
+    },
+    "decision": {
+      "notFound": "Decision {id} was not found."
+    },
+    "install": {
+      "noDownloadFolder": "Choose the folder for installed fonts first, under Settings → Online catalogs.",
+      "relativeDownloadFolder": "Choose the folder for installed fonts with its full path, under Settings → Online catalogs.",
+      "systemFolder": "Fonts cannot be installed into a system font folder. Choose another folder under Settings → Online catalogs.",
+      "systemFolderChosen": "Fonts cannot be installed into a system font folder. Choose another folder.",
+      "notSaved": "The downloaded fonts could not be saved.",
+      "folderNotMade": "The folder for installed fonts could not be made."
+    },
+    "activation": {
+      "fileNotFound": "The font file was not found.",
+      "accessDenied": "The system did not allow access to the font file or the font settings.",
+      "unsupported": "This font cannot be activated on this system.",
+      "systemFailed": "The system could not change the font's activation.",
+      "notAvailable": "Font activation is not available on this system.",
+      "needsTheApp": "Font Fu must be running to activate fonts; start it and try again."
+    },
+    "file": {
+      "notLocal": "Choose a file on this computer.",
+      "unreadable": "A file could not be read.",
+      "notRead": "{path} could not be read.",
+      "alreadyExists": "{path} already exists. Use --force to replace it."
+    },
+    "url": {
+      "notHttps": "Only https addresses can be opened."
+    },
+    "browser": {
+      "notOpened": "The browser could not be opened."
+    },
+    "fileManager": {
+      "notOpened": "The file manager could not be opened."
+    },
+    "printDialog": {
+      "notOpened": "The print dialog could not be opened."
+    },
+    "appLanguage": {
+      "notAvailable": "This language is not available."
+    },
+    "helpPage": {
+      "notFound": "This help page does not exist."
+    },
+    "face": {
+      "notFound": "Face {id} was not found.",
+      "malformed": "This face cannot be rendered: its font data is malformed."
+    },
+    "family": {
+      "notFound": "Family {id} was not found."
+    },
+    "collection": {
+      "notFound": "Collection {id} was not found.",
+      "colorUnknown": "Pick one of the eight collection colours.",
+      "selfReference": "The rules of \"{name}\" include the collection itself.",
+      "nameTaken": "A collection named \"{name}\" already exists here.",
+      "unnamed": "Give the collection a name.",
+      "insideItself": "A collection cannot go inside itself or one of its children.",
+      "notNamed": "Name a collection: its id or its name.",
+      "notCalled": "No collection in the library is called \"{name}\".",
+      "ambiguous": "\"{name}\" matches {count} collections. Use one of their ids instead."
+    },
+    "set": {
+      "notFound": "Set {id} was not found.",
+      "unnamed": "Give the set a name.",
+      "nameTaken": "There is already a set named “{name}”.",
+      "faceNotRead": "“{family} {style}” has not been read yet. Scan the library, then export the set again.",
+      "notNamed": "Name a set: its id or its name.",
+      "notCalled": "No set in the library is called \"{name}\".",
+      "ambiguous": "\"{name}\" matches {count} sets. Use one of their ids instead."
+    },
+    "character": {
+      "notFound": "Character U+{codePoint} was not found.",
+      "notACharacter": "U+{codePoint} is not a character."
+    },
+    "action": {
+      "notFound": "Action {id} was not found."
+    },
+    "cleanup": {
+      "notFound": "Cleanup {id} was not found.",
+      "stillApplyingUndo": "This cleanup is still being applied. Cancel it or wait, then undo.",
+      "stillApplyingShow": "This cleanup is still being applied. Cancel it or wait, then show the copy."
+    },
+    "sidecarConflict": {
+      "notFound": "Sidecar conflict {id} was not found."
+    },
+    "foundry": {
+      "notFound": "The foundry \"{name}\" was not found.",
+      "unknownNotMerged": "The unknown foundry cannot be merged.",
+      "mergedIntoItself": "A foundry cannot be merged into itself."
+    },
+    "foundryMerge": {
+      "notFound": "A merge of the foundry \"{name}\" was not found."
+    },
+    "virtualStyle": {
+      "notFound": "Virtual style {id} was not found.",
+      "inSmartCollection": "A virtual style goes in a manual collection or a set, not a smart collection.",
+      "noHolder": "Choose one collection or one set for the virtual style.",
+      "unnamed": "Give the style a name.",
+      "notVariable": "“{font}” is not a variable font, so it has no instances to pin.",
+      "noAxis": "“{font}” has no axis “{axis}”. Its axes are {axes}.",
+      "axisOutOfRange": "{axis} ({tag}) goes from {min} to {max}; {value} is outside it.",
+      "nameTaken": "“{font}” already has a style named “{name}” here.",
+      "axisTwice": "The axis “{axis}” is given twice."
+    },
+    "comparison": {
+      "notFound": "Comparison {id} was not found.",
+      "unnamed": "A comparison needs a name.",
+      "fontCount": "A comparison holds {min} to {max} fonts, not {count}.",
+      "fontTwice": "A comparison names each font once."
+    },
+    "cleanupSession": {
+      "notFound": "Session {id} was not found.",
+      "notAFile": "{path} is not a file of this session.",
+      "notHidden": "{path} is not a hidden copy."
+    },
+    "ruleGroup": {
+      "empty": "Every group of a smart collection's rules needs at least one rule."
+    },
+    "rule": {
+      "weightReversed": "The lowest weight of a rule is above its highest.",
+      "widthReversed": "The narrowest width of a rule is above its widest."
+    },
+    "smartCollection": {
+      "includesItself": "A smart collection's rules cannot include the collection itself.",
+      "rulesAndGroup": "Give a smart collection rules or a rule group, not both.",
+      "fillsItself": "A smart collection fills itself from its rules.",
+      "notActivatable": "Activating a smart collection is not available yet."
+    },
+    "subset": {
+      "noPreset": "Pick at least one character set to keep.",
+      "unknownPreset": "There is no character set called \"{name}\". Pick one of: {presets}.",
+      "noRange": "Enter at least one Unicode range to keep.",
+      "badRange": "\"{value}\" is not a Unicode range. Write it like U+0000-00FF, U+0131 or U+4??.",
+      "noText": "Type or paste the text whose characters to keep.",
+      "noCharacters": "{font}: The font has none of the characters to keep. Choose other characters, or export it without a subset.",
+      "fontDamaged": "The font is damaged and cannot be subset.",
+      "cffUnsupported": "Fonts with PostScript (CFF) outlines cannot be subset yet. Export them without a subset.",
+      "licenseForbids": "The font's license does not allow subsetting. Export it without a subset.",
+      "failed": "The font could not be subset."
+    },
+    "languagePreset": {
+      "unknown": "Unknown language preset \"{code}\". Use a preset code such as \"en\" or \"sr-Cyrl\".",
+      "didYouMean": "Unknown language preset \"{code}\". Did you mean {suggestions}?"
+    },
+    "manualCollection": {
+      "noRules": "A manual collection has no rules; make a smart collection instead."
+    },
+    "glyphTrait": {
+      "unknown": "There is no glyph trait {id}. The traits are {traits}.",
+      "noValue": "{traitId} has no value {value}. Its values are {values}.",
+      "noNumber": "{traitId} measures no number; ask for one of its values.",
+      "noSuchMeasure": "{traitId} has no measure {measure}. Its measures are {measures}.",
+      "noMeasure": "{traitId} has no measure.",
+      "rangeUnbounded": "A range on {traitId} needs a lower or an upper bound.",
+      "boundNotANumber": "A bound on {traitId} is not a number.",
+      "rangeEmpty": "The range on {traitId} is empty: {min} is above {max}.",
+      "badFilter": "This glyph trait filter cannot be read: {reason}.",
+      "valueAndRange": "A glyph trait takes a value or a range, not both."
+    },
+    "image": {
+      "unreadable": "This image could not be read.",
+      "noText": "No text was found in this image.",
+      "tooLarge": "The image file is too large; crop it to the text.",
+      "textTooSmall": "The text in this image is too small; use a larger screenshot.",
+      "sideTooLarge": "The image is larger than {max} px on a side; crop it to the text.",
+      "notPng": "Only PNG images can be read.",
+      "pngKindUnsupported": "This kind of PNG cannot be read; save it as an 8-bit grey or colour PNG without interlacing.",
+      "notSaved": "The image could not be saved."
+    },
+    "preview": {
+      "sizeOutOfRange": "Preview size must be between 8 and 300 px.",
+      "noText": "Type some text to preview.",
+      "textTooLong": "Preview text must be at most 10,000 characters.",
+      "notCached": "A preview could not be cached.",
+      "notWritten": "The preview could not be written to {path}.",
+      "stdoutWithJson": "--out - writes the PNG to stdout and cannot be used with --json. Name a file."
+    },
+    "tag": {
+      "unnamed": "Give the tag a name.",
+      "noFonts": "Choose the fonts to tag.",
+      "notFound": "Tag {id} was not found.",
+      "invalid": "An axis or feature tag must be four characters, like wght."
+    },
+    "rating": {
+      "outOfRange": "A rating is 1 to 5 stars, or 0 to clear it."
+    },
+    "license": {
+      "seatsNegative": "The number of seats cannot be below 0.",
+      "badDate": "\"{date}\" is not a date. Write the purchase date as YYYY-MM-DD, for example 2026-03-01."
+    },
+    "axis": {
+      "valueNotANumber": "An axis value must be a number."
+    },
+    "document": {
+      "unreadable": "This document's fonts could not be read.",
+      "typeUnsupported": "Font Fu reads the fonts of .indd, .ai, .psd, .sketch, .fig, .docx and .pptx documents only."
+    },
+    "layout": {
+      "nameTaken": "There is already a layout named “{name}”.",
+      "notFromPreset": "Only a layout that started from a preset can be reset to its original.",
+      "gone": "That layout no longer exists.",
+      "fileUnreadable": "This layout file cannot be read. Fix it by hand or save over it.",
+      "badName": "That is not a layout name the app can use.",
+      "unnamed": "A layout needs a name.",
+      "notSaved": "The layout could not be saved.",
+      "fileNotRead": "The layout file could not be read."
+    },
+    "layoutVersion": {
+      "gone": "That version is no longer kept.",
+      "invalid": "This version cannot be restored: it is not a valid layout.",
+      "notKept": "The previous version of the layout could not be kept.",
+      "notRead": "The version could not be read."
+    },
+    "catalog": {
+      "offRefresh": "Turn on {catalog} before refreshing it.",
+      "off": "{catalog} is turned off. Turn it on to fetch its fonts.",
+      "familyNotListed": "{family} is not in the {catalog} list. Refresh the catalog.",
+      "notRefreshed": "{catalog} could not be refreshed. {reason}",
+      "previewsUnavailable": "Catalog previews are not available here.",
+      "previewNotFetched": "The preview of {family} could not be fetched. {reason}",
+      "familyNotDownloaded": "{family} could not be downloaded. {reason}",
+      "notAvailable": "{catalog} is not available in this version.",
+      "cacheUnreadable": "The {catalog} cache cannot be read. Refresh the catalog.",
+      "tooSlow": "The catalog took too long to answer. Try again later.",
+      "unreachable": "The catalog could not be reached. Check the connection and try again.",
+      "answeredError": "The catalog answered with an error ({status}). Try again later.",
+      "tooMuchData": "The catalog sent more data than Font Fu accepts.",
+      "badIndex": "The catalog sent an index Font Fu cannot read.",
+      "incompleteIndex": "The catalog sent an incomplete index Font Fu cannot read.",
+      "badFileList": "The catalog sent a file list Font Fu cannot read.",
+      "badFile": "The catalog sent a file Font Fu cannot read.",
+      "cacheNotSaved": "The catalog cache could not be saved.",
+      "familyNotFound": "The {catalog} family \"{family}\" was not found."
+    },
+    "fontFile": {
+      "notRead": "The font file could not be read.",
+      "notPreviewable": "This file is not a font the preview can show.",
+      "noSuchFace": "Face {index} of the font file was not found."
+    },
+    "metadataMerge": {
+      "noConflict": "Face {kept} has no conflict on that field with face {take}."
+    },
+    "index": {
+      "folderNotMade": "The library index folder could not be created.",
+      "madeByNewer": "The library index was made by a newer Font Fu. Update the app to open it.",
+      "notReadOrWritten": "The library index could not be read or written."
+    },
+    "glyph": {
+      "notFound": "The glyph '{glyph}' (U+{codePoint}) of face {face} was not found.",
+      "malformed": "This glyph cannot be exported: the font data is malformed.",
+      "noOutlines": "This font has no outlines to export."
+    },
+    "sidecar": {
+      "notRead": "A sidecar metadata file could not be read.",
+      "notWritten": "A sidecar metadata file could not be written."
+    },
+    "sourceList": {
+      "notSaved": "The list of library folders could not be saved."
+    },
+    "inventory": {
+      "notSaved": "The license inventory could not be saved there."
+    },
+    "palettes": {
+      "malformed": "The font's palettes cannot be read: its font data is malformed."
+    },
+    "color": {
+      "notHex": "A colour must be CSS hex, like #1a1a1a."
+    },
+    "previewCache": {
+      "notOpened": "The preview cache could not be opened."
+    },
+    "layoutBlock": {
+      "noFont": "A block has no font to be set in."
+    },
+    "layoutHistory": {
+      "notRead": "The layout history could not be read."
+    },
+    "outputFolder": {
+      "notOpened": "The output folder could not be opened.",
+      "notMade": "The output folder could not be created.",
+      "isAFile": "The output folder is a file. Choose a folder."
+    },
+    "exportFace": {
+      "failed": "{font}: {reason}"
+    },
+    "webFont": {
+      "notWritten": "The web font could not be written.",
+      "type1": "This is a Type 1 font. Only TrueType and OpenType fonts can be converted to web fonts.",
+      "notSfnt": "This file is not a TrueType or OpenType font.",
+      "damaged": "The font is damaged and cannot be converted.",
+      "tooLarge": "The font is too large for a web font.",
+      "tooManyTables": "The font has too many tables for a web font."
+    },
+    "logging": {
+      "alreadySetUp": "Logging is already set up."
+    },
+    "logFile": {
+      "notOpened": "The log file could not be opened."
+    },
+    "sourceFolder": {
+      "notOpened": "The source folder could not be opened.",
+      "notWatched": "The source folder could not be watched."
+    },
+    "link": {
+      "broken": "A link points to nothing.",
+      "notFollowed": "A link could not be followed."
+    },
+    "watch": {
+      "notStarted": "File changes cannot be watched."
+    },
+    "appFolder": {
+      "notCreated": "An app folder could not be created."
+    },
+    "updateCheck": {
+      "notSaved": "The time of the last update check could not be saved."
+    },
+    "updateNotice": {
+      "notSaved": "The update notice could not be saved."
+    },
+    "setExport": {
+      "notAnExport": "{path} is not a set exported by Font Fu."
+    },
+    "path": {
+      "notFound": "The path could not be found.",
+      "notUnicode": "The path is not valid Unicode. Choose another path."
+    },
+    "cleanupApply": {
+      "needsYes": "With --json, fm duplicates apply cannot ask. Add --yes to apply the plan."
+    },
+    "manPages": {
+      "notWritten": "The man pages could not be written to {path}."
+    },
+    "commandLine": {
+      "notValid": "The command line is not valid. See fm --help."
+    },
+    "appFolders": {
+      "notFound": "The app folders could not be found."
+    },
+    "localApi": {
+      "tokenRefused": "Font Fu did not accept the token of its local API. Check the token in Font Fu under Settings > Local API, or restart Font Fu.",
+      "notRunning": "Font Fu is not running, or its local API does not answer.",
+      "connectionLost": "The connection to Font Fu was lost."
+    },
+    "ipc": {
+      "messageTooLong": "The message is longer than 1 MiB.",
+      "notJson": "The message is not valid JSON.",
+      "otherVersion": "The client sent message version {client}, but Font Fu speaks version {served}.",
+      "noMethod": "Font Fu has no method `{method}`.",
+      "notARequest": "The message is not a request."
+    }
   },
   "shell": {
     "helpWindowTitle": "Font Fu Help",

@@ -5,12 +5,13 @@
 // for every face of the family.
 import { computed, nextTick, ref, watch } from 'vue';
 import type { LicenseType, ReceiptChange, ReceiptPlace } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useSelectionStore } from '../stores/selection';
 import CopyValue from './CopyValue.vue';
 import UiChevron from './ui/UiChevron.vue';
 import UiNumberField from './ui/UiNumberField.vue';
 import UiSelect from './ui/UiSelect.vue';
+import ErrorText from './ErrorText.vue';
 
 const selection = useSelectionStore();
 const license = computed(() => selection.detail?.license);
@@ -112,7 +113,7 @@ function clearAll(): void {
     </h4>
     <div v-show="open" id="fm-license-fields" class="fields">
       <p v-if="selection.licenseError" role="alert" class="error">
-        {{ errorMessage(selection.licenseError) }}
+        <ErrorText :error="selection.licenseError" />
       </p>
       <dl>
         <dt>

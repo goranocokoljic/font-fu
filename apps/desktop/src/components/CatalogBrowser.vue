@@ -31,6 +31,8 @@ import SearchBox from './SearchBox.vue';
 import UiButton from './ui/UiButton.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 import type { SegmentOption } from './ui/UiSegmentedControl.vue';
+import ErrorText from './ErrorText.vue';
+import ErrorCode from './ErrorCode.vue';
 
 const props = withDefaults(defineProps<{ overscan?: number }>(), { overscan: 2 });
 
@@ -255,7 +257,7 @@ function downloadClosed(): void {
       </div>
     </AppToolbar>
     <p v-if="store.checkError" class="banner error" role="alert" data-testid="catalog-updates">
-      {{ errorMessage(store.checkError) }}
+      <ErrorText :error="store.checkError" />
     </p>
     <p v-else-if="updatesNote" class="banner" role="status" data-testid="catalog-updates">
       {{ updatesNote }}
@@ -263,7 +265,9 @@ function downloadClosed(): void {
     <p v-if="offlineNote" class="banner" role="status" data-testid="catalog-offline">
       {{ offlineNote }}
     </p>
-    <p v-else-if="refreshFailure" class="banner error" role="alert">{{ refreshFailure }}</p>
+    <p v-else-if="refreshFailure" class="banner error" role="alert">
+      {{ refreshFailure }} <ErrorCode :error="store.refreshError" />
+    </p>
     <CatalogDownload
       v-if="store.download && store.download.catalog === catalog.id"
       @close="downloadClosed"
@@ -319,7 +323,7 @@ function downloadClosed(): void {
       </div>
     </div>
     <section v-else class="empty" :aria-label="t('catalogs.listLabel', { name: catalog.name })">
-      <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+      <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
       <p v-else-if="store.listed && store.query">{{ t('catalogs.noMatches') }}</p>
       <p v-else-if="store.listed && !catalog.refreshedAt">{{ t('catalogs.empty') }}</p>
     </section>

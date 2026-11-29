@@ -8,9 +8,10 @@
 // numbers and its `locl` support.
 import { computed, ref } from 'vue';
 import type { BlockCoverage, FaceLanguageCoverage } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useCoverageStore } from '../stores/coverage';
 import UiBadge from './ui/UiBadge.vue';
+import ErrorText from './ErrorText.vue';
 
 const emit = defineEmits<{
   /** The user chose a block: jump the glyph map to it. */
@@ -61,7 +62,7 @@ const missingOf = (l: FaceLanguageCoverage) => store.missing.get(l.code);
 <template>
   <section class="coverage" aria-labelledby="fm-coverage-title">
     <h3 id="fm-coverage-title">{{ t('coverage.title') }}</h3>
-    <p v-if="store.error" class="muted" role="alert">{{ errorMessage(store.error) }}</p>
+    <p v-if="store.error" class="muted" role="alert"><ErrorText :error="store.error" /></p>
     <p v-else-if="store.loading" class="muted" role="status">{{ t('coverage.counting') }}</p>
     <template v-else-if="store.coverage">
       <h4 id="fm-coverage-blocks">{{ t('coverage.blocks') }}</h4>
@@ -110,7 +111,7 @@ const missingOf = (l: FaceLanguageCoverage) => store.missing.get(l.code);
               {{ t('coverage.allCovered', { count: l.total }) }}
             </p>
             <p v-else-if="store.missingErrors.get(l.code)" class="muted" role="alert">
-              {{ errorMessage(store.missingErrors.get(l.code)) }}
+              <ErrorText :error="store.missingErrors.get(l.code)" />
             </p>
             <p v-else-if="!missingOf(l)" class="muted" role="status">
               {{ t('coverage.listing') }}

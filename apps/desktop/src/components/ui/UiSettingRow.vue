@@ -12,6 +12,7 @@
 // status region, for a row whose title is a state (About's "Font Fu is up to date."): a change
 // of the state is announced once, the line under it is not.
 import { computed, useId } from 'vue';
+import ErrorCode from '../ErrorCode.vue';
 
 const props = defineProps<{
   title: string;
@@ -19,6 +20,8 @@ const props = defineProps<{
   value?: string;
   empty?: string;
   error?: string;
+  /** The code of the error said in `error`, shown after it (E59.4). */
+  errorCode?: string | null;
   live?: boolean;
 }>();
 
@@ -49,7 +52,9 @@ const control = computed(() => ({
         ><slot name="value">{{ value }}</slot></bdi
       >
       <span v-else-if="empty" class="line empty">{{ empty }}</span>
-      <span v-if="error" :id="errorId" role="alert" class="error">{{ error }}</span>
+      <span v-if="error" :id="errorId" role="alert" class="error"
+        >{{ error }}<template v-if="errorCode"> <ErrorCode :code="errorCode" /></template
+      ></span>
     </div>
     <div v-if="$slots.default" class="control">
       <slot :control="control" />

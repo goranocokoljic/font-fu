@@ -13,7 +13,7 @@
 // Escape closes and gives the focus back to where it was.
 import { computed, nextTick, ref, watch, watchEffect, onMounted } from 'vue';
 import type { FaceId, FaceSummary } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { sampleText } from '../preview/sampleText';
 import { fallbackTitle, specimenOf } from '../preview/tofu';
 import { usePreviewStore, type PreviewSettings } from '../stores/preview';
@@ -24,6 +24,7 @@ import UiButton from './ui/UiButton.vue';
 import UiEmptyState from './ui/UiEmptyState.vue';
 import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{ preview: PreviewSettings }>();
 const emit = defineEmits<{
@@ -229,7 +230,7 @@ function onKeyDown(e: KeyboardEvent): void {
     </section>
     <p v-if="similar.loading" class="message" role="status">{{ t('similar.loading') }}</p>
     <p v-else-if="similar.error" class="message error" role="alert">
-      {{ t('similar.error', { message: errorMessage(similar.error) }) }}
+      <ErrorText :error="similar.error" :around="(m) => t('similar.error', { message: m })" />
     </p>
     <div v-else-if="!items.length" class="empty" data-testid="similar-empty">
       <div role="status">

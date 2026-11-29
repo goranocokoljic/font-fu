@@ -10,6 +10,7 @@ import { errorMessage, t } from '../i18n';
 import { useCatalogsStore } from '../stores/catalogs';
 import { useSourcesStore } from '../stores/sources';
 import UiSelect from './ui/UiSelect.vue';
+import ErrorCode from './ErrorCode.vue';
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -178,7 +179,7 @@ const folderName = computed(() => family.value?.name ?? '');
       :value="state.phase === 'scanning' && state.scan?.total ? state.scan.done : undefined"
     />
     <p v-if="failure" class="error" role="alert" data-testid="catalog-download-error">
-      {{ failure }}
+      {{ failure }} <ErrorCode :error="state?.error ?? state?.result?.error" />
     </p>
     <div v-if="state.phase === 'done'" class="buttons">
       <button ref="closeButton" type="button" class="button" @click="close">

@@ -37,7 +37,7 @@
 // library that pairs with the locked roles, crossfading the blocks; Ctrl/Cmd-Z takes the last
 // shuffle or Try pick back (a text field keeps the key for its own undo). The rail's "Browse
 // catalogs" goes to the library with the first online catalog open.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { StudioContext } from '../api/types';
 import StudioExportMenu, { type ExportChoice } from '../components/StudioExportMenu.vue';
@@ -45,12 +45,13 @@ import StudioPanel from '../components/StudioPanel.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
 import UiSegmentedControl, { type SegmentOption } from '../components/ui/UiSegmentedControl.vue';
-import { errorMessage, t } from '../i18n';
+import { errorCode, errorMessage, t } from '../i18n';
 import { formatChord, matches, type Chord } from '../keyboard/keymap';
 import { useCatalogsStore } from '../stores/catalogs';
 import { useActions, useCommandsStore } from '../stores/commands';
 import { parseFaceId, useSelectionStore } from '../stores/selection';
 import { FIRST_PANEL, blockScope, layoutsOf, namedAfter, useStudioStore } from '../stores/studio';
+import ErrorCode from '../components/ErrorCode.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -177,6 +178,15 @@ function keepPairing(id: string): void {
 const status = ref<(() => string) | null>(null);
 const saveError = computed(() => (firstLayouts.error ? errorMessage(firstLayouts.error) : null));
 const message = computed(() => saveError.value ?? status.value?.() ?? '');
+/** The failure the status line says, for its code (E59.4). */
+const failed = shallowRef<unknown>(null);
+const failedCode = computed(() =>
+  firstLayouts.error
+    ? errorCode(firstLayouts.error)
+    : failed.value
+      ? errorCode(failed.value)
+      : null,
+);
 
 /** The open layout is the first pairing's own: named after its faces (E45.4). */
 const ownLayout = computed(() => {
@@ -201,6 +211,7 @@ async function save(): Promise<void> {
   const from = firstLayouts.saved?.id;
   if (!canSave.value || !name || !from) return;
   status.value = null;
+  failed.value = null;
   if (ownLayout.value) {
     if (await firstLayouts.save()) status.value = () => t('studio.saved');
     return;
@@ -218,6 +229,7 @@ const canExport = computed(() => Boolean(face.value && firstLayouts.saved && !fi
 async function exportAs(choice: ExportChoice): Promise<void> {
   if (!canExport.value || !face.value) return;
   status.value = null;
+  failed.value = null;
   if (choice === 'pdf') {
     await studio.print(FIRST_PANEL);
     return;
@@ -226,6 +238,7 @@ async function exportAs(choice: ExportChoice): Promise<void> {
   if (path) status.value = () => t('studio.exported', { path });
   else if (studio.exported && 'error' in studio.exported) {
     const { error } = studio.exported;
+    failed.value = error;
     status.value = () => errorMessage(error);
   }
 }
@@ -244,6 +257,7 @@ async function shuffle(): Promise<void> {
   if (!canShuffle.value || !scope || !draft || shuffling.value) return;
   shuffling.value = true;
   status.value = null;
+  failed.value = null;
   try {
     const result = await studio.shuffle(scope, draft, face.value);
     if ('changed' in result) {
@@ -251,6 +265,7 @@ async function shuffle(): Promise<void> {
       status.value = () => t('studio.shuffled', { count: n, undo: undoLabel.value });
     } else if (result.none === 'failed') {
       const { error } = studio;
+      failed.value = error;
       status.value = () => (error ? errorMessage(error) : '');
     } else if (result.none !== 'stale') {
       const why = result.none;
@@ -390,7 +405,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       </div>
     </header>
     <p class="status" :class="{ shown: message }" role="status" data-testid="studio-status">
-      {{ message }}
+      {{ message }} <ErrorCode v-if="message" :code="failedCode" />
     </p>
     <div class="panels">
       <StudioPanel

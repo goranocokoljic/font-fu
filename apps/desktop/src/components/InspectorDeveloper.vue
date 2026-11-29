@@ -7,7 +7,7 @@
 // to a design app carries; it is the drag's keyboard route.
 import { computed, ref, watch } from 'vue';
 import { useClient } from '../api/client';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useAxesStore } from '../stores/axes';
 import { useFeaturesStore } from '../stores/features';
 import { useFontSwitchStore } from '../stores/fontSwitch';
@@ -15,6 +15,7 @@ import { useSelectionStore } from '../stores/selection';
 import InspectorTabHead from './InspectorTabHead.vue';
 import UiButton from './ui/UiButton.vue';
 import { useCopy } from './useCopy';
+import ErrorText from './ErrorText.vue';
 
 const selection = useSelectionStore();
 const axesSet = useAxesStore();
@@ -44,7 +45,7 @@ const request = computed(() =>
 );
 
 const snippet = ref('');
-const error = ref<string | null>(null);
+const error = ref<unknown>(null);
 // Only the answer to the latest request is shown; a slow earlier one is dropped.
 let latest = 0;
 
@@ -65,7 +66,7 @@ watch(
     } catch (e) {
       if (ticket !== latest) return;
       snippet.value = '';
-      error.value = errorMessage(e);
+      error.value = e;
     }
   },
   { immediate: true, deep: true },
@@ -100,7 +101,7 @@ watch(
           {{ t('fontSwitch.copy') }}
         </UiButton>
       </InspectorTabHead>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="error" class="error" role="alert"><ErrorText :error="error" /></p>
       <pre v-else class="snippet" data-testid="css-snippet"><code>{{ snippet }}</code></pre>
     </template>
   </div>

@@ -6,6 +6,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import type { Conflict, OutcomeStatus } from '../api/types';
 import { errorMessage, t } from '../i18n';
 import { useSelectionStore } from '../stores/selection';
+import ErrorCode from './ErrorCode.vue';
 
 const selection = useSelectionStore();
 
@@ -46,7 +47,12 @@ function clashText(c: Conflict): string {
 </script>
 
 <template>
-  <p v-if="outcomeMessage" role="alert" class="outcome">{{ outcomeMessage }}</p>
+  <p v-if="outcomeMessage" role="alert" class="outcome">
+    {{ outcomeMessage
+    }}<template v-if="selection.outcome?.status === 'failed'">
+      <ErrorCode :error="selection.outcome.error"
+    /></template>
+  </p>
   <div
     v-if="selection.pending"
     role="alertdialog"

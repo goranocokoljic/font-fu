@@ -12,12 +12,13 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { FaceDetail, FaceId, FamilyHit } from '../api/types';
 import { COMPARE_SIZE, compareLayout } from '../glyphs/compare';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { codePointLabel } from '../glyphs/layout';
 import { useFaceLoader } from '../preview/faceLoader';
 import { useGlyphCompareStore } from '../stores/glyphCompare';
 import UiIconButton from './ui/UiIconButton.vue';
 import UiSelect from './ui/UiSelect.vue';
+import ErrorText from './ErrorText.vue';
 
 const compare = useGlyphCompareStore();
 const loader = useFaceLoader();
@@ -278,7 +279,7 @@ function onKeyDown(e: KeyboardEvent): void {
           <span class="muted">{{ t('glyphCompare.px') }}</span>
         </div>
       </div>
-      <p v-if="compare.error" class="muted" role="alert">{{ errorMessage(compare.error) }}</p>
+      <p v-if="compare.error" class="muted" role="alert"><ErrorText :error="compare.error" /></p>
       <p v-if="!compare.other" class="muted" role="status">
         {{ t('glyphCompare.pick', { codePoint: cpLabel }) }}
       </p>

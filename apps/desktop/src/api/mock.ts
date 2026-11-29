@@ -36,6 +36,7 @@ import {
 } from './mockFolderPairs';
 import { coded } from './errorKeys';
 import { mockPlanCleanup } from './mockCleanup';
+import { withFailNext } from './mockFail';
 import {
   applyDraftUpdate,
   overviewFromPlan,
@@ -6005,7 +6006,7 @@ function wallExtras(): Pick<
 const library = libraryFromUrl();
 
 // Browser mode (e2e) steps scans slowly enough to see the inline progress.
-export const mockClient: FmClient = createMockClient({
+const browserClient: FmClient = createMockClient({
   scanStepMs: 150,
   // `?mockSources=1` adds a folder in Dropbox and a missing one (Settings › Sources, E50.13).
   moreSources: countFromUrl('mockSources', 1) ? mockMoreSources : [],
@@ -6138,3 +6139,6 @@ export const mockClient: FmClient = createMockClient({
   // `?mockMcpConfirm=1`: turning the deactivate_fonts grant on asks a confirmation.
   mcpConfirm: countFromUrl('mockMcpConfirm', 1) > 0,
 });
+
+// `window.__fmMockFailNext` makes a method's next call fail with a coded error (E59.4).
+export const mockClient: FmClient = withFailNext(browserClient);

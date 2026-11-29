@@ -23,6 +23,7 @@ import SetupUpdatesStep from './SetupUpdatesStep.vue';
 import UiButton from './ui/UiButton.vue';
 import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
+import ErrorCode from './ErrorCode.vue';
 
 const setup = useSetupStore();
 const sources = useSourcesStore();
@@ -94,7 +95,10 @@ function onKey(e: KeyboardEvent): void {
         </div>
       </FmFade>
 
-      <p v-if="setup.error" class="error" role="alert">{{ setup.error }}</p>
+      <p v-if="setup.error" class="error" role="alert">
+        {{ setup.error
+        }}<template v-if="setup.errorCode"> <ErrorCode :code="setup.errorCode" /></template>
+      </p>
 
       <footer class="actions">
         <UiButton

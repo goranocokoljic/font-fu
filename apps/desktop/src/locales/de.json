@@ -23,7 +23,10 @@
     "reset": "Zurücksetzen",
     "rename": "Umbenennen",
     "delete": "Löschen",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "errorCode": "Fehlercode",
+    "copyError": "Kopieren",
+    "copiedError": "Meldung und Code kopiert"
   },
   "language": {
     "label": "Sprache der App",
@@ -42,7 +45,567 @@
     "busy": "Gerade läuft eine andere Aufgabe. Versuche es gleich noch einmal.",
     "io": "Eine Datei konnte nicht gelesen oder geschrieben werden.",
     "cancelled": "Abgebrochen.",
-    "internal": "Etwas ist schiefgegangen. Die Protokolldatei enthält die Einzelheiten."
+    "internal": "Etwas ist schiefgegangen. Die Protokolldatei enthält die Einzelheiten.",
+    "settings": {
+      "cacheSizeOutOfRange": "Die Cachegröße muss zwischen {min} und {max} MB liegen.",
+      "rescanIntervalOutOfRange": "Das Intervall für das Neueinlesen muss zwischen 0 (aus) und {max} Minuten liegen.",
+      "notRead": "Die Einstellungsdatei konnte nicht gelesen werden.",
+      "notValid": "Die Einstellungsdatei ist nicht gültig. Korrigiere oder entferne sie, um die Standardwerte zu verwenden.",
+      "notSaved": "Die Einstellungen konnten nicht gespeichert werden."
+    },
+    "downloadFolder": {
+      "notAbsolute": "Wähle den Ordner für installierte Schriften mit seinem vollständigen Pfad."
+    },
+    "startAtLogin": {
+      "unavailable": "„Bei der Anmeldung starten“ ist auf diesem System nicht verfügbar.",
+      "notTurnedOn": "„Bei der Anmeldung starten“ konnte nicht eingeschaltet werden: Das System hat den Anmeldeeintrag abgelehnt.",
+      "notTurnedOff": "„Bei der Anmeldung starten“ konnte nicht ausgeschaltet werden: Das System hat das Entfernen des Anmeldeeintrags abgelehnt."
+    },
+    "language": {
+      "unknown": "Diese Sprache steht nicht in der Liste der Sprachen."
+    },
+    "theme": {
+      "unknown": "Dieses Design gibt es nicht."
+    },
+    "setup": {
+      "unavailable": "Die Einrichtung beim ersten Start ist hier nicht verfügbar.",
+      "downloadFolderChosen": "Den Ordner für installierte Schriften legst du fest, indem du ihn wählst, nicht indem du den Schritt überspringst."
+    },
+    "mcp": {
+      "unavailable": "Der MCP-Server ist hier nicht verfügbar.",
+      "noGrantNeeded": "{tool} braucht keine Freigabe: Nur Werkzeuge, die etwas ändern, brauchen eine.",
+      "toolNotAllowed": "KI-Assistenten dürfen {tool} noch nicht nutzen. Schalte „{label}“ unter Einstellungen → KI-Assistenten ein, um es zu erlauben.",
+      "userRefused": "Der Nutzer hat {tool} nicht erlaubt. Nichts wurde geändert.",
+      "requestGone": "Diese Anfrage eines KI-Assistenten wurde schon beantwortet oder ist abgelaufen.",
+      "mutationsRefused": "Font Fu erlaubt KI-Assistenten hier nicht, Schriften zu ändern.",
+      "badArguments": "Die Argumente für {tool} sind nicht gültig: {reason}.",
+      "toolNotFound": "Das Tool {tool} wurde nicht gefunden.",
+      "sourceAndFolder": "Gib source_id oder folder an, nicht beides.",
+      "halfFolderPair": "Ein Ordnerpaar braucht keep_folder und remove_folder.",
+      "manyScopes": "Gib einen Bereich an: source_id, folder, set_ids oder keep_folder mit remove_folder.",
+      "languagesAndText": "Gib entweder languages oder text an, nicht beides.",
+      "noLanguagesOrText": "Gib languages oder text zum Prüfen an.",
+      "manyTargets": "Gib nur eines von face_ids, family_id, collection_id oder set_id an.",
+      "noTarget": "Gib face_ids, family_id, collection_id oder set_id zum Aktivieren an.",
+      "previewTextTooLong": "Der Vorschautext darf höchstens {max} Zeichen lang sein.",
+      "presetsAndText": "Gib entweder subset_presets oder subset_text an, nicht beides.",
+      "noSpecimenFolder": "Wähle einen Ordner für das Schriftmuster.",
+      "specimenExists": "{path} ist schon da. Gib overwrite an, um es zu ersetzen."
+    },
+    "endpoint": {
+      "unavailable": "Die lokale API ist hier nicht verfügbar.",
+      "fileNotRemoved": "Die Datei der lokalen API konnte nicht entfernt werden.",
+      "tokenNotSaved": "Das Token der lokalen API konnte nicht gespeichert werden.",
+      "fileNotWritten": "Die Datei der lokalen API konnte nicht geschrieben werden.",
+      "mcpOff": "Der MCP-Server ist aus. Schalte ihn unter Einstellungen > KI-Assistenten ein.",
+      "tokenRequired": "Ein gültiges Token ist nötig (Authorization: Bearer <token>).",
+      "badVersionHeader": "Der Header {header} muss eine Version wie {version} sein.",
+      "versionTakesGet": "Die Versionsroute nimmt GET an.",
+      "eventsTakeGet": "Der Ereignisstrom nimmt GET an.",
+      "routesTakePost": "Jede Route nimmt POST an.",
+      "routeNotFound": "Die Route {route} wurde nicht gefunden.",
+      "bodyTooLarge": "Der Inhalt der Anfrage ist zu groß.",
+      "bodyUnreadable": "Der Inhalt der Anfrage konnte nicht gelesen werden.",
+      "fromWebPage": "Anfragen von einer Webseite sind nicht erlaubt.",
+      "badHost": "Der Host-Header muss 127.0.0.1 oder localhost mit diesem Port sein.",
+      "notJsonForMethod": "Die Anfrage ist kein gültiges JSON für diese Methode.",
+      "noRequestTaken": "Diese Methode nimmt keine Anfrage an.",
+      "windowOnly": "Nur das Fenster von Font Fu kann ändern, was KI-Assistenten dürfen."
+    },
+    "update": {
+      "quitInstallRefused": "Font Fu kann hier keine Updates beim Beenden installieren. {reason}",
+      "noLongerOffered": "Version {version} ist nicht mehr das angebotene Update. Suche noch einmal nach Updates.",
+      "confirmMajor": "Version {version} ist ein großes Update. Bestätige es ein zweites Mal, um es zu installieren.",
+      "badVersion": "„{version}“ ist keine Versionsnummer.",
+      "downloadGone": "Das geladene Update ist nicht mehr da.",
+      "notSigned": "Das Update wurde nicht installiert: Es ist nicht mit dem Release-Schlüssel von Font Fu signiert. Lade Font Fu stattdessen von seiner Release-Seite.",
+      "notInstalled": "Das Update konnte nicht geladen oder installiert werden. Versuche es später noch einmal.",
+      "serverUnreachable": "Font Fu konnte seinen Release-Server nicht erreichen. Prüfe deine Verbindung und versuche es noch einmal.",
+      "notOffered": "{reason}",
+      "noneOnOffer": "Es wird kein Update angeboten. Suche zuerst nach Updates.",
+      "notSaved": "Das geladene Update konnte nicht gespeichert werden.",
+      "notPrepared": "Das Update konnte nicht vorbereitet werden."
+    },
+    "cleanupPlan": {
+      "otherVersion": "Dieser Plan wurde von einer anderen Version von Font Fu erstellt. Plane die Bereinigung noch einmal.",
+      "fileTwice": "{path} steht zweimal im Plan.",
+      "choiceNotAConflict": "Eine Auswahl nennt einen Wert, der kein Konflikt dieses Plans ist.",
+      "notWritten": "Der Plan konnte nicht nach {path} geschrieben werden.",
+      "notAPlan": "{path} ist kein Aufräumplan von Font Fu."
+    },
+    "cleanupDraft": {
+      "notACopy": "{path} ist keine Kopie dieser Schrift.",
+      "namedTwice": "{path} ist zweimal genannt.",
+      "systemCopyStays": "Eine Kopie in einem Systemschriftordner bleibt immer. Font Fu verschiebt nie Systemschriften.",
+      "keepOneCopy": "Behalte mindestens eine Kopie der Schrift."
+    },
+    "duplicateSet": {
+      "gone": "{set} ist kein Satz von Duplikaten mehr.",
+      "notFound": "Der Satz von Duplikaten {id} wurde nicht gefunden.",
+      "notACopy": "{path} ist keine Kopie von {set}."
+    },
+    "folderPair": {
+      "sameFolder": "Wähle zwei verschiedene Ordner.",
+      "gone": "{keep} und {remove} enthalten nicht mehr dieselben Schriften.",
+      "notASide": "{folder} ist keine Seite dieses Ordnerpaars.",
+      "sourceRootKept": "{folder} ist ein Ordner, den du zur Bibliothek hinzugefügt hast: Er kann die Seite sein, die bleibt, nie die Seite, die entfernt wird.",
+      "systemFolderKept": "{folder} ist ein Systemschriftordner: Er kann die Seite sein, die bleibt, nie die Seite, die entfernt wird.",
+      "libraryFolderKept": "{folder} ist der Bibliotheksordner: Er kann die Seite sein, die bleibt, nie die Seite, die entfernt wird.",
+      "noLibraryFont": "Der Ordner enthält keine Schrift der Bibliothek."
+    },
+    "preferredFolder": {
+      "notAbsolute": "Wähle jeden bevorzugten Ordner mit seinem vollständigen Pfad."
+    },
+    "keepCopy": {
+      "noKeep": "Wähle die Kopie, die bleibt.",
+      "noTrash": "Wähle mindestens eine Kopie, die in den Papierkorb kommt.",
+      "keepIsTrashed": "Die Kopie, die bleibt, kann nicht auch in den Papierkorb kommen.",
+      "listedTwice": "{path} steht zweimal in der Liste.",
+      "notADuplicate": "{path} ist kein Duplikat mehr.",
+      "notOfKept": "{path} ist keine Kopie der Schrift, die du behältst.",
+      "keepGone": "Die Kopie, die bleibt, ist nicht mehr da, daher wurde nichts verschoben: {path}."
+    },
+    "api": {
+      "serverTooOld": "Der Client spricht API {client}, aber Font Fu bietet API {served}: Aktualisiere Font Fu auf eine Version, die API {major}.x bietet.",
+      "clientTooOld": "Der Client spricht API {client}, aber Font Fu bietet API {served}: Aktualisiere den Client auf eine Version für API {major}.x."
+    },
+    "font": {
+      "unnamed": "Nenne eine Schrift: eine Schnitt-ID oder einen Schriftnamen.",
+      "notCalled": "Keine Schrift in der Bibliothek heißt „{font}“.",
+      "ambiguous": "„{font}“ passt zu {count} Schriften. Verwende stattdessen eine ihrer IDs.",
+      "ambiguousFamily": "„{font}“ passt zu {count} Familien. Nenne eine Familie."
+    },
+    "source": {
+      "notFound": "Die Quelle {id} wurde nicht gefunden.",
+      "noFolder": "Wähle einen Ordner zum Hinzufügen.",
+      "noCopyFolder": "Wähle einen Bibliotheksordner, in den die Schriften kopiert werden.",
+      "alreadyAdded": "Dieser Ordner ist schon in der Bibliothek.",
+      "systemNotRemovable": "Systemschriften können nicht entfernt werden.",
+      "fontsActive": "Deaktiviere die Schriften dieses Ordners, bevor du ihn entfernst.",
+      "notAFolder": "Die Quelle ist kein Ordner."
+    },
+    "folder": {
+      "notFound": "Der Ordner {path} wurde nicht gefunden.",
+      "insideSource": "Dieser Ordner liegt in {folder}, der schon in der Bibliothek ist.",
+      "unreadable": "Ein Ordner konnte nicht gelesen werden.",
+      "unreadableToEnd": "Ein Ordner konnte nicht bis zum Ende gelesen werden."
+    },
+    "import": {
+      "copyNotAvailable": "Schriften in einen Ordner kopieren ist in dieser Version noch nicht verfügbar."
+    },
+    "catalogs": {
+      "notAvailable": "Online-Kataloge sind in dieser Version noch nicht verfügbar."
+    },
+    "layouts": {
+      "notAvailable": "Satzbilder speichern ist in dieser Version noch nicht verfügbar.",
+      "folderNotRead": "Der Layoutordner konnte nicht gelesen werden."
+    },
+    "layoutExport": {
+      "notAvailable": "Satzbilder exportieren ist in dieser Version noch nicht verfügbar.",
+      "badScale": "Ein Layout wird in 1x oder 2x exportiert.",
+      "unknownBlock": "Eine Schrift wurde für einen Block angegeben, den es nicht gibt."
+    },
+    "trash": {
+      "notAvailable": "Dateien in den Papierkorb verschieben ist in dieser Version noch nicht verfügbar."
+    },
+    "receipt": {
+      "appDataNotAvailable": "Belege im Datenordner der App aufbewahren ist in dieser Version noch nicht verfügbar.",
+      "notTrashed": "Der alte Beleg konnte nicht in den Papierkorb verschoben werden: {reason}",
+      "notNextToFont": "Der Beleg kann nicht neben dieser Schrift aufbewahrt werden: Ihr Ordner ist ein Systemordner, pausiert oder nicht da. Bewahre ihn stattdessen im Datenordner der App auf.",
+      "fileMissing": "Die Belegdatei ist nicht mehr da. Wähle die Datei noch einmal.",
+      "notCopied": "Der Beleg konnte nicht kopiert werden.",
+      "notAFile": "Der Beleg muss eine Datei sein.",
+      "tooManyNamed": "Im Ordner „{folder}“ liegen schon zu viele Belege mit einem Namen wie diesem."
+    },
+    "setFile": {
+      "notAbsolute": "Wähle, wo die Set-Datei liegt.",
+      "notFound": "Die Set-Datei {path} wurde nicht gefunden.",
+      "notSaved": "Das Set konnte dort nicht gespeichert werden.",
+      "notASetFile": "Diese Datei ist keine Set-Datei von Font Fu.",
+      "notOpened": "Die Set-Datei konnte nicht geöffnet werden.",
+      "notWritten": "Das Set konnte nicht nach {path} geschrieben werden."
+    },
+    "compare": {
+      "sameCopy": "Wähle zwei verschiedene Kopien zum Vergleichen.",
+      "fontCount": "Vergleiche 2 bis 4 Schriften.",
+      "textTooLong": "Der Vergleichstext darf höchstens 500 Zeichen lang sein."
+    },
+    "export": {
+      "nothingPicked": "Wähle mindestens eine Schrift und ein Format.",
+      "noOutputFolder": "Wähle einen Zielordner.",
+      "familyEmpty": "Die Familie hat keine Schriften zum Exportieren.",
+      "licenseForbids": "{reasons}. Gib für die Familie eine Web-Lizenz an, um sie zu exportieren.",
+      "fileExists": "{name} ist schon im Zielordner. Wähle einen anderen Ordner oder verschiebe die Datei zuerst.",
+      "nameClash": "Zwei der Schriften würden beide als {name} geschrieben. Exportiere sie einzeln."
+    },
+    "snippet": {
+      "noFontPicked": "Wähle mindestens eine Schrift."
+    },
+    "specimen": {
+      "noFile": "Wähle eine Datei, in die das Schriftmuster gespeichert wird.",
+      "pdfNeedsApp": "Der PDF-Export braucht die laufende App Font Fu.",
+      "collectionEmpty": "Die Sammlung {name} ist leer. Füge Schriften hinzu, um ein Schriftmuster zu exportieren.",
+      "embeddingRestricted": "{fonts}: Einbetten eingeschränkt und keine Lizenz angegeben, daher darf die Schrift nicht in ein Schriftmuster eingebettet werden. Gib eine Lizenz für die Familie an, um sie zu exportieren.",
+      "notSaved": "Das Schriftmuster konnte nicht gespeichert werden.",
+      "notPrepared": "Das Schriftmuster konnte nicht vorbereitet werden.",
+      "pdfNotPrinted": "Das PDF-Schriftmuster konnte nicht gedruckt werden."
+    },
+    "brief": {
+      "limitOutOfRange": "Frage nach 1 bis {max} Schriften."
+    },
+    "download": {
+      "notAddedFolder": "Schriften können nur in einen Ordner geladen werden, den du hinzugefügt hast."
+    },
+    "decision": {
+      "notFound": "Die Entscheidung {id} wurde nicht gefunden."
+    },
+    "install": {
+      "noDownloadFolder": "Wähle zuerst den Ordner für installierte Schriften unter Einstellungen → Online-Kataloge.",
+      "relativeDownloadFolder": "Wähle den Ordner für installierte Schriften mit seinem vollständigen Pfad unter Einstellungen → Online-Kataloge.",
+      "systemFolder": "Schriften können nicht in einen Systemschriftordner installiert werden. Wähle einen anderen Ordner unter Einstellungen → Online-Kataloge.",
+      "systemFolderChosen": "Schriften können nicht in einen Systemschriftordner installiert werden. Wähle einen anderen Ordner.",
+      "notSaved": "Die geladenen Schriften konnten nicht gespeichert werden.",
+      "folderNotMade": "Der Ordner für installierte Schriften konnte nicht angelegt werden."
+    },
+    "activation": {
+      "fileNotFound": "Die Schriftdatei wurde nicht gefunden.",
+      "accessDenied": "Das System hat den Zugriff auf die Schriftdatei oder die Schrifteinstellungen nicht erlaubt.",
+      "unsupported": "Diese Schrift kann auf diesem System nicht aktiviert werden.",
+      "systemFailed": "Das System konnte die Aktivierung der Schrift nicht ändern.",
+      "notAvailable": "Das Aktivieren von Schriften ist auf diesem System nicht verfügbar.",
+      "needsTheApp": "Font Fu muss laufen, um Schriften zu aktivieren; starte es und versuche es noch einmal."
+    },
+    "file": {
+      "notLocal": "Wähle eine Datei auf diesem Computer.",
+      "unreadable": "Eine Datei konnte nicht gelesen werden.",
+      "notRead": "{path} konnte nicht gelesen werden.",
+      "alreadyExists": "{path} gibt es schon. Ersetze es mit --force."
+    },
+    "url": {
+      "notHttps": "Nur https-Adressen können geöffnet werden."
+    },
+    "browser": {
+      "notOpened": "Der Browser konnte nicht geöffnet werden."
+    },
+    "fileManager": {
+      "notOpened": "Der Dateimanager konnte nicht geöffnet werden."
+    },
+    "printDialog": {
+      "notOpened": "Der Druckdialog konnte nicht geöffnet werden."
+    },
+    "appLanguage": {
+      "notAvailable": "Diese Sprache ist nicht verfügbar."
+    },
+    "helpPage": {
+      "notFound": "Diese Hilfeseite gibt es nicht."
+    },
+    "face": {
+      "notFound": "Der Schnitt {id} wurde nicht gefunden.",
+      "malformed": "Dieser Schnitt kann nicht dargestellt werden: Seine Schriftdaten sind fehlerhaft."
+    },
+    "family": {
+      "notFound": "Die Familie {id} wurde nicht gefunden."
+    },
+    "collection": {
+      "notFound": "Die Sammlung {id} wurde nicht gefunden.",
+      "colorUnknown": "Wähle eine der acht Sammlungsfarben.",
+      "selfReference": "Die Regeln von „{name}“ schließen die Sammlung selbst ein.",
+      "nameTaken": "Eine Sammlung namens „{name}“ gibt es hier schon.",
+      "unnamed": "Gib der Sammlung einen Namen.",
+      "insideItself": "Eine Sammlung kann nicht in sich selbst oder in eine ihrer Untersammlungen.",
+      "notNamed": "Nenne eine Sammlung: ihre ID oder ihren Namen.",
+      "notCalled": "Keine Sammlung in der Bibliothek heißt „{name}“.",
+      "ambiguous": "„{name}“ passt zu {count} Sammlungen. Nimm stattdessen eine ihrer IDs."
+    },
+    "set": {
+      "notFound": "Das Set {id} wurde nicht gefunden.",
+      "unnamed": "Gib dem Set einen Namen.",
+      "nameTaken": "Es gibt schon ein Set namens „{name}“.",
+      "faceNotRead": "„{family} {style}“ wurde noch nicht eingelesen. Lies die Bibliothek ein und exportiere das Set dann noch einmal.",
+      "notNamed": "Nenne ein Set: seine ID oder seinen Namen.",
+      "notCalled": "Kein Set in der Bibliothek heißt „{name}“.",
+      "ambiguous": "„{name}“ passt zu {count} Sets. Nimm stattdessen eine ihrer IDs."
+    },
+    "character": {
+      "notFound": "Das Zeichen U+{codePoint} wurde nicht gefunden.",
+      "notACharacter": "U+{codePoint} ist kein Zeichen."
+    },
+    "action": {
+      "notFound": "Die Aktion {id} wurde nicht gefunden."
+    },
+    "cleanup": {
+      "notFound": "Die Bereinigung {id} wurde nicht gefunden.",
+      "stillApplyingUndo": "Diese Bereinigung wird noch angewendet. Brich sie ab oder warte, und mach sie dann rückgängig.",
+      "stillApplyingShow": "Diese Bereinigung wird noch angewendet. Brich sie ab oder warte, und zeig dann die Kopie an."
+    },
+    "sidecarConflict": {
+      "notFound": "Der Sidecar-Konflikt {id} wurde nicht gefunden."
+    },
+    "foundry": {
+      "notFound": "Die Schriftgießerei „{name}“ wurde nicht gefunden.",
+      "unknownNotMerged": "Die unbekannte Schriftgießerei kann nicht zusammengeführt werden.",
+      "mergedIntoItself": "Eine Schriftgießerei kann nicht mit sich selbst zusammengeführt werden."
+    },
+    "foundryMerge": {
+      "notFound": "Eine Zusammenführung der Schriftgießerei „{name}“ wurde nicht gefunden."
+    },
+    "virtualStyle": {
+      "notFound": "Der virtuelle Schnitt {id} wurde nicht gefunden.",
+      "inSmartCollection": "Ein virtueller Schnitt gehört in eine manuelle Sammlung oder ein Set, nicht in eine intelligente Sammlung.",
+      "noHolder": "Wähle eine Sammlung oder ein Set für den virtuellen Schnitt.",
+      "unnamed": "Gib dem Schnitt einen Namen.",
+      "notVariable": "„{font}“ ist keine variable Schrift und hat daher keine Instanzen zum Festlegen.",
+      "noAxis": "„{font}“ hat keine Achse „{axis}“. Ihre Achsen sind {axes}.",
+      "axisOutOfRange": "{axis} ({tag}) reicht von {min} bis {max}; {value} liegt außerhalb.",
+      "nameTaken": "„{font}“ hat hier schon einen Schnitt namens „{name}“.",
+      "axisTwice": "Die Achse „{axis}“ ist doppelt angegeben."
+    },
+    "comparison": {
+      "notFound": "Der Vergleich {id} wurde nicht gefunden.",
+      "unnamed": "Ein Vergleich braucht einen Namen.",
+      "fontCount": "Ein Vergleich enthält {min} bis {max} Schriften, nicht {count}.",
+      "fontTwice": "Ein Vergleich nennt jede Schrift nur einmal."
+    },
+    "cleanupSession": {
+      "notFound": "Die Sitzung {id} wurde nicht gefunden.",
+      "notAFile": "{path} ist keine Datei dieser Sitzung.",
+      "notHidden": "{path} ist keine ausgeblendete Kopie."
+    },
+    "ruleGroup": {
+      "empty": "Jede Gruppe der Regeln einer intelligenten Sammlung braucht mindestens eine Regel."
+    },
+    "rule": {
+      "weightReversed": "Die niedrigste Stärke einer Regel liegt über ihrer höchsten.",
+      "widthReversed": "Die schmalste Breite einer Regel liegt über ihrer breitesten."
+    },
+    "smartCollection": {
+      "includesItself": "Die Regeln einer intelligenten Sammlung können die Sammlung selbst nicht einschließen.",
+      "rulesAndGroup": "Gib einer intelligenten Sammlung Regeln oder eine Regelgruppe, nicht beides.",
+      "fillsItself": "Eine intelligente Sammlung füllt sich selbst nach ihren Regeln.",
+      "notActivatable": "Eine intelligente Sammlung zu aktivieren ist noch nicht möglich."
+    },
+    "subset": {
+      "noPreset": "Wähle mindestens einen Zeichensatz, der erhalten bleibt.",
+      "unknownPreset": "Es gibt keinen Zeichensatz namens „{name}“. Wähle einen von: {presets}.",
+      "noRange": "Gib mindestens einen Unicode-Bereich ein, der erhalten bleibt.",
+      "badRange": "„{value}“ ist kein Unicode-Bereich. Schreib ihn etwa als U+0000-00FF, U+0131 oder U+4??.",
+      "noText": "Tippe oder füge den Text ein, dessen Zeichen erhalten bleiben sollen.",
+      "noCharacters": "{font}: Die Schrift hat keines der Zeichen, die erhalten bleiben sollen. Wähle andere Zeichen oder exportiere sie ohne Teilmenge.",
+      "fontDamaged": "Die Schrift ist beschädigt und lässt sich nicht verkleinern.",
+      "cffUnsupported": "Schriften mit PostScript-Konturen (CFF) lassen sich noch nicht verkleinern. Exportiere sie ohne Teilmenge.",
+      "licenseForbids": "Die Lizenz der Schrift erlaubt kein Verkleinern auf eine Teilmenge. Exportiere sie ohne Teilmenge.",
+      "failed": "Die Schrift konnte nicht auf eine Teilmenge verkleinert werden."
+    },
+    "languagePreset": {
+      "unknown": "Unbekannte Sprachvorgabe „{code}“. Nutze einen Vorgabecode wie „en“ oder „sr-Cyrl“.",
+      "didYouMean": "Unbekannte Sprachvorgabe „{code}“. Meintest du {suggestions}?"
+    },
+    "manualCollection": {
+      "noRules": "Eine manuelle Sammlung hat keine Regeln; leg stattdessen eine intelligente Sammlung an."
+    },
+    "glyphTrait": {
+      "unknown": "Es gibt kein Glyphenmerkmal {id}. Die Merkmale sind {traits}.",
+      "noValue": "{traitId} hat keinen Wert {value}. Die Werte sind {values}.",
+      "noNumber": "{traitId} misst keine Zahl; frag nach einem seiner Werte.",
+      "noSuchMeasure": "{traitId} hat kein Maß {measure}. Die Maße sind {measures}.",
+      "noMeasure": "{traitId} hat kein Maß.",
+      "rangeUnbounded": "Ein Bereich für {traitId} braucht eine untere oder obere Grenze.",
+      "boundNotANumber": "Eine Grenze für {traitId} ist keine Zahl.",
+      "rangeEmpty": "Der Bereich für {traitId} ist leer: {min} liegt über {max}.",
+      "badFilter": "Dieser Filter für Glypheneigenschaften lässt sich nicht lesen: {reason}.",
+      "valueAndRange": "Eine Glypheneigenschaft nimmt einen Wert oder einen Bereich, nicht beides."
+    },
+    "image": {
+      "unreadable": "Dieses Bild konnte nicht gelesen werden.",
+      "noText": "In diesem Bild wurde kein Text gefunden.",
+      "tooLarge": "Die Bilddatei ist zu groß; schneide sie auf den Text zu.",
+      "textTooSmall": "Der Text in diesem Bild ist zu klein; nimm einen größeren Screenshot.",
+      "sideTooLarge": "Das Bild ist an einer Seite größer als {max} px; schneide es auf den Text zu.",
+      "notPng": "Nur PNG-Bilder können gelesen werden.",
+      "pngKindUnsupported": "Diese Art von PNG kann nicht gelesen werden; speichere es als 8-Bit-Graustufen- oder Farb-PNG ohne Interlacing.",
+      "notSaved": "Das Bild konnte nicht gespeichert werden."
+    },
+    "preview": {
+      "sizeOutOfRange": "Die Vorschaugröße muss zwischen 8 und 300 px liegen.",
+      "noText": "Tippe Text für die Vorschau ein.",
+      "textTooLong": "Der Vorschautext darf höchstens 10.000 Zeichen lang sein.",
+      "notCached": "Eine Vorschau konnte nicht zwischengespeichert werden.",
+      "notWritten": "Die Vorschau konnte nicht nach {path} geschrieben werden.",
+      "stdoutWithJson": "--out - schreibt das PNG nach stdout und geht nicht zusammen mit --json. Nenne eine Datei."
+    },
+    "tag": {
+      "unnamed": "Gib dem Tag einen Namen.",
+      "noFonts": "Wähle die Schriften, die du taggen willst.",
+      "notFound": "Tag {id} wurde nicht gefunden.",
+      "invalid": "Ein Achsen- oder Feature-Tag muss vier Zeichen haben, etwa wght."
+    },
+    "rating": {
+      "outOfRange": "Eine Bewertung hat 1 bis 5 Sterne, oder 0, um sie zu löschen."
+    },
+    "license": {
+      "seatsNegative": "Die Zahl der Plätze kann nicht unter 0 liegen.",
+      "badDate": "„{date}“ ist kein Datum. Schreib das Kaufdatum als YYYY-MM-DD, zum Beispiel 2026-03-01."
+    },
+    "axis": {
+      "valueNotANumber": "Ein Achsenwert muss eine Zahl sein."
+    },
+    "document": {
+      "unreadable": "Die Schriften dieses Dokuments konnten nicht gelesen werden.",
+      "typeUnsupported": "Font Fu liest nur die Schriften von Dokumenten im Format .indd, .ai, .psd, .sketch, .fig, .docx und .pptx."
+    },
+    "layout": {
+      "nameTaken": "Es gibt schon ein Layout namens „{name}“.",
+      "notFromPreset": "Nur ein Layout, das aus einer Vorlage entstanden ist, kann auf das Original zurückgesetzt werden.",
+      "gone": "Dieses Layout gibt es nicht mehr.",
+      "fileUnreadable": "Diese Layoutdatei kann nicht gelesen werden. Korrigiere sie von Hand oder speichere darüber.",
+      "badName": "Diesen Layoutnamen kann die App nicht verwenden.",
+      "unnamed": "Ein Layout braucht einen Namen.",
+      "notSaved": "Das Layout konnte nicht gespeichert werden.",
+      "fileNotRead": "Die Layoutdatei konnte nicht gelesen werden."
+    },
+    "layoutVersion": {
+      "gone": "Diese Version wird nicht mehr aufbewahrt.",
+      "invalid": "Diese Version kann nicht wiederhergestellt werden: Sie ist kein gültiges Layout.",
+      "notKept": "Die vorherige Version des Satzbilds konnte nicht behalten werden.",
+      "notRead": "Die Version konnte nicht gelesen werden."
+    },
+    "catalog": {
+      "offRefresh": "Schalte {catalog} ein, bevor du es aktualisierst.",
+      "off": "{catalog} ist ausgeschaltet. Schalte es ein, um seine Schriften zu laden.",
+      "familyNotListed": "{family} steht nicht in der Liste von {catalog}. Aktualisiere den Katalog.",
+      "notRefreshed": "{catalog} konnte nicht aktualisiert werden. {reason}",
+      "previewsUnavailable": "Katalogvorschauen sind hier nicht verfügbar.",
+      "previewNotFetched": "Die Vorschau von {family} konnte nicht geladen werden. {reason}",
+      "familyNotDownloaded": "{family} konnte nicht geladen werden. {reason}",
+      "notAvailable": "{catalog} ist in dieser Version nicht verfügbar.",
+      "cacheUnreadable": "Der Cache von {catalog} lässt sich nicht lesen. Aktualisiere den Katalog.",
+      "tooSlow": "Der Katalog hat zu lange nicht geantwortet. Versuche es später noch einmal.",
+      "unreachable": "Der Katalog war nicht erreichbar. Prüfe die Verbindung und versuche es noch einmal.",
+      "answeredError": "Der Katalog hat mit einem Fehler geantwortet ({status}). Versuche es später noch einmal.",
+      "tooMuchData": "Der Katalog hat mehr Daten geschickt, als Font Fu annimmt.",
+      "badIndex": "Der Katalog hat einen Index geschickt, den Font Fu nicht lesen kann.",
+      "incompleteIndex": "Der Katalog hat einen unvollständigen Index geschickt, den Font Fu nicht lesen kann.",
+      "badFileList": "Der Katalog hat eine Dateiliste geschickt, die Font Fu nicht lesen kann.",
+      "badFile": "Der Katalog hat eine Datei geschickt, die Font Fu nicht lesen kann.",
+      "cacheNotSaved": "Der Katalog-Cache konnte nicht gespeichert werden.",
+      "familyNotFound": "Die Familie „{family}“ wurde in {catalog} nicht gefunden."
+    },
+    "fontFile": {
+      "notRead": "Die Schriftdatei konnte nicht gelesen werden.",
+      "notPreviewable": "Diese Datei ist keine Schrift, die die Vorschau zeigen kann.",
+      "noSuchFace": "Schnitt {index} der Schriftdatei wurde nicht gefunden."
+    },
+    "metadataMerge": {
+      "noConflict": "Schnitt {kept} hat in diesem Feld keinen Konflikt mit Schnitt {take}."
+    },
+    "index": {
+      "folderNotMade": "Der Ordner für den Bibliotheksindex konnte nicht angelegt werden.",
+      "madeByNewer": "Der Bibliotheksindex wurde von einer neueren Version von Font Fu angelegt. Aktualisiere die App, um ihn zu öffnen.",
+      "notReadOrWritten": "Der Bibliotheksindex konnte nicht gelesen oder geschrieben werden."
+    },
+    "glyph": {
+      "notFound": "Die Glyphe '{glyph}' (U+{codePoint}) von Schnitt {face} wurde nicht gefunden.",
+      "malformed": "Diese Glyphe kann nicht exportiert werden: Die Schriftdaten sind fehlerhaft.",
+      "noOutlines": "Diese Schrift hat keine Konturen zum Exportieren."
+    },
+    "sidecar": {
+      "notRead": "Eine Begleitdatei mit Metadaten konnte nicht gelesen werden.",
+      "notWritten": "Eine Begleitdatei mit Metadaten konnte nicht geschrieben werden."
+    },
+    "sourceList": {
+      "notSaved": "Die Liste der Bibliotheksordner konnte nicht gespeichert werden."
+    },
+    "inventory": {
+      "notSaved": "Die Lizenzübersicht konnte dort nicht gespeichert werden."
+    },
+    "palettes": {
+      "malformed": "Die Paletten der Schrift können nicht gelesen werden: Ihre Schriftdaten sind fehlerhaft."
+    },
+    "color": {
+      "notHex": "Eine Farbe muss ein CSS-Hexwert sein, etwa #1a1a1a."
+    },
+    "previewCache": {
+      "notOpened": "Der Vorschau-Cache konnte nicht geöffnet werden."
+    },
+    "layoutBlock": {
+      "noFont": "Ein Block hat keine Schrift, in der er gesetzt wird."
+    },
+    "layoutHistory": {
+      "notRead": "Der Layoutverlauf konnte nicht gelesen werden."
+    },
+    "outputFolder": {
+      "notOpened": "Der Zielordner konnte nicht geöffnet werden.",
+      "notMade": "Der Zielordner konnte nicht angelegt werden.",
+      "isAFile": "Der Zielordner ist eine Datei. Wähle einen Ordner."
+    },
+    "exportFace": {
+      "failed": "{font}: {reason}"
+    },
+    "webFont": {
+      "notWritten": "Die Webschrift konnte nicht geschrieben werden.",
+      "type1": "Das ist eine Type-1-Schrift. Nur TrueType- und OpenType-Schriften lassen sich in Webschriften umwandeln.",
+      "notSfnt": "Diese Datei ist keine TrueType- oder OpenType-Schrift.",
+      "damaged": "Die Schrift ist beschädigt und lässt sich nicht umwandeln.",
+      "tooLarge": "Die Schrift ist zu groß für eine Webschrift.",
+      "tooManyTables": "Die Schrift hat zu viele Tabellen für eine Webschrift."
+    },
+    "logging": {
+      "alreadySetUp": "Die Protokollierung ist schon eingerichtet."
+    },
+    "logFile": {
+      "notOpened": "Die Protokolldatei konnte nicht geöffnet werden."
+    },
+    "sourceFolder": {
+      "notOpened": "Der Quellordner konnte nicht geöffnet werden.",
+      "notWatched": "Der Quellordner konnte nicht beobachtet werden."
+    },
+    "link": {
+      "broken": "Eine Verknüpfung zeigt ins Leere.",
+      "notFollowed": "Einer Verknüpfung konnte nicht gefolgt werden."
+    },
+    "watch": {
+      "notStarted": "Dateiänderungen lassen sich nicht beobachten."
+    },
+    "appFolder": {
+      "notCreated": "Ein App-Ordner konnte nicht angelegt werden."
+    },
+    "updateCheck": {
+      "notSaved": "Der Zeitpunkt der letzten Update-Prüfung konnte nicht gespeichert werden."
+    },
+    "updateNotice": {
+      "notSaved": "Der Update-Hinweis konnte nicht gespeichert werden."
+    },
+    "setExport": {
+      "notAnExport": "{path} ist kein von Font Fu exportiertes Set."
+    },
+    "path": {
+      "notFound": "Der Pfad wurde nicht gefunden.",
+      "notUnicode": "Der Pfad ist kein gültiges Unicode. Wähle einen anderen Pfad."
+    },
+    "cleanupApply": {
+      "needsYes": "Mit --json kann fm duplicates apply nicht nachfragen. Füge --yes hinzu, um den Plan anzuwenden."
+    },
+    "manPages": {
+      "notWritten": "Die Man-Pages konnten nicht nach {path} geschrieben werden."
+    },
+    "commandLine": {
+      "notValid": "Die Befehlszeile ist nicht gültig. Siehe fm --help."
+    },
+    "appFolders": {
+      "notFound": "Die App-Ordner wurden nicht gefunden."
+    },
+    "localApi": {
+      "tokenRefused": "Font Fu hat das Token seiner lokalen API nicht angenommen. Prüfe das Token in Font Fu unter Einstellungen > Lokale API oder starte Font Fu neu.",
+      "notRunning": "Font Fu läuft nicht, oder seine lokale API antwortet nicht.",
+      "connectionLost": "Die Verbindung zu Font Fu ist abgebrochen."
+    },
+    "ipc": {
+      "messageTooLong": "Die Nachricht ist länger als 1 MiB.",
+      "notJson": "Die Nachricht ist kein gültiges JSON.",
+      "otherVersion": "Der Client hat Nachrichtenversion {client} geschickt, Font Fu spricht aber Version {served}.",
+      "noMethod": "Font Fu hat keine Methode `{method}`.",
+      "notARequest": "Die Nachricht ist keine Anfrage."
+    }
   },
   "shell": {
     "helpWindowTitle": "Font Fu – Hilfe",
