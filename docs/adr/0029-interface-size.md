@@ -132,10 +132,16 @@ them.
 
 ## Open
 
-The same checks by hand in the real app window on macOS and Linux (pointer
-placement, drag ghost, list scrolling, text field menu, Studio PDF) are E58.11
-(#726), a story for a person. Until it is done, those two rows of evidence are
-the CI measurements above only.
+The checks by hand in the real app window (pointer placement, drag ghost, list
+scrolling, text field menu, Studio PDF) were E58.11 (#726), a story for a
+person.
+
+- Linux: done on 2026-11-29. The owner checked the nightly build
+  0.1.0+6a54263 (AppImage) on Ubuntu in a virtual machine at all three sizes
+  and found no fault.
+- macOS: still open. The owner has no Mac, and E58.11 was closed without this
+  check. Until a person with a Mac does it, the macOS row of evidence is the CI
+  measurements above only.
 
 ## Applied (E58.7)
 
