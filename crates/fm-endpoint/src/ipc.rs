@@ -27,7 +27,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use fm_api::{API_VERSION, Api, ApiError, ErrorCode};
+use fm_api::{API_VERSION, Api, ApiError, ErrorCode, ErrorKey};
 use fm_platform::{IpcCloser, IpcListener, IpcName, IpcStream};
 use serde_json::Value;
 
@@ -226,7 +226,7 @@ fn serve(api: &dyn Api, mut stream: IpcStream, connections: &Connections) {
             }
             Ok(Frame::TooLong) => error_reply(
                 &Value::Null,
-                &ApiError::invalid("The message is longer than 1 MiB.")
+                &ApiError::of(ErrorKey::IpcMessageTooLong)
                     .with_detail(format!("frame over {MAX_FRAME_BYTES} bytes")),
             ),
             Ok(Frame::End) | Err(_) => return,
@@ -249,7 +249,7 @@ pub fn handle(api: &dyn Api, line: &[u8]) -> Vec<u8> {
         Err(e) => {
             return error_reply(
                 &Value::Null,
-                &ApiError::invalid("The message is not valid JSON.").with_detail(e.to_string()),
+                &ApiError::of(ErrorKey::IpcNotJson).with_detail(e.to_string()),
             );
         }
     };
@@ -259,11 +259,9 @@ pub fn handle(api: &dyn Api, line: &[u8]) -> Vec<u8> {
         Some(Some(v)) => {
             return error_reply(
                 &id,
-                &ApiError::new(
-                    ErrorCode::Unsupported,
-                    format!(
-                        "The client sent message version {v}, but Font Fu speaks version {ENVELOPE_VERSION}."
-                    ),
+                &ApiError::coded(
+                    ErrorKey::IpcOtherVersion,
+                    [("client", v), ("served", ENVELOPE_VERSION)],
                 ),
             );
         }
@@ -293,10 +291,7 @@ pub fn handle(api: &dyn Api, line: &[u8]) -> Vec<u8> {
         Ok(Some(Err(e))) => error_reply(&id, &e),
         Ok(None) => error_reply(
             &id,
-            &ApiError::new(
-                ErrorCode::Unsupported,
-                format!("Font Fu has no method `{method}`."),
-            ),
+            &ApiError::coded(ErrorKey::IpcNoMethod, [("method", method)]),
         ),
         Err(_) => error_reply(
             &id,
@@ -307,7 +302,7 @@ pub fn handle(api: &dyn Api, line: &[u8]) -> Vec<u8> {
 }
 
 fn not_a_request(detail: &str) -> ApiError {
-    ApiError::invalid("The message is not a request.").with_detail(format!(
+    ApiError::of(ErrorKey::IpcNotARequest).with_detail(format!(
         "{detail}; expected {{\"v\":{ENVELOPE_VERSION},\"id\",\"method\",\"params\"}}"
     ))
 }

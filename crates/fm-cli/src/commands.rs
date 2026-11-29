@@ -101,8 +101,12 @@ pub fn scan(
 fn add_source(api: &dyn Api, path: &Path) -> Result<Source, Failure> {
     let path = std::path::absolute(path)
         .map_err(|e| {
-            ApiError::new(ErrorCode::Io, "The folder could not be found.")
-                .with_detail(e.to_string())
+            ApiError::coded_as(
+                ErrorCode::Io,
+                ErrorKey::FolderNotFound,
+                [("path", path.display())],
+            )
+            .with_detail(e.to_string())
         })?
         .display()
         .to_string();
@@ -321,7 +325,7 @@ pub fn target(api: &dyn Api, kind: TargetKind, arg: &str) -> Result<Target, Fail
             let collections = api.list_collections()?;
             let id = named(
                 arg,
-                "collection",
+                &COLLECTION,
                 collections.iter().map(|c| (c.id.0, c.name.as_str())),
             )?;
             Ok(Target::Collection {
@@ -337,10 +341,10 @@ pub fn target(api: &dyn Api, kind: TargetKind, arg: &str) -> Result<Target, Fail
 /// The project set `arg` names: its id or its name.
 fn find_set(api: &dyn Api, arg: &str) -> Result<ProjectSet, Failure> {
     let sets = api.list_sets()?;
-    let id = named(arg, "set", sets.iter().map(|s| (s.id.0, s.name.as_str())))?;
+    let id = named(arg, &SET, sets.iter().map(|s| (s.id.0, s.name.as_str())))?;
     sets.into_iter()
         .find(|s| s.id.0 == id)
-        .ok_or_else(|| not_called(arg, "set").into())
+        .ok_or_else(|| not_called(arg, &SET).into())
 }
 
 /// The id of the item `arg` names among `items` (id, name): the one whose
@@ -349,15 +353,12 @@ fn find_set(api: &dyn Api, arg: &str) -> Result<ProjectSet, Failure> {
 /// their ids, as an ambiguous font argument is.
 fn named<'a>(
     arg: &str,
-    noun: &str,
+    noun: &Noun,
     items: impl Iterator<Item = (u32, &'a str)> + Clone,
 ) -> Result<u32, ApiError> {
     let wanted = arg.trim().to_lowercase();
     if wanted.is_empty() {
-        return Err(ApiError::new(
-            ErrorCode::InvalidRequest,
-            format!("Name a {noun}: its id or its name."),
-        ));
+        return Err(ApiError::of(noun.unnamed));
     }
     if let Ok(id) = wanted.parse::<u32>()
         && items.clone().any(|(i, _)| i == id)
@@ -372,24 +373,40 @@ fn named<'a>(
         [(id, _)] => Ok(*id),
         _ => {
             let lines: Vec<String> = hits.iter().map(|(id, n)| format!("{id}\t{n}")).collect();
-            Err(ApiError::new(
-                ErrorCode::InvalidRequest,
-                format!(
-                    "\"{arg}\" matches {} {noun}s. Use one of their ids instead.",
-                    hits.len()
-                ),
+            Err(ApiError::coded(
+                noun.ambiguous,
+                [("name", arg.to_owned()), ("count", hits.len().to_string())],
             )
             .with_detail(lines.join("\n")))
         }
     }
 }
 
+/// What `named` looks for: its errors, one key each.
+struct Noun {
+    /// No name was given.
+    unnamed: ErrorKey,
+    /// Nothing has the name.
+    not_called: ErrorKey,
+    /// Several have it.
+    ambiguous: ErrorKey,
+}
+
+const COLLECTION: Noun = Noun {
+    unnamed: ErrorKey::CollectionNotNamed,
+    not_called: ErrorKey::CollectionNotCalled,
+    ambiguous: ErrorKey::CollectionAmbiguous,
+};
+
+const SET: Noun = Noun {
+    unnamed: ErrorKey::SetNotNamed,
+    not_called: ErrorKey::SetNotCalled,
+    ambiguous: ErrorKey::SetAmbiguous,
+};
+
 /// No `noun` in the library is called `arg`.
-fn not_called(arg: &str, noun: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::NotFound,
-        format!("No {noun} in the library is called \"{arg}\"."),
-    )
+fn not_called(arg: &str, noun: &Noun) -> ApiError {
+    ApiError::coded(noun.not_called, [("name", arg)])
 }
 
 /// `fm activate`: activates what `arg` names, for the session or permanently.
@@ -444,11 +461,7 @@ pub fn activation_exit(outcomes: &[ActivationOutcome]) -> Exit {
 /// Why `fm activate` and `fm deactivate` do nothing in direct-link mode: a
 /// session activation would end with the `fm` process.
 pub fn needs_the_app() -> Failure {
-    ApiError::new(
-        ErrorCode::Unsupported,
-        "Font Fu must be running to activate fonts; start it and try again",
-    )
-    .into()
+    ApiError::of(ErrorKey::ActivationNeedsTheApp).into()
 }
 
 /// What `fm doctor` found, as the API answers it: the duplicate groups
@@ -527,11 +540,8 @@ pub fn export_set(api: &dyn Api, set: &str, out: Option<&Path>) -> Result<SetExp
                 .with_detail(e.to_string())
         })?;
         std::fs::write(path, json + "\n").map_err(|e| {
-            ApiError::new(
-                ErrorCode::Io,
-                format!("The set could not be written to {}.", path.display()),
-            )
-            .with_detail(e.to_string())
+            ApiError::coded(ErrorKey::SetFileNotWritten, [("path", path.display())])
+                .with_detail(e.to_string())
         })?;
     }
     Ok(export)
@@ -539,23 +549,23 @@ pub fn export_set(api: &dyn Api, set: &str, out: Option<&Path>) -> Result<SetExp
 
 /// `fm sets import <file>`: reads a set export and imports it as a new set.
 pub fn import_set(api: &dyn Api, file: &Path) -> Result<ImportSetResponse, Failure> {
-    let text = std::fs::read_to_string(file).map_err(|e| {
-        let code = if e.kind() == std::io::ErrorKind::NotFound {
-            ErrorCode::NotFound
-        } else {
-            ErrorCode::Io
-        };
-        ApiError::new(code, format!("{} could not be read.", file.display()))
+    let text = std::fs::read_to_string(file).map_err(|e| not_read(file, &e))?;
+    let export: SetExport = serde_json::from_str(&text).map_err(|e| {
+        ApiError::coded(ErrorKey::SetExportNotAnExport, [("path", file.display())])
             .with_detail(e.to_string())
     })?;
-    let export: SetExport = serde_json::from_str(&text).map_err(|e| {
-        ApiError::new(
-            ErrorCode::InvalidRequest,
-            format!("{} is not a set exported by Font Fu.", file.display()),
-        )
-        .with_detail(e.to_string())
-    })?;
     Ok(api.import_set(export)?)
+}
+
+/// `file` could not be read: `NotFound` when it is not there, else `Io`.
+pub(crate) fn not_read(file: &Path, e: &std::io::Error) -> ApiError {
+    let code = if e.kind() == std::io::ErrorKind::NotFound {
+        ErrorCode::NotFound
+    } else {
+        ErrorCode::Io
+    };
+    ApiError::coded_as(code, ErrorKey::FileNotRead, [("path", file.display())])
+        .with_detail(e.to_string())
 }
 
 /// The families a font argument names, as `resolve_font` matches it, in
@@ -602,16 +612,10 @@ fn one_family(api: &dyn Api, font: &str) -> Result<FamilyId, Failure> {
 /// valid Unicode is refused: a lossy copy of it would be a path the user did
 /// not give.
 fn user_path(path: &Path) -> Result<(PathBuf, String), ApiError> {
-    let path = std::path::absolute(path).map_err(|e| {
-        ApiError::new(ErrorCode::Io, "The output path could not be found.")
-            .with_detail(e.to_string())
-    })?;
+    let path = std::path::absolute(path)
+        .map_err(|e| ApiError::of(ErrorKey::PathNotFound).with_detail(e.to_string()))?;
     let text = path.to_str().map(str::to_owned).ok_or_else(|| {
-        ApiError::new(
-            ErrorCode::InvalidRequest,
-            "The output path is not valid Unicode. Choose another path.",
-        )
-        .with_detail(path.to_string_lossy().into_owned())
+        ApiError::of(ErrorKey::PathNotUnicode).with_detail(path.to_string_lossy().into_owned())
     })?;
     Ok((path, text))
 }
@@ -625,15 +629,10 @@ fn refuse_existing(path: &Path, force: bool) -> Result<(), ApiError> {
     Ok(())
 }
 
-fn already_exists(path: &Path) -> ApiError {
-    ApiError::new(
-        ErrorCode::InvalidRequest,
-        format!(
-            "{} already exists. Use --force to replace it.",
-            path.display()
-        ),
-    )
-    .with_detail(path.display().to_string())
+/// `path` is there and `--force` was not given.
+pub(crate) fn already_exists(path: &Path) -> ApiError {
+    ApiError::coded(ErrorKey::FileAlreadyExists, [("path", path.display())])
+        .with_detail(path.display().to_string())
 }
 
 /// `fm export <family>`: every face of the families the argument names,
@@ -772,11 +771,8 @@ fn write_png(path: &Path, png: &[u8], force: bool) -> Result<String, ApiError> {
         if e.kind() == std::io::ErrorKind::AlreadyExists {
             return already_exists(path);
         }
-        ApiError::new(
-            ErrorCode::Io,
-            format!("The preview could not be written to {}.", path.display()),
-        )
-        .with_detail(e.to_string())
+        ApiError::coded(ErrorKey::PreviewNotWritten, [("path", path.display())])
+            .with_detail(e.to_string())
     };
     let mut file = options.open(path).map_err(failed)?;
     if let Err(e) = file.write_all(png) {

@@ -64,6 +64,7 @@ use fm_api::library::Source;
 use rusqlite::Connection;
 
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 pub(crate) use activation::{ActiveRow, FaceRow, platform_mode};
 pub use faces::{FaceLocation, WebExportFace};
@@ -140,7 +141,12 @@ impl Index {
     pub fn open(path: &Path) -> FmResult<Opened> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).map_err(|e| {
-                FmError::uncoded_io("The library index folder could not be created.", dir, &e)
+                FmError::io(
+                    ErrorKey::IndexFolderNotMade,
+                    std::iter::empty::<(&str, &str)>(),
+                    dir,
+                    &e,
+                )
             })?;
         }
         match Self::open_checked(path) {
@@ -251,10 +257,7 @@ impl Index {
         let current = user_version(&self.conn)?;
         if current > SCHEMA_VERSION {
             return Err(Damage::Other(
-                FmError::uncoded_unsupported(
-                    "The library index was made by a newer Font Fu. Update the app to open it.",
-                )
-                .with_detail(format!(
+                FmError::of(ErrorKey::IndexMadeByNewer).with_detail(format!(
                     "schema version {current}, this build knows {SCHEMA_VERSION}"
                 )),
             ));
@@ -344,11 +347,7 @@ fn move_aside(path: &Path) -> Option<PathBuf> {
 /// A database error. The user sees one sentence; SQLite's message goes into
 /// the detail.
 fn db_error(e: &rusqlite::Error) -> FmError {
-    FmError::new(
-        ErrorCode::Io,
-        "The library index could not be read or written.",
-    )
-    .with_detail(e.to_string())
+    FmError::of(ErrorKey::IndexNotReadOrWritten).with_detail(e.to_string())
 }
 
 #[cfg(test)]

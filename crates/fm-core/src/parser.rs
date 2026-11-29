@@ -38,9 +38,11 @@ use skrifa::MetadataProvider;
 use skrifa::string::StringId;
 
 use crate::classify::{self, ClassGuess};
+use crate::error::NO_VALUES;
 use crate::features;
 use crate::fingerprint::FaceFingerprint;
 use crate::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// What [`parse`] found in one font file.
 #[derive(Debug, Clone, PartialEq)]
@@ -225,8 +227,8 @@ impl ParsedFace {
 /// Fails only when the file cannot be read from disk; malformed font data is
 /// a [`ParsedFile`] with [`Health::Broken`].
 pub fn parse_file(path: &Path) -> FmResult<ParsedFile> {
-    let data = fs::read(path)
-        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
+    let data =
+        fs::read(path).map_err(|e| FmError::io(ErrorKey::FontFileNotRead, NO_VALUES, path, &e))?;
     Ok(parse(&data))
 }
 

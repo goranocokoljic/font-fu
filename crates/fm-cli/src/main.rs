@@ -13,7 +13,7 @@ use std::process::ExitCode;
 
 use clap::Parser;
 use clap::error::ErrorKind;
-use fm_api::{ApiError, ApiResult, ErrorCode};
+use fm_api::{ApiError, ApiResult, ErrorKey};
 use fm_cli::{Cli, Output};
 use fm_platform::AppPaths;
 
@@ -62,8 +62,6 @@ fn app_paths() -> ApiResult<AppPaths> {
     {
         return Ok(AppPaths::under(&home));
     }
-    AppPaths::current().map_err(|e| {
-        ApiError::new(ErrorCode::Io, "The app folders could not be found.")
-            .with_detail(e.to_string())
-    })
+    AppPaths::current()
+        .map_err(|e| ApiError::of(ErrorKey::AppFoldersNotFound).with_detail(e.to_string()))
 }

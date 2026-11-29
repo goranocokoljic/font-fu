@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use fm_api::organization::{SET_FILE_EXTENSION, SetExport};
 
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// The largest set file read, in bytes. A set of 10,000 fonts is about
 /// 1.5 MB; anything far larger is not a set file.
@@ -33,23 +34,42 @@ pub fn save(path: &Path, export: &SetExport) -> FmResult<PathBuf> {
     let mut json = serde_json::to_string_pretty(export)
         .map_err(|e| FmError::internal(format!("set export JSON: {e}")))?;
     json.push('\n');
-    std::fs::write(&path, json)
-        .map_err(|e| FmError::uncoded_io("The set could not be saved there.", &path, &e))?;
+    std::fs::write(&path, json).map_err(|e| {
+        FmError::io(
+            ErrorKey::SetFileNotSaved,
+            std::iter::empty::<(&str, &str)>(),
+            &path,
+            &e,
+        )
+    })?;
     Ok(path)
 }
 
 /// Reads the set file at `path`. A missing file is `NotFound`, one that is
 /// too large or not a set export is `InvalidRequest`.
 pub fn load(path: &Path) -> FmResult<SetExport> {
-    let not_a_set = || FmError::uncoded_invalid("This file is not a Font Fu set file.");
+    let not_a_set = || FmError::of(ErrorKey::SetFileNotASetFile);
     let len = std::fs::metadata(path)
-        .map_err(|e| FmError::uncoded_io("The set file could not be opened.", path, &e))?
+        .map_err(|e| {
+            FmError::io(
+                ErrorKey::SetFileNotOpened,
+                std::iter::empty::<(&str, &str)>(),
+                path,
+                &e,
+            )
+        })?
         .len();
     if len > MAX_SET_FILE {
         return Err(not_a_set().with_detail(format!("{}: {len} bytes", path.display())));
     }
-    let bytes = std::fs::read(path)
-        .map_err(|e| FmError::uncoded_io("The set file could not be opened.", path, &e))?;
+    let bytes = std::fs::read(path).map_err(|e| {
+        FmError::io(
+            ErrorKey::SetFileNotOpened,
+            std::iter::empty::<(&str, &str)>(),
+            path,
+            &e,
+        )
+    })?;
     let text = std::str::from_utf8(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes))
         .map_err(|e| not_a_set().with_detail(format!("{}: {e}", path.display())))?;
     serde_json::from_str(text)

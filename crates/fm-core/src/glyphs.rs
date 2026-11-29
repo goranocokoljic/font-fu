@@ -30,7 +30,9 @@ use skrifa::metrics::GlyphMetrics;
 use skrifa::{GlyphId, GlyphNames, MetadataProvider};
 
 use crate::blocks::{self, BlockTable};
-use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
+
+use crate::error::{FmError, FmResult, NO_VALUES};
 use crate::glyph_features::{GlyphFeatures, glyph_features};
 use crate::parser::decompress_web;
 
@@ -52,7 +54,7 @@ pub fn glyph_page_file(
     req: &GlyphsRequest,
 ) -> FmResult<GlyphPage> {
     let data = std::fs::read(path)
-        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
+        .map_err(|e| FmError::io(ErrorKey::FontFileNotRead, NO_VALUES, path, &e))?;
     glyph_page(&data, collection_index, req)
 }
 
@@ -102,7 +104,7 @@ pub fn glyph_detail_file(
     code_point: u32,
 ) -> FmResult<GlyphDetail> {
     let data = std::fs::read(path)
-        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
+        .map_err(|e| FmError::io(ErrorKey::FontFileNotRead, NO_VALUES, path, &e))?;
     glyph_detail(&data, collection_index, code_point)
 }
 
@@ -138,7 +140,12 @@ pub fn glyph_detail(data: &[u8], collection_index: u32, code_point: u32) -> FmRe
         .charmap()
         .map(code_point)
         .filter(|&gid| draws(gid, num_glyphs))
-        .ok_or_else(|| FmError::uncoded_not_found(format_args!("Character U+{code_point:04X}")))?;
+        .ok_or_else(|| {
+            FmError::not_found(
+                ErrorKey::CharacterNotFound,
+                [("codePoint", format!("{code_point:04X}"))],
+            )
+        })?;
     // skrifa reads a missing hmtx as zero advances; that is no advance.
     let metrics = font
         .hmtx()

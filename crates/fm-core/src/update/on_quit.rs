@@ -19,6 +19,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use fm_api::ErrorKey;
 use fm_api::settings::Settings;
 use fm_api::update::{AvailableUpdate, UpdateNotice, UpdateSupport, installs_on_quit};
 use fm_platform::AppPaths;
@@ -169,10 +170,10 @@ impl QuitInstall {
     /// Keeps `bytes`, the verified package of `version`, for the install at
     /// quit; it replaces any package kept before.
     pub fn stage(&self, version: &str, bytes: &[u8]) -> FmResult<()> {
-        let failed = "The downloaded update could not be saved.";
+        let failed = ErrorKey::UpdateNotSaved;
         self.discard();
         fs::create_dir_all(&self.packages)
-            .map_err(|e| FmError::uncoded_io(failed, &self.packages, &e))?;
+            .map_err(|e| FmError::io(failed, NO_VALUES, &self.packages, &e))?;
         write_atomic(&self.packages.join(PACKAGE), bytes, failed)?;
         let info = serde_json::to_vec(&PackageInfo {
             version: version.to_owned(),
@@ -219,8 +220,9 @@ impl QuitInstall {
         version: &str,
         notes_url: Option<String>,
     ) -> FmResult<()> {
-        let failed = "The update could not be prepared.";
-        fs::create_dir_all(&self.data).map_err(|e| FmError::uncoded_io(failed, &self.data, &e))?;
+        let failed = ErrorKey::UpdateNotPrepared;
+        fs::create_dir_all(&self.data)
+            .map_err(|e| FmError::io(failed, NO_VALUES, &self.data, &e))?;
         let marker = serde_json::to_vec(&InstallMarker {
             from_version: from_version.to_owned(),
             version: version.to_owned(),
@@ -277,14 +279,10 @@ impl QuitInstall {
         let written = serde_json::to_vec(notice)
             .map_err(|e| FmError::internal(e.to_string()))
             .and_then(|json| {
-                fs::create_dir_all(&self.data).map_err(|e| {
-                    FmError::uncoded_io("The update notice could not be saved.", &self.data, &e)
-                })?;
-                write_atomic(
-                    &self.data.join(NOTICE),
-                    &json,
-                    "The update notice could not be saved.",
-                )
+                let failed = ErrorKey::UpdateNoticeNotSaved;
+                fs::create_dir_all(&self.data)
+                    .map_err(|e| FmError::io(failed, NO_VALUES, &self.data, &e))?;
+                write_atomic(&self.data.join(NOTICE), &json, failed)
             });
         if let Err(e) = written {
             tracing::warn!(error = %e, "the update notice was not saved");
@@ -308,14 +306,18 @@ fn remove(path: &Path) {
     }
 }
 
+/// No values, for a key that takes none.
+pub(super) const NO_VALUES: [(&str, &str); 0] = [];
+
 /// Writes `data` through a temporary file, so a crash never leaves half a
 /// package or record in place.
-pub(super) fn write_atomic(path: &Path, data: &[u8], failed: &str) -> FmResult<()> {
+/// `failed` (an `Io` key that takes no values) says what could not be saved.
+pub(super) fn write_atomic(path: &Path, data: &[u8], failed: ErrorKey) -> FmResult<()> {
     let tmp = path.with_extension("tmp");
-    fs::write(&tmp, data).map_err(|e| FmError::uncoded_io(failed, &tmp, &e))?;
+    fs::write(&tmp, data).map_err(|e| FmError::io(failed, NO_VALUES, &tmp, &e))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        FmError::uncoded_io(failed, path, &e)
+        FmError::io(failed, NO_VALUES, path, &e)
     })
 }
 

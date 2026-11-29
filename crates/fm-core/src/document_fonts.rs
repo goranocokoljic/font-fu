@@ -25,15 +25,15 @@ use std::fs::File;
 use std::io::{self, BufReader, Read, Seek};
 use std::path::Path;
 
-use fm_api::ErrorCode;
 use fm_api::FaceId;
 use fm_api::activation::{NeededFont, NeededFontMatch};
 use fm_api::workflows::{
     DocumentFontCheck, DocumentFontRef, DocumentFontStatus, DocumentFonts, DocumentFontsCheck,
     DocumentFormat,
 };
+use fm_api::{ErrorCode, ErrorKey};
 
-use crate::error::{FmError, FmResult};
+use crate::error::{FmError, FmResult, NO_VALUES};
 
 /// The sentence the user sees for any document that cannot be read.
 pub const UNREADABLE: &str = "This document's fonts could not be read.";
@@ -64,13 +64,20 @@ pub fn format_of(path: &Path) -> Option<DocumentFormat> {
 pub fn document_fonts(path: &Path) -> FmResult<DocumentFonts> {
     let Some(format) = format_of(path) else {
         return Err(
-            FmError::uncoded_unsupported(UNSUPPORTED).with_detail(format!(
+            FmError::of(ErrorKey::DocumentTypeUnsupported).with_detail(format!(
                 "{}: not a document type Font Fu reads",
                 path.display()
             )),
         );
     };
-    let file = File::open(path).map_err(|e| FmError::uncoded_io(UNREADABLE, path, &e))?;
+    let file = File::open(path).map_err(|e| {
+        FmError::coded_as(
+            crate::error::io_code(&e),
+            ErrorKey::DocumentUnreadable,
+            NO_VALUES,
+        )
+        .with_detail(format!("{}: {e}", path.display()))
+    })?;
     let fonts = read(format, &mut BufReader::new(file)).map_err(|e| {
         let why = e.detail().unwrap_or_default().to_owned();
         e.with_detail(format!("{}: {why}", path.display()))
@@ -171,10 +178,13 @@ impl Bad {
     }
 
     fn into_error(self) -> FmError {
-        FmError::new(self.code, UNREADABLE).with_detail(self.detail)
+        FmError::coded_as(self.code, ErrorKey::DocumentUnreadable, NO_VALUES)
+            .with_detail(self.detail)
     }
 }
 
+/// The kind of a failed open: a missing document and a refused one stay
+/// apart for a program; the sentence is the same either way.
 impl From<io::Error> for Bad {
     /// Reading past the end is a truncated document; anything else the
     /// source refused is reported the same way, with the OS error as detail.

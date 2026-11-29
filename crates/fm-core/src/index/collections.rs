@@ -19,18 +19,19 @@
 use std::collections::HashMap;
 
 use fm_api::CollectionId;
+use fm_api::FaceId;
 use fm_api::common::Classification;
 use fm_api::organization::{
     COLLECTION_COLORS, Collection, CollectionFacesRequest, CreateCollectionRequest,
     MoveCollectionRequest, RenameCollectionRequest, RuleGroup, UpdateCollectionRulesRequest,
 };
 use fm_api::search::Filters;
-use fm_api::{ErrorCode, FaceId};
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use super::search::smart::{Member, check_rule, load_rules, stored_rule};
 use super::{Index, db_error, sidecars};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// Every collection with the number of its faces the library shows (files
 /// not gone, sources not paused).
@@ -106,7 +107,7 @@ impl Index {
         self.collections()?
             .into_iter()
             .find(|c| c.id == id)
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Collection {id}")))
+            .ok_or_else(|| FmError::not_found(ErrorKey::CollectionNotFound, [("id", &id)]))
     }
 
     /// Creates a collection, last among its siblings. The name is trimmed;
@@ -124,9 +125,7 @@ impl Index {
         let color = collection_color(req.color.as_deref())?;
         let group = match (&req.rules, &req.rule_group) {
             (Some(_), Some(_)) => {
-                return Err(FmError::uncoded_invalid(
-                    "Give a smart collection rules or a rule group, not both.",
-                ));
+                return Err(FmError::of(ErrorKey::SmartCollectionRulesAndGroup));
             }
             (rules, group) => group.clone().or_else(|| rules.clone().map(RuleGroup::from)),
         };
@@ -185,15 +184,13 @@ impl Index {
             .map_err(|e| db_error(&e))?;
         match smart {
             None => {
-                return Err(FmError::uncoded_not_found(format!(
-                    "Collection {}",
-                    req.collection
-                )));
+                return Err(FmError::not_found(
+                    ErrorKey::CollectionNotFound,
+                    [("id", &req.collection)],
+                ));
             }
             Some(false) => {
-                return Err(FmError::uncoded_invalid(
-                    "A manual collection has no rules; make a smart collection instead.",
-                ));
+                return Err(FmError::of(ErrorKey::ManualCollectionNoRules));
             }
             Some(true) => {}
         }
@@ -257,9 +254,7 @@ impl Index {
         let mut up = req.parent;
         while let Some(id) = up {
             if id == req.collection {
-                return Err(FmError::uncoded_invalid(
-                    "A collection cannot go inside itself or one of its children.",
-                ));
+                return Err(FmError::of(ErrorKey::CollectionInsideItself));
             }
             up = parent_of(&tx, id)?;
         }
@@ -318,7 +313,10 @@ impl Index {
             .execute("DELETE FROM collection WHERE id = ?1", [id.0])
             .map_err(|e| db_error(&e))?;
         if deleted == 0 {
-            return Err(FmError::uncoded_not_found(format!("Collection {id}")));
+            return Err(FmError::not_found(
+                ErrorKey::CollectionNotFound,
+                [("id", &id)],
+            ));
         }
         tx.commit().map_err(|e| db_error(&e))?;
         self.mirror_sidecars();
@@ -428,11 +426,11 @@ impl Index {
             )
             .optional()
             .map_err(|e| db_error(&e))?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Collection {}", req.collection)))?;
+            .ok_or_else(|| {
+                FmError::not_found(ErrorKey::CollectionNotFound, [("id", &req.collection)])
+            })?;
         if smart {
-            return Err(FmError::uncoded_invalid(
-                "A smart collection fills itself from its rules.",
-            ));
+            return Err(FmError::of(ErrorKey::SmartCollectionFillsItself));
         }
         {
             let mut known = tx
@@ -441,7 +439,7 @@ impl Index {
             let mut edit = tx.prepare(sql).map_err(|e| db_error(&e))?;
             for FaceId(face) in faces {
                 if !known.exists([face]).map_err(|e| db_error(&e))? {
-                    return Err(FmError::uncoded_not_found(format!("Face {face}")));
+                    return Err(FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]));
                 }
                 edit.execute(params![req.collection.0, face])
                     .map_err(|e| db_error(&e))?;
@@ -589,7 +587,7 @@ fn walk(
 fn collection_name(name: &str) -> FmResult<&str> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(FmError::uncoded_invalid("Give the collection a name."));
+        return Err(FmError::of(ErrorKey::CollectionUnnamed));
     }
     Ok(name)
 }
@@ -597,9 +595,9 @@ fn collection_name(name: &str) -> FmResult<&str> {
 /// The colour, when it is a key of the palette; else `InvalidRequest`.
 fn collection_color(color: Option<&str>) -> FmResult<Option<&str>> {
     match color {
-        Some(key) if !COLLECTION_COLORS.contains(&key) => Err(FmError::uncoded_invalid(
-            "Pick one of the eight collection colours.",
-        )),
+        Some(key) if !COLLECTION_COLORS.contains(&key) => {
+            Err(FmError::of(ErrorKey::CollectionColorUnknown))
+        }
         _ => Ok(color),
     }
 }
@@ -618,7 +616,7 @@ fn parent_of(tx: &Transaction<'_>, id: CollectionId) -> FmResult<Option<Collecti
     .optional()
     .map_err(|e| db_error(&e))?
     .map(|parent| parent.map(CollectionId))
-    .ok_or_else(|| FmError::uncoded_not_found(format!("Collection {id}")))
+    .ok_or_else(|| FmError::not_found(ErrorKey::CollectionNotFound, [("id", &id)]))
 }
 
 /// `Conflict` when a child of `parent` other than `except` is called `name`.
@@ -636,9 +634,9 @@ fn ensure_free_name(
         .and_then(|mut stmt| stmt.exists(params![parent.map(|p| p.0), name, except.map(|e| e.0)]))
         .map_err(|e| db_error(&e))?;
     if taken {
-        return Err(FmError::new(
-            ErrorCode::Conflict,
-            format!("A collection named \"{name}\" already exists here."),
+        return Err(FmError::coded(
+            ErrorKey::CollectionNameTaken,
+            [("name", name)],
         ));
     }
     Ok(())

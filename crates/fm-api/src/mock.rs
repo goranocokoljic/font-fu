@@ -3125,7 +3125,17 @@ impl SearchService for MockApi {
             {
                 return Err(ApiError::coded(
                     ErrorKey::GlyphTraitUnknown,
-                    [("id", filter.trait_id())],
+                    [
+                        ("id", filter.trait_id().to_owned()),
+                        (
+                            "traits",
+                            mock_glyph_traits()
+                                .iter()
+                                .map(|t| t.id.as_str())
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                        ),
+                    ],
                 ));
             }
         }
@@ -4565,7 +4575,17 @@ impl OrganizationService for MockApi {
             let axis = axes.iter().find(|a| a.tag == c.tag).ok_or_else(|| {
                 ApiError::coded(
                     ErrorKey::VirtualStyleNoAxis,
-                    [("font", label.clone()), ("axis", c.tag.clone())],
+                    [
+                        ("font", label.clone()),
+                        ("axis", c.tag.clone()),
+                        (
+                            "axes",
+                            axes.iter()
+                                .map(|a| a.tag.as_str())
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                        ),
+                    ],
                 )
             })?;
             if !(axis.min..=axis.max).contains(&c.value) {
@@ -5096,7 +5116,7 @@ impl ExportService for MockApi {
                 if !f.chars.iter().any(kept) {
                     return Err(ApiError::coded(
                         ErrorKey::SubsetNoCharacters,
-                        [("family", &s.family_name), ("style", &s.style)],
+                        [("font", format!("{} {}", s.family_name, s.style))],
                     ));
                 }
             }
@@ -5673,7 +5693,11 @@ impl SettingsService for MockApi {
         let (id, rx) = {
             let mut st = self.state();
             if !st.mcp_grants.contains(tool) {
-                return Err(refused(ErrorKey::McpToolNotAllowed));
+                // The core names the switch by its label; the mock by the tool.
+                return Err(ApiError::coded(
+                    ErrorKey::McpToolNotAllowed,
+                    [("tool", tool), ("label", tool)],
+                ));
             }
             if !MCP_CONFIRM_TOOLS.contains(&tool) {
                 return Ok(());

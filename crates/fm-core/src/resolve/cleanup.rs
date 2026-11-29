@@ -34,12 +34,13 @@ use fm_api::cleanup::{
 };
 use fm_api::event::Event;
 use fm_api::library::{TrashMove, TrashMoveStatus};
-use fm_api::{ApiError, ApiResult, ErrorCode, FaceId, JobId, ResolutionId};
+use fm_api::{ApiError, ApiResult, FaceId, JobId, ResolutionId};
 use fm_platform::{TrashErrorKind, Trashed};
 
 use super::{ACTIVE_COPY, DuplicateResolver, NOT_THERE, SYSTEM_COPY};
 use crate::error::FmError;
 use crate::index::{CopyFile, MergeChoice, MergeField, MergePlan, SessionMove, StoredMove};
+use fm_api::ErrorKey;
 
 /// The files after which the faces that left are sent in one
 /// [`Event::LibraryChanged`].
@@ -123,7 +124,7 @@ impl DuplicateResolver {
         let running = self.running.lock();
         let j = running
             .get(&job)
-            .ok_or_else(|| ApiError::not_found(format!("Cleanup {job}")))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::CleanupNotFound, [("id", &job)]))?;
         j.cancel.store(true, Ordering::SeqCst);
         Ok(())
     }
@@ -139,9 +140,7 @@ impl DuplicateResolver {
                 .iter()
                 .any(|k| k.kept_face == c.kept_face && k.field == c.field && k.other_face == c.take)
             {
-                return Err(ApiError::invalid(
-                    "A choice names a value that is not a conflict of this plan.",
-                ));
+                return Err(ApiError::of(ErrorKey::CleanupPlanChoiceNotAConflict));
             }
         }
         Ok(())
@@ -556,7 +555,7 @@ impl DuplicateResolver {
         let index = self.lock();
         let head = index
             .session_head(id)?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Session {id}")))?;
+            .ok_or_else(|| FmError::not_found(ErrorKey::CleanupSessionNotFound, [("id", &id)]))?;
         let moves = index.session_moves(id)?;
         Ok(crate::index::session(&head, &moves, running.contains(&id)))
     }
@@ -564,21 +563,19 @@ impl DuplicateResolver {
     /// [`fm_api::LibraryService::undo_cleanup_session`].
     pub fn undo_session(&self, req: &UndoCleanupRequest) -> ApiResult<CleanupSession> {
         if self.running.sessions().contains(&req.session) {
-            return Err(ApiError::new(
-                ErrorCode::Busy,
-                "This cleanup is still being applied. Cancel it or wait, then undo.",
-            ));
+            return Err(ApiError::of(ErrorKey::CleanupStillApplyingUndo));
         }
         let mut index = self.lock();
-        let head = index
-            .session_head(req.session)?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Session {}", req.session)))?;
+        let head = index.session_head(req.session)?.ok_or_else(|| {
+            FmError::not_found(ErrorKey::CleanupSessionNotFound, [("id", &req.session)])
+        })?;
         let mut moves = index.session_moves(req.session)?;
         for p in &req.paths {
             if !moves.iter().any(|m| m.stored.row.path == *p) {
-                return Err(ApiError::invalid(format!(
-                    "{p} is not a file of this session."
-                )));
+                return Err(ApiError::coded(
+                    ErrorKey::CleanupSessionNotAFile,
+                    [("path", p)],
+                ));
             }
         }
         let mut back: Vec<String> = Vec::new();
@@ -688,7 +685,7 @@ impl DuplicateResolver {
             let copy = all
                 .iter()
                 .find(|h| h.path == *p)
-                .ok_or_else(|| ApiError::invalid(format!("{p} is not a hidden copy.")))?;
+                .ok_or_else(|| ApiError::coded(ErrorKey::CleanupSessionNotHidden, [("path", p)]))?;
             shown.push(copy.clone());
         }
         let mut sessionless: Vec<std::path::PathBuf> = Vec::new();
@@ -699,10 +696,7 @@ impl DuplicateResolver {
                 .session
                 .is_some_and(|s| self.running.sessions().contains(&s))
             {
-                return Err(ApiError::new(
-                    ErrorCode::Busy,
-                    "This cleanup is still being applied. Cancel it or wait, then show the copy.",
-                ));
+                return Err(ApiError::of(ErrorKey::CleanupStillApplyingShow));
             }
             let logged = match copy.session {
                 Some(session) => self

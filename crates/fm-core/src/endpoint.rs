@@ -11,6 +11,7 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use fm_api::ErrorKey;
 use fm_api::settings::EndpointInfo;
 use serde::{Deserialize, Serialize};
 
@@ -118,9 +119,8 @@ impl EndpointKeys {
         let path = self.discovery_path();
         let ours = Discovery::read(&self.dir).is_some_and(|d| d.pid == std::process::id());
         if ours {
-            std::fs::remove_file(&path).map_err(|e| {
-                FmError::uncoded_io("The local API file could not be removed.", &path, &e)
-            })?;
+            std::fs::remove_file(&path)
+                .map_err(|e| FmError::io(ErrorKey::EndpointFileNotRemoved, NO_VALUES, &path, &e))?;
         }
         Ok(())
     }
@@ -165,7 +165,7 @@ impl EndpointKeys {
     fn save_token(&self, token: &str) -> Result<(), FmError> {
         let path = self.token_path();
         write_private(&self.dir, &path, token.as_bytes())
-            .map_err(|e| FmError::uncoded_io("The local API token could not be saved.", &path, &e))
+            .map_err(|e| FmError::io(ErrorKey::EndpointTokenNotSaved, NO_VALUES, &path, &e))
     }
 
     fn write_discovery(&self, url: &str, token: &str) -> Result<(), FmError> {
@@ -179,9 +179,12 @@ impl EndpointKeys {
             .map_err(|e| FmError::internal(format!("endpoint.json: {e}")))?;
         let path = self.discovery_path();
         write_private(&self.dir, &path, &json)
-            .map_err(|e| FmError::uncoded_io("The local API file could not be written.", &path, &e))
+            .map_err(|e| FmError::io(ErrorKey::EndpointFileNotWritten, NO_VALUES, &path, &e))
     }
 }
+
+/// No values, for a key that takes none.
+const NO_VALUES: [(&str, &str); 0] = [];
 
 fn write_private(dir: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;

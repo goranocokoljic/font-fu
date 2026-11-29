@@ -27,7 +27,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use fm_api::layout::{
     Layout, LayoutEntry, LayoutPreset, LayoutVersion, SavedLayout, StudioContext,
 };
-use fm_api::{ApiError, ApiResult, ErrorCode};
+use fm_api::{ApiError, ApiResult, ErrorCode, ErrorKey};
+
+use crate::error::NO_VALUES;
 
 use super::{CONTEXTS, PRESETS, clamp_layout, context_layout, preset, preset_name};
 
@@ -193,39 +195,30 @@ fn to_text(layout: &Layout) -> ApiResult<String> {
         })
 }
 
-fn io_error(message: &str, path: &Path, e: &io::Error) -> ApiError {
+fn io_error(key: ErrorKey, path: &Path, e: &io::Error) -> ApiError {
     let code = if e.kind() == io::ErrorKind::PermissionDenied {
         ErrorCode::PermissionDenied
     } else {
         ErrorCode::Io
     };
-    ApiError::new(code, message).with_detail(format!("{}: {e}", path.display()))
+    ApiError::coded_as(code, key, NO_VALUES).with_detail(format!("{}: {e}", path.display()))
 }
 
 fn invalid_id(id: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::InvalidRequest,
-        "That is not a layout name the app can use.",
-    )
-    .with_detail(format!("invalid layout id {id:?}"))
+    ApiError::of(ErrorKey::LayoutBadName).with_detail(format!("invalid layout id {id:?}"))
 }
 
 fn not_found(id: &str) -> ApiError {
-    ApiError::new(ErrorCode::NotFound, "That layout no longer exists.")
-        .with_detail(format!("no layout file {id:?}"))
+    ApiError::of(ErrorKey::LayoutGone).with_detail(format!("no layout file {id:?}"))
 }
 
 fn broken(reason: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::InvalidRequest,
-        "This layout file cannot be read. Fix it by hand or save over it.",
-    )
-    .with_detail(reason.to_owned())
+    ApiError::of(ErrorKey::LayoutFileUnreadable).with_detail(reason.to_owned())
 }
 
 /// Writes `text` through a temporary file, so a crash never leaves half a file.
 fn write_atomic(path: &Path, text: &str) -> ApiResult<()> {
-    let failed = "The layout could not be saved.";
+    let failed = ErrorKey::LayoutNotSaved;
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| io_error(failed, dir, &e))?;
     }
@@ -336,7 +329,7 @@ impl LayoutStore {
         match fs::read(&path) {
             Ok(bytes) => Ok(Some(bytes)),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(io_error("The layout file could not be read.", &path, &e)),
+            Err(e) => Err(io_error(ErrorKey::LayoutFileNotRead, &path, &e)),
         }
     }
 
@@ -375,7 +368,7 @@ impl LayoutStore {
     /// The template files in the folder, unsorted; the caller holds the lock.
     fn scan(&self) -> ApiResult<Vec<LayoutEntry>> {
         let read_dir = fs::read_dir(&self.dir)
-            .map_err(|e| io_error("The layouts folder could not be read.", &self.dir, &e))?;
+            .map_err(|e| io_error(ErrorKey::LayoutsFolderNotRead, &self.dir, &e))?;
         let mut entries = Vec::new();
         for entry in read_dir.flatten() {
             let path = entry.path();
@@ -434,10 +427,7 @@ impl LayoutStore {
             return Err(invalid_id(id));
         }
         if layout.name.trim().is_empty() {
-            return Err(ApiError::new(
-                ErrorCode::InvalidRequest,
-                "A layout needs a name.",
-            ));
+            return Err(ApiError::of(ErrorKey::LayoutUnnamed));
         }
         let layout = clamp_layout(layout);
         let text = to_text(&layout)?;
@@ -464,7 +454,7 @@ impl LayoutStore {
         let read_dir = match fs::read_dir(&dir) {
             Ok(r) => r,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(e) => return Err(io_error("The layout history could not be read.", &dir, &e)),
+            Err(e) => return Err(io_error(ErrorKey::LayoutHistoryNotRead, &dir, &e)),
         };
         let mut out: Vec<VersionFile> = read_dir
             .flatten()
@@ -494,7 +484,7 @@ impl LayoutStore {
         let path = self
             .history_dir(id)
             .join(format!("{number:06}-{}.{EXT}", now_ms()));
-        let failed = "The previous version of the layout could not be kept.";
+        let failed = ErrorKey::LayoutVersionNotKept;
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).map_err(|e| io_error(failed, dir, &e))?;
         }
@@ -520,10 +510,7 @@ impl LayoutStore {
             .collect();
         let name = match name.map(str::trim).filter(|n| !n.is_empty()) {
             Some(n) if taken.contains(&n.to_lowercase()) => {
-                return Err(ApiError::new(
-                    ErrorCode::Conflict,
-                    format!("There is already a layout named \u{201c}{n}\u{201d}."),
-                ));
+                return Err(ApiError::coded(ErrorKey::LayoutNameTaken, [("name", n)]));
             }
             Some(n) => n.to_owned(),
             None => (1..)
@@ -570,10 +557,7 @@ impl LayoutStore {
             },
         };
         let Some(original) = shipped else {
-            return Err(ApiError::new(
-                ErrorCode::InvalidRequest,
-                "Only a layout that started from a preset can be reset to its original.",
-            ));
+            return Err(ApiError::of(ErrorKey::LayoutNotFromPreset));
         };
         let original = original.original();
         let name = name.unwrap_or_else(|| original.name.clone());
@@ -624,18 +608,16 @@ impl LayoutStore {
             .into_iter()
             .find(|v| v.number == number)
             .ok_or_else(|| {
-                ApiError::new(ErrorCode::NotFound, "That version is no longer kept.")
+                ApiError::of(ErrorKey::LayoutVersionGone)
                     .with_detail(format!("layout {id:?} has no version {number}"))
             })?;
         let bytes = fs::read(&version.path)
-            .map_err(|e| io_error("The version could not be read.", &version.path, &e))?;
+            .map_err(|e| io_error(ErrorKey::LayoutVersionNotRead, &version.path, &e))?;
         match parse_bytes(&bytes) {
             Content::Layout(layout) => self.write(id, layout),
-            Content::Broken(reason) => Err(ApiError::new(
-                ErrorCode::InvalidRequest,
-                "This version cannot be restored: it is not a valid layout.",
-            )
-            .with_detail(reason)),
+            Content::Broken(reason) => {
+                Err(ApiError::of(ErrorKey::LayoutVersionInvalid).with_detail(reason))
+            }
         }
     }
 }

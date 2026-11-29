@@ -27,6 +27,7 @@ use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
 use crate::grouping::family_key;
 use crate::sidecar::{self, Field, SIDECAR_DIR};
+use fm_api::ErrorKey;
 
 /// The license the user declared for a family.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -91,7 +92,7 @@ impl Index {
     /// What is declared for `family` now, and where a receipt "next to the
     /// font" goes. A family the library does not show is `NotFound`.
     pub fn license_target(&self, family: FamilyId) -> FmResult<LicenseTarget> {
-        let not_found = || FmError::uncoded_not_found(format!("Family {family}"));
+        let not_found = || FmError::not_found(ErrorKey::FamilyNotFound, [("id", &family)]);
         let summary = self.family_summary(family)?.ok_or_else(not_found)?;
         let faces = self.family_faces(family)?.ok_or_else(not_found)?;
         let current = license_by_key(&self.conn, &family_key(&summary.name))?;
@@ -114,7 +115,7 @@ impl Index {
         family: FamilyId,
         license: &DeclaredLicense,
     ) -> FmResult<Vec<FaceId>> {
-        let not_found = || FmError::uncoded_not_found(format!("Family {family}"));
+        let not_found = || FmError::not_found(ErrorKey::FamilyNotFound, [("id", &family)]);
         let summary = self.family_summary(family)?.ok_or_else(not_found)?;
         let faces = self.family_faces(family)?.ok_or_else(not_found)?;
         let key = family_key(&summary.name);

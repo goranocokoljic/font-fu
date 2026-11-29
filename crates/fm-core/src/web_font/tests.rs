@@ -323,7 +323,8 @@ fn a_missing_source_file_leaves_no_files() {
     let faces = [face(STATIC_TTF, 0, "BebasNeue-Regular"), gone];
     let err = export(&faces, &[WebFormat::Woff2], None, out.path()).unwrap_err();
     assert_eq!(err.code(), ErrorCode::NotFound);
-    assert!(err.message().contains("Gone"), "{err:?}");
+    assert_eq!(err.key(), Some(fm_api::ErrorKey::FileNotRead));
+    assert!(err.message().contains("gone.ttf"), "{err:?}");
     assert!(listing(out.path()).is_empty());
 }
 

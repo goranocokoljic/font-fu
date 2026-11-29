@@ -22,12 +22,17 @@ use super::Index;
 use crate::error::{FmError, FmResult};
 use crate::glyphs::similarity::Prepared;
 use crate::index::DescriptorTodo;
+use fm_api::ErrorKey;
 
 /// The request's code point as a character; anything else is not a valid
 /// request.
 pub(crate) fn check_code_point(code_point: u32) -> FmResult<char> {
-    char::from_u32(code_point)
-        .ok_or_else(|| FmError::uncoded_invalid(format!("U+{code_point:04X} is not a character.")))
+    char::from_u32(code_point).ok_or_else(|| {
+        FmError::invalid(
+            ErrorKey::CharacterNotACharacter,
+            [("codePoint", format!("{code_point:04X}"))],
+        )
+    })
 }
 
 /// What similar-glyph queries keep between database changes, in the
@@ -146,10 +151,14 @@ impl Index {
             .ok()
             .map(|at| &stored[at].2)
             .ok_or_else(|| {
-                FmError::uncoded_not_found(format!(
-                    "The glyph '{ch}' (U+{:04X}) of face {}",
-                    reference.code_point, reference.face
-                ))
+                FmError::not_found(
+                    ErrorKey::GlyphNotFound,
+                    [
+                        ("glyph", ch.to_string()),
+                        ("codePoint", format!("{:04X}", reference.code_point)),
+                        ("face", reference.face.to_string()),
+                    ],
+                )
             })?;
         Ok(stored
             .iter()

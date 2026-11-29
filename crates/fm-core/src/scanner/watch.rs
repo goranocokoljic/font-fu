@@ -39,8 +39,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use fm_api::ErrorCode;
 use fm_api::settings::Settings;
+use fm_api::{ErrorCode, ErrorKey};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
 
 use crate::scanner::{FileIndex, Rescan, discover};
@@ -279,7 +279,7 @@ impl Watcher {
             },
             notify::Config::default(),
         )
-        .map_err(|e| watch_error("File changes cannot be watched.", Path::new(""), e))?;
+        .map_err(|e| watch_error(ErrorKey::WatchNotStarted, Path::new(""), e))?;
         let worker = Worker {
             os,
             sink,
@@ -418,12 +418,14 @@ impl<W: notify::Watcher> Worker<W> {
 
     fn add(&mut self, root: &Path, how: Added) -> FmResult<()> {
         if self.sources.contains_key(root) {
-            return Err(FmError::uncoded_invalid("The folder is already a source.")
-                .with_detail(root.display().to_string()));
+            return Err(
+                FmError::of(ErrorKey::SourceAlreadyAdded).with_detail(root.display().to_string())
+            );
         }
         if !root.is_dir() {
-            return Err(FmError::uncoded_invalid("The source is not a folder.")
-                .with_detail(root.display().to_string()));
+            return Err(
+                FmError::of(ErrorKey::SourceNotAFolder).with_detail(root.display().to_string())
+            );
         }
         let (paused, next_rescan) = match how {
             Added::Scan => (false, Some(Instant::now())),
@@ -486,11 +488,7 @@ impl<W: notify::Watcher> Worker<W> {
             return Ok(());
         };
         if fs::read_dir(root).is_err() {
-            return Err(watch_error(
-                "The source folder could not be watched.",
-                root,
-                e,
-            ));
+            return Err(watch_error(ErrorKey::SourceFolderNotWatched, root, e));
         }
         tracing::warn!(
             "{} is only partly watched; the periodic rescan covers the rest: {e}",
@@ -654,16 +652,18 @@ fn lock(index: &Mutex<FileIndex>) -> MutexGuard<'_, FileIndex> {
 }
 
 fn not_a_source(root: &Path) -> FmError {
-    FmError::uncoded_not_found("The source folder").with_detail(root.display().to_string())
+    FmError::not_found(ErrorKey::FolderNotFound, [("path", root.display())])
 }
 
-fn watch_error(message: &str, path: &Path, e: notify::Error) -> FmError {
+/// `key` (an `Io` key that takes no values) for a watcher error on `path`;
+/// a missing path is `NotFound`.
+fn watch_error(key: ErrorKey, path: &Path, e: notify::Error) -> FmError {
+    let none: [(&str, &str); 0] = [];
     match e.kind {
-        notify::ErrorKind::Io(io) => FmError::uncoded_io(message, path, &io),
-        notify::ErrorKind::PathNotFound => FmError::new(ErrorCode::NotFound, message)
+        notify::ErrorKind::Io(io) => FmError::io(key, none, path, &io),
+        notify::ErrorKind::PathNotFound => FmError::coded_as(ErrorCode::NotFound, key, none)
             .with_detail(format!("{}: not found", path.display())),
-        kind => FmError::new(ErrorCode::Io, message)
-            .with_detail(format!("{}: {kind:?}", path.display())),
+        kind => FmError::coded(key, none).with_detail(format!("{}: {kind:?}", path.display())),
     }
 }
 
@@ -1081,7 +1081,8 @@ mod tests {
         let err = f.watcher.add_source(&missing).expect_err("missing");
         assert_eq!(err.code(), ErrorCode::InvalidRequest);
         let err = f.watcher.add_source(&f.root).expect_err("duplicate");
-        assert_eq!(err.code(), ErrorCode::InvalidRequest);
+        assert_eq!(err.code(), ErrorCode::Conflict);
+        assert_eq!(err.key(), Some(ErrorKey::SourceAlreadyAdded));
     }
 
     #[test]

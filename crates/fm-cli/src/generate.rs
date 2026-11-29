@@ -7,7 +7,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use clap::CommandFactory;
-use fm_api::{ApiError, ErrorCode};
+use fm_api::{ApiError, ErrorCode, ErrorKey};
 use serde::Serialize;
 
 use crate::Cli;
@@ -130,21 +130,11 @@ pub fn write_man_pages(dir: &Path, force: bool) -> Result<ManPages, ApiError> {
     let pages = man_pages()?;
     let paths: Vec<PathBuf> = pages.iter().map(|p| dir.join(&p.name)).collect();
     if !force && let Some(path) = paths.iter().find(|p| p.symlink_metadata().is_ok()) {
-        return Err(ApiError::new(
-            ErrorCode::InvalidRequest,
-            format!(
-                "{} already exists. Use --force to replace it.",
-                path.display()
-            ),
-        )
-        .with_detail(path.display().to_string()));
+        return Err(crate::commands::already_exists(path));
     }
     let failed = |path: &Path, e: std::io::Error| {
-        ApiError::new(
-            ErrorCode::Io,
-            format!("The man pages could not be written to {}.", path.display()),
-        )
-        .with_detail(e.to_string())
+        ApiError::coded(ErrorKey::ManPagesNotWritten, [("path", path.display())])
+            .with_detail(e.to_string())
     };
     std::fs::create_dir_all(dir).map_err(|e| failed(dir, e))?;
     let mut files = Vec::with_capacity(pages.len());

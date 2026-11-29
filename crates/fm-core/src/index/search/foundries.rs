@@ -15,6 +15,7 @@ use rusqlite::params;
 use crate::error::{FmError, FmResult};
 use crate::foundries::{Merge, Table, group_key};
 use crate::index::{Index, db_error};
+use fm_api::ErrorKey;
 
 /// The foundries a search asks for, as slots of the cache's table.
 pub(super) struct Wanted {
@@ -123,9 +124,7 @@ impl Index {
     pub fn merge_foundries(&mut self, req: &MergeFoundriesRequest) -> FmResult<Vec<FoundryInfo>> {
         let unknown = group_key(UNKNOWN_FOUNDRY);
         if group_key(&req.from) == unknown || group_key(&req.into) == unknown {
-            return Err(FmError::uncoded_invalid(
-                "The unknown foundry cannot be merged.",
-            ));
+            return Err(FmError::of(ErrorKey::FoundryUnknownNotMerged));
         }
         let listed = self.list_foundries()?;
         let find = |name: &str| {
@@ -134,15 +133,15 @@ impl Index {
                 .iter()
                 .find(|f| !f.unknown && group_key(&f.name) == k)
                 .map(|f| f.name.clone())
-                .ok_or_else(|| FmError::uncoded_not_found(format!("The foundry {:?}", name.trim())))
+                .ok_or_else(|| {
+                    FmError::not_found(ErrorKey::FoundryNotFound, [("name", name.trim())])
+                })
         };
         let (from, into) = (find(&req.from)?, find(&req.into)?);
         let from_key = group_key(&from);
         // Two listed names are two keys; a merge back is a name not listed.
         if from_key == group_key(&into) {
-            return Err(FmError::uncoded_invalid(
-                "A foundry cannot be merged into itself.",
-            ));
+            return Err(FmError::of(ErrorKey::FoundryMergedIntoItself));
         }
         self.conn
             .execute(
@@ -166,10 +165,10 @@ impl Index {
             )
             .map_err(|e| db_error(&e))?;
         if removed == 0 {
-            return Err(FmError::uncoded_not_found(format!(
-                "A merge of the foundry {:?}",
-                req.name.trim()
-            )));
+            return Err(FmError::not_found(
+                ErrorKey::FoundryMergeNotFound,
+                [("name", req.name.trim())],
+            ));
         }
         self.list_foundries()
     }

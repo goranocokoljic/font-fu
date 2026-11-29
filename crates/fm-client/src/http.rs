@@ -9,7 +9,7 @@
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 
-use fm_api::{API_VERSION, ApiError, ApiResult, ApiVersion, ErrorCode, VERSION_HEADER};
+use fm_api::{API_VERSION, ApiError, ApiResult, ApiVersion, ErrorCode, ErrorKey, VERSION_HEADER};
 use serde::de::DeserializeOwned;
 
 use crate::CONNECT_TIMEOUT;
@@ -74,17 +74,15 @@ impl Answer {
     }
 }
 
-/// The message for the app's 401: the token in `endpoint.json` is not the
-/// one the app holds now. It names where the user sees the current token;
-/// the app's own message stays in the detail.
-pub(crate) const WRONG_TOKEN: &str = "Font Fu did not accept the token of its local API. Check the token in Font Fu under Settings > Local API, or restart Font Fu.";
-
+/// The app's 401: the token in `endpoint.json` is not the one the app
+/// holds now. The message names where the user sees the current token; the
+/// app's own message stays in the detail.
 fn wrong_token(e: ApiError) -> ApiError {
     let detail = match e.detail {
         Some(detail) => format!("{}; {detail}", e.message),
         None => e.message,
     };
-    ApiError::new(ErrorCode::PermissionDenied, WRONG_TOKEN).with_detail(detail)
+    ApiError::of(ErrorKey::LocalApiTokenRefused).with_detail(detail)
 }
 
 /// Sends `POST <path>` with `body` and reads the whole answer.
@@ -299,16 +297,12 @@ impl<R: BufRead> Read for Chunked<R> {
 
 /// The app is not there: nothing listens, or it did not accept in time.
 pub(crate) fn not_reachable(e: io::Error) -> ApiError {
-    ApiError::new(
-        ErrorCode::Io,
-        "Font Fu is not running, or its local API does not answer.",
-    )
-    .with_detail(e.to_string())
+    ApiError::of(ErrorKey::LocalApiNotRunning).with_detail(e.to_string())
 }
 
 /// The connection broke after the request started.
 pub(crate) fn lost(e: io::Error) -> ApiError {
-    ApiError::new(ErrorCode::Io, "The connection to Font Fu was lost.").with_detail(e.to_string())
+    ApiError::of(ErrorKey::LocalApiConnectionLost).with_detail(e.to_string())
 }
 
 /// The other side answered something that is not the local API.
@@ -387,7 +381,10 @@ mod tests {
             body: br#"{"code":"notFound","message":"face 9 was not found."}"#.to_vec(),
         };
         let e = answer.decode::<()>().unwrap_err();
-        assert_eq!(e, ApiError::not_found("face 9"));
+        assert_eq!(
+            e,
+            ApiError::new(ErrorCode::NotFound, "face 9 was not found.")
+        );
     }
 
     #[test]

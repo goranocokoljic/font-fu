@@ -30,6 +30,7 @@ use serde_json::{Value, json};
 
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// What the user put on one face.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -148,10 +149,13 @@ impl MergePlan {
                         && c.other_face == choice.take
                 })
                 .ok_or_else(|| {
-                    FmError::uncoded_invalid(format!(
-                        "Face {} has no conflict on that field with face {}.",
-                        choice.kept_face, choice.take
-                    ))
+                    FmError::invalid(
+                        ErrorKey::MetadataMergeNoConflict,
+                        [
+                            ("kept", choice.kept_face.to_string()),
+                            ("take", choice.take.to_string()),
+                        ],
+                    )
                 })?;
             let other = conflict.other.clone();
             let Some(face) = self.faces.iter_mut().find(|f| f.kept == choice.kept_face) else {
@@ -254,7 +258,7 @@ fn names(conn: &Connection, faces: &[FaceId]) -> FmResult<Vec<(FaceId, String, u
             .optional()
             .map_err(|e| db_error(&e))?;
         let (name, index) =
-            row.ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))?;
+            row.ok_or_else(|| FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]))?;
         out.push((*face, name, index));
     }
     Ok(out)

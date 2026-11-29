@@ -15,6 +15,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use fm_api::ErrorKey;
 use fm_api::catalog::{CatalogFamily, CatalogId, CatalogStyle};
 use fm_api::common::{Axis, Slant};
 use fm_api::library::OpenLicense;
@@ -144,8 +145,12 @@ struct EntryAxis {
 
 /// The index as families, in the index's order.
 pub fn parse_index(body: &[u8]) -> FmResult<Vec<CatalogFamily>> {
-    let index: Index = serde_json::from_slice(strip_guard(body))
-        .map_err(|e| malformed("an index", format!("Google Fonts index: {e}")))?;
+    let index: Index = serde_json::from_slice(strip_guard(body)).map_err(|e| {
+        malformed(
+            ErrorKey::CatalogBadIndex,
+            format!("Google Fonts index: {e}"),
+        )
+    })?;
     let names: HashMap<&str, &str> = index
         .axis_registry
         .iter()
@@ -161,7 +166,7 @@ pub fn parse_index(body: &[u8]) -> FmResult<Vec<CatalogFamily>> {
     }
     if families.is_empty() {
         return Err(malformed(
-            "an index",
+            ErrorKey::CatalogBadIndex,
             "Google Fonts index: no family could be read",
         ));
     }
@@ -250,8 +255,12 @@ struct FileRef {
 
 /// A family's file list: its font files and the license shipped with them.
 pub fn parse_files(body: &[u8], family: &str) -> FmResult<CatalogFiles> {
-    let list: DownloadList = serde_json::from_slice(strip_guard(body))
-        .map_err(|e| malformed("a file list", format!("Google Fonts file list: {e}")))?;
+    let list: DownloadList = serde_json::from_slice(strip_guard(body)).map_err(|e| {
+        malformed(
+            ErrorKey::CatalogBadFileList,
+            format!("Google Fonts file list: {e}"),
+        )
+    })?;
     let files: Vec<CatalogFile> = list
         .manifest
         .file_refs
@@ -270,7 +279,7 @@ pub fn parse_files(body: &[u8], family: &str) -> FmResult<CatalogFiles> {
         .collect();
     if files.is_empty() {
         return Err(malformed(
-            "a file list",
+            ErrorKey::CatalogBadFileList,
             "Google Fonts file list: no font file",
         ));
     }

@@ -16,7 +16,7 @@ use fm_api::settings::{
     EndpointInfo, MCP_CONFIRM_TIMEOUT_SECS, MCP_CONFIRM_TOOLS, MCP_MUTATING_TOOLS, MCP_PATH,
     MCP_SERVER_NAME, McpClient, McpGrant, McpSnippet, McpStatus,
 };
-use fm_api::{ApiError, ApiResult, ErrorCode, Event};
+use fm_api::{ApiError, ApiResult, ErrorKey, Event};
 use fm_platform::mcp_shim::ShimCommand;
 
 /// The status for the switch `enabled`, the endpoint `endpoint` and the
@@ -80,22 +80,17 @@ pub fn switch_label(tool: &str) -> &str {
 /// The error of a call to `tool` while its grant is off: it names the switch.
 pub fn not_granted(tool: &str) -> ApiError {
     let label = switch_label(tool);
-    ApiError::new(
-        ErrorCode::PermissionDenied,
-        format!(
-            "AI assistants may not use {tool} yet. Turn on \"{label}\" in Settings → AI assistants to allow it."
-        ),
+    ApiError::coded(
+        ErrorKey::McpToolNotAllowed,
+        [("tool", tool), ("label", label)],
     )
     .with_detail(format!("tool {tool} is not granted"))
 }
 
 /// The error of a call to `tool` the user denied or did not answer in time.
 pub fn not_confirmed(tool: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::PermissionDenied,
-        format!("The user did not allow {tool}. Nothing was changed."),
-    )
-    .with_detail(format!("tool {tool} was denied or timed out"))
+    ApiError::coded(ErrorKey::McpUserRefused, [("tool", tool)])
+        .with_detail(format!("tool {tool} was denied or timed out"))
 }
 
 /// The confirmations waiting for the user's Allow or Deny.
@@ -158,11 +153,8 @@ impl Confirmations {
         {
             let mut pending = self.lock();
             let Some(tx) = pending.remove(&id) else {
-                return Err(ApiError::new(
-                    ErrorCode::NotFound,
-                    "This request from an AI assistant was already answered or timed out.",
-                )
-                .with_detail(format!("confirmation {id}")));
+                return Err(ApiError::of(ErrorKey::McpRequestGone)
+                    .with_detail(format!("confirmation {id}")));
             };
             // The call may have stopped waiting; then nobody hears the answer.
             let _ = tx.send(allow);
@@ -246,6 +238,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use fm_api::ErrorCode;
     use fm_platform::mcp_shim::SHIM_ARG;
 
     fn shim(program: PathBuf, args: &[&str]) -> ShimCommand {

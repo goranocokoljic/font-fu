@@ -62,6 +62,7 @@ use crate::filter::{
 use crate::grouping::{family_key, slant_rank};
 use crate::license;
 use crate::search::{DESIGNER, FAMILY, FIELD_COUNT, FOUNDRY, FaceText, Query};
+use fm_api::ErrorKey;
 use smart::Member;
 
 /// Every searchable face with what its family summary needs.
@@ -359,7 +360,10 @@ impl Index {
         };
         let rules = smart::load_rules(&self.conn)?;
         if !rules.contains_key(&id) {
-            return Err(FmError::uncoded_not_found(format!("Collection {id}")));
+            return Err(FmError::not_found(
+                ErrorKey::CollectionNotFound,
+                [("id", &id)],
+            ));
         }
         Member::compile(&self.conn, &rules, id).map(Some)
     }

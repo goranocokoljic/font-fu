@@ -17,7 +17,7 @@ use clap::{Parser, Subcommand};
 use fm_api::export::{SpecimenFormat, WebFormat};
 use fm_api::library::{FontMatch, ResolveFontRequest};
 use fm_api::search::{MergeFoundriesRequest, Supports, TraitFilter, UnmergeFoundryRequest};
-use fm_api::{Api, ApiError, ErrorCode};
+use fm_api::{Api, ApiError, ErrorKey};
 
 pub use commands::{Doctor, PreviewFlags, PreviewOut, Previewed, Scanned, SearchFlags, TargetKind};
 pub use duplicates::{DuplicatesCommand, Level, PlanFlags, PlanScopeFlags, ScopeFlags};
@@ -523,10 +523,7 @@ pub fn run_with_input(
                 PreviewOut::File(out.clone())
             };
             if cli.json && out == PreviewOut::Stdout {
-                let refused: Result<(), _> = Err(ApiError::new(
-                    ErrorCode::InvalidRequest,
-                    "--out - writes the PNG to stdout and cannot be used with --json. Name a file.",
-                ));
+                let refused: Result<(), _> = Err(ApiError::of(ErrorKey::PreviewStdoutWithJson));
                 return output.print(refused, |(), _| Ok(()));
             }
             let flags = PreviewFlags {

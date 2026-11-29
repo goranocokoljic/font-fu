@@ -53,7 +53,7 @@ use std::time::Duration;
 
 use fm_api::settings::MCP_PATH;
 use fm_api::{
-    API_VERSION, Api, ApiError, ApiVersion, DEPRECATION_HEADER, Deprecation, ErrorCode,
+    API_VERSION, Api, ApiError, ApiVersion, DEPRECATION_HEADER, Deprecation, ErrorCode, ErrorKey,
     VERSION_HEADER, VersionInfo,
 };
 use hyper::body::Incoming;
@@ -324,10 +324,7 @@ async fn after_body(req: Request<Incoming>, response: Response<Full>) -> Respons
 }
 
 fn mcp_off() -> Response<Full> {
-    error(&ApiError::new(
-        ErrorCode::NotFound,
-        "The MCP server is off. Turn it on in Settings > AI assistants.",
-    ))
+    error(&ApiError::of(ErrorKey::EndpointMcpOff))
 }
 
 /// The token (401).
@@ -342,7 +339,7 @@ async fn authorize(server: &Server, req: &Request<Incoming>) -> Result<(), Respo
     if !presented.is_some_and(|t| same_token(t.as_bytes(), current.as_bytes())) {
         return Err(refuse(
             StatusCode::UNAUTHORIZED,
-            "A valid token is required (Authorization: Bearer <token>).",
+            ErrorKey::EndpointTokenRequired,
         ));
     }
     Ok(())
@@ -363,9 +360,13 @@ fn check_client_version(req: &Request<Incoming>) -> Result<(), Response<Full>> {
     match client {
         Ok(client) => fm_api::check_client_version(client).map_err(|e| error(&e)),
         Err(why) => Err(error(
-            &ApiError::invalid(format!(
-                "The {VERSION_HEADER} header must be a version like {API_VERSION}."
-            ))
+            &ApiError::coded(
+                ErrorKey::EndpointBadVersionHeader,
+                [
+                    ("header", VERSION_HEADER.to_string()),
+                    ("version", API_VERSION.to_string()),
+                ],
+            )
             .with_detail(why),
         )),
     }
@@ -378,7 +379,7 @@ async fn version(server: &Server, req: &Request<Incoming>) -> Response<Full> {
     if req.method() != Method::GET {
         let mut response = refuse(
             StatusCode::METHOD_NOT_ALLOWED,
-            "The version route takes GET.",
+            ErrorKey::EndpointVersionTakesGet,
         );
         response
             .headers_mut()
@@ -417,7 +418,7 @@ async fn stream_events(
     if req.method() != Method::GET {
         let mut response = refuse(
             StatusCode::METHOD_NOT_ALLOWED,
-            "The event stream takes GET.",
+            ErrorKey::EndpointEventsTakeGet,
         );
         response
             .headers_mut()
@@ -457,14 +458,17 @@ async fn call(server: &Server, req: Request<Incoming>) -> Response<Full> {
         .filter(|m| routes::ROUTES.contains(m))
         .map(str::to_owned)
     else {
-        let not_found = error(&ApiError::not_found(format!(
-            "The route {}",
-            req.uri().path()
-        )));
+        let not_found = error(&ApiError::coded(
+            ErrorKey::EndpointRouteNotFound,
+            [("route", req.uri().path())],
+        ));
         return after_body(req, not_found).await;
     };
     if req.method() != Method::POST {
-        let mut response = refuse(StatusCode::METHOD_NOT_ALLOWED, "Every route takes POST.");
+        let mut response = refuse(
+            StatusCode::METHOD_NOT_ALLOWED,
+            ErrorKey::EndpointRoutesTakePost,
+        );
         response
             .headers_mut()
             .insert(header::ALLOW, HeaderValue::from_static("POST"));
@@ -475,11 +479,11 @@ async fn call(server: &Server, req: Request<Incoming>) -> Response<Full> {
         Err(body::ReadError::TooLarge) => {
             return refuse(
                 StatusCode::PAYLOAD_TOO_LARGE,
-                "The request body is too large.",
+                ErrorKey::EndpointBodyTooLarge,
             );
         }
         Err(body::ReadError::Broken(e)) => {
-            return error(&ApiError::invalid("The request body could not be read.").with_detail(e));
+            return error(&ApiError::of(ErrorKey::EndpointBodyUnreadable).with_detail(e));
         }
     };
     let api = Arc::clone(&server.api);
@@ -517,10 +521,7 @@ async fn call(server: &Server, req: Request<Incoming>) -> Response<Full> {
 #[allow(clippy::result_large_err)]
 fn check_origin(req: &Request<Incoming>, port: u16) -> Result<(), Response<Full>> {
     if req.headers().contains_key(header::ORIGIN) {
-        return Err(refuse(
-            StatusCode::FORBIDDEN,
-            "Requests from a web page are not allowed.",
-        ));
+        return Err(refuse(StatusCode::FORBIDDEN, ErrorKey::EndpointFromWebPage));
     }
     let host_ok = req
         .headers()
@@ -528,10 +529,7 @@ fn check_origin(req: &Request<Incoming>, port: u16) -> Result<(), Response<Full>
         .and_then(|h| h.to_str().ok())
         .is_some_and(|h| allowed_host(h, port));
     if !host_ok {
-        return Err(refuse(
-            StatusCode::FORBIDDEN,
-            "The Host header must be 127.0.0.1 or localhost with this port.",
-        ));
+        return Err(refuse(StatusCode::FORBIDDEN, ErrorKey::EndpointBadHost));
     }
     Ok(())
 }
@@ -595,12 +593,13 @@ fn error(e: &ApiError) -> Response<Full> {
 
 /// A refusal by the transport itself (not a service), as an [`ApiError`]:
 /// `permissionDenied` for 401 and 403, `invalidRequest` otherwise.
-fn refuse(status: StatusCode, message: &str) -> Response<Full> {
+fn refuse(status: StatusCode, key: ErrorKey) -> Response<Full> {
     let code = match status {
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => ErrorCode::PermissionDenied,
         _ => ErrorCode::InvalidRequest,
     };
-    let json = serde_json::to_vec(&ApiError::new(code, message)).unwrap_or_else(|_| b"{}".to_vec());
+    debug_assert_eq!(key.code(), code, "{key} for {status}");
+    let json = serde_json::to_vec(&ApiError::of(key)).unwrap_or_else(|_| b"{}".to_vec());
     let mut response = json_response(status, json);
     if status == StatusCode::UNAUTHORIZED {
         response

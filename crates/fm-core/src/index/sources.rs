@@ -7,13 +7,14 @@
 use std::fs;
 use std::path::Path;
 
+use fm_api::SourceId;
 use fm_api::library::{Source, SourceKind};
-use fm_api::{ErrorCode, SourceId};
 use rusqlite::{Transaction, params};
 use serde::{Deserialize, Serialize};
 
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// Folder names that cloud sync clients create for the folder they sync:
 /// Dropbox, OneDrive (`OneDrive`, `OneDrive - Company`), Google Drive
@@ -123,7 +124,7 @@ impl Index {
     /// Adds a folder as a source. `Conflict` when the folder is already one.
     pub fn add_source(&mut self, path: &str, kind: SourceKind) -> FmResult<Source> {
         if path.trim().is_empty() {
-            return Err(FmError::uncoded_invalid("Choose a folder to add."));
+            return Err(FmError::of(ErrorKey::SourceNoFolder));
         }
         let backup = self.backup_path();
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
@@ -134,10 +135,7 @@ impl Index {
         if let Err(e) = inserted {
             return Err(
                 if e.sqlite_error_code() == Some(rusqlite::ErrorCode::ConstraintViolation) {
-                    FmError::new(
-                        ErrorCode::Conflict,
-                        "This folder is already in the library.",
-                    )
+                    FmError::of(ErrorKey::SourceAlreadyAdded)
                 } else {
                     db_error(&e)
                 },
@@ -155,14 +153,10 @@ impl Index {
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         let removed = tx.execute("DELETE FROM source WHERE id = ?1", [id.0]);
         match removed {
-            Ok(0) => return Err(FmError::uncoded_not_found(format!("Source {id}"))),
+            Ok(0) => return Err(FmError::not_found(ErrorKey::SourceNotFound, [("id", &id)])),
             Ok(_) => {}
             Err(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::ConstraintViolation) => {
-                return Err(FmError::new(
-                    ErrorCode::Conflict,
-                    "Deactivate the fonts of this folder before removing it.",
-                )
-                .with_detail(e.to_string()));
+                return Err(FmError::of(ErrorKey::SourceFontsActive).with_detail(e.to_string()));
             }
             Err(e) => return Err(db_error(&e)),
         }
@@ -180,7 +174,7 @@ impl Index {
             )
             .map_err(|e| db_error(&e))?;
         if changed == 0 {
-            return Err(FmError::uncoded_not_found(format!("Source {id}")));
+            return Err(FmError::not_found(ErrorKey::SourceNotFound, [("id", &id)]));
         }
         commit_with_backup(tx, backup.as_deref())?;
         self.source(id)
@@ -190,7 +184,7 @@ impl Index {
         self.sources()?
             .into_iter()
             .find(|s| s.id == id)
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Source {id}")))
+            .ok_or_else(|| FmError::not_found(ErrorKey::SourceNotFound, [("id", &id)]))
     }
 
     /// Fills an empty `source` table from the backup, keeping the ids. A
@@ -266,14 +260,15 @@ fn read_records(tx: &Transaction<'_>) -> FmResult<Vec<SourceRecord>> {
 
 /// Writes to a temporary file first, so a crash never leaves half a backup.
 fn write_backup(path: &Path, records: &[SourceRecord]) -> FmResult<()> {
-    let failed = "The list of library folders could not be saved.";
+    let failed = ErrorKey::SourceListNotSaved;
     let json = serde_json::to_string_pretty(records)
         .map_err(|e| FmError::internal(format!("sources backup: {e}")))?;
     let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, json + "\n").map_err(|e| FmError::uncoded_io(failed, &tmp, &e))?;
+    fs::write(&tmp, json + "\n")
+        .map_err(|e| FmError::io(failed, std::iter::empty::<(&str, &str)>(), &tmp, &e))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        FmError::uncoded_io(failed, path, &e)
+        FmError::io(failed, std::iter::empty::<(&str, &str)>(), path, &e)
     })
 }
 

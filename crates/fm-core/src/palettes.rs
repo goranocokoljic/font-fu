@@ -10,6 +10,7 @@ use skrifa::string::StringId;
 
 use crate::preview::sfnt_data;
 use crate::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// The palettes of face `collection_index` in the font file `data`.
 ///
@@ -20,10 +21,7 @@ use crate::{FmError, FmResult};
 pub fn face_palettes(data: &[u8], collection_index: u32) -> FmResult<Vec<Palette>> {
     let sfnt = sfnt_data(data)?;
     let font = FontRef::from_index(&sfnt, collection_index).map_err(|e| {
-        FmError::uncoded_unsupported(
-            "The font's palettes cannot be read: its font data is malformed.",
-        )
-        .with_detail(format!("the font header: {e}"))
+        FmError::of(ErrorKey::PalettesMalformed).with_detail(format!("the font header: {e}"))
     })?;
     Ok(palettes(&font))
 }

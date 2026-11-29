@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use fm_api::{Api, ApiError, ApiResult, ErrorCode};
+use fm_api::{Api, ApiError, ApiResult, ErrorCode, ErrorKey};
 use fm_client::Client;
 use fm_core::{CoreApi, startup};
 use fm_platform::AppPaths;
@@ -37,7 +37,12 @@ pub fn index(paths: &AppPaths) -> ApiResult<Arc<dyn Api>> {
     startup::prepare(paths)?;
     let index = startup::open_index(paths)?.index;
     let activator = fm_platform::activator::system(paths).map_err(|e| {
-        ApiError::new(ErrorCode::Io, "Font activation is not available.").with_detail(e.to_string())
+        ApiError::coded_as(
+            ErrorCode::Io,
+            ErrorKey::ActivationNotAvailable,
+            std::iter::empty::<(&str, &str)>(),
+        )
+        .with_detail(e.to_string())
     })?;
     Ok(Arc::new(CoreApi::open(paths, index, activator)))
 }

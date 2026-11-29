@@ -24,6 +24,9 @@ use std::path::Path;
 use fm_api::error_key::params_of;
 use fm_api::{ApiError, ErrorCode, ErrorKey, ErrorParams};
 
+/// The values of a key that takes none: `FmError::io(key, NO_VALUES, ..)`.
+pub const NO_VALUES: [(&str, &str); 0] = [];
+
 /// The result of every fallible core function.
 pub type FmResult<T> = Result<T, FmError>;
 
@@ -173,7 +176,8 @@ impl FmError {
     }
 }
 
-fn io_code(err: &io::Error) -> ErrorCode {
+/// The kind of a failed file or OS call.
+pub(crate) fn io_code(err: &io::Error) -> ErrorCode {
     match err.kind() {
         io::ErrorKind::NotFound => ErrorCode::NotFound,
         io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {

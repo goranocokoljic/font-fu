@@ -19,6 +19,7 @@ use fm_api::export::LicenseInventory;
 use fm_api::library::{LicenseType, OpenLicense};
 
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// The header row, in column order.
 pub const HEADER: [&str; 12] = [
@@ -135,7 +136,12 @@ pub fn cell(value: &str) -> Cow<'_, str> {
 /// that cannot be written is an error with the path in its detail.
 pub fn save(path: &Path, csv: &str) -> FmResult<()> {
     std::fs::write(path, csv).map_err(|e| {
-        FmError::uncoded_io("The license inventory could not be saved there.", path, &e)
+        FmError::io(
+            ErrorKey::InventoryNotSaved,
+            std::iter::empty::<(&str, &str)>(),
+            path,
+            &e,
+        )
     })
 }
 

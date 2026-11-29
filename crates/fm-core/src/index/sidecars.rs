@@ -56,6 +56,7 @@ use crate::grouping::family_key;
 use crate::sidecar::{
     self, FaceEntry, FaceKey, Field, Meta, Parsed, Pin, PinKey, SIDECAR_DIR, Sidecar,
 };
+use fm_api::ErrorKey;
 
 /// The `sidecar_conflict.field` of a sidecar that cannot be read.
 const FILE_FIELD: &str = "file";
@@ -352,7 +353,7 @@ impl Index {
             )
             .optional()
             .map_err(|e| db_error(&e))?;
-        let not_found = || FmError::uncoded_not_found(format!("Sidecar conflict {id}"));
+        let not_found = || FmError::not_found(ErrorKey::SidecarConflictNotFound, [("id", &id)]);
         let (face, field, disk, disk_rev, file_rev, root, family) = row.ok_or_else(not_found)?;
         let field = Field::from_name(&field).ok_or_else(not_found)?;
         if keep == ConflictSide::Theirs {
@@ -460,7 +461,10 @@ impl Index {
             .optional()
             .map_err(|e| db_error(&e))?;
         let Some((path, kind, paused)) = row else {
-            return Err(FmError::uncoded_not_found(format!("Source {source}")));
+            return Err(FmError::not_found(
+                ErrorKey::SourceNotFound,
+                [("id", &source)],
+            ));
         };
         let root = PathBuf::from(path);
         if kind == "system" || paused || !root.is_dir() {
@@ -1837,13 +1841,21 @@ fn list_sidecars(dir: &Path) -> Vec<String> {
 /// The file's text and stamp; `None` when there is no file. Text that is not
 /// UTF-8 reads as text that does not parse.
 fn read_file(path: &Path) -> FmResult<Option<(String, String)>> {
-    let failed = "A sidecar metadata file could not be read.";
+    let failed = ErrorKey::SidecarNotRead;
     let meta = match fs::metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(FmError::uncoded_io(failed, path, &e)),
+        Err(e) => {
+            return Err(FmError::io(
+                failed,
+                std::iter::empty::<(&str, &str)>(),
+                path,
+                &e,
+            ));
+        }
     };
-    let bytes = fs::read(path).map_err(|e| FmError::uncoded_io(failed, path, &e))?;
+    let bytes = fs::read(path)
+        .map_err(|e| FmError::io(failed, std::iter::empty::<(&str, &str)>(), path, &e))?;
     Ok(Some((
         String::from_utf8_lossy(&bytes).into_owned(),
         stamp(&meta),
@@ -1853,21 +1865,30 @@ fn read_file(path: &Path) -> FmResult<Option<(String, String)>> {
 /// Writes the sidecar through a temporary file, so a crash or a sync client
 /// never sees half of it; returns the new file's stamp.
 fn write_file(src: &SourceDir, name: &str, sidecar: &Sidecar) -> FmResult<String> {
-    let failed = "A sidecar metadata file could not be written.";
+    let failed = ErrorKey::SidecarNotWritten;
     let dir = src.dir();
     match fs::create_dir(&dir) {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(e) => return Err(FmError::uncoded_io(failed, &dir, &e)),
+        Err(e) => {
+            return Err(FmError::io(
+                failed,
+                std::iter::empty::<(&str, &str)>(),
+                &dir,
+                &e,
+            ));
+        }
     }
     let path = dir.join(name);
     let tmp = dir.join(format!(".{name}.tmp"));
-    fs::write(&tmp, sidecar.to_json()).map_err(|e| FmError::uncoded_io(failed, &tmp, &e))?;
+    fs::write(&tmp, sidecar.to_json())
+        .map_err(|e| FmError::io(failed, std::iter::empty::<(&str, &str)>(), &tmp, &e))?;
     fs::rename(&tmp, &path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        FmError::uncoded_io(failed, &path, &e)
+        FmError::io(failed, std::iter::empty::<(&str, &str)>(), &path, &e)
     })?;
-    let meta = fs::metadata(&path).map_err(|e| FmError::uncoded_io(failed, &path, &e))?;
+    let meta = fs::metadata(&path)
+        .map_err(|e| FmError::io(failed, std::iter::empty::<(&str, &str)>(), &path, &e))?;
     Ok(stamp(&meta))
 }
 

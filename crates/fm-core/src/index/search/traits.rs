@@ -28,6 +28,7 @@ use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
 use crate::glyph_traits::{self, GlyphTrait, TraitKind};
 use crate::glyphs::traits::CONFIDENT;
+use fm_api::ErrorKey;
 
 /// Every stored detection, by trait id, in catalog terms.
 #[derive(Debug, Default)]
@@ -177,10 +178,10 @@ fn catalog_trait(id: &str) -> FmResult<&'static GlyphTrait> {
         let known: Vec<&str> = glyph_traits::load()
             .map(|all| all.iter().map(|t| t.id.as_str()).collect())
             .unwrap_or_default();
-        FmError::uncoded_invalid(format!(
-            "There is no glyph trait {id}. The traits are {}.",
-            known.join(", ")
-        ))
+        FmError::invalid(
+            ErrorKey::GlyphTraitUnknown,
+            [("id", id.to_owned()), ("traits", known.join(", "))],
+        )
     })
 }
 
@@ -196,10 +197,14 @@ fn wanted(filter: &TraitFilter) -> FmResult<Wanted<'_>> {
                 .and_then(|at| u8::try_from(at).ok())
                 .ok_or_else(|| {
                     let values: Vec<&str> = t.values.iter().map(|v| v.id.as_str()).collect();
-                    FmError::uncoded_invalid(format!(
-                        "{trait_id} has no value {value}. Its values are {}.",
-                        values.join(", ")
-                    ))
+                    FmError::invalid(
+                        ErrorKey::GlyphTraitNoValue,
+                        [
+                            ("traitId", trait_id.to_string()),
+                            ("value", value.to_string()),
+                            ("values", values.join(", ")),
+                        ],
+                    )
                 })?;
             Ok(Wanted::Value(trait_id, at))
         }
@@ -211,41 +216,54 @@ fn wanted(filter: &TraitFilter) -> FmResult<Wanted<'_>> {
         } => {
             let t = catalog_trait(trait_id)?;
             if t.kind != TraitKind::Scalar {
-                return Err(FmError::uncoded_invalid(format!(
-                    "{trait_id} measures no number; ask for one of its values."
-                )));
+                return Err(FmError::invalid(
+                    ErrorKey::GlyphTraitNoNumber,
+                    [("traitId", trait_id)],
+                ));
             }
             let at = match measure {
                 Some(id) => t.measures.iter().position(|m| m.id == *id).ok_or_else(|| {
                     let ids: Vec<&str> = t.measures.iter().map(|m| m.id.as_str()).collect();
-                    FmError::uncoded_invalid(format!(
-                        "{trait_id} has no measure {id}. Its measures are {}.",
-                        ids.join(", ")
-                    ))
+                    FmError::invalid(
+                        ErrorKey::GlyphTraitNoSuchMeasure,
+                        [
+                            ("traitId", trait_id.to_string()),
+                            ("measure", id.to_string()),
+                            ("measures", ids.join(", ")),
+                        ],
+                    )
                 })?,
                 None if t.measures.is_empty() => {
-                    return Err(FmError::uncoded_invalid(format!(
-                        "{trait_id} has no measure."
-                    )));
+                    return Err(FmError::invalid(
+                        ErrorKey::GlyphTraitNoMeasure,
+                        [("traitId", trait_id)],
+                    ));
                 }
                 None => 0,
             };
             if min.is_none() && max.is_none() {
-                return Err(FmError::uncoded_invalid(format!(
-                    "A range on {trait_id} needs a lower or an upper bound."
-                )));
+                return Err(FmError::invalid(
+                    ErrorKey::GlyphTraitRangeUnbounded,
+                    [("traitId", trait_id)],
+                ));
             }
             if min.is_some_and(|v| !v.is_finite()) || max.is_some_and(|v| !v.is_finite()) {
-                return Err(FmError::uncoded_invalid(format!(
-                    "A bound on {trait_id} is not a number."
-                )));
+                return Err(FmError::invalid(
+                    ErrorKey::GlyphTraitBoundNotANumber,
+                    [("traitId", trait_id)],
+                ));
             }
             if let (Some(lo), Some(hi)) = (min, max)
                 && lo > hi
             {
-                return Err(FmError::uncoded_invalid(format!(
-                    "The range on {trait_id} is empty: {lo} is above {hi}."
-                )));
+                return Err(FmError::invalid(
+                    ErrorKey::GlyphTraitRangeEmpty,
+                    [
+                        ("traitId", trait_id.to_string()),
+                        ("min", lo.to_string()),
+                        ("max", hi.to_string()),
+                    ],
+                ));
             }
             Ok(Wanted::Range(trait_id, at, *min, *max))
         }

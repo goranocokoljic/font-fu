@@ -42,6 +42,10 @@ use std::path::Path;
 
 use crate::fingerprint::{self, Fingerprint, GRID_ROWS, Params};
 use crate::preview::png_decode::{self, Pixels};
+use fm_api::ErrorKey;
+
+use crate::error::NO_VALUES;
+use crate::error::io_code;
 use crate::{FmError, FmResult};
 
 /// The fewest glyphs a line needs to be text.
@@ -152,23 +156,23 @@ impl Coverage {
 }
 
 fn no_text() -> FmError {
-    FmError::uncoded_invalid("No text was found in this image.")
+    FmError::of(ErrorKey::ImageNoText)
 }
 
 /// The fingerprint of the text in the PNG file at `path`; the file is only
 /// read.
 pub fn fingerprint_file(path: &Path) -> FmResult<ImageFingerprint> {
-    let unreadable = "This image could not be read.";
-    let file = fs::File::open(path).map_err(|e| FmError::uncoded_io(unreadable, path, &e))?;
+    let unreadable = |e: std::io::Error| {
+        FmError::coded_as(io_code(&e), ErrorKey::ImageUnreadable, NO_VALUES)
+            .with_detail(format!("{}: {e}", path.display()))
+    };
+    let file = fs::File::open(path).map_err(unreadable)?;
     let mut data = Vec::new();
     file.take(MAX_FILE_BYTES + 1)
         .read_to_end(&mut data)
-        .map_err(|e| FmError::uncoded_io(unreadable, path, &e))?;
+        .map_err(unreadable)?;
     if data.len() as u64 > MAX_FILE_BYTES {
-        return Err(
-            FmError::uncoded_invalid("The image file is too large; crop it to the text.")
-                .with_detail(path.display().to_string()),
-        );
+        return Err(FmError::of(ErrorKey::ImageTooLarge).with_detail(path.display().to_string()));
     }
     fingerprint_png(&data).map_err(|e| match e.detail() {
         Some(_) => e,
@@ -433,10 +437,9 @@ fn measure(coverage: &Coverage, line: &[GlyphBox], params: Params) -> FmResult<I
         None => x_band(coverage, line),
     };
     if x_height.is_nan() || x_height < MIN_X_HEIGHT_PX {
-        return Err(FmError::uncoded_invalid(
-            "The text in this image is too small; use a larger screenshot.",
-        )
-        .with_detail(format!("x-height {x_height} px")));
+        return Err(
+            FmError::of(ErrorKey::ImageTextTooSmall).with_detail(format!("x-height {x_height} px"))
+        );
     }
 
     // The sample's letters, measured as E23.1 measures them; 0 for other

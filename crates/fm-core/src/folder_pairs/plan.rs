@@ -10,7 +10,10 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use fm_api::library::{CopyFacts, DuplicateLevel, KeeperPolicy, PairSide, format_from_extension};
+use fm_api::ErrorKey;
+use fm_api::library::{
+    CopyFacts, DuplicateLevel, KeeperPolicy, PairSide, ProtectedFolder, format_from_extension,
+};
 use fm_api::{ApiError, ApiResult, FaceId};
 
 use super::{Pairs, Root};
@@ -101,7 +104,7 @@ pub fn removals(
 ) -> ApiResult<PairRemovals> {
     let (a, b) = (Path::new(&req.a), Path::new(&req.b));
     if a == b {
-        return Err(ApiError::invalid("Choose two different folders."));
+        return Err(ApiError::of(ErrorKey::FolderPairSameFolder));
     }
     let (removed, kept) = match req.keep {
         PairSide::A => (b, a),
@@ -109,11 +112,12 @@ pub fn removals(
     };
     let pairs = Pairs::new(files, roots);
     if let Some(kind) = pairs.protection(removed, kept) {
-        return Err(ApiError::invalid(format!(
-            "{} is {}: it can be the side that is kept, never the side that is removed.",
-            removed.display(),
-            kind.describe()
-        )));
+        let key = match kind {
+            ProtectedFolder::SourceRoot => ErrorKey::FolderPairSourceRootKept,
+            ProtectedFolder::SystemFolder => ErrorKey::FolderPairSystemFolderKept,
+            ProtectedFolder::LibraryFolder => ErrorKey::FolderPairLibraryFolderKept,
+        };
+        return Err(ApiError::coded(key, [("folder", removed.display())]));
     }
     let held = holdings(files);
     let candidate = |file: &SetFile, name: &str| {

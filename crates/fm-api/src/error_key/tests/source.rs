@@ -128,7 +128,11 @@ fn uncoded_errors(source: &str) -> Vec<String> {
                 .unwrap_or("")
                 .split_whitespace()
                 .collect();
-            if first != "ErrorCode::Internal" {
+            if first
+                .trim_start_matches("fm_api::")
+                .trim_start_matches("crate::")
+                != "ErrorCode::Internal"
+            {
                 found.push((at, format!("{}: {}", line_of(at), text_of(at))));
             }
         }
@@ -184,7 +188,11 @@ fn every_error_a_user_can_meet_has_a_key() {
     let mut found = Vec::new();
     for file in &files {
         let source = std::fs::read_to_string(file).unwrap();
-        let shown = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        let shown = file
+            .strip_prefix(&root)
+            .unwrap_or(file)
+            .display()
+            .to_string();
         for place in uncoded_errors(&source) {
             found.push(format!("{}:{place}", shown.replace('\\', "/")));
         }
@@ -234,9 +242,6 @@ fn also_made_up() { let _ = FmError::new(ErrorCode::Io, "offline"); }
 fn after_the_tests() { let _ = ApiError::new(ErrorCode::Busy, "A scan is running."); }
 "##;
     let found = uncoded_errors(source);
-    let lines: Vec<&str> = found
-        .iter()
-        .map(|f| f.split(':').next().unwrap())
-        .collect();
+    let lines: Vec<&str> = found.iter().map(|f| f.split(':').next().unwrap()).collect();
     assert_eq!(lines, ["16", "17", "21", "32"], "{found:#?}");
 }

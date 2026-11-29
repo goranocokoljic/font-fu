@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use fm_api::ErrorCode;
 use fm_api::common::{Axis, AxisValue, FontFormat, Health};
 use fm_api::library::SourceKind;
 use fm_api::organization::{CreateCollectionRequest, CreateSetRequest};

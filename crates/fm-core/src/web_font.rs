@@ -27,11 +27,11 @@ use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use fm_api::ErrorCode;
 use fm_api::export::WebFormat;
+use fm_api::{ErrorCode, ErrorKey};
 use read_fonts::{FileRef, FontRef, TableProvider as _};
 
-use crate::error::{FmError, FmResult};
+use crate::error::{FmError, FmResult, NO_VALUES};
 use crate::font_file::font_mime;
 use crate::glyphs;
 use crate::subset::{self, Keep};
@@ -185,26 +185,24 @@ pub fn write(
     existing: Existing,
 ) -> FmResult<Output> {
     let out_dir = std::path::absolute(out_dir)
-        .map_err(|e| FmError::uncoded_io("The output folder could not be opened.", out_dir, &e))?;
+        .map_err(|e| FmError::io(ErrorKey::OutputFolderNotOpened, NO_VALUES, out_dir, &e))?;
     // The caller named the folder (a picker, a CLI flag or an AI assistant's
     // argument), so a missing one is created; a file of that name is not
     // replaced.
     match fs::metadata(&out_dir) {
         Ok(m) if m.is_dir() => {}
         Ok(_) => {
-            return Err(
-                FmError::uncoded_invalid("The output folder is a file. Choose a folder.")
-                    .with_detail(out_dir.display().to_string()),
-            );
+            return Err(FmError::of(ErrorKey::OutputFolderIsAFile)
+                .with_detail(out_dir.display().to_string()));
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            fs::create_dir_all(&out_dir).map_err(|e| {
-                FmError::uncoded_io("The output folder could not be created.", &out_dir, &e)
-            })?;
+            fs::create_dir_all(&out_dir)
+                .map_err(|e| FmError::io(ErrorKey::OutputFolderNotMade, NO_VALUES, &out_dir, &e))?;
         }
         Err(e) => {
-            return Err(FmError::uncoded_io(
-                "The output folder could not be opened.",
+            return Err(FmError::io(
+                ErrorKey::OutputFolderNotOpened,
+                NO_VALUES,
                 &out_dir,
                 &e,
             ));
@@ -222,7 +220,12 @@ pub fn write(
     let mut blocks = Vec::new();
     for (i, face) in faces.iter().enumerate() {
         let data = fs::read(&face.path).map_err(|e| {
-            FmError::uncoded_io(format!("{} could not be read.", face.label), &face.path, &e)
+            FmError::io(
+                ErrorKey::FileNotRead,
+                [("path", face.path.display())],
+                &face.path,
+                &e,
+            )
         })?;
         let mut sfnt = standalone(&data, face.collection_index).map_err(|e| about(face, e))?;
         if let Some(keep) = keep {
@@ -276,10 +279,10 @@ pub fn mapped_code_points(sfnt: &Sfnt) -> FmResult<Vec<u32>> {
 fn free_target(out_dir: &Path, name: &str, existing: Existing) -> FmResult<PathBuf> {
     let target = out_dir.join(name);
     if existing == Existing::Refuse && fs::symlink_metadata(&target).is_ok() {
-        return Err(FmError::uncoded_invalid(format!(
-            "{name} already exists in the output folder. Choose another folder, or move the file first."
-        ))
-        .with_detail(target.display().to_string()));
+        return Err(
+            FmError::invalid(ErrorKey::ExportFileExists, [("name", name)])
+                .with_detail(target.display().to_string()),
+        );
     }
     Ok(target)
 }
@@ -299,9 +302,10 @@ fn plan(
         for &format in formats {
             let name = format!("{}.{}", face.file_stem, extension(format));
             if !seen.insert(name.to_lowercase()) {
-                return Err(FmError::uncoded_invalid(format!(
-                    "Two of the fonts would both be written as {name}. Export them separately."
-                )));
+                return Err(FmError::invalid(
+                    ErrorKey::ExportNameClash,
+                    [("name", name)],
+                ));
             }
             targets.push(free_target(out_dir, &name, existing)?);
         }
@@ -309,9 +313,22 @@ fn plan(
     Ok(targets)
 }
 
-/// `e` with the face named in its message.
+/// `e` with the face named in its message: `exportFace.failed`, its
+/// kind the kind of `e`, the sentence of `e` as its reason. A subset
+/// that keeps none of the face's characters names the face in its own
+/// sentence (`subset.noCharacters`); a bug stays a bug.
 fn about(face: &ExportFace, e: FmError) -> FmError {
-    let named = FmError::new(e.code(), format!("{}: {}", face.label, e.message()));
+    let named = match e.key() {
+        _ if e.code() == ErrorCode::Internal => return e,
+        Some(ErrorKey::SubsetNoCharacters) => {
+            FmError::invalid(ErrorKey::SubsetNoCharacters, [("font", &face.label)])
+        }
+        _ => FmError::coded_as(
+            e.code(),
+            ErrorKey::ExportFaceFailed,
+            [("font", face.label.as_str()), ("reason", e.message())],
+        ),
+    };
     let detail = e.detail().map_or_else(
         || face.path.display().to_string(),
         |d| format!("{}: {d}", face.path.display()),
@@ -345,11 +362,11 @@ impl Written {
             .write(true)
             .create_new(true)
             .open(&temp)
-            .map_err(|e| FmError::uncoded_io("The web font could not be written.", &temp, &e))?;
+            .map_err(|e| FmError::io(ErrorKey::WebFontNotWritten, NO_VALUES, &temp, &e))?;
         self.temps.push((temp.clone(), target.to_path_buf()));
         file.write_all(bytes)
             .and_then(|()| file.sync_all())
-            .map_err(|e| FmError::uncoded_io("The web font could not be written.", &temp, &e))
+            .map_err(|e| FmError::io(ErrorKey::WebFontNotWritten, NO_VALUES, &temp, &e))
     }
 
     /// Renames every temporary file to its target. A target that appeared
@@ -361,15 +378,20 @@ impl Written {
         for (temp, target) in left.by_ref() {
             let exists = fs::symlink_metadata(target).is_ok();
             let moved = if exists && self.existing == Existing::Refuse {
-                Err(FmError::uncoded_invalid(format!(
-                    "{} already exists in the output folder. Choose another folder, or move the file first.",
-                    target.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()
-                ))
+                Err(FmError::invalid(
+                    ErrorKey::ExportFileExists,
+                    [(
+                        "name",
+                        target
+                            .file_name()
+                            .map(|n| n.to_string_lossy())
+                            .unwrap_or_default(),
+                    )],
+                )
                 .with_detail(target.display().to_string()))
             } else {
-                fs::rename(temp, target).map_err(|e| {
-                    FmError::uncoded_io("The web font could not be written.", target, &e)
-                })
+                fs::rename(temp, target)
+                    .map_err(|e| FmError::io(ErrorKey::WebFontNotWritten, NO_VALUES, target, &e))
             };
             match moved {
                 Ok(()) => {
@@ -408,11 +430,9 @@ impl Drop for Written {
 pub fn standalone(data: &[u8], collection_index: u32) -> FmResult<Sfnt> {
     if font_mime(data).is_none() {
         return Err(if is_type1(data) {
-            FmError::uncoded_unsupported(
-                "This is a Type 1 font. Only TrueType and OpenType fonts can be converted to web fonts.",
-            )
+            FmError::of(ErrorKey::WebFontType1)
         } else {
-            FmError::uncoded_unsupported("This file is not a TrueType or OpenType font.")
+            FmError::of(ErrorKey::WebFontNotSfnt)
         });
     }
     let sfnt = glyphs::sfnt(data).map_err(broken)?;
@@ -476,11 +496,7 @@ fn is_type1(data: &[u8]) -> bool {
 }
 
 fn broken(why: impl Into<String>) -> FmError {
-    FmError::new(
-        ErrorCode::Unsupported,
-        "The font is damaged and cannot be converted.",
-    )
-    .with_detail(why.into())
+    FmError::of(ErrorKey::WebFontDamaged).with_detail(why.into())
 }
 
 /// The font in `format`.
@@ -706,13 +722,11 @@ fn pad(out: &mut Vec<u8>) {
 }
 
 fn u32_of(n: usize) -> FmResult<u32> {
-    u32::try_from(n)
-        .map_err(|_| FmError::uncoded_unsupported("The font is too large for a web font."))
+    u32::try_from(n).map_err(|_| FmError::of(ErrorKey::WebFontTooLarge))
 }
 
 fn u16_of(n: usize) -> FmResult<u16> {
-    u16::try_from(n)
-        .map_err(|_| FmError::uncoded_unsupported("The font has too many tables for a web font."))
+    u16::try_from(n).map_err(|_| FmError::of(ErrorKey::WebFontTooManyTables))
 }
 
 #[cfg(test)]

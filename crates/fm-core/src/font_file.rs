@@ -9,6 +9,9 @@
 use std::fs;
 use std::path::Path;
 
+use fm_api::ErrorKey;
+
+use crate::error::NO_VALUES;
 use crate::{FmError, FmResult};
 
 /// A font file, ready to be sent to the webview.
@@ -42,11 +45,10 @@ pub fn font_mime(bytes: &[u8]) -> Option<&'static str> {
 /// TrueType, OpenType, WOFF or WOFF2 font (or collection)
 /// [`fm_api::ErrorCode::Unsupported`].
 pub fn read_font_file(path: &Path) -> FmResult<FontFile> {
-    let bytes = fs::read(path)
-        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
+    let bytes =
+        fs::read(path).map_err(|e| FmError::io(ErrorKey::FontFileNotRead, NO_VALUES, path, &e))?;
     let mime = font_mime(&bytes).ok_or_else(|| {
-        FmError::uncoded_unsupported("This file is not a font the preview can show.")
-            .with_detail(path.display().to_string())
+        FmError::of(ErrorKey::FontFileNotPreviewable).with_detail(path.display().to_string())
     })?;
     Ok(FontFile { bytes, mime })
 }

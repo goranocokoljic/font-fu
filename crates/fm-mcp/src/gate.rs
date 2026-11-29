@@ -7,7 +7,7 @@
 //! destructive tool, waits for the user's Allow (E27.6).
 
 use fm_api::settings::McpToolCall;
-use fm_api::{Api, ApiError, ErrorCode};
+use fm_api::{Api, ApiError, ErrorKey};
 
 /// Decides whether a mutating tool call may run.
 pub trait ToolGate: Send + Sync {
@@ -33,11 +33,8 @@ pub struct RefuseMutations;
 
 impl ToolGate for RefuseMutations {
     fn check(&self, _api: &dyn Api, call: &McpToolCall) -> Result<(), ApiError> {
-        Err(ApiError::new(
-            ErrorCode::PermissionDenied,
-            "Font Fu does not allow AI assistants to change fonts here.",
-        )
-        .with_detail(format!("tool {} refused by the tool gate", call.tool)))
+        Err(ApiError::of(ErrorKey::McpMutationsRefused)
+            .with_detail(format!("tool {} refused by the tool gate", call.tool)))
     }
 }
 

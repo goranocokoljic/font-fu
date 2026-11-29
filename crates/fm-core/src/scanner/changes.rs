@@ -31,6 +31,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use fm_api::ErrorKey;
+
 use crate::fingerprint;
 use crate::parallel::map_ordered_io;
 use crate::parser::{ParsedFile, parse_keeping_sfnt};
@@ -77,14 +79,17 @@ impl fmt::Debug for FileHash {
     }
 }
 
+/// No values, for a key that takes none.
+const NO_VALUES: [(&str, &str); 0] = [];
+
 /// Reads the font file at `path` once, then hashes and parses those bytes
 /// and takes the glyph fingerprint of every face ([`fingerprint::fill`]).
 ///
 /// Fails only when the file cannot be read; malformed font data is a
 /// [`ParsedFile`] with [`fm_api::common::Health::Broken`].
 pub fn hash_and_parse(path: &Path) -> FmResult<(FileHash, ParsedFile)> {
-    let data = fs::read(path)
-        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
+    let data =
+        fs::read(path).map_err(|e| FmError::io(ErrorKey::FontFileNotRead, NO_VALUES, path, &e))?;
     let (mut parsed, sfnt) = parse_keeping_sfnt(&data);
     fingerprint::fill_sfnt(&sfnt, &mut parsed);
     Ok((FileHash::of(&data), parsed))
@@ -268,7 +273,7 @@ impl FileIndex {
                 Err(e) if e.kind() == io::ErrorKind::NotFound => self.mark_gone(path, &mut out),
                 Err(e) => out.failed.push(Unreadable {
                     path: path.clone(),
-                    error: FmError::uncoded_io("A font file could not be read.", path, &e),
+                    error: FmError::io(ErrorKey::FontFileNotRead, NO_VALUES, path, &e),
                 }),
             }
         }
