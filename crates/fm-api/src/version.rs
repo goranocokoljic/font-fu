@@ -17,7 +17,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{API_VERSION, ApiError, ApiResult, ApiVersion, ErrorCode};
+use crate::{API_VERSION, ApiError, ApiResult, ApiVersion, ErrorKey};
 
 /// The header a client sends with the contract it speaks and every answer
 /// carries with the contract this build serves (`major.minor.patch`).
@@ -106,7 +106,7 @@ fn has_key(json: &serde_json::Value, key: &str) -> bool {
 }
 
 /// Serves a client that speaks `client`, or refuses it with
-/// [`ErrorCode::Unsupported`] and one sentence naming both versions and
+/// [`ErrorCode::Unsupported`](crate::ErrorCode::Unsupported) and one sentence naming both versions and
 /// what to update. Any minor and patch of the same major is served: an
 /// older client asks for less, and the fields a newer one adds are ignored.
 pub fn check_client_version(client: ApiVersion) -> ApiResult<()> {
@@ -115,7 +115,7 @@ pub fn check_client_version(client: ApiVersion) -> ApiResult<()> {
 
 /// The client side of [`check_client_version`]: a client built against
 /// [`API_VERSION`] talks to a server that serves `served` (its
-/// [`VERSION_HEADER`]), or refuses it with [`ErrorCode::Unsupported`] and the
+/// [`VERSION_HEADER`]), or refuses it with [`ErrorCode::Unsupported`](crate::ErrorCode::Unsupported) and the
 /// same sentence the server would send. So a client meets a major mismatch
 /// plainly even when the server does not check the header.
 pub fn check_server_version(served: ApiVersion) -> ApiResult<()> {
@@ -127,17 +127,19 @@ fn negotiate(major: u32, served: ApiVersion, client: ApiVersion) -> ApiResult<()
     if client.major == major {
         return Ok(());
     }
-    let update = if client.major > major {
-        format!(
-            "update Font Fu to a version that serves API {}.x",
-            client.major
-        )
+    // One key per remedy, so the advice is fixed words, not a value.
+    let (key, wanted) = if client.major > major {
+        (ErrorKey::ApiServerTooOld, client.major)
     } else {
-        format!("update the client to a version built for API {major}.x")
+        (ErrorKey::ApiClientTooOld, major)
     };
-    Err(ApiError::new(
-        ErrorCode::Unsupported,
-        format!("The client speaks API {client} but Font Fu serves API {served}: {update}."),
+    Err(ApiError::coded(
+        key,
+        [
+            ("client", client.to_string()),
+            ("served", served.to_string()),
+            ("major", wanted.to_string()),
+        ],
     ))
 }
 
@@ -187,6 +189,7 @@ impl FromStr for ApiVersion {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ErrorCode;
     use crate::common::Paged;
     use crate::library::{AppInfo, FamilySummary};
 
@@ -255,6 +258,8 @@ mod tests {
                 client.major
             )
         );
+        assert_eq!(e.key.as_deref(), Some("api.serverTooOld"));
+        assert_eq!(e.params["major"], client.major.to_string());
     }
 
     #[test]
@@ -268,6 +273,10 @@ mod tests {
             e.message,
             "The client speaks API 1.9.0 but Font Fu serves API 2.1.0: update the client to a version built for API 2.x."
         );
+        assert_eq!(e.key.as_deref(), Some("api.clientTooOld"));
+        assert_eq!(e.params["client"], "1.9.0");
+        assert_eq!(e.params["served"], "2.1.0");
+        assert_eq!(e.params["major"], "2");
         assert!(negotiate(2, v(2, 1, 0), v(2, 0, 7)).is_ok());
     }
 

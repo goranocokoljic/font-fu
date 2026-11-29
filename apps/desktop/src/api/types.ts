@@ -5940,6 +5940,8 @@ export const ERROR_KEYS = {
 	"keepCopy.listedTwice": { code: "invalidRequest", message: "{path} is listed twice.", params: ["path"], sample: { "path": "D:\\Fonts\\Inter-Regular.ttf" } },
 	"keepCopy.notADuplicate": { code: "invalidRequest", message: "{path} is not a duplicate any more.", params: ["path"], sample: { "path": "D:\\Fonts\\Inter-Regular.ttf" } },
 	"keepCopy.notOfKept": { code: "invalidRequest", message: "{path} is not a copy of the font you keep.", params: ["path"], sample: { "path": "D:\\Old fonts\\Inter-Regular.ttf" } },
+	"api.serverTooOld": { code: "unsupported", message: "The client speaks API {client} but Font Fu serves API {served}: update Font Fu to a version that serves API {major}.x.", params: ["client", "served", "major"], sample: { "client": "2.0.0", "served": "1.4.0", "major": "2" } },
+	"api.clientTooOld": { code: "unsupported", message: "The client speaks API {client} but Font Fu serves API {served}: update the client to a version built for API {major}.x.", params: ["client", "served", "major"], sample: { "client": "1.9.0", "served": "2.1.0", "major": "2" } },
 	"font.unnamed": { code: "invalidRequest", message: "Name a font: a face id or a font name.", params: [], sample: {  } },
 	"font.notCalled": { code: "notFound", message: "No font in the library is called \"{font}\".", params: ["font"], sample: { "font": "Inter Bold" } },
 	"font.ambiguous": { code: "invalidRequest", message: "\"{font}\" matches {count} fonts. Use one of their ids instead.", params: ["font", "count"], sample: { "font": "Inter", "count": "18" } },

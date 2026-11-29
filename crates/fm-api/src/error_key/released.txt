@@ -36,6 +36,8 @@ keepCopy.keepIsTrashed invalidRequest
 keepCopy.listedTwice invalidRequest
 keepCopy.notADuplicate invalidRequest
 keepCopy.notOfKept invalidRequest
+api.serverTooOld unsupported
+api.clientTooOld unsupported
 font.unnamed invalidRequest
 font.notCalled notFound
 font.ambiguous invalidRequest

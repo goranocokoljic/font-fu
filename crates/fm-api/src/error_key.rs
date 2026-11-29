@@ -247,6 +247,12 @@ error_keys! {
         "{path} is not a duplicate any more." { path: "D:\\Fonts\\Inter-Regular.ttf" };
     KeepCopyNotOfKept = "keepCopy.notOfKept", InvalidRequest,
         "{path} is not a copy of the font you keep." { path: "D:\\Old fonts\\Inter-Regular.ttf" };
+    ApiServerTooOld = "api.serverTooOld", Unsupported,
+        "The client speaks API {client} but Font Fu serves API {served}: update Font Fu to a version that serves API {major}.x."
+        { client: "2.0.0", served: "1.4.0", major: "2" };
+    ApiClientTooOld = "api.clientTooOld", Unsupported,
+        "The client speaks API {client} but Font Fu serves API {served}: update the client to a version built for API {major}.x."
+        { client: "1.9.0", served: "2.1.0", major: "2" };
     FontUnnamed = "font.unnamed", InvalidRequest,
         "Name a font: a face id or a font name." {};
     FontNotCalled = "font.notCalled", NotFound,
