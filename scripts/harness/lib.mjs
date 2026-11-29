@@ -30,6 +30,7 @@ export const DEFAULT_CONFIG = {
     required_checks: ['ci / windows', 'ci / macos', 'ci / linux'],
     light_check: 'ci / light',
     frontend_check: 'ci / frontend',
+    defer_check: 'ci / linux',
     full_run_max_hours: 24,
     bench_check: 'bench / bench',
     bench_workflow: 'bench.yml',
@@ -68,7 +69,29 @@ export const HARNESS_LABELS = [
   { name: 'harness:human-merge', color: 'FBCA04', description: 'Green and reviewed; go-harness leaves the merge to a person' },
   { name: 'bench', color: 'C5DEF5', description: 'Runs the bench workflow on this PR' },
   { name: 'ci:full', color: '5319E7', description: 'Always run the three-OS CI matrix on this PR, whatever it changes' },
+  { name: 'ci:defer', color: 'FEF2C0', description: 'Native change checked on Linux; the three-system run waits for the end of the epic' },
 ];
+
+/**
+ * Labels a story's issue passes on to its pull request (the harness copies
+ * them after the build stage). `ci:defer` comes from dev-docs/redesign/issues.json.
+ */
+export const PR_LABELS_FROM_ISSUE = ['ci:defer'];
+
+/** The labels of `issueLabels` the PR should carry and does not yet (pure). */
+export function labelsToCopy(issueLabels, prLabels) {
+  const have = new Set((prLabels ?? []).map((l) => String(l).toLowerCase()));
+  return PR_LABELS_FROM_ISSUE.filter((l) =>
+    (issueLabels ?? []).some((i) => String(i).toLowerCase() === l) && !have.has(l));
+}
+
+/**
+ * The OS job that stands in for the other two in a deferred run (scope
+ * `linux`, ci-scope.mjs): ci.yml runs that matrix entry alone. Null when off.
+ */
+export function deferCheck(cfg) {
+  return cfg?.ci?.defer_check || null;
+}
 
 /**
  * The jobs that stand in for the three OS jobs, from the config: `light`
@@ -89,7 +112,7 @@ export function standIns(cfg) {
  * name or a list; the first one that really ran stands in. `key` is the field
  * that says "skipped" (`conclusion` for check runs, `state` for `gh pr checks`).
  */
-export function withLight(runs, required, light, key = 'conclusion') {
+export function withLight(runs, required, light, key = 'conclusion', defer = null) {
   const job = (n) => String(n).toLowerCase().split('/').pop().trim();
   const real = (r) => String(r[key] ?? '').toLowerCase() !== 'skipped';
   const names = (Array.isArray(light) ? light : [light]).filter(Boolean).map(job);
@@ -98,12 +121,27 @@ export function withLight(runs, required, light, key = 'conclusion') {
     stand = (runs ?? []).find((r) => job(r.name) === n && real(r)) ?? null;
     if (stand) break;
   }
+  if (!stand && defer) stand = deferredStandIn(runs ?? [], required, job(defer), job, real);
   if (!stand) return runs ?? [];
   const out = [...runs];
   for (const name of (required ?? []).map(job)) {
     if (!runs.some((r) => job(r.name) === name && real(r))) out.push({ ...stand, name, standIn: job(stand.name) });
   }
   return out;
+}
+
+/**
+ * A deferred run (scope `linux`): the `defer` OS job ran and the other
+ * required OS jobs have no run at all, not even a skipped one (ci.yml builds the
+ * matrix with that one entry). Then the `defer` run stands in for them. A full
+ * run creates its three matrix jobs together, so it never looks like this.
+ */
+function deferredStandIn(runs, required, defer, job, real) {
+  const own = runs.find((r) => job(r.name) === defer && real(r));
+  if (!own) return null;
+  const others = (required ?? []).map(job).filter((n) => n !== defer);
+  if (!others.length || others.some((n) => runs.some((r) => job(r.name) === n))) return null;
+  return own;
 }
 
 export function loadConfig(path = CONFIG_PATH) {

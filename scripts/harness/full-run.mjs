@@ -3,8 +3,9 @@
 //
 //   node scripts/harness/full-run.mjs [--epics E57,E56]
 //
-// A push of frontend files runs only the `frontend` job on Linux (ci-scope.mjs),
-// so Windows and macOS see those commits only at the next full run. The keeper
+// A push of frontend files runs only the `frontend` job on Linux, and a push
+// from a `ci:defer` PR only the Linux OS job (ci-scope.mjs), so Windows and
+// macOS see those commits only at the next full run. The keeper
 // (go-harness.ps1 -Lane keeper) starts one with `gh workflow run ci.yml --ref
 // main` (a manual run is always full) when this script says `start`:
 //   - a red full run is behind newer commits (a fix may have landed);
@@ -21,7 +22,7 @@
 //     oldest_hours, in_flight, epics_done: [], last_full: {run_id, sha, event, status, conclusion, url} | null }
 // Exit: 0 on any verdict, 3 on error. Read-only: the keeper acts on it.
 
-import { loadConfig, ghJson, subIssues, labelNames, parseArgs, isMain, standIns } from './lib.mjs';
+import { loadConfig, ghJson, subIssues, labelNames, parseArgs, isMain, standIns, deferCheck } from './lib.mjs';
 import { mainRuns, mainState, runScope } from './main-check.mjs';
 
 /** Labels that take a story out of the harness's hands. */
@@ -71,7 +72,8 @@ function epicNumber(id) {
 function gather(cfg, epics, now = Date.now()) {
   const runs = mainRuns(cfg);
   const stands = standIns(cfg);
-  const state = mainState(runs, cfg.ci.required_checks, stands);
+  const defer = deferCheck(cfg);
+  const state = mainState(runs, cfg.ci.required_checks, stands, defer);
   const head = ghJson(['api', `repos/{owner}/{repo}/commits/${cfg.base_branch}`]);
   const full = state.fullAny;
   let uncovered;
@@ -95,7 +97,7 @@ function gather(cfg, epics, now = Date.now()) {
     uncovered,
     oldestHours,
     inFlight: running.some((r) => r.event === 'workflow_dispatch'),
-    undecided: running.some((r) => runScope(r, cfg.ci.required_checks, stands) === 'unknown'),
+    undecided: running.some((r) => runScope(r, cfg.ci.required_checks, stands, defer) === 'unknown'),
     epicsDone,
     fullRed: !!full && full.status === 'completed' && full.conclusion !== 'success',
     last_full: full ? { run_id: full.databaseId, sha: full.headSha, event: full.event, status: full.status, conclusion: full.conclusion, url: full.url } : null,

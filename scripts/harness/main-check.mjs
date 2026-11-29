@@ -3,8 +3,9 @@
 //
 //   node scripts/harness/main-check.mjs [--out .harness/ci/main.json]
 //     The state of main. Exit 0 green, 1 red, 2 pending, 3 error.
-//     A push of frontend files or harness scripts runs only a short job on Linux
-//     (ci-scope.mjs), so the newest run does not prove Windows and macOS. The
+//     A push of frontend files or harness scripts runs only a short job on Linux,
+//     and a `ci:defer` push only the Linux OS job (ci-scope.mjs), so the newest
+//     run does not prove Windows and macOS. The
 //     state is the newest FINISHED FULL run (the three OS jobs ran) when that one
 //     is red, whatever short runs came after it (via "full"), and otherwise the
 //     newest run (via "newest").
@@ -25,7 +26,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns } from './lib.mjs';
+import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns, deferCheck } from './lib.mjs';
 import { excerpt } from './ci-wait.mjs';
 
 const DEAD = new Set(['cancelled', 'timed_out', 'action_required', 'stale', 'startup_failure']);
@@ -56,12 +57,13 @@ export function classifyJobs(jobs) {
 
 /**
  * The verdict for the fix PR's checks: every required job green, any red, or
- * still running. The `light` job counts for the OS jobs ci.yml skipped.
+ * still running. The `light` job counts for the OS jobs ci.yml skipped, and
+ * the `defer` job (linux) for the two a deferred run has not.
  */
-export function prVerdict(checks, required, light = null) {
+export function prVerdict(checks, required, light = null, defer = null) {
   const want = required.map((n) => n.toLowerCase().split('/').pop().trim());
   const byName = {};
-  for (const c of withLight(checks ?? [], required, light, 'state')) byName[String(c.name).toLowerCase()] = String(c.state ?? '').toUpperCase();
+  for (const c of withLight(checks ?? [], required, light, 'state', defer)) byName[String(c.name).toLowerCase()] = String(c.state ?? '').toUpperCase();
   const states = want.map((w) => byName[w] ?? 'PENDING');
   if (states.some((s) => ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ERROR', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].includes(s))) return 'red';
   if (states.every((s) => s === 'SUCCESS')) return 'green';
@@ -73,16 +75,18 @@ const jobName = (n) => String(n ?? '').toLowerCase().split('/').pop().trim();
 /**
  * What a CI run on main proved. "full": the three OS jobs ran (a manual run,
  * `workflow_dispatch`, is always full). "short": a stand-in job ran instead
- * (light, frontend). "unknown": the scope job has not decided yet (or no jobs
+ * (light, frontend), or the `defer` OS job alone (scope linux, `ci:defer`): a
+ * deferred commit is not covered by a full run. "unknown": the scope job has not decided yet (or no jobs
  * were read). `run.jobs` is [{ name, conclusion }] from `gh run view --json jobs`.
  */
-export function runScope(run, required, stands = []) {
+export function runScope(run, required, stands = [], defer = null) {
   if (run?.event === 'workflow_dispatch') return 'full';
   const jobs = run?.jobs;
   if (!Array.isArray(jobs)) return 'unknown';
   const ran = (j) => String(j.conclusion ?? '').toLowerCase() !== 'skipped';
-  const req = (required ?? []).map(jobName);
-  const st = (stands ?? []).map(jobName);
+  const def = defer ? jobName(defer) : null;
+  const req = (required ?? []).map(jobName).filter((n) => n !== def);
+  const st = [...(stands ?? []), ...(def ? [def] : [])].map(jobName);
   if (jobs.some((j) => req.includes(jobName(j.name)) && ran(j))) return 'full';
   if (jobs.some((j) => st.includes(jobName(j.name)) && ran(j))) return 'short';
   return 'unknown';
@@ -94,9 +98,9 @@ export function runScope(run, required, stands = []) {
  * short runs came after it; otherwise the newest run. Also returns the newest
  * finished full run and the newest green one, for suspects and coverage.
  */
-export function mainState(runs, required, stands = []) {
+export function mainState(runs, required, stands = [], defer = null) {
   const list = runs ?? [];
-  const full = (r) => runScope(r, required, stands) === 'full';
+  const full = (r) => runScope(r, required, stands, defer) === 'full';
   const fullAny = list.find(full) ?? null;
   const fullDone = list.find((r) => r.status === 'completed' && full(r)) ?? null;
   const lastGreenFull = list.find((r) => r.status === 'completed' && r.conclusion === 'success' && full(r)) ?? null;
@@ -121,7 +125,7 @@ export function mainRuns(cfg, { limit = 40 } = {}) {
     const view = ghJson(['run', 'view', String(r.databaseId), '--json', 'attempt,jobs'], { allowFail: true }) ?? {};
     r.attempt = view.attempt ?? 1;
     r.jobs = view.jobs ?? null;
-    const s = mainState(list.filter((x) => x.jobs !== undefined), cfg.ci.required_checks, stands);
+    const s = mainState(list.filter((x) => x.jobs !== undefined), cfg.ci.required_checks, stands, deferCheck(cfg));
     if (s.fullDone && s.lastGreenFull) break;
   }
   return list;
@@ -129,7 +133,7 @@ export function mainRuns(cfg, { limit = 40 } = {}) {
 
 function mainStatus(cfg) {
   const runs = mainRuns(cfg);
-  const state = mainState(runs, cfg.ci.required_checks, standIns(cfg));
+  const state = mainState(runs, cfg.ci.required_checks, standIns(cfg), deferCheck(cfg));
   const run = state.run;
   if (!run) return { status: 'pending', note: 'no CI run on main yet' };
   // A newer full run is already running (the keeper started one after a fix):
@@ -146,7 +150,7 @@ function mainStatus(cfg) {
     f.excerpt = excerpt(log);
   }
   // A red full run: the suspects are the commits since the last green FULL run
-  // (a green short run proved nothing on Windows and macOS).
+  // (a green short or deferred run proved nothing on Windows and macOS).
   const green = state.via === 'full'
     ? state.lastGreenFull
     : (ghJson(['run', 'list', '--branch', cfg.base_branch, '--workflow', 'ci.yml', '--status', 'success', '--limit', '1',
@@ -170,7 +174,7 @@ function prStatus(pr, cfg) {
   const checks = ghJson(['pr', 'checks', String(pr), '--json', 'name,state'], { allowFail: true }) ?? [];
   const out = {};
   for (const c of checks) out[c.name] = c.state;
-  return { status: prVerdict(checks, cfg.ci.required_checks, standIns(cfg)), pr: Number(pr), sha: v.headRefOid, mergeable: v.mergeable, checks: out };
+  return { status: prVerdict(checks, cfg.ci.required_checks, standIns(cfg), deferCheck(cfg)), pr: Number(pr), sha: v.headRefOid, mergeable: v.mergeable, checks: out };
 }
 
 function main() {
