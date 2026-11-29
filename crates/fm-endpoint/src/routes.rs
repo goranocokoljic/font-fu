@@ -11,7 +11,7 @@
 //! service method is), but [`dispatch`] refuses them with `permissionDenied`
 //! over HTTP and the pipe alike. The app window calls them through Tauri.
 
-use fm_api::{Api, ApiError, ApiResult, Deprecation, ErrorCode};
+use fm_api::{Api, ApiError, ApiResult, Deprecation, ErrorCode, ErrorKey};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -33,11 +33,8 @@ pub const WINDOW_ONLY: &[&str] = &[
 
 /// The refusal of a [`WINDOW_ONLY`] method.
 pub fn window_only(method: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::PermissionDenied,
-        "Only the Font Fu window can change what AI assistants may do.",
-    )
-    .with_detail(format!("{method} is not served to programs"))
+    ApiError::of(ErrorKey::EndpointWindowOnly)
+        .with_detail(format!("{method} is not served to programs"))
 }
 
 macro_rules! routes {
@@ -237,7 +234,7 @@ routes! {
 
 fn parse<T: DeserializeOwned>(body: &[u8]) -> ApiResult<T> {
     serde_json::from_slice(body).map_err(|e| {
-        ApiError::invalid("The request is not valid JSON for this method.")
+        ApiError::of(ErrorKey::EndpointNotJsonForMethod)
             .with_detail(format!("{BODY_ERROR_DETAIL}{e}"))
     })
 }
@@ -250,7 +247,7 @@ fn no_body(body: &[u8]) -> ApiResult<()> {
     }
     match serde_json::from_slice::<serde_json::Value>(text) {
         Ok(serde_json::Value::Object(map)) if map.is_empty() => Ok(()),
-        _ => Err(ApiError::invalid("This method takes no request.")
+        _ => Err(ApiError::of(ErrorKey::EndpointNoRequestTaken)
             .with_detail(format!("{BODY_ERROR_DETAIL}expected no body, null or {{}}"))),
     }
 }
@@ -281,11 +278,8 @@ fn answer<T: Serialize + specta::Type>(value: &T, deprecated: &[Deprecation]) ->
 }
 
 fn not_encoded(e: serde_json::Error) -> ApiError {
-    ApiError::new(
-        fm_api::ErrorCode::Internal,
-        "The answer could not be encoded.",
-    )
-    .with_detail(e.to_string())
+    ApiError::new(ErrorCode::Internal, "The answer could not be encoded.")
+        .with_detail(e.to_string())
 }
 
 #[cfg(test)]

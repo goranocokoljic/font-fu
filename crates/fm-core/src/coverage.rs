@@ -34,10 +34,10 @@
 
 use std::sync::LazyLock;
 
-use fm_api::FaceId;
 use fm_api::search::{
     BlockCoverage, CoverageReport, FaceCoverage, FaceLanguageCoverage, LanguageCoverage, Supports,
 };
+use fm_api::{ErrorKey, FaceId};
 
 use crate::blocks::{self, BlockTable};
 use crate::charsets::{self, Charset};
@@ -441,18 +441,19 @@ fn unknown_preset(all: &[Preset], code: &str) -> FmError {
         .filter(|p| language(&p.code) == wanted)
         .map(|p| format!("\"{}\"", p.code))
         .collect();
-    let message = if close.is_empty() {
-        format!(
-            "Unknown language preset \"{code}\". Use a preset code such as \"en\" or \"sr-Cyrl\"."
-        )
+    let error = if close.is_empty() {
+        FmError::invalid(ErrorKey::LanguagePresetUnknown, [("code", code)])
     } else {
-        format!(
-            "Unknown language preset \"{code}\". Did you mean {}?",
-            close.join(" or ")
+        FmError::invalid(
+            ErrorKey::LanguagePresetDidYouMean,
+            [
+                ("code", code.to_owned()),
+                ("suggestions", close.join(" or ")),
+            ],
         )
     };
     let known: Vec<&str> = all.iter().map(|p| p.code.as_str()).collect();
-    FmError::uncoded_invalid(message).with_detail(format!("known presets: {}", known.join(", ")))
+    error.with_detail(format!("known presets: {}", known.join(", ")))
 }
 
 impl Need<'static> {

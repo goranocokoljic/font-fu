@@ -36,13 +36,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use fm_api::ErrorCode;
 use fm_api::catalog::{
     Catalog, CatalogDownload, CatalogFamily, CatalogFileKind, CatalogId, CatalogUpdate,
     CatalogUpdateStatus,
 };
 use fm_api::common::{Page, Paged};
 use fm_api::library::OpenLicense;
+use fm_api::{ErrorCode, ErrorKey};
 use serde::{Deserialize, Serialize};
 
 use crate::coverage::CodePointSet;
@@ -519,14 +519,11 @@ impl Catalogs {
         let adapter = self.enabled_adapter(id)?;
         let _writing = lock(&self.writing);
         let failed = |e: FmError| {
-            let refreshed = FmError::new(
-                e.code(),
-                format!("{id} could not be refreshed. {}", e.message()),
-            );
-            match e.detail() {
-                Some(detail) => refreshed.with_detail(detail),
-                None => refreshed,
-            }
+            reworded(
+                e,
+                ErrorKey::CatalogNotRefreshed,
+                vec![("catalog", id.to_string())],
+            )
         };
         let body = adapter.fetch_index(self.fetcher.as_ref()).map_err(failed)?;
         let mut families = adapter.parse_index(&body).map_err(failed)?;
@@ -602,18 +599,13 @@ impl Catalogs {
         let dir = self
             .previews
             .as_ref()
-            .ok_or_else(|| {
-                FmError::uncoded_unsupported("Catalog previews are not available here.")
-            })?
+            .ok_or_else(|| FmError::of(ErrorKey::CatalogPreviewsUnavailable))?
             .join(cache_stem(id));
         let listed = self
             .cache(id)?
             .is_some_and(|c| c.families.iter().any(|f| f.name == family));
         if !listed {
-            return Err(FmError::new(
-                ErrorCode::NotFound,
-                format!("{family} is not in the {id} list. Refresh the catalog."),
-            ));
+            return Err(not_listed(family, id));
         }
         let stem = preview_stem(family);
         if let Some(path) = cached_preview(&dir, &stem) {
@@ -630,31 +622,25 @@ impl Catalogs {
             return Ok(path);
         }
         let unavailable = |e: FmError| {
-            let failed = FmError::new(
-                e.code(),
-                format!(
-                    "The preview of {family} could not be fetched. {}",
-                    e.message()
-                ),
-            );
-            match e.detail() {
-                Some(detail) => failed.with_detail(detail),
-                None => failed,
-            }
+            reworded(
+                e,
+                ErrorKey::CatalogPreviewNotFetched,
+                vec![("family", family.to_owned())],
+            )
         };
         let files = adapter
             .resolve_files(self.fetcher.as_ref(), family)
             .map_err(unavailable)?;
         let (file, ext) = preview_file(&files.files).ok_or_else(|| {
             unavailable(malformed(
-                "a file list",
+                ErrorKey::CatalogBadFileList,
                 format!("{family}: no TTF, OTF or WOFF file"),
             ))
         })?;
         let bytes = self.fetcher.get(&file.url).map_err(unavailable)?;
         if crate::font_file::font_mime(&bytes).is_none() {
             return Err(unavailable(malformed(
-                "a file",
+                ErrorKey::CatalogBadFile,
                 format!("{}: not a font", file.url),
             )));
         }
@@ -741,32 +727,24 @@ impl Catalogs {
         let listed = self
             .cache(id)?
             .and_then(|c| c.families.iter().find(|f| f.name == family).cloned())
-            .ok_or_else(|| {
-                FmError::new(
-                    ErrorCode::NotFound,
-                    format!("{family} is not in the {id} list. Refresh the catalog."),
-                )
-            })?;
+            .ok_or_else(|| not_listed(family, id))?;
         if !into.is_dir() {
-            return Err(FmError::uncoded_not_found(format!(
-                "The folder {}",
-                into.display()
-            )));
+            return Err(FmError::not_found(
+                ErrorKey::FolderNotFound,
+                [("path", into.display())],
+            ));
         }
         let failed = |e: FmError| {
-            let failed = FmError::new(
-                e.code(),
-                format!("{family} could not be downloaded. {}", e.message()),
-            );
-            match e.detail() {
-                Some(detail) => failed.with_detail(detail),
-                None => failed,
-            }
+            reworded(
+                e,
+                ErrorKey::CatalogFamilyNotDownloaded,
+                vec![("family", family.to_owned())],
+            )
         };
         let files = adapter.resolve_files(fetcher, family).map_err(failed)?;
         let (kind, chosen) = download_files(&files.files, kind).ok_or_else(|| {
             failed(malformed(
-                "a file list",
+                ErrorKey::CatalogBadFileList,
                 format!("{family}: no TTF, OTF or WOFF file"),
             ))
         })?;
@@ -775,15 +753,17 @@ impl Catalogs {
             let bytes = fetcher.get(&file.url).map_err(failed)?;
             if crate::font_file::font_mime(&bytes).is_none() {
                 return Err(failed(malformed(
-                    "a file",
+                    ErrorKey::CatalogBadFile,
                     format!("{}: not a font", file.url),
                 )));
             }
             fetched.push((name, bytes));
         }
         let folder = family_folder(into, family);
-        let cannot = "The downloaded fonts could not be saved.";
-        fs::create_dir_all(&folder).map_err(|e| FmError::uncoded_io(cannot, &folder, &e))?;
+        let cannot = |path: &Path, e: &io::Error| {
+            FmError::io(ErrorKey::InstallNotSaved, no_values(), path, e)
+        };
+        fs::create_dir_all(&folder).map_err(|e| cannot(&folder, &e))?;
         let mut written = Vec::new();
         let mut skipped = Vec::new();
         let mut stopped = None;
@@ -799,7 +779,7 @@ impl Catalogs {
                 // folder is never cleaned up behind their back); the caller
                 // records them and says the download stopped.
                 Err(e) => {
-                    stopped = Some(failed(FmError::uncoded_io(cannot, &path, &e)));
+                    stopped = Some(failed(cannot(&path, &e)));
                     break;
                 }
             }
@@ -888,9 +868,7 @@ impl Catalogs {
             .iter()
             .find(|a| a.id() == id)
             .map(|a| a.as_ref())
-            .ok_or_else(|| {
-                FmError::uncoded_unsupported(format!("{id} is not available in this version."))
-            })
+            .ok_or_else(|| FmError::unsupported(ErrorKey::CatalogNotAvailable, [("catalog", id)]))
     }
 
     /// The cached family a document font names (E29.5), in the first
@@ -960,10 +938,7 @@ impl Catalogs {
     fn enabled_adapter(&self, id: CatalogId) -> FmResult<&dyn CatalogAdapter> {
         let adapter = self.adapter(id)?;
         if !self.state().enabled.contains(&id) {
-            return Err(FmError::new(
-                ErrorCode::Conflict,
-                format!("{id} is turned off. Turn it on to fetch its fonts."),
-            ));
+            return Err(FmError::coded(ErrorKey::CatalogOff, [("catalog", id)]));
         }
         Ok(adapter)
     }
@@ -1012,18 +987,16 @@ impl Catalogs {
         let cache = match fs::read(&path) {
             Ok(bytes) => {
                 let cache: Cache = serde_json::from_slice(&bytes).map_err(|e| {
-                    FmError::new(
-                        ErrorCode::Io,
-                        format!("The {id} cache cannot be read. Refresh the catalog."),
-                    )
-                    .with_detail(format!("{}: {e}", path.display()))
+                    FmError::coded(ErrorKey::CatalogCacheUnreadable, [("catalog", id)])
+                        .with_detail(format!("{}: {e}", path.display()))
                 })?;
                 (cache.format == CACHE_FORMAT).then(|| Arc::new(cache))
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => None,
             Err(e) => {
-                return Err(FmError::uncoded_io(
-                    format!("The {id} cache cannot be read."),
+                return Err(FmError::io(
+                    ErrorKey::CatalogCacheUnreadable,
+                    [("catalog", id)],
                     &path,
                     &e,
                 ));
@@ -1045,11 +1018,8 @@ struct Until {
 impl Fetcher for Until {
     fn get(&self, url: &str) -> FmResult<Vec<u8>> {
         let too_long = || {
-            FmError::new(
-                ErrorCode::Io,
-                "The catalog took too long to answer. Try again later.",
-            )
-            .with_detail(format!("GET {url}: past the deadline"))
+            FmError::of(ErrorKey::CatalogTooSlow)
+                .with_detail(format!("GET {url}: past the deadline"))
         };
         let left = self.deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
@@ -1101,11 +1071,7 @@ impl HttpFetcher {
 impl Fetcher for HttpFetcher {
     fn get(&self, url: &str) -> FmResult<Vec<u8>> {
         let unreachable = |e: &dyn std::fmt::Display| {
-            FmError::new(
-                ErrorCode::Io,
-                "The catalog could not be reached. Check the connection and try again.",
-            )
-            .with_detail(format!("GET {url}: {e}"))
+            FmError::of(ErrorKey::CatalogUnreachable).with_detail(format!("GET {url}: {e}"))
         };
         let response = self
             .client()?
@@ -1114,11 +1080,10 @@ impl Fetcher for HttpFetcher {
             .map_err(|e| unreachable(&e))?;
         let status = response.status();
         if !status.is_success() {
-            return Err(FmError::new(
-                ErrorCode::Io,
-                format!("The catalog answered with an error ({status}). Try again later."),
-            )
-            .with_detail(format!("GET {url}: {status}")));
+            return Err(
+                FmError::coded(ErrorKey::CatalogAnsweredError, [("status", status)])
+                    .with_detail(format!("GET {url}: {status}")),
+            );
         }
         let mut body = Vec::new();
         response
@@ -1126,40 +1091,63 @@ impl Fetcher for HttpFetcher {
             .read_to_end(&mut body)
             .map_err(|e| unreachable(&e))?;
         if body.len() as u64 > MAX_BODY_BYTES {
-            return Err(FmError::new(
-                ErrorCode::Io,
-                "The catalog sent more data than Font Fu accepts.",
-            )
-            .with_detail(format!("GET {url}: over {MAX_BODY_BYTES} bytes")));
+            return Err(FmError::of(ErrorKey::CatalogTooMuchData)
+                .with_detail(format!("GET {url}: over {MAX_BODY_BYTES} bytes")));
         }
         Ok(body)
     }
 }
 
-/// An answer that is not what the catalog should send.
-pub(crate) fn malformed(what: &str, detail: impl std::fmt::Display) -> FmError {
-    FmError::new(
-        ErrorCode::Io,
-        format!("The catalog sent {what} Font Fu cannot read."),
+/// An answer that is not what the catalog should send: `what` is the
+/// key that says which (`CatalogBadIndex`, `CatalogBadFileList`, ...).
+pub(crate) fn malformed(what: ErrorKey, detail: impl std::fmt::Display) -> FmError {
+    FmError::of(what).with_detail(detail.to_string())
+}
+
+/// `family` is not in the cached list of the catalog `id`.
+fn not_listed(family: &str, id: CatalogId) -> FmError {
+    FmError::not_found(
+        ErrorKey::CatalogFamilyNotListed,
+        [("family", family.to_owned()), ("catalog", id.to_string())],
     )
-    .with_detail(detail.to_string())
+}
+
+/// `e` told as `key`, whose sentence ends in `{reason}` (`e`'s own
+/// sentence), of `e`'s kind and with its detail. A bug stays a bug: it
+/// has one general message.
+fn reworded(e: FmError, key: ErrorKey, mut params: Vec<(&'static str, String)>) -> FmError {
+    if e.code() == ErrorCode::Internal {
+        return e;
+    }
+    params.push(("reason", e.message().to_owned()));
+    let out = FmError::coded_as(e.code(), key, params);
+    match e.detail() {
+        Some(detail) => out.with_detail(detail),
+        None => out,
+    }
+}
+
+/// No values, for a key that takes none.
+fn no_values() -> std::iter::Empty<(&'static str, &'static str)> {
+    std::iter::empty()
 }
 
 /// Writes `data` through a temporary file, so a crash or a failed write
 /// never leaves half a file in place of the old one.
 fn write_atomic(path: &Path, data: &[u8]) -> FmResult<()> {
-    let failed = "The catalog cache could not be saved.";
+    let failed =
+        |at: &Path, e: &io::Error| FmError::io(ErrorKey::CatalogCacheNotSaved, no_values(), at, e);
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))?;
+        fs::create_dir_all(dir).map_err(|e| failed(dir, &e))?;
     }
     let tmp = path.with_extension(format!(
         "{}.tmp",
         path.extension().and_then(|e| e.to_str()).unwrap_or("json")
     ));
-    fs::write(&tmp, data).map_err(|e| FmError::uncoded_io(failed, &tmp, &e))?;
+    fs::write(&tmp, data).map_err(|e| failed(&tmp, &e))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        FmError::uncoded_io(failed, path, &e)
+        failed(path, &e)
     })
 }
 

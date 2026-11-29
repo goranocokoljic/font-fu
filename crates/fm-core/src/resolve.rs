@@ -25,12 +25,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fm_api::event::Event;
 use fm_api::library::{KeepCopyRequest, Resolution, TrashMove, TrashMoveStatus};
-use fm_api::{ApiResult, ErrorCode, FaceId, ResolutionId};
+use fm_api::{ApiResult, FaceId, ResolutionId};
 use fm_platform::{Trash, TrashErrorKind, Trashed};
 
 use crate::activation::Emit;
 use crate::error::FmError;
 use crate::index::{CopyFile, Index, MergeChoice, MergePlan, StoredMove};
+use fm_api::ErrorKey;
 
 /// Why a copy the app activated does not move (rule 3).
 pub(crate) const ACTIVE_COPY: &str =
@@ -141,14 +142,9 @@ impl DuplicateResolver {
             .get(&req.keep)
             .is_some_and(|f| fs::symlink_metadata(&f.path).is_ok());
         if !kept_there {
-            return Err(FmError::new(
-                ErrorCode::NotFound,
-                format!(
-                    "The copy to keep is not there any more, so nothing was moved: {}",
-                    req.keep
-                ),
-            )
-            .into());
+            return Err(
+                FmError::not_found(ErrorKey::KeepCopyKeepGone, [("path", &req.keep)]).into(),
+            );
         }
 
         let mut moves: Vec<StoredMove> = Vec::new();
@@ -294,7 +290,7 @@ impl DuplicateResolver {
         let mut index = self.lock();
         let (mut resolution, mut moves) = index
             .resolution(id)?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Action {id}")))?;
+            .ok_or_else(|| FmError::not_found(ErrorKey::ActionNotFound, [("id", &id)]))?;
         let mut added: Vec<FaceId> = Vec::new();
         for m in &mut moves {
             // Moved copies, and copies an earlier undo could not put back.

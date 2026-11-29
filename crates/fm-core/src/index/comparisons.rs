@@ -19,6 +19,7 @@ use rusqlite::{OptionalExtension, params};
 
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// The `comparison.mode` value of a mode (its `fm-api` serde name).
 fn mode_to_sql(mode: CompareMode) -> &'static str {
@@ -42,7 +43,7 @@ fn mode_from_sql(value: &str) -> CompareMode {
 fn checked_name(name: &str) -> FmResult<&str> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(FmError::uncoded_invalid("A comparison needs a name."));
+        return Err(FmError::of(ErrorKey::ComparisonUnnamed));
     }
     Ok(name)
 }
@@ -50,19 +51,21 @@ fn checked_name(name: &str) -> FmResult<&str> {
 /// 2–4 faces, none twice.
 fn check_faces(faces: &[FaceId]) -> FmResult<()> {
     if !(MIN_COMPARISON_FACES..=MAX_COMPARISON_FACES).contains(&faces.len()) {
-        return Err(FmError::uncoded_invalid(format!(
-            "A comparison holds {MIN_COMPARISON_FACES} to {MAX_COMPARISON_FACES} fonts, not {}.",
-            faces.len()
-        )));
+        return Err(FmError::invalid(
+            ErrorKey::ComparisonFontCount,
+            [
+                ("min", MIN_COMPARISON_FACES),
+                ("max", MAX_COMPARISON_FACES),
+                ("count", faces.len()),
+            ],
+        ));
     }
     if faces
         .iter()
         .enumerate()
         .any(|(i, f)| faces[..i].contains(f))
     {
-        return Err(FmError::uncoded_invalid(
-            "A comparison names each font once.",
-        ));
+        return Err(FmError::of(ErrorKey::ComparisonFontTwice));
     }
     Ok(())
 }
@@ -111,7 +114,7 @@ impl Index {
             )
             .optional()
             .map_err(|e| db_error(&e))?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Comparison {id}")))?;
+            .ok_or_else(|| FmError::not_found(ErrorKey::ComparisonNotFound, [("id", &id)]))?;
         let saved = {
             let mut stmt = self
                 .conn
@@ -179,7 +182,10 @@ impl Index {
                     )
                     .map_err(|e| db_error(&e))?;
                 if changed == 0 {
-                    return Err(FmError::uncoded_not_found(format!("Comparison {id}")));
+                    return Err(FmError::not_found(
+                        ErrorKey::ComparisonNotFound,
+                        [("id", &id)],
+                    ));
                 }
                 tx.execute(
                     "DELETE FROM comparison_face WHERE comparison_id = ?1",
@@ -228,12 +234,15 @@ impl Index {
             )
             .map_err(|e| db_error(&e))?;
         if changed == 0 {
-            return Err(FmError::uncoded_not_found(format!("Comparison {id}")));
+            return Err(FmError::not_found(
+                ErrorKey::ComparisonNotFound,
+                [("id", &id)],
+            ));
         }
         self.list_comparisons()?
             .into_iter()
             .find(|c| c.id == id)
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Comparison {id}")))
+            .ok_or_else(|| FmError::not_found(ErrorKey::ComparisonNotFound, [("id", &id)]))
     }
 
     /// Deletes a saved comparison; the faces are not touched. An unknown id
@@ -244,7 +253,10 @@ impl Index {
             .execute("DELETE FROM comparison WHERE id = ?1", [id.0])
             .map_err(|e| db_error(&e))?;
         if changed == 0 {
-            return Err(FmError::uncoded_not_found(format!("Comparison {id}")));
+            return Err(FmError::not_found(
+                ErrorKey::ComparisonNotFound,
+                [("id", &id)],
+            ));
         }
         Ok(())
     }

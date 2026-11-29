@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use fm_api::ErrorCode;
 use fm_api::common::AxisValue;
 
 use super::*;

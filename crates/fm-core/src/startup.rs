@@ -5,7 +5,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use fm_api::{ApiError, ErrorCode};
+use fm_api::{ApiError, ErrorKey};
 use fm_platform::AppPaths;
 
 use crate::config::Config;
@@ -36,10 +36,8 @@ pub struct Startup {
 /// Resolves the folders for the current user, installs the crash log hook,
 /// reads the settings and makes the rotating log file the process-wide logger.
 pub fn init() -> Result<Startup, ApiError> {
-    let paths = AppPaths::current().map_err(|e| {
-        ApiError::new(ErrorCode::Io, "The app folders could not be found.")
-            .with_detail(e.to_string())
-    })?;
+    let paths = AppPaths::current()
+        .map_err(|e| ApiError::of(ErrorKey::AppFoldersNotFound).with_detail(e.to_string()))?;
     crash::install(&paths.logs);
     let config = prepare(&paths)?;
     let log = logging::init(&paths.logs, config.log_level)?;
@@ -91,7 +89,7 @@ pub fn open_index(paths: &AppPaths) -> Result<Opened, ApiError> {
 pub fn prepare(paths: &AppPaths) -> Result<Config, ApiError> {
     for dir in [&paths.config, &paths.data, &paths.cache, &paths.logs] {
         fs::create_dir_all(dir).map_err(|e| {
-            ApiError::new(ErrorCode::Io, "An app folder could not be created.")
+            ApiError::of(ErrorKey::AppFolderNotCreated)
                 .with_detail(format!("{}: {e}", dir.display()))
         })?;
     }
@@ -102,6 +100,7 @@ pub fn prepare(paths: &AppPaths) -> Result<Config, ApiError> {
 mod tests {
     use super::*;
     use crate::test_support::TempDir;
+    use fm_api::ErrorCode;
 
     fn paths_in(dir: &TempDir) -> AppPaths {
         let root = dir.path();

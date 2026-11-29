@@ -15,6 +15,8 @@ use std::io::Read;
 
 use flate2::read::ZlibDecoder;
 
+use fm_api::ErrorKey;
+
 use super::png::crc32;
 use crate::{FmError, FmResult};
 
@@ -22,9 +24,6 @@ use crate::{FmError, FmResult};
 pub const MAX_SIDE_PX: u32 = 4096;
 
 const SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
-
-/// The message of an image that is damaged or not what its header says.
-const UNREADABLE: &str = "This image could not be read.";
 
 /// A decoded image, row by row from the top.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,14 +40,11 @@ pub struct Pixels {
 }
 
 fn corrupt(detail: impl Into<String>) -> FmError {
-    FmError::uncoded_unsupported(UNREADABLE).with_detail(detail)
+    FmError::of(ErrorKey::ImageUnreadable).with_detail(detail)
 }
 
 fn unsupported_kind(detail: impl Into<String>) -> FmError {
-    FmError::uncoded_unsupported(
-        "This kind of PNG cannot be read; save it as an 8-bit grey or colour PNG without interlacing.",
-    )
-    .with_detail(detail)
+    FmError::of(ErrorKey::ImagePngKindUnsupported).with_detail(detail)
 }
 
 fn be32(b: &[u8]) -> u32 {
@@ -58,8 +54,7 @@ fn be32(b: &[u8]) -> u32 {
 /// Decodes the PNG `data`; see the module docs for what is read.
 pub fn decode(data: &[u8]) -> FmResult<Pixels> {
     if data.len() < SIGNATURE.len() || &data[..8] != SIGNATURE {
-        return Err(FmError::uncoded_unsupported("Only PNG images can be read.")
-            .with_detail("no PNG signature"));
+        return Err(FmError::of(ErrorKey::ImageNotPng).with_detail("no PNG signature"));
     }
     let mut at = 8;
     let mut header: Option<(u32, u32, usize)> = None;
@@ -149,10 +144,10 @@ fn read_header(body: &[u8]) -> FmResult<(u32, u32, usize)> {
         return Err(unsupported_kind("interlaced image"));
     }
     if width > MAX_SIDE_PX || height > MAX_SIDE_PX {
-        return Err(FmError::uncoded_invalid(format!(
-            "The image is larger than {MAX_SIDE_PX} px on a side; crop it to the text."
-        ))
-        .with_detail(format!("{width} x {height} px")));
+        return Err(
+            FmError::invalid(ErrorKey::ImageSideTooLarge, [("max", MAX_SIDE_PX)])
+                .with_detail(format!("{width} x {height} px")),
+        );
     }
     Ok((width, height, channels))
 }

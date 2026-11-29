@@ -10,7 +10,7 @@ use fm_api::organization::{
     CollectionFacesRequest, CreateCollectionRequest, CreateSetRequest, TagFacesRequest,
     UserMetaUpdate,
 };
-use fm_api::{CollectionId, SetId};
+use fm_api::{CollectionId, ErrorCode, SetId};
 use fm_platform::MockTrash;
 
 use super::*;

@@ -20,6 +20,7 @@ use std::io::{self, Write as _};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
+use fm_api::ErrorKey;
 use fm_api::common::{AxisValue, FeatureSetting};
 use fm_api::layout::{
     BlockAlign, BlockOverflow, BlockRole, ExportLayoutPngRequest, Layout, LayoutFont,
@@ -36,6 +37,7 @@ use super::{
     Canvas, GLYPH_SOURCES, Raster, Shaped, check_face, color, first_strong_rtl, malformed,
     sfnt_data, shape_runs, tag,
 };
+use crate::error::NO_VALUES;
 use crate::layout::store::context_slug;
 use crate::layout::{PX_PER_PT, layout_width};
 use crate::{FmError, FmResult};
@@ -184,7 +186,7 @@ fn compose(page: &Page<'_>, sfnts: &[Cow<'_, [u8]>]) -> FmResult<Raster> {
             .block_fonts
             .get(i)
             .and_then(|at| faces.get(*at))
-            .ok_or_else(|| FmError::uncoded_invalid("A block has no font to be set in."))?;
+            .ok_or_else(|| FmError::of(ErrorKey::LayoutBlockNoFont))?;
         let size = block.size_pt * PX_PER_PT;
         let columns = f32::from(block.columns.max(1));
         let gap = COLUMN_GAP_EM * size;
@@ -294,7 +296,7 @@ fn load_face<'s, 'a, 'f>(
     units_per_em: f32,
 ) -> FmResult<Face<'s, 'a, 'f>> {
     if font.variations.iter().any(|v| !v.value.is_finite()) {
-        return Err(FmError::uncoded_invalid("An axis value must be a number."));
+        return Err(FmError::of(ErrorKey::AxisValueNotANumber));
     }
     if units_per_em <= 0.0 {
         return Err(malformed("units per em is not positive"));
@@ -622,13 +624,12 @@ pub fn request_fonts(
     blocks: usize,
 ) -> FmResult<(Vec<&LayoutFont>, Vec<usize>)> {
     if !matches!(req.scale, 1 | 2) {
-        return Err(FmError::uncoded_invalid("A layout exports at 1x or 2x.")
-            .with_detail(format!("scale {}", req.scale)));
+        return Err(
+            FmError::of(ErrorKey::LayoutExportBadScale).with_detail(format!("scale {}", req.scale))
+        );
     }
     if req.block_fonts.len() > blocks {
-        return Err(FmError::uncoded_invalid(
-            "A font was given for a block that does not exist.",
-        ));
+        return Err(FmError::of(ErrorKey::LayoutExportUnknownBlock));
     }
     let mut fonts = vec![&req.font];
     let mut at = Vec::with_capacity(blocks);
@@ -661,8 +662,7 @@ pub fn export_layout(
     let data = files
         .iter()
         .map(|(path, _)| {
-            fs::read(path)
-                .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))
+            fs::read(path).map_err(|e| FmError::io(ErrorKey::FontFileNotRead, NO_VALUES, path, &e))
         })
         .collect::<FmResult<Vec<_>>>()?;
     let page_fonts: Vec<PageFont<'_>> = fonts
@@ -761,8 +761,8 @@ fn file_safe(name: &str) -> String {
 /// Writes `bytes` to `<stem>.png` in `dir`, or to the first free `<stem>-<n>.png`:
 /// an earlier export is never replaced. A write that fails leaves no file.
 fn write_new(dir: &Path, stem: &str, bytes: &[u8]) -> FmResult<PathBuf> {
-    let failed = "The image could not be saved.";
-    fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))?;
+    let failed = |path: &Path, e| FmError::io(ErrorKey::ImageNotSaved, NO_VALUES, path, &e);
+    fs::create_dir_all(dir).map_err(|e| failed(dir, e))?;
     let mut n = 1u32;
     loop {
         let name = if n == 1 {
@@ -777,12 +777,12 @@ fn write_new(dir: &Path, stem: &str, bytes: &[u8]) -> FmResult<PathBuf> {
                     Ok(()) => Ok(path),
                     Err(e) => {
                         let _ = fs::remove_file(&path);
-                        Err(FmError::uncoded_io(failed, &path, &e))
+                        Err(failed(&path, e))
                     }
                 };
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => n += 1,
-            Err(e) => return Err(FmError::uncoded_io(failed, &path, &e)),
+            Err(e) => return Err(failed(&path, e)),
         }
     }
 }

@@ -17,7 +17,7 @@ use fm_api::cleanup::{
 use fm_api::cleanup_draft::{DuplicateSummary, DuplicateSummaryRequest, PlanDraftRequest};
 use fm_api::event::Event;
 use fm_api::library::DuplicateScope;
-use fm_api::{ActivationService, ApiError, ApiResult, ErrorKey, FaceId, JobId};
+use fm_api::{ActivationService, ApiError, ApiResult, ErrorCode, ErrorKey, FaceId, JobId};
 
 use super::{CoreApi, folder_roots, lock};
 use crate::activation::ActivationManager;
@@ -275,7 +275,7 @@ impl CoreApi {
             });
         if let Err(e) = spawned {
             return Err(ApiError::new(
-                fm_api::ErrorCode::Internal,
+                ErrorCode::Internal,
                 format!("starting the cleanup failed: {e}"),
             ));
         }

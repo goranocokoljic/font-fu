@@ -14,6 +14,7 @@ use rusqlite::params;
 
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 impl Index {
     /// The Quick Collection, first added first, visible faces only.
@@ -48,7 +49,7 @@ impl Index {
                 .map_err(|e| db_error(&e))?;
             for FaceId(face) in faces {
                 if !known.exists([face]).map_err(|e| db_error(&e))? {
-                    return Err(FmError::uncoded_not_found(format!("Face {face}")));
+                    return Err(FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]));
                 }
             }
             let mut add = tx

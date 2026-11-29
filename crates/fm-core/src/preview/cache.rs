@@ -24,9 +24,11 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
+use fm_api::ErrorKey;
 use fm_api::preview::{PreviewImage, PreviewRequest};
 use fm_platform::AppPaths;
 
+use crate::error::NO_VALUES;
 use crate::scanner::FileHash;
 use crate::{FmError, FmResult};
 
@@ -197,10 +199,10 @@ impl PreviewCache {
     /// name are left alone. When the folder holds more than `limit_bytes`, the
     /// oldest entries are removed now.
     pub fn open(dir: &Path, limit_bytes: u64) -> FmResult<Self> {
-        let failed = "The preview cache could not be opened.";
-        fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))?;
+        let failed = |e| FmError::io(ErrorKey::PreviewCacheNotOpened, NO_VALUES, dir, &e);
+        fs::create_dir_all(dir).map_err(failed)?;
         let mut found = Vec::new();
-        for item in fs::read_dir(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))? {
+        for item in fs::read_dir(dir).map_err(failed)? {
             let Ok(item) = item else { continue };
             let name = item.file_name();
             let Some(name) = name.to_str() else { continue };
@@ -313,7 +315,7 @@ impl PreviewCache {
         }
         let path = self.dir.join(key.file_name());
         write_atomic(&path, &image.png)
-            .map_err(|e| FmError::uncoded_io("A preview could not be cached.", &path, &e))?;
+            .map_err(|e| FmError::io(ErrorKey::PreviewNotCached, NO_VALUES, &path, &e))?;
         let mut state = self.lock();
         state.clock += 1;
         let used = state.clock;

@@ -10,12 +10,13 @@
 
 use fm_api::common::{Axis, AxisValue};
 use fm_api::organization::{PinInstanceRequest, VirtualStyle, VirtualStylesRequest};
-use fm_api::{CollectionId, ErrorCode, FaceId, SetId, VirtualStyleId};
+use fm_api::{CollectionId, FaceId, SetId, VirtualStyleId};
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
 use crate::sidecar::Pin;
+use fm_api::ErrorKey;
 
 const STYLE: &str =
     "SELECT id, face_id, name, coordinates, collection_id, set_id FROM virtual_style";
@@ -48,16 +49,16 @@ impl Index {
     pub fn pin_instance(&mut self, req: &PinInstanceRequest) -> FmResult<VirtualStyle> {
         let name = req.name.trim();
         if name.is_empty() {
-            return Err(FmError::uncoded_invalid("Give the style a name."));
+            return Err(FmError::of(ErrorKey::VirtualStyleUnnamed));
         }
         let holder = holder(&self.conn, req.collection, req.set)?;
         let (label, axes) = face_axes(&self.conn, req.face)?;
         let coordinates = resolve_coordinates(&label, &axes, &req.coordinates)?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         let id = insert_style(&tx, req.face.0, name, &coordinates, holder)?.ok_or_else(|| {
-            FmError::new(
-                ErrorCode::Conflict,
-                format!("“{label}” already has a style named “{name}” here."),
+            FmError::coded(
+                ErrorKey::VirtualStyleNameTaken,
+                [("font", label.to_string()), ("name", name.to_string())],
             )
         })?;
         tx.commit().map_err(|e| db_error(&e))?;
@@ -91,7 +92,10 @@ impl Index {
             .execute("DELETE FROM virtual_style WHERE id = ?1", [id.0])
             .map_err(|e| db_error(&e))?;
         if deleted == 0 {
-            return Err(FmError::uncoded_not_found(format!("Virtual style {id}")));
+            return Err(FmError::not_found(
+                ErrorKey::VirtualStyleNotFound,
+                [("id", &id)],
+            ));
         }
         self.mirror_sidecars();
         Ok(())
@@ -102,7 +106,7 @@ impl Index {
             .query_row(&format!("{STYLE} WHERE id = ?1"), [id.0], style_row)
             .optional()
             .map_err(|e| db_error(&e))?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Virtual style {id}")))?
+            .ok_or_else(|| FmError::not_found(ErrorKey::VirtualStyleNotFound, [("id", &id)]))?
     }
 }
 
@@ -117,30 +121,45 @@ pub(crate) fn resolve_coordinates(
     requested: &[AxisValue],
 ) -> FmResult<Vec<AxisValue>> {
     if axes.is_empty() {
-        return Err(FmError::uncoded_invalid(format!(
-            "“{label}” is not a variable font, so it has no instances to pin."
-        )));
+        return Err(FmError::invalid(
+            ErrorKey::VirtualStyleNotVariable,
+            [("font", label)],
+        ));
     }
     for (i, c) in requested.iter().enumerate() {
         let Some(axis) = axes.iter().find(|a| a.tag == c.tag) else {
-            let tags: Vec<&str> = axes.iter().map(|a| a.tag.as_str()).collect();
-            return Err(FmError::uncoded_invalid(format!(
-                "“{label}” has no axis “{}”. Its axes are {}.",
-                c.tag,
-                tags.join(", ")
-            )));
+            return Err(FmError::invalid(
+                ErrorKey::VirtualStyleNoAxis,
+                [
+                    ("font", label.to_string()),
+                    ("axis", c.tag.to_string()),
+                    (
+                        "axes",
+                        axes.iter()
+                            .map(|a| a.tag.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    ),
+                ],
+            ));
         };
         if requested[..i].iter().any(|o| o.tag == c.tag) {
-            return Err(FmError::uncoded_invalid(format!(
-                "The axis “{}” is given twice.",
-                c.tag
-            )));
+            return Err(FmError::invalid(
+                ErrorKey::VirtualStyleAxisTwice,
+                [("axis", &c.tag)],
+            ));
         }
         if !c.value.is_finite() || c.value < axis.min || c.value > axis.max {
-            return Err(FmError::uncoded_invalid(format!(
-                "{} ({}) goes from {} to {}; {} is outside it.",
-                axis.name, axis.tag, axis.min, axis.max, c.value
-            )));
+            return Err(FmError::invalid(
+                ErrorKey::VirtualStyleAxisOutOfRange,
+                [
+                    ("axis", axis.name.to_string()),
+                    ("tag", axis.tag.to_string()),
+                    ("min", axis.min.to_string()),
+                    ("max", axis.max.to_string()),
+                    ("value", c.value.to_string()),
+                ],
+            ));
         }
     }
     Ok(axes
@@ -321,11 +340,9 @@ fn holder(
                 )
                 .optional()
                 .map_err(|e| db_error(&e))?
-                .ok_or_else(|| FmError::uncoded_not_found(format!("Collection {c}")))?;
+                .ok_or_else(|| FmError::not_found(ErrorKey::CollectionNotFound, [("id", &c)]))?;
             if smart {
-                return Err(FmError::uncoded_invalid(
-                    "A virtual style goes in a manual collection or a set, not a smart collection.",
-                ));
+                return Err(FmError::of(ErrorKey::VirtualStyleInSmartCollection));
             }
             Ok(Holder::Collection(c.0))
         }
@@ -335,13 +352,11 @@ fn holder(
                 .and_then(|mut st| st.exists([s.0]))
                 .map_err(|e| db_error(&e))?;
             if !exists {
-                return Err(FmError::uncoded_not_found(format!("Set {s}")));
+                return Err(FmError::not_found(ErrorKey::SetNotFound, [("id", &s)]));
             }
             Ok(Holder::Set(s.0))
         }
-        _ => Err(FmError::uncoded_invalid(
-            "Choose one collection or one set for the virtual style.",
-        )),
+        _ => Err(FmError::of(ErrorKey::VirtualStyleNoHolder)),
     }
 }
 
@@ -356,7 +371,7 @@ fn face_axes(conn: &Connection, face: FaceId) -> FmResult<(String, Vec<Axis>)> {
         )
         .optional()
         .map_err(|e| db_error(&e))?
-        .ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))?;
+        .ok_or_else(|| FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]))?;
     let axes = if variable {
         serde_json::from_str(&axes).unwrap_or_default()
     } else {

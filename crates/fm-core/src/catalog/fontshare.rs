@@ -17,6 +17,7 @@
 
 use std::collections::BTreeSet;
 
+use fm_api::ErrorKey;
 use fm_api::catalog::{CatalogFamily, CatalogId, CatalogStyle};
 use fm_api::common::{Axis, Slant};
 use fm_api::library::OpenLicense;
@@ -155,11 +156,11 @@ struct Weight {
 fn read_index(body: &[u8]) -> FmResult<Vec<serde_json::Value>> {
     let body = body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(body);
     let index: Index = serde_json::from_slice(body)
-        .map_err(|e| malformed("an index", format!("Fontshare index: {e}")))?;
+        .map_err(|e| malformed(ErrorKey::CatalogBadIndex, format!("Fontshare index: {e}")))?;
     let sent = index.fonts.len() as u64;
     if index.has_more || index.count_total.is_some_and(|total| total > sent) {
         return Err(malformed(
-            "an incomplete index",
+            ErrorKey::CatalogIncompleteIndex,
             format!(
                 "Fontshare index: {sent} of {} families, has_more {}",
                 index
@@ -184,7 +185,7 @@ fn entries(body: &[u8]) -> FmResult<Vec<Entry>> {
     }
     if entries.is_empty() {
         return Err(malformed(
-            "an index",
+            ErrorKey::CatalogBadIndex,
             "Fontshare index: no family could be read",
         ));
     }
@@ -303,7 +304,12 @@ pub fn parse_files(body: &[u8], family: &str) -> FmResult<CatalogFiles> {
                 .iter()
                 .position(|e| e.name.trim().eq_ignore_ascii_case(wanted))
         })
-        .ok_or_else(|| FmError::uncoded_not_found(format!("The Fontshare family \"{wanted}\"")))?;
+        .ok_or_else(|| {
+            FmError::not_found(
+                ErrorKey::CatalogFamilyNotFound,
+                [("catalog", CatalogId::Fontshare.name()), ("family", wanted)],
+            )
+        })?;
     let entry = entries.swap_remove(at);
     let stem = match file_part(&entry.name) {
         stem if stem.is_empty() => "Font".to_owned(),
@@ -331,7 +337,7 @@ pub fn parse_files(body: &[u8], family: &str) -> FmResult<CatalogFiles> {
         .collect();
     if files.is_empty() {
         return Err(malformed(
-            "a file list",
+            ErrorKey::CatalogBadFileList,
             format!("Fontshare index: no font file for {wanted}"),
         ));
     }

@@ -397,6 +397,22 @@ fn a_filter_the_catalog_does_not_have_is_invalid() {
         err.to_string()
     };
     assert!(invalid(value("Z.tail", "long")).contains("There is no glyph trait Z.tail"));
+    let unknown = search(&index, vec![value("Z.tail", "long")]).expect_err("invalid");
+    assert_eq!(unknown.key(), Some(fm_api::ErrorKey::GlyphTraitUnknown));
+    assert_eq!(
+        unknown.params().get("id").map(String::as_str),
+        Some("Z.tail")
+    );
+    let empty = search(
+        &index,
+        vec![range("O.roundness", None, Some(1.0), Some(0.5))],
+    )
+    .expect_err("invalid");
+    assert_eq!(empty.key(), Some(fm_api::ErrorKey::GlyphTraitRangeEmpty));
+    assert_eq!(
+        empty.params().get("traitId").map(String::as_str),
+        Some("O.roundness")
+    );
     assert!(invalid(value("R.leg", "wavy")).contains("straight, curved, both"));
     assert!(invalid(range("R.leg", None, Some(0.5), None)).contains("measures no number"));
     assert!(

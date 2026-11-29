@@ -19,7 +19,7 @@ use fm_api::library::{
     DuplicateSetFilter, FolderPair, FolderPairSide, ListDuplicateSetsRequest,
     ListFolderPairsRequest, TrashMoveStatus,
 };
-use fm_api::{Api, ApiError, ErrorCode, Event, ResolutionId, SourceId};
+use fm_api::{Api, ApiError, ErrorCode, ErrorKey, Event, ResolutionId, SourceId};
 
 use crate::output::{Failure, json_name};
 use crate::{Exit, resolve};
@@ -205,15 +205,10 @@ impl PlanScopeFlags {
 /// A path the user gave, absolute against `fm`'s working folder (the app
 /// compares absolute paths) and valid Unicode.
 fn absolute(path: &Path) -> Result<String, ApiError> {
-    let path = std::path::absolute(path).map_err(|e| {
-        ApiError::new(ErrorCode::Io, "The path could not be found.").with_detail(e.to_string())
-    })?;
+    let path = std::path::absolute(path)
+        .map_err(|e| ApiError::of(ErrorKey::PathNotFound).with_detail(e.to_string()))?;
     path.to_str().map(str::to_owned).ok_or_else(|| {
-        ApiError::new(
-            ErrorCode::InvalidRequest,
-            "The path is not valid Unicode. Choose another path.",
-        )
-        .with_detail(path.to_string_lossy().into_owned())
+        ApiError::of(ErrorKey::PathNotUnicode).with_detail(path.to_string_lossy().into_owned())
     })
 }
 
@@ -302,14 +297,7 @@ pub fn plan(
         && !force
         && std::fs::symlink_metadata(path).is_ok()
     {
-        return Err(ApiError::new(
-            ErrorCode::InvalidRequest,
-            format!(
-                "{} already exists. Use --force to replace it.",
-                path.display()
-            ),
-        )
-        .into());
+        return Err(crate::commands::already_exists(path).into());
     }
     let plan = api.plan_cleanup(PlanCleanupRequest {
         scope: flags.scope.scope()?,
@@ -330,11 +318,8 @@ pub fn plan(
             .with_detail(e.to_string())
         })?;
         std::fs::write(path, json + "\n").map_err(|e| {
-            ApiError::new(
-                ErrorCode::Io,
-                format!("The plan could not be written to {}.", path.display()),
-            )
-            .with_detail(e.to_string())
+            ApiError::coded(ErrorKey::CleanupPlanNotWritten, [("path", path.display())])
+                .with_detail(e.to_string())
         })?;
     }
     Ok(plan)
@@ -342,21 +327,10 @@ pub fn plan(
 
 /// The plan in `file`, as `fm duplicates plan --out` wrote it.
 pub fn read_plan(file: &Path) -> Result<CleanupPlan, Failure> {
-    let text = std::fs::read_to_string(file).map_err(|e| {
-        let code = if e.kind() == io::ErrorKind::NotFound {
-            ErrorCode::NotFound
-        } else {
-            ErrorCode::Io
-        };
-        ApiError::new(code, format!("{} could not be read.", file.display()))
-            .with_detail(e.to_string())
-    })?;
+    let text = std::fs::read_to_string(file).map_err(|e| crate::commands::not_read(file, &e))?;
     let plan: CleanupPlan = serde_json::from_str(&text).map_err(|e| {
-        ApiError::new(
-            ErrorCode::InvalidRequest,
-            format!("{} is not a cleanup plan made by Font Fu.", file.display()),
-        )
-        .with_detail(e.to_string())
+        ApiError::coded(ErrorKey::CleanupPlanNotAPlan, [("path", file.display())])
+            .with_detail(e.to_string())
     })?;
     plan.check()?;
     Ok(plan)
@@ -365,11 +339,7 @@ pub fn read_plan(file: &Path) -> Result<CleanupPlan, Failure> {
 /// Why `fm duplicates apply --json` needs `--yes`: it prints one JSON value
 /// and cannot ask.
 pub fn needs_yes() -> Failure {
-    ApiError::new(
-        ErrorCode::InvalidRequest,
-        "With --json, fm duplicates apply cannot ask. Add --yes to apply the plan.",
-    )
-    .into()
+    ApiError::of(ErrorKey::CleanupApplyNeedsYes).into()
 }
 
 /// Prints the plan's summary and the question to `out`, and reads the
@@ -445,7 +415,7 @@ fn session_by_id(api: &dyn Api, id: ResolutionId) -> Result<CleanupSession, ApiE
     api.list_cleanup_sessions()?
         .into_iter()
         .find(|s| s.id == id)
-        .ok_or_else(|| ApiError::not_found(format!("Session {id}")))
+        .ok_or_else(|| ApiError::coded(ErrorKey::CleanupSessionNotFound, [("id", id)]))
 }
 
 /// `fm duplicates undo <session>`: puts the session's files back, or the

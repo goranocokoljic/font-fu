@@ -19,6 +19,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
+use fm_api::ErrorKey;
 use fm_api::activation::ActivationMode;
 use fm_api::cleanup::{
     ActivationMove, CleanupAction, CleanupFile, CleanupScope, DuplicateAnswer, PlanCleanupRequest,
@@ -305,9 +306,10 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
         CleanupScope::Sets { ids } => {
             let mut out = Vec::new();
             for id in ids {
-                let i = all.iter().position(|s| s.id == *id).ok_or_else(|| {
-                    ApiError::invalid(format!("{id} is not a duplicate set any more."))
-                })?;
+                let i = all
+                    .iter()
+                    .position(|s| s.id == *id)
+                    .ok_or_else(|| ApiError::coded(ErrorKey::DuplicateSetGone, [("set", id)]))?;
                 if !out.contains(&i) {
                     out.push(i);
                 }
@@ -320,16 +322,16 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
     };
     for k in &req.keepers {
         let Some(set) = all.iter().find(|s| s.id == k.set) else {
-            return Err(ApiError::invalid(format!(
-                "{} is not a duplicate set any more.",
-                k.set
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::DuplicateSetGone,
+                [("set", &k.set)],
+            ));
         };
         if !set.copies.iter().any(|c| c.path == k.keep) {
-            return Err(ApiError::invalid(format!(
-                "{} is not a copy of {}.",
-                k.keep, k.set
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::DuplicateSetNotACopy,
+                [("path", k.keep.to_string()), ("set", k.set.to_string())],
+            ));
         }
     }
     // Every set a planned file takes part in is decided, so a collection

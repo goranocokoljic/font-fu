@@ -17,6 +17,7 @@ use super::{Index, db_error};
 use crate::charsets;
 use crate::coverage::{self, CodePointSet, FaceLanguage};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// The `index_meta` key of the preset-data fingerprint.
 const CHARSETS_KEY: &str = "charsets";
@@ -61,7 +62,7 @@ impl Index {
             .optional()
             .map_err(|e| db_error(&e))?;
         let Some(text) = text else {
-            return Err(FmError::uncoded_not_found(format!("Face {face}")));
+            return Err(FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]));
         };
         match text {
             None => Ok(Vec::new()),

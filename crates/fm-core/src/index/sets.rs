@@ -10,12 +10,13 @@
 //! style. What the import cannot match comes back in `missing`.
 
 use fm_api::organization::{CreateSetRequest, ImportSetResponse, ProjectSet, SetEntry, SetExport};
-use fm_api::{ErrorCode, FaceId, SetId};
+use fm_api::{FaceId, SetId};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
 use crate::scanner::FileHash;
+use fm_api::ErrorKey;
 
 /// Every face of a set with what an export names it by, in face order.
 const SET_FONTS: &str = "
@@ -70,7 +71,7 @@ impl Index {
             })
             .optional()
             .map_err(|e| db_error(&e))?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Set {id}")))?;
+            .ok_or_else(|| FmError::not_found(ErrorKey::SetNotFound, [("id", &id)]))?;
         Ok(ProjectSet {
             id,
             name,
@@ -86,10 +87,7 @@ impl Index {
         let name = set_name(&req.name)?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         if name_taken(&tx, name)? {
-            return Err(FmError::new(
-                ErrorCode::Conflict,
-                format!("There is already a set named “{name}”."),
-            ));
+            return Err(FmError::coded(ErrorKey::SetNameTaken, [("name", name)]));
         }
         ensure_faces(&tx, &req.faces)?;
         let id = insert_set(&tx, name, &req.faces)?;
@@ -107,7 +105,7 @@ impl Index {
             .execute("DELETE FROM project_set WHERE id = ?1", [id.0])
             .map_err(|e| db_error(&e))?;
         if deleted == 0 {
-            return Err(FmError::uncoded_not_found(format!("Set {id}")));
+            return Err(FmError::not_found(ErrorKey::SetNotFound, [("id", &id)]));
         }
         self.mirror_sidecars();
         Ok(())
@@ -135,11 +133,9 @@ impl Index {
             let hash = hash
                 .and_then(|h| <[u8; 32]>::try_from(h).ok())
                 .ok_or_else(|| {
-                    FmError::new(
-                        ErrorCode::Conflict,
-                        format!(
-                            "“{family} {style}” has not been read yet. Scan the library, then export the set again."
-                        ),
+                    FmError::coded(
+                        ErrorKey::SetFaceNotRead,
+                        [("family", &family), ("style", &style)],
                     )
                     .with_detail(format!("face {face} has no file hash"))
                 })?;
@@ -202,7 +198,7 @@ fn members(conn: &Connection, set: u32) -> FmResult<Vec<FaceId>> {
 fn set_name(name: &str) -> FmResult<&str> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(FmError::uncoded_invalid("Give the set a name."));
+        return Err(FmError::of(ErrorKey::SetUnnamed));
     }
     Ok(name)
 }
@@ -234,7 +230,7 @@ fn ensure_faces(tx: &Transaction<'_>, faces: &[FaceId]) -> FmResult<()> {
         .map_err(|e| db_error(&e))?;
     for FaceId(face) in faces {
         if !known.exists([face]).map_err(|e| db_error(&e))? {
-            return Err(FmError::uncoded_not_found(format!("Face {face}")));
+            return Err(FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]));
         }
     }
     Ok(())

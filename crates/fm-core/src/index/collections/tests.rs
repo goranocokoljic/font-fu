@@ -6,7 +6,7 @@ use fm_api::library::LicenseType;
 use fm_api::library::SourceKind;
 use fm_api::organization::{Rule, RuleOp, TagFacesRequest, UntagFacesRequest, UserMetaUpdate};
 use fm_api::search::{Filters, SearchRequest, WeightRange, WidthRange};
-use fm_api::{FamilyId, SourceId};
+use fm_api::{ErrorCode, FamilyId, SourceId};
 
 use super::*;
 use crate::parser::{ParsedFace, ParsedFile};

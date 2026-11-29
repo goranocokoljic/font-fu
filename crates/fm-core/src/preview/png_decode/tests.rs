@@ -171,7 +171,7 @@ fn a_corrupt_png_is_a_plain_error_at_every_truncation() {
     for len in 8..good.len() {
         let e = decode(&good[..len]).expect_err("truncated");
         assert_eq!(e.code(), ErrorCode::Unsupported, "at {len}");
-        assert_eq!(e.message(), UNREADABLE, "at {len}");
+        assert_eq!(e.key(), Some(fm_api::ErrorKey::ImageUnreadable), "at {len}");
     }
     // Every single-bit flip after the signature: an error or (a flip in
     // an ancillary chunk's data) the same image; never a panic.
@@ -211,7 +211,10 @@ fn an_unknown_filter_type_is_corrupt() {
     chunk(&mut bytes, b"IHDR", &ihdr);
     chunk(&mut bytes, b"IDAT", &zlib(&[7, 0]));
     chunk(&mut bytes, b"IEND", &[]);
-    assert_eq!(decode(&bytes).expect_err("filter").message(), UNREADABLE);
+    assert_eq!(
+        decode(&bytes).expect_err("filter").key(),
+        Some(fm_api::ErrorKey::ImageUnreadable)
+    );
 }
 
 /// The fuzz seeds (`fuzz/seeds/png_decode`) are PNGs this decoder reads, so

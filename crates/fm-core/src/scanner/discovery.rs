@@ -18,6 +18,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use fm_api::ErrorKey;
+
 use crate::{FmError, FmResult};
 
 /// The file extensions of the font formats the scanner knows, lower case.
@@ -78,14 +80,13 @@ pub fn is_font_file(path: &Path) -> bool {
 /// Fails only when `root` itself cannot be read or is not a folder; problems
 /// further down are collected in [`Discovery::unreadable`].
 pub fn discover(root: &Path) -> FmResult<Discovery> {
-    let meta = fs::metadata(root)
-        .map_err(|e| FmError::uncoded_io("The source folder could not be opened.", root, &e))?;
+    let not_opened =
+        |e: &std::io::Error| FmError::io(ErrorKey::SourceFolderNotOpened, NO_VALUES, root, e);
+    let meta = fs::metadata(root).map_err(|e| not_opened(&e))?;
     if !meta.is_dir() {
-        return Err(FmError::uncoded_invalid("The source is not a folder.")
-            .with_detail(root.display().to_string()));
+        return Err(FmError::of(ErrorKey::SourceNotAFolder).with_detail(root.display().to_string()));
     }
-    let canonical_root = fs::canonicalize(root)
-        .map_err(|e| FmError::uncoded_io("The source folder could not be opened.", root, &e))?;
+    let canonical_root = fs::canonicalize(root).map_err(|e| not_opened(&e))?;
 
     let mut walk = Walk::default();
     walk.seen_dirs.insert(canonical_root.clone());
@@ -117,13 +118,13 @@ impl Walk {
     fn read_dir(&mut self, dir: &Path, canonical_dir: &Path) {
         let entries = match fs::read_dir(dir) {
             Ok(entries) => entries,
-            Err(e) => return self.unreadable(dir, "A folder could not be read.", &e),
+            Err(e) => return self.unreadable(dir, ErrorKey::FolderUnreadable, &e),
         };
         for entry in entries {
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(e) => {
-                    self.unreadable(dir, "A folder could not be read to the end.", &e);
+                    self.unreadable(dir, ErrorKey::FolderUnreadableToEnd, &e);
                     break;
                 }
             };
@@ -132,7 +133,7 @@ impl Walk {
             let file_type = match entry.file_type() {
                 Ok(t) => t,
                 Err(e) => {
-                    self.unreadable(&path, "A file could not be read.", &e);
+                    self.unreadable(&path, ErrorKey::FileUnreadable, &e);
                     continue;
                 }
             };
@@ -145,7 +146,7 @@ impl Walk {
             } else if file_type.is_file() && is_font_file(&path) {
                 match entry.metadata() {
                     Ok(meta) => self.add(path, canonical_dir.join(&name), &meta),
-                    Err(e) => self.unreadable(&path, "A font file could not be read.", &e),
+                    Err(e) => self.unreadable(&path, ErrorKey::FontFileNotRead, &e),
                 }
             }
         }
@@ -156,11 +157,11 @@ impl Walk {
     fn follow_link(&mut self, path: PathBuf, name: &OsStr) {
         let target = match fs::canonicalize(&path) {
             Ok(target) => target,
-            Err(e) => return self.unreadable(&path, "A link points to nothing.", &e),
+            Err(e) => return self.unreadable(&path, ErrorKey::LinkBroken, &e),
         };
         let meta = match fs::metadata(&target) {
             Ok(meta) => meta,
-            Err(e) => return self.unreadable(&path, "A link could not be followed.", &e),
+            Err(e) => return self.unreadable(&path, ErrorKey::LinkNotFollowed, &e),
         };
         if meta.is_dir() {
             if !is_hidden(name) {
@@ -187,13 +188,16 @@ impl Walk {
         }
     }
 
-    fn unreadable(&mut self, path: &Path, message: &str, err: &std::io::Error) {
+    fn unreadable(&mut self, path: &Path, key: ErrorKey, err: &std::io::Error) {
         self.out.unreadable.push(Unreadable {
             path: path.to_path_buf(),
-            error: FmError::uncoded_io(message, path, err),
+            error: FmError::io(key, NO_VALUES, path, err),
         });
     }
 }
+
+/// No values, for a key that takes none.
+const NO_VALUES: [(&str, &str); 0] = [];
 
 /// A hidden folder by the cross-platform rule: its name starts with `.`.
 pub(crate) fn is_hidden(name: &OsStr) -> bool {

@@ -20,6 +20,7 @@ use rusqlite::{OptionalExtension, params};
 use super::files::{format_from_sql, path_from_sql, path_to_sql};
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// What the activation service needs to know about one face.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,7 +100,7 @@ impl Index {
                 let mut out = Vec::with_capacity(faces.len());
                 for &face in faces {
                     if !self.exists("SELECT 1 FROM face WHERE id = ?1", face.0)? {
-                        return Err(FmError::uncoded_not_found(format!("Face {face}")));
+                        return Err(FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]));
                     }
                     if seen.insert(face) {
                         out.push(face);
@@ -109,7 +110,7 @@ impl Index {
             }
             Target::Family { family } => self
                 .family_faces(*family)?
-                .ok_or_else(|| FmError::uncoded_not_found(format!("Family {family}"))),
+                .ok_or_else(|| FmError::not_found(ErrorKey::FamilyNotFound, [("id", &family)])),
             Target::Collection { collection } => {
                 let smart: Option<bool> = self
                     .conn
@@ -121,12 +122,11 @@ impl Index {
                     .optional()
                     .map_err(|e| db_error(&e))?;
                 match smart {
-                    None => Err(FmError::uncoded_not_found(format!(
-                        "Collection {collection}"
-                    ))),
-                    Some(true) => Err(FmError::uncoded_unsupported(
-                        "Activating a smart collection is not available yet.",
+                    None => Err(FmError::not_found(
+                        ErrorKey::CollectionNotFound,
+                        [("id", &collection)],
                     )),
+                    Some(true) => Err(FmError::of(ErrorKey::SmartCollectionNotActivatable)),
                     // The faces of its virtual styles too, each once: the
                     // OS registers files, not instances (E10.2).
                     Some(false) => self.face_ids(
@@ -144,7 +144,7 @@ impl Index {
     /// A set's faces and the faces of its virtual styles, each once.
     fn set_faces(&self, set: SetId) -> FmResult<Vec<FaceId>> {
         if !self.exists("SELECT 1 FROM project_set WHERE id = ?1", set.0)? {
-            return Err(FmError::uncoded_not_found(format!("Set {set}")));
+            return Err(FmError::not_found(ErrorKey::SetNotFound, [("id", &set)]));
         }
         self.face_ids(
             "SELECT face_id FROM set_face WHERE set_id = ?1
@@ -211,7 +211,7 @@ impl Index {
                 })
                 .optional()
                 .map_err(|e| db_error(&e))?
-                .ok_or_else(|| FmError::uncoded_not_found(format!("Face {id}")))?;
+                .ok_or_else(|| FmError::not_found(ErrorKey::FaceNotFound, [("id", &id)]))?;
             let (postscript_name, path, format, healthy, health, gone, paused) = row;
             let unhealthy = (!healthy).then(|| unhealthy_reason(health.as_deref()));
             out.push(FaceRow {

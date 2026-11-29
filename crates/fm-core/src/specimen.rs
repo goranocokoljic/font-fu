@@ -28,12 +28,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use fm_api::common::{Embedding, FeatureInfo, NamedInstance, Slant};
 use fm_api::library::{LicenseType, OpenLicense};
-use fm_api::{ErrorCode, FaceId};
+use fm_api::{ErrorKey, FaceId};
 use fm_platform::PdfPrinter;
 
 use crate::blocks;
 use crate::coverage::{self, CodePointSet};
-use crate::error::{FmError, FmResult};
+use crate::error::{FmError, FmResult, NO_VALUES};
 use crate::font_file::{self, FontFile};
 use crate::license::{self, WebReason};
 use crate::sample;
@@ -122,12 +122,9 @@ fn check_faces<'a>(faces: impl Iterator<Item = &'a SpecimenFace>) -> FmResult<()
     }
     let labels: Vec<&str> = blocked.iter().map(|f| f.label.as_str()).collect();
     let ids: Vec<String> = blocked.iter().map(|f| f.id.0.to_string()).collect();
-    Err(FmError::new(
-        ErrorCode::PermissionDenied,
-        format!(
-            "{}: Embedding restricted and no license declared, so the font may not be embedded in a specimen. Declare a license for the family to export it.",
-            labels.join(", ")
-        ),
+    Err(FmError::coded(
+        ErrorKey::SpecimenEmbeddingRestricted,
+        [("fonts", labels.join(", "))],
     )
     .with_detail(format!("blocked faces: {}", ids.join(", "))))
 }
@@ -163,7 +160,7 @@ fn save(page: &str, out: &Path) -> FmResult<PathBuf> {
     let out = absolute(out)?;
     ensure_folder(&out)?;
     std::fs::write(&out, page)
-        .map_err(|e| FmError::uncoded_io("The specimen could not be saved.", &out, &e))?;
+        .map_err(|e| FmError::io(ErrorKey::SpecimenNotSaved, NO_VALUES, &out, &e))?;
     Ok(out)
 }
 
@@ -183,9 +180,8 @@ fn ensure_folder(out: &Path) -> FmResult<()> {
     if let Some(folder) = out.parent()
         && !folder.is_dir()
     {
-        std::fs::create_dir_all(folder).map_err(|e| {
-            FmError::uncoded_io("The output folder could not be created.", folder, &e)
-        })?;
+        std::fs::create_dir_all(folder)
+            .map_err(|e| FmError::io(ErrorKey::OutputFolderNotMade, NO_VALUES, folder, &e))?;
     }
     Ok(())
 }
@@ -198,25 +194,22 @@ fn print(page: &str, out: &Path, printer: &dyn PdfPrinter) -> FmResult<PathBuf> 
     let pid = std::process::id();
     let html = TempFile(std::env::temp_dir().join(format!("fm-specimen-{pid}-{n}.html")));
     std::fs::write(&html.0, page)
-        .map_err(|e| FmError::uncoded_io("The specimen could not be prepared.", &html.0, &e))?;
+        .map_err(|e| FmError::io(ErrorKey::SpecimenNotPrepared, NO_VALUES, &html.0, &e))?;
     let name = out.file_name().map_or_else(
         || "specimen.pdf".into(),
         |n| n.to_string_lossy().into_owned(),
     );
     let partial = TempFile(out.with_file_name(format!(".{name}.{pid}-{n}.partial")));
-    printer.print_html(&html.0, &partial.0).map_err(|e| {
-        FmError::new(ErrorCode::Io, "The PDF specimen could not be printed.")
-            .with_detail(e.to_string())
-    })?;
+    printer
+        .print_html(&html.0, &partial.0)
+        .map_err(|e| FmError::of(ErrorKey::SpecimenPdfNotPrinted).with_detail(e.to_string()))?;
     let head = std::fs::read(&partial.0).map(|b| b.starts_with(b"%PDF-"));
     if !matches!(head, Ok(true)) {
-        return Err(
-            FmError::new(ErrorCode::Io, "The PDF specimen could not be printed.")
-                .with_detail(format!("{}: not a PDF file", partial.0.display())),
-        );
+        return Err(FmError::of(ErrorKey::SpecimenPdfNotPrinted)
+            .with_detail(format!("{}: not a PDF file", partial.0.display())));
     }
     std::fs::rename(&partial.0, &out)
-        .map_err(|e| FmError::uncoded_io("The specimen could not be saved.", &out, &e))?;
+        .map_err(|e| FmError::io(ErrorKey::SpecimenNotSaved, NO_VALUES, &out, &e))?;
     Ok(out)
 }
 
@@ -224,10 +217,10 @@ fn print(page: &str, out: &Path, printer: &dyn PdfPrinter) -> FmResult<PathBuf> 
 /// allow embedding, every face file readable.
 fn checked_page(spec: &Specimen) -> FmResult<String> {
     if spec.faces.is_empty() {
-        return Err(FmError::uncoded_not_found(format!(
-            "Family {}",
-            spec.family
-        )));
+        return Err(FmError::not_found(
+            ErrorKey::FamilyNotFound,
+            [("id", &spec.family)],
+        ));
     }
     check_embedding(spec)?;
     let files = spec
@@ -244,10 +237,10 @@ fn checked_page(spec: &Specimen) -> FmResult<String> {
 /// every face file readable.
 fn checked_collection_page(c: &CollectionSpecimen, date: &str) -> FmResult<String> {
     if c.families.is_empty() {
-        return Err(FmError::uncoded_invalid(format!(
-            "The collection {} is empty. Add fonts to it to export a specimen.",
-            c.name
-        )));
+        return Err(FmError::invalid(
+            ErrorKey::SpecimenCollectionEmpty,
+            [("name", &c.name)],
+        ));
     }
     check_faces(c.families.iter().flat_map(|f| &f.faces))?;
     let files = c
@@ -261,7 +254,7 @@ fn checked_collection_page(c: &CollectionSpecimen, date: &str) -> FmResult<Strin
 
 fn absolute(out: &Path) -> FmResult<PathBuf> {
     std::path::absolute(out)
-        .map_err(|e| FmError::uncoded_io("The specimen could not be saved.", out, &e))
+        .map_err(|e| FmError::io(ErrorKey::SpecimenNotSaved, NO_VALUES, out, &e))
 }
 
 /// Tells the temporary files of concurrent PDF exports apart.
@@ -291,10 +284,10 @@ pub fn page(spec: &Specimen, src: impl Fn(usize) -> String) -> FmResult<String> 
     let table = blocks::load()?;
     let shown = shown_face(&spec.faces);
     let Some(main) = spec.faces.get(shown) else {
-        return Err(FmError::uncoded_not_found(format!(
-            "Family {}",
-            spec.family
-        )));
+        return Err(FmError::not_found(
+            ErrorKey::FamilyNotFound,
+            [("id", &spec.family)],
+        ));
     };
     let sample = escape(&sample::dynamic_sample(&main.code_points, SAMPLE).text);
     let family = escape(&spec.family);
@@ -415,10 +408,10 @@ pub fn collection_page(
     for spec in &c.families {
         let shown = shown_face(&spec.faces);
         let Some(main) = spec.faces.get(shown) else {
-            return Err(FmError::uncoded_not_found(format!(
-                "Family {}",
-                spec.family
-            )));
+            return Err(FmError::not_found(
+                ErrorKey::FamilyNotFound,
+                [("id", &spec.family)],
+            ));
         };
         let sample = escape(&sample::dynamic_sample(&main.code_points, SAMPLE).text);
         let _ = writeln!(

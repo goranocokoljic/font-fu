@@ -66,7 +66,11 @@ pub struct ApiError {
 }
 
 impl ApiError {
-    /// An error with a code and a user-facing message.
+    /// An error with a code and a message and no key: a bug
+    /// ([`ErrorCode::Internal`]) or an error a test makes up. Every other
+    /// error is made from its key ([`ApiError::coded`]);
+    /// `every_error_a_user_can_meet_has_a_key` reads the source and fails on
+    /// one made without (E59.3).
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,
@@ -98,6 +102,20 @@ impl ApiError {
         }
     }
 
+    /// The error `key` with its values, of the kind `code` instead of the
+    /// key's own: one sentence for a failure a program still tells apart.
+    pub fn coded_as<V: fmt::Display>(
+        code: ErrorCode,
+        key: ErrorKey,
+        params: impl IntoIterator<Item = (&'static str, V)>,
+    ) -> Self {
+        debug_assert_ne!(code, ErrorCode::Internal, "{key}: a bug has no key");
+        Self {
+            code,
+            ..Self::coded(key, params)
+        }
+    }
+
     /// The error's own code, when it has one this version knows.
     pub fn error_key(&self) -> Option<ErrorKey> {
         self.key.as_deref().and_then(ErrorKey::parse)
@@ -108,16 +126,6 @@ impl ApiError {
     pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = Some(detail.into());
         self
-    }
-
-    /// `what` (for example "face 12") does not exist.
-    pub fn not_found(what: impl std::fmt::Display) -> Self {
-        Self::new(ErrorCode::NotFound, format!("{what} was not found."))
-    }
-
-    /// The request is not valid; `why` says what to change.
-    pub fn invalid(why: impl Into<String>) -> Self {
-        Self::new(ErrorCode::InvalidRequest, why)
     }
 }
 
@@ -139,13 +147,13 @@ mod tests {
 
     #[test]
     fn serializes_as_structured_data() {
-        let e = ApiError::not_found("face 7").with_detail("no row 7 in face");
+        let e = ApiError::new(ErrorCode::Internal, "It broke.").with_detail("no row 7 in face");
         let json = serde_json::to_string(&e).unwrap();
         assert_eq!(
             json,
-            r#"{"code":"notFound","message":"face 7 was not found.","detail":"no row 7 in face","key":null,"params":{}}"#
+            r#"{"code":"internal","message":"It broke.","detail":"no row 7 in face","key":null,"params":{}}"#
         );
-        assert_eq!(e.to_string(), "face 7 was not found. (no row 7 in face)");
+        assert_eq!(e.to_string(), "It broke. (no row 7 in face)");
     }
 
     #[test]

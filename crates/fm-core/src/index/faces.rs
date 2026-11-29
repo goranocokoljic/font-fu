@@ -33,6 +33,7 @@ use crate::scanner::FileHash;
 use crate::specimen::{CollectionSpecimen, Specimen, SpecimenFace};
 use crate::web_css::FaceStyle;
 use crate::web_font::{self, ExportFace};
+use fm_api::ErrorKey;
 
 /// One face with what its summary and detail need.
 const FACE: &str = "
@@ -110,7 +111,7 @@ impl Index {
     /// The family `family` with every visible face, light to bold, narrow to
     /// wide, upright before italic. An id that is not a family's is `NotFound`.
     pub fn family(&self, family: FamilyId) -> FmResult<Family> {
-        let not_found = || FmError::uncoded_not_found(format!("Family {family}"));
+        let not_found = || FmError::not_found(ErrorKey::FamilyNotFound, [("id", &family)]);
         let summary = self.family_summary(family)?.ok_or_else(not_found)?;
         let ids = self.family_faces(family)?.ok_or_else(not_found)?;
         let mut faces = Vec::with_capacity(ids.len());
@@ -301,7 +302,7 @@ impl Index {
         let family = self.face_row(req.face)?.summary.family;
         let faces = self
             .family_faces(family)?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Family {family}")))?;
+            .ok_or_else(|| FmError::not_found(ErrorKey::FamilyNotFound, [("id", &family)]))?;
         let (mut have, mut total) = (0_u32, 0_u32);
         for id in faces {
             let row = self.face_row(id)?;
@@ -555,7 +556,7 @@ impl Index {
             .query_row([face.0], |row| Ok(read_row(row)))
             .optional()
             .map_err(|e| db_error(&e))?
-            .ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))??;
+            .ok_or_else(|| FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]))??;
         let mut row = row;
         if let Some((family, name)) = self.family_of(face)? {
             row.summary.family = family;
@@ -650,8 +651,14 @@ fn read_row(row: &Row<'_>) -> FmResult<FaceRow> {
 }
 
 fn read_file(file: &FaceLocation) -> FmResult<Vec<u8>> {
-    std::fs::read(&file.path)
-        .map_err(|e| FmError::uncoded_io("The font file could not be read.", &file.path, &e))
+    std::fs::read(&file.path).map_err(|e| {
+        FmError::io(
+            ErrorKey::FontFileNotRead,
+            std::iter::empty::<(&str, &str)>(),
+            &file.path,
+            &e,
+        )
+    })
 }
 
 /// An open license as `face.open_license` stores it: its `fm-api` serde name.

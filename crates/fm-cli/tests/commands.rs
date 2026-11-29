@@ -715,7 +715,8 @@ fn deactivate_never_deregisters_a_font_activated_outside_the_app() {
 #[test]
 fn direct_link_mode_refuses_to_activate_or_deactivate() {
     let api = MockApi::new();
-    let message = "fm: Font Fu must be running to activate fonts; start it and try again\n";
+    let message = "fm: Font Fu must be running to activate fonts; start it and try again. \
+                   [activation.needsTheApp]\n";
     let (exit, out, err) = fm_linked(&api, Link::Direct, &["activate", "Inter"]);
     assert_eq!(
         (exit, out.as_str(), err.as_str()),

@@ -10,7 +10,7 @@
 use std::fs;
 use std::path::Path;
 
-use fm_api::{ApiError, ErrorCode};
+use fm_api::{ApiError, ErrorKey};
 use tracing::Subscriber;
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
@@ -35,9 +35,8 @@ pub struct LogGuard(#[allow(dead_code)] WorkerGuard);
 /// Fails when a logger is already installed.
 pub fn init(dir: &Path, level: LogLevel) -> Result<LogGuard, ApiError> {
     let (subscriber, guard) = subscriber(dir, level)?;
-    tracing::subscriber::set_global_default(subscriber).map_err(|e| {
-        ApiError::new(ErrorCode::Conflict, "Logging is already set up.").with_detail(e.to_string())
-    })?;
+    tracing::subscriber::set_global_default(subscriber)
+        .map_err(|e| ApiError::of(ErrorKey::LoggingAlreadySetUp).with_detail(e.to_string()))?;
     Ok(guard)
 }
 
@@ -47,8 +46,7 @@ pub fn subscriber(
     level: LogLevel,
 ) -> Result<(impl Subscriber + Send + Sync + 'static, LogGuard), ApiError> {
     let failed = |e: &dyn std::fmt::Display| {
-        ApiError::new(ErrorCode::Io, "The log file could not be opened.")
-            .with_detail(format!("{}: {e}", dir.display()))
+        ApiError::of(ErrorKey::LogFileNotOpened).with_detail(format!("{}: {e}", dir.display()))
     };
     fs::create_dir_all(dir).map_err(|e| failed(&e))?;
     let appender = RollingFileAppender::builder()
@@ -83,6 +81,7 @@ fn level_filter(level: LogLevel) -> LevelFilter {
 mod tests {
     use super::*;
     use crate::test_support::TempDir;
+    use fm_api::ErrorCode;
     use std::path::PathBuf;
 
     fn log_files(dir: &Path) -> Vec<PathBuf> {

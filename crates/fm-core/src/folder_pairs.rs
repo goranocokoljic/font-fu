@@ -27,6 +27,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
+use fm_api::ErrorKey;
 use fm_api::common::Paged;
 use fm_api::library::{
     DuplicateLevel, DuplicateScope, FOLDER_PAIR_MIN_SHARED, FolderPair, FolderPairFile,
@@ -474,7 +475,7 @@ pub fn list_files(
 ) -> ApiResult<Paged<FolderPairFile>> {
     let (a, b) = (Path::new(&req.a), Path::new(&req.b));
     if a == b {
-        return Err(ApiError::invalid("Choose two different folders."));
+        return Err(ApiError::of(ErrorKey::FolderPairSameFolder));
     }
     let all: Vec<FolderPairFile> = Pairs::new(files, roots)
         .files(a, b)

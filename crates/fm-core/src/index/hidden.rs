@@ -24,6 +24,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use super::files::{path_from_sql, path_to_sql};
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// Marks the faces of the file at `path` for their family's sidecar.
 const DIRTY_PATH: &str = "
@@ -398,7 +399,7 @@ impl Index {
             .optional()
             .map_err(|e| db_error(&e))?;
         let (set, hashes) =
-            found.ok_or_else(|| FmError::uncoded_not_found(format!("Decision {id}")))?;
+            found.ok_or_else(|| FmError::not_found(ErrorKey::DecisionNotFound, [("id", &id)]))?;
         let hashes: Vec<String> = hashes.split(',').map(str::to_owned).collect();
         forget(&self.conn, &set, &hashes)?;
         self.mirror_sidecars();

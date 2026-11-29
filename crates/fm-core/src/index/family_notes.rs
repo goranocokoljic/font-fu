@@ -19,6 +19,7 @@ use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
 use crate::grouping::family_key;
 use crate::sidecar::Field;
+use fm_api::ErrorKey;
 
 impl Index {
     /// Sets the notes of a family; an empty string clears them. Returns the
@@ -26,7 +27,7 @@ impl Index {
     /// library does not show is `NotFound`. Setting the notes dismisses the
     /// family's sidecar conflicts on them.
     pub fn update_family_notes(&mut self, req: &FamilyNotesUpdate) -> FmResult<Vec<FaceId>> {
-        let not_found = || FmError::uncoded_not_found(format!("Family {}", req.family));
+        let not_found = || FmError::not_found(ErrorKey::FamilyNotFound, [("id", &req.family)]);
         let summary = self.family_summary(req.family)?.ok_or_else(not_found)?;
         let faces = self.family_faces(req.family)?.ok_or_else(not_found)?;
         let key = family_key(&summary.name);

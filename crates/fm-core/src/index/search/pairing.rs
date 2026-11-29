@@ -25,6 +25,7 @@ use crate::pairing::model::{
 use crate::pairing::role::{self, RoleFacts};
 use crate::pairing::{PairFacts, Pairing, pair};
 use crate::similar::Profile;
+use fm_api::ErrorKey;
 
 impl Index {
     /// The faces of other families that pair with `req.face`, best first,
@@ -62,7 +63,7 @@ impl Index {
                     .rows
                     .iter()
                     .find(|r| r.id == face.0)
-                    .ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))
+                    .ok_or_else(|| FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]))
             };
             let replaced = visible(req.face)?;
             let base = match req.partner_of {

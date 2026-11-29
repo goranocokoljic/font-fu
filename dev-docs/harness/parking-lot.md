@@ -647,3 +647,6 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.2 #736] crates/fm-core/src/catalog.rs:751 — the uncoded "The folder {path} was not found." says the same as `folder.notFound`; E59.3 should reuse that key.
 - [E59.2 #736] crates/fm-cli/src/link.rs:40 — the CLI's direct link reports a missing system activator as uncoded Io "Font activation is not available." while the shell uses `activation.notAvailable` (Unsupported).
 - [E59.2 #736] crates/fm-core/src/document_fonts.rs:39 — `UNREADABLE` repeats `ErrorKey::DocumentUnreadable`'s sentence; it could alias its `message()` like `PDF_NEEDS_APP`.
+- [E59.3 #737] crates/fm-cli/src/commands.rs:540 — `fm sets export --out` / `fm sets import` read, parse and write set files themselves instead of calling fm-api save_set_file / load_set_file (logic in an adapter).
+- [E59.3 #737] docs/adr/0006-shape-of-the-fm-api-contract.md:50 — still says the rest of fm-core keeps `FmError::uncoded_*` until E59.3; E59.3 removed them.
+- [E59.3 #737] crates/fm-api/src/error_key/tests/source.rs:917 — the source walker scans test-only modules not named tests.rs (e.g. resolve/merge_tests.rs) as production code; a made-up error there would be a false positive.

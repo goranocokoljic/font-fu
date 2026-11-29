@@ -124,11 +124,7 @@ impl<'a> Output<'a> {
     /// `--json` as an `InvalidRequest` error, with clap's text as detail.
     pub fn usage(self, clap_text: &str) -> Exit {
         let failure = Failure::Api(
-            ApiError::new(
-                fm_api::ErrorCode::InvalidRequest,
-                "The command line is not valid. See fm --help.",
-            )
-            .with_detail(clap_text.trim_end()),
+            ApiError::of(fm_api::ErrorKey::CommandLineNotValid).with_detail(clap_text.trim_end()),
         );
         let written = if self.json {
             self.failure(&failure)

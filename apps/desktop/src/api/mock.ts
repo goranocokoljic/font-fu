@@ -5089,7 +5089,12 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const given = req.coordinates ?? [];
       for (const c of given) {
         const axis = f.axes.find((a) => a.tag === c.tag);
-        if (!axis) throw coded('virtualStyle.noAxis', { font: label, axis: c.tag });
+        if (!axis)
+          throw coded('virtualStyle.noAxis', {
+            font: label,
+            axis: c.tag,
+            axes: f.axes.map((a) => a.tag).join(', '),
+          });
         if (c.value == null || c.value < axis.min! || c.value > axis.max!)
           throw coded('virtualStyle.axisOutOfRange', {
             axis: axis.name,

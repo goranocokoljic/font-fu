@@ -24,7 +24,7 @@ use std::collections::HashSet;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::LazyLock;
 
-use fm_api::ErrorCode;
+use fm_api::ErrorKey;
 use fm_api::export::Subset;
 use read_fonts::collections::IntSet;
 use read_fonts::types::{GlyphId, NameId, Tag};
@@ -220,20 +220,24 @@ pub fn code_points(subset: &Subset) -> FmResult<Keep> {
     match subset {
         Subset::Presets { names } => {
             if names.is_empty() {
-                return Err(FmError::uncoded_invalid(
-                    "Pick at least one character set to keep.",
-                ));
+                return Err(FmError::of(ErrorKey::SubsetNoPreset));
             }
             let all = presets()?;
             for name in names {
                 let preset = all.iter().find(|p| p.name == name.trim()).ok_or_else(|| {
-                    FmError::uncoded_invalid(format!(
-                        "There is no character set called \"{name}\". Pick one of: {}.",
-                        all.iter()
-                            .map(|p| p.name.as_str())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    ))
+                    FmError::invalid(
+                        ErrorKey::SubsetUnknownPreset,
+                        [
+                            ("name", name.clone()),
+                            (
+                                "presets",
+                                all.iter()
+                                    .map(|p| p.name.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(", "),
+                            ),
+                        ],
+                    )
                 })?;
                 out.extend_from_slice(&preset.ranges);
             }
@@ -247,24 +251,18 @@ pub fn code_points(subset: &Subset) -> FmResult<Keep> {
                 .filter(|v| !v.is_empty())
                 .collect();
             if values.is_empty() {
-                return Err(FmError::uncoded_invalid(
-                    "Enter at least one Unicode range to keep.",
-                ));
+                return Err(FmError::of(ErrorKey::SubsetNoRange));
             }
             for value in values {
                 let (first, last) = unicode_range(value).ok_or_else(|| {
-                    FmError::uncoded_invalid(format!(
-                        "\"{value}\" is not a Unicode range. Write it like U+0000-00FF, U+0131 or U+4??."
-                    ))
+                    FmError::invalid(ErrorKey::SubsetBadRange, [("value", value)])
                 })?;
                 out.push((first, last));
             }
         }
         Subset::Text { text } => {
             if text.is_empty() {
-                return Err(FmError::uncoded_invalid(
-                    "Type or paste the text whose characters to keep.",
-                ));
+                return Err(FmError::of(ErrorKey::SubsetNoText));
             }
             out.extend(text.chars().map(|c| (u32::from(c), u32::from(c))));
             out.push((0x20, 0x20));
@@ -291,27 +289,17 @@ const DROP_TABLES: [&[u8; 4]; 17] = [
 /// license forbids subsetting is `PermissionDenied`.
 pub fn cut(sfnt: &Sfnt, keep: &Keep) -> FmResult<Sfnt> {
     let bytes = web_font::sfnt_bytes(sfnt)?;
-    let font = FontRef::new(&bytes).map_err(|e| {
-        FmError::uncoded_unsupported("The font is damaged and cannot be subset.")
-            .with_detail(e.to_string())
-    })?;
+    let font = FontRef::new(&bytes)
+        .map_err(|e| FmError::of(ErrorKey::SubsetFontDamaged).with_detail(e.to_string()))?;
     if font.table_data(Tag::new(b"CFF ")).is_some() || font.table_data(Tag::new(b"CFF2")).is_some()
     {
-        return Err(FmError::uncoded_unsupported(
-            "Fonts with PostScript (CFF) outlines cannot be subset yet. Export them without a subset.",
-        ));
+        return Err(FmError::of(ErrorKey::SubsetCffUnsupported));
     }
     if font.os2().is_ok_and(|os2| os2.fs_type() & 0x0100 != 0) {
-        return Err(FmError::new(
-            ErrorCode::PermissionDenied,
-            "The font's license does not allow subsetting. Export it without a subset.",
-        ));
+        return Err(FmError::of(ErrorKey::SubsetLicenseForbids));
     }
     let mapped: IntSet<u32> = skrifa::FontRef::new(&bytes)
-        .map_err(|e| {
-            FmError::uncoded_unsupported("The font is damaged and cannot be subset.")
-                .with_detail(e.to_string())
-        })?
+        .map_err(|e| FmError::of(ErrorKey::SubsetFontDamaged).with_detail(e.to_string()))?
         .charmap()
         .mappings()
         .map(|(cp, _)| cp)
@@ -319,8 +307,10 @@ pub fn cut(sfnt: &Sfnt, keep: &Keep) -> FmResult<Sfnt> {
         .collect();
     let asked = |cp: u32| !(keep.space_added && cp == 0x20);
     if !mapped.iter().any(asked) {
-        return Err(FmError::uncoded_invalid(
-            "The font has none of the characters to keep. Choose other characters, or export it without a subset.",
+        // The face is named by the export that cut it (web_font's about).
+        return Err(FmError::invalid(
+            ErrorKey::SubsetNoCharacters,
+            [("font", "")],
         ));
     }
     // The cmap must hold exactly the mapped characters: no mirrored
@@ -346,10 +336,8 @@ pub fn cut(sfnt: &Sfnt, keep: &Keep) -> FmResult<Sfnt> {
         );
         skera::subset_font(&font, &plan)
     }))
-    .map_err(|_| FmError::uncoded_unsupported("The font is damaged and cannot be subset."))?;
-    let out = subset.map_err(|e| {
-        FmError::uncoded_unsupported("The font could not be subset.").with_detail(e.to_string())
-    })?;
+    .map_err(|_| FmError::of(ErrorKey::SubsetFontDamaged))?;
+    let out = subset.map_err(|e| FmError::of(ErrorKey::SubsetFailed).with_detail(e.to_string()))?;
     web_font::standalone(&out, 0)
 }
 

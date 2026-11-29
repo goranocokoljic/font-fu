@@ -47,7 +47,7 @@ use fm_api::search::{
 };
 use fm_api::settings::McpToolCall;
 use fm_api::workflows::{BriefRequest, PrepareForWebRequest};
-use fm_api::{Api, ApiError, CollectionId, ErrorCode, FaceId, FamilyId, SetId, SourceId};
+use fm_api::{Api, ApiError, CollectionId, ErrorCode, ErrorKey, FaceId, FamilyId, SetId, SourceId};
 use rmcp::handler::server::common::schema_for_type;
 use rmcp::model::{CallToolResult, ContentBlock, JsonObject, Tool, ToolAnnotations};
 use rmcp::schemars::JsonSchema;
@@ -317,7 +317,9 @@ impl TryFrom<TraitInput> for TraitFilter {
 
     fn try_from(input: TraitInput) -> Result<Self, ApiError> {
         match input {
-            TraitInput::Text(text) => text.parse().map_err(ApiError::invalid),
+            TraitInput::Text(text) => text.parse().map_err(|reason: String| {
+                ApiError::coded(ErrorKey::GlyphTraitBadFilter, [("reason", reason)])
+            }),
             TraitInput::Object {
                 trait_id,
                 value: Some(value),
@@ -325,9 +327,9 @@ impl TryFrom<TraitInput> for TraitFilter {
                 min: None,
                 max: None,
             } => Ok(Self::Value { trait_id, value }),
-            TraitInput::Object { value: Some(_), .. } => Err(ApiError::invalid(
-                "A glyph trait takes a value or a range, not both.",
-            )),
+            TraitInput::Object { value: Some(_), .. } => {
+                Err(ApiError::of(ErrorKey::GlyphTraitValueAndRange))
+            }
             TraitInput::Object {
                 trait_id,
                 value: None,
@@ -919,8 +921,12 @@ fn tool_calls(name: &str, arguments: &Value) -> Result<Vec<McpToolCall>, ApiErro
 }
 
 fn args<T: DeserializeOwned>(name: &str, value: Value) -> Result<T, ApiError> {
-    serde_json::from_value(value)
-        .map_err(|e| ApiError::invalid(format!("The arguments for {name} are not valid: {e}.")))
+    serde_json::from_value(value).map_err(|e| {
+        ApiError::coded(
+            ErrorKey::McpBadArguments,
+            [("tool", name.to_owned()), ("reason", e.to_string())],
+        )
+    })
 }
 
 fn to_json<T: serde::Serialize>(value: &T) -> Result<Value, ApiError> {
@@ -939,7 +945,7 @@ fn duplicate_scope(
     folder: Option<String>,
 ) -> Result<DuplicateScope, ApiError> {
     match (source, folder) {
-        (Some(_), Some(_)) => Err(ApiError::invalid("Give source_id or folder, not both.")),
+        (Some(_), Some(_)) => Err(ApiError::of(ErrorKey::McpSourceAndFolder)),
         (Some(id), None) => Ok(DuplicateScope::Source {
             source: SourceId(id),
         }),
@@ -959,9 +965,7 @@ fn cleanup_scope(a: PlanCleanupInput) -> Result<CleanupScope, ApiError> {
         }),
         (None, None) => None,
         _ => {
-            return Err(ApiError::invalid(
-                "A folder pair needs keep_folder and remove_folder.",
-            ));
+            return Err(ApiError::of(ErrorKey::McpHalfFolderPair));
         }
     };
     let sets = (!a.set_ids.is_empty()).then_some(CleanupScope::Sets { ids: a.set_ids });
@@ -971,9 +975,7 @@ fn cleanup_scope(a: PlanCleanupInput) -> Result<CleanupScope, ApiError> {
         a.source_id.is_some() || a.folder.is_some(),
     ];
     if given.iter().filter(|g| **g).count() > 1 {
-        return Err(ApiError::invalid(
-            "Give one scope: source_id, folder, set_ids, or keep_folder with remove_folder.",
-        ));
+        return Err(ApiError::of(ErrorKey::McpManyScopes));
     }
     if let Some(scope) = pair.or(sets) {
         return Ok(scope);
@@ -996,12 +998,10 @@ fn supports(
     required: bool,
 ) -> Result<Option<Supports>, ApiError> {
     match (languages.is_empty(), text) {
-        (false, Some(_)) => Err(ApiError::invalid(
-            "Give either languages or text, not both.",
-        )),
+        (false, Some(_)) => Err(ApiError::of(ErrorKey::McpLanguagesAndText)),
         (false, None) => Ok(Some(Supports::Languages { codes: languages })),
         (true, Some(text)) => Ok(Some(Supports::Text { text })),
-        (true, None) if required => Err(ApiError::invalid("Give languages or text to check.")),
+        (true, None) if required => Err(ApiError::of(ErrorKey::McpNoLanguagesOrText)),
         (true, None) => Ok(None),
     }
 }
@@ -1033,9 +1033,7 @@ fn target(
         named.push(Target::Set { set: SetId(set) });
     }
     if named.len() > 1 {
-        return Err(ApiError::invalid(
-            "Give only one of face_ids, family_id, collection_id or set_id.",
-        ));
+        return Err(ApiError::of(ErrorKey::McpManyTargets));
     }
     Ok(named.pop())
 }
@@ -1044,9 +1042,10 @@ fn target(
 /// colours, tags, face count) and its error becomes the tool error.
 fn short_text(text: &str) -> Result<(), ApiError> {
     if text.chars().count() > MAX_COMPARE_TEXT_CHARS {
-        return Err(ApiError::invalid(format!(
-            "Preview text must be at most {MAX_COMPARE_TEXT_CHARS} characters."
-        )));
+        return Err(ApiError::coded(
+            ErrorKey::McpPreviewTextTooLong,
+            [("max", MAX_COMPARE_TEXT_CHARS)],
+        ));
     }
     Ok(())
 }
@@ -1134,9 +1133,7 @@ fn base64(bytes: &[u8]) -> String {
 /// character.
 fn subset(presets: Vec<String>, text: Option<String>) -> Result<Option<Subset>, ApiError> {
     match (presets.is_empty(), text) {
-        (false, Some(_)) => Err(ApiError::invalid(
-            "Give either subset_presets or subset_text, not both.",
-        )),
+        (false, Some(_)) => Err(ApiError::of(ErrorKey::McpPresetsAndText)),
         (false, None) => Ok(Some(Subset::Presets { names: presets })),
         (true, Some(text)) => Ok(Some(Subset::Text { text })),
         (true, None) => Ok(None),
@@ -1198,7 +1195,7 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
         CHECK_COVERAGE => {
             let a: CheckCoverageInput = args(name, value)?;
             let Some(target) = supports(a.languages, a.text, true)? else {
-                return Err(ApiError::invalid("Give languages or text to check."));
+                return Err(ApiError::of(ErrorKey::McpNoLanguagesOrText));
             };
             to_json(&api.check_coverage(CoverageRequest {
                 face: FaceId(a.face_id),
@@ -1242,9 +1239,7 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
         ACTIVATE_FONTS => {
             let a: ActivateFontsInput = args(name, value)?;
             let Some(target) = target(&a.face_ids, a.family_id, a.collection_id, a.set_id)? else {
-                return Err(ApiError::invalid(
-                    "Give face_ids, family_id, collection_id or set_id to activate.",
-                ));
+                return Err(ApiError::of(ErrorKey::McpNoTarget));
             };
             let outcomes = api.activate(ActivateRequest {
                 target,
@@ -1315,16 +1310,13 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
         BUILD_SPECIMEN => {
             let a: BuildSpecimenInput = args(name, value)?;
             if a.out_dir.trim().is_empty() {
-                return Err(ApiError::invalid("Choose a folder for the specimen."));
+                return Err(ApiError::of(ErrorKey::McpNoSpecimenFolder));
             }
             let out = Path::new(&a.out_dir).join(specimen_file(a.family_id));
             if !a.overwrite && out.exists() {
-                return Err(ApiError::new(
-                    ErrorCode::Conflict,
-                    format!(
-                        "{} is already there. Pass overwrite to replace it.",
-                        out.display()
-                    ),
+                return Err(ApiError::coded(
+                    ErrorKey::McpSpecimenExists,
+                    [("path", out.display())],
                 ));
             }
             to_json(&api.export_specimen(SpecimenRequest {
@@ -1385,7 +1377,7 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
                 "apply": PLAN_APPLY,
             }))
         }
-        _ => Err(ApiError::not_found(format!("The tool {name}"))),
+        _ => Err(ApiError::coded(ErrorKey::McpToolNotFound, [("tool", name)])),
     }
 }
 

@@ -321,7 +321,8 @@ fn a_list_of_sets_plans_those_sets_only_and_refuses_an_unknown_one() {
             ..PlanCleanupRequest::default()
         })
         .unwrap_err();
-    assert_eq!(err.code, fm_api::ErrorCode::InvalidRequest);
+    assert_eq!(err.code, fm_api::ErrorCode::NotFound);
+    assert_eq!(err.key.as_deref(), Some("duplicateSet.gone"));
     let err = w
         .plan(&PlanCleanupRequest {
             keepers: vec![CleanupKeeper {

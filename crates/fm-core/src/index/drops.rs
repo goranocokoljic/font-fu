@@ -13,6 +13,7 @@ use rusqlite::OptionalExtension;
 
 use super::{Index, db_error};
 use crate::error::{FmError, FmResult};
+use fm_api::ErrorKey;
 
 /// Whether a face exists and whether the library shows it.
 const SHOWN: &str = "
@@ -80,7 +81,7 @@ impl Index {
                 .optional()
                 .map_err(|e| db_error(&e))?;
             match shown {
-                None => return Err(FmError::uncoded_not_found(format!("Face {face}"))),
+                None => return Err(FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)])),
                 Some(true) => {
                     out.insert(*face);
                 }

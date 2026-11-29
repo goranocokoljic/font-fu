@@ -22,6 +22,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use super::{Index, db_error, sidecars};
 use crate::error::{FmError, FmResult};
 use crate::sidecar::Field;
+use fm_api::ErrorKey;
 
 /// Every tag with the number of its faces the library shows (files not gone,
 /// sources not paused), A to Z.
@@ -71,7 +72,7 @@ impl Index {
         for family in families {
             let members = self
                 .family_faces(*family)?
-                .ok_or_else(|| FmError::uncoded_not_found(format!("Family {family}")))?;
+                .ok_or_else(|| FmError::not_found(ErrorKey::FamilyNotFound, [("id", &family)]))?;
             out.extend(members.into_iter().filter(|f| seen.insert(*f)));
         }
         Ok(out)
@@ -133,11 +134,11 @@ impl Index {
             }
         }
         if names.is_empty() {
-            return Err(FmError::uncoded_invalid("Give the tag a name."));
+            return Err(FmError::of(ErrorKey::TagUnnamed));
         }
         let faces = self.faces_of(&req.faces, &req.families)?;
         if faces.is_empty() {
-            return Err(FmError::uncoded_invalid("Choose the fonts to tag."));
+            return Err(FmError::of(ErrorKey::TagNoFonts));
         }
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &faces)?;
@@ -197,7 +198,7 @@ impl Index {
                 .map_err(|e| db_error(&e))?;
             for TagId(tag) in &req.tags {
                 if !known.exists([tag]).map_err(|e| db_error(&e))? {
-                    return Err(FmError::uncoded_not_found(format!("Tag {tag}")));
+                    return Err(FmError::not_found(ErrorKey::TagNotFound, [("id", &tag)]));
                 }
                 for FaceId(face) in &req.faces {
                     detach
@@ -226,9 +227,7 @@ impl Index {
     /// field dismisses its sidecar conflicts on those faces.
     pub fn update_user_meta(&mut self, req: &UserMetaUpdate) -> FmResult<()> {
         if req.rating.is_some_and(|r| r > 5) {
-            return Err(FmError::uncoded_invalid(
-                "A rating is 1 to 5 stars, or 0 to clear it.",
-            ));
+            return Err(FmError::of(ErrorKey::RatingOutOfRange));
         }
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &req.faces)?;
@@ -267,7 +266,7 @@ fn ensure_faces(tx: &Transaction<'_>, faces: &[FaceId]) -> FmResult<()> {
         .map_err(|e| db_error(&e))?;
     for FaceId(face) in faces {
         if !known.exists([face]).map_err(|e| db_error(&e))? {
-            return Err(FmError::uncoded_not_found(format!("Face {face}")));
+            return Err(FmError::not_found(ErrorKey::FaceNotFound, [("id", &face)]));
         }
     }
     Ok(())
