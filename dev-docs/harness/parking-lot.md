@@ -635,3 +635,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E58.10 #721] apps/desktop/src/App.vue:118 — the interfaceSizeChanged handler applies the zoom but does not refresh the settings store, so a size changed by the CLI/MCP leaves the setup's pressed segment and Appearance's checked card stale.
 - [E58.10 #721] apps/desktop/src/components/ui/UiSegmentedControl.vue:161 — the pressed segment is marked only by background-color/box-shadow, which forced-colors mode overrides.
 - [E58.10 #721] apps/desktop/src/components/SetupLibraryPane.vue:35 — its aria-live found count is hidden with the pane below 1000 px; the folder cards still show counts.
+
+## 2026-11-29
+- [E59.14 #748] scripts/harness/ci-scope.mjs:156 — the push-to-main label lookup (`commits/{sha}/pulls`) in `main()` has no test; it now carries ci:defer as well as ci:full.
+- [E59.14 #748] scripts/harness/merge-check.mjs:114 — `commits/{sha}/check-runs?per_page=100` is not paginated; a main commit with more than 100 check runs could miss the `linux` row the deferred stand-in needs.
+- [E59.14 #748] scripts/harness/lib.mjs:71 — `HARNESS_LABELS` repeats `'ci:full'` and `'ci:defer'` as strings instead of `FULL_LABEL` / `DEFER_LABEL` from ci-scope.mjs.
