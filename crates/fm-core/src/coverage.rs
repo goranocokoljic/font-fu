@@ -452,7 +452,7 @@ fn unknown_preset(all: &[Preset], code: &str) -> FmError {
         )
     };
     let known: Vec<&str> = all.iter().map(|p| p.code.as_str()).collect();
-    FmError::invalid(message).with_detail(format!("known presets: {}", known.join(", ")))
+    FmError::uncoded_invalid(message).with_detail(format!("known presets: {}", known.join(", ")))
 }
 
 impl Need<'static> {

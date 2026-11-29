@@ -602,7 +602,9 @@ impl Catalogs {
         let dir = self
             .previews
             .as_ref()
-            .ok_or_else(|| FmError::unsupported("Catalog previews are not available here."))?
+            .ok_or_else(|| {
+                FmError::uncoded_unsupported("Catalog previews are not available here.")
+            })?
             .join(cache_stem(id));
         let listed = self
             .cache(id)?
@@ -746,7 +748,10 @@ impl Catalogs {
                 )
             })?;
         if !into.is_dir() {
-            return Err(FmError::not_found(format!("The folder {}", into.display())));
+            return Err(FmError::uncoded_not_found(format!(
+                "The folder {}",
+                into.display()
+            )));
         }
         let failed = |e: FmError| {
             let failed = FmError::new(
@@ -778,7 +783,7 @@ impl Catalogs {
         }
         let folder = family_folder(into, family);
         let cannot = "The downloaded fonts could not be saved.";
-        fs::create_dir_all(&folder).map_err(|e| FmError::io(cannot, &folder, &e))?;
+        fs::create_dir_all(&folder).map_err(|e| FmError::uncoded_io(cannot, &folder, &e))?;
         let mut written = Vec::new();
         let mut skipped = Vec::new();
         let mut stopped = None;
@@ -794,7 +799,7 @@ impl Catalogs {
                 // folder is never cleaned up behind their back); the caller
                 // records them and says the download stopped.
                 Err(e) => {
-                    stopped = Some(failed(FmError::io(cannot, &path, &e)));
+                    stopped = Some(failed(FmError::uncoded_io(cannot, &path, &e)));
                     break;
                 }
             }
@@ -883,7 +888,9 @@ impl Catalogs {
             .iter()
             .find(|a| a.id() == id)
             .map(|a| a.as_ref())
-            .ok_or_else(|| FmError::unsupported(format!("{id} is not available in this version.")))
+            .ok_or_else(|| {
+                FmError::uncoded_unsupported(format!("{id} is not available in this version."))
+            })
     }
 
     /// The cached family a document font names (E29.5), in the first
@@ -1015,7 +1022,7 @@ impl Catalogs {
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => None,
             Err(e) => {
-                return Err(FmError::io(
+                return Err(FmError::uncoded_io(
                     format!("The {id} cache cannot be read."),
                     &path,
                     &e,
@@ -1143,16 +1150,16 @@ pub(crate) fn malformed(what: &str, detail: impl std::fmt::Display) -> FmError {
 fn write_atomic(path: &Path, data: &[u8]) -> FmResult<()> {
     let failed = "The catalog cache could not be saved.";
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| FmError::io(failed, dir, &e))?;
+        fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))?;
     }
     let tmp = path.with_extension(format!(
         "{}.tmp",
         path.extension().and_then(|e| e.to_str()).unwrap_or("json")
     ));
-    fs::write(&tmp, data).map_err(|e| FmError::io(failed, &tmp, &e))?;
+    fs::write(&tmp, data).map_err(|e| FmError::uncoded_io(failed, &tmp, &e))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        FmError::io(failed, path, &e)
+        FmError::uncoded_io(failed, path, &e)
     })
 }
 

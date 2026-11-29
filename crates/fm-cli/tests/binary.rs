@@ -655,7 +655,7 @@ fn specimen_writes_html_and_pdf_is_refused_without_the_app() {
     assert!(out.stdout.is_empty());
     assert_eq!(
         text(&out.stderr).trim_end(),
-        format!("fm: {}", fm_core::api::PDF_NEEDS_APP)
+        format!("fm: {} [specimen.pdfNeedsApp]", fm_core::api::PDF_NEEDS_APP)
     );
     assert!(!pdf.exists());
 }

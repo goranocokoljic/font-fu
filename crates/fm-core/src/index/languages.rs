@@ -61,7 +61,7 @@ impl Index {
             .optional()
             .map_err(|e| db_error(&e))?;
         let Some(text) = text else {
-            return Err(FmError::not_found(format!("Face {face}")));
+            return Err(FmError::uncoded_not_found(format!("Face {face}")));
         };
         match text {
             None => Ok(Vec::new()),

@@ -14,7 +14,7 @@ use crate::library::{
     FolderPairSide, ListFolderPairFilesRequest, ListFolderPairsRequest, PairSide, ProtectedFolder,
     SharedCounts,
 };
-use crate::{ApiError, ApiResult};
+use crate::{ApiError, ApiResult, ErrorKey};
 
 use super::duplicate_sets::{Part, SetFile, version_key};
 
@@ -428,7 +428,7 @@ pub(super) fn list_files(
 ) -> ApiResult<Paged<FolderPairFile>> {
     let (a, b) = (Path::new(&req.a), Path::new(&req.b));
     if a == b {
-        return Err(ApiError::invalid("Choose two different folders."));
+        return Err(ApiError::of(ErrorKey::FolderPairSameFolder));
     }
     let all: Vec<FolderPairFile> = Pairs::new(files, roots)
         .files(a, b)

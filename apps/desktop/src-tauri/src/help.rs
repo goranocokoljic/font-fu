@@ -3,7 +3,7 @@
 //! app, so the pages open offline in an app window (CLAUDE.md rule 7). The help
 //! window has no capability: the pages are static and need no IPC.
 
-use fm_api::{ApiError, ApiResult, ErrorCode};
+use fm_api::{ApiError, ApiResult, ErrorCode, ErrorKey};
 use tauri::menu::{HELP_SUBMENU_ID, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
@@ -89,8 +89,7 @@ pub fn page_path(page: &HelpPage) -> String {
 /// to the page and brings it to the front.
 pub fn open<R: Runtime>(app: &AppHandle<R>, slug: &str) -> ApiResult<()> {
     let page = page(slug).ok_or_else(|| {
-        ApiError::new(ErrorCode::NotFound, "This help page does not exist.")
-            .with_detail(format!("unknown help page {slug:?}"))
+        ApiError::of(ErrorKey::HelpPageNotFound).with_detail(format!("unknown help page {slug:?}"))
     })?;
     let failed = |e: tauri::Error| {
         ApiError::new(ErrorCode::Internal, "The help page could not be opened.")

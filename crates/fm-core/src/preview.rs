@@ -91,8 +91,8 @@ pub fn render_preview_file(
     collection_index: u32,
     req: &PreviewRequest,
 ) -> FmResult<PreviewImage> {
-    let data =
-        fs::read(path).map_err(|e| FmError::io("The font file could not be read.", path, &e))?;
+    let data = fs::read(path)
+        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
     render_preview(&data, collection_index, req).map_err(|e| match e.detail() {
         Some(_) => e,
         None => e.with_detail(path.display().to_string()),
@@ -119,11 +119,11 @@ pub fn render_preview(
 /// row by [`rasterize`].
 pub fn check_compare(req: &ComparePreviewRequest) -> FmResult<()> {
     if !COMPARE_FACES.contains(&req.faces.len()) {
-        return Err(FmError::invalid("Compare 2 to 4 fonts.")
+        return Err(FmError::uncoded_invalid("Compare 2 to 4 fonts.")
             .with_detail(format!("{} faces", req.faces.len())));
     }
     if req.text.chars().count() > MAX_COMPARE_TEXT_CHARS {
-        return Err(FmError::invalid(
+        return Err(FmError::uncoded_invalid(
             "Comparison text must be at most 500 characters.",
         ));
     }
@@ -143,7 +143,7 @@ pub fn compare_preview_files(
         .zip(&req.faces)
         .map(|((path, index), face)| {
             let data = fs::read(path)
-                .map_err(|e| FmError::io("The font file could not be read.", path, &e))?;
+                .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
             rasterize(&data, *index, &req.row(*face)).map_err(|e| match e.detail() {
                 Some(_) => e,
                 None => e.with_detail(path.display().to_string()),
@@ -218,15 +218,15 @@ struct Style<'a> {
 impl<'a> Style<'a> {
     fn from_request(req: &'a PreviewRequest) -> FmResult<Self> {
         if !(MIN_SIZE_PX..=MAX_SIZE_PX).contains(&req.size_px) {
-            return Err(FmError::invalid(
+            return Err(FmError::uncoded_invalid(
                 "Preview size must be between 8 and 300 px.",
             ));
         }
         if req.text.is_empty() {
-            return Err(FmError::invalid("Type some text to preview."));
+            return Err(FmError::uncoded_invalid("Type some text to preview."));
         }
         if req.text.chars().count() > MAX_TEXT_CHARS {
-            return Err(FmError::invalid(
+            return Err(FmError::uncoded_invalid(
                 "Preview text must be at most 10,000 characters.",
             ));
         }
@@ -236,7 +236,7 @@ impl<'a> Style<'a> {
             .map(|v| Ok((tag(&v.tag)?, v.value)))
             .collect::<FmResult<Vec<_>>>()?;
         if req.variations.iter().any(|v| !v.value.is_finite()) {
-            return Err(FmError::invalid("An axis value must be a number."));
+            return Err(FmError::uncoded_invalid("An axis value must be a number."));
         }
         let features = req
             .features
@@ -268,7 +268,7 @@ pub(crate) fn tag(s: &str) -> FmResult<[u8; 4]> {
         .ok()
         .filter(|b| b.iter().all(|c| (0x20..=0x7E).contains(c)))
         .ok_or_else(|| {
-            FmError::invalid("An axis or feature tag must be four characters, like wght.")
+            FmError::uncoded_invalid("An axis or feature tag must be four characters, like wght.")
                 .with_detail(format!("tag {s:?}"))
         })
 }
@@ -277,7 +277,7 @@ pub(crate) fn tag(s: &str) -> FmResult<[u8; 4]> {
 /// in 0–1.
 fn color(hex: &str) -> FmResult<[f32; 4]> {
     let bad = || {
-        FmError::invalid("A colour must be CSS hex, like #1a1a1a.")
+        FmError::uncoded_invalid("A colour must be CSS hex, like #1a1a1a.")
             .with_detail(format!("colour {hex:?}"))
     };
     let digits = hex.strip_prefix('#').ok_or_else(bad)?;
@@ -319,7 +319,7 @@ pub fn face_metrics(data: &[u8], collection_index: u32) -> FmResult<Metrics> {
 }
 
 fn malformed(detail: impl Into<String>) -> FmError {
-    FmError::unsupported("This face cannot be rendered: its font data is malformed.")
+    FmError::uncoded_unsupported("This face cannot be rendered: its font data is malformed.")
         .with_detail(detail)
 }
 
@@ -347,8 +347,10 @@ pub(crate) fn check_face(sfnt: &[u8], index: u32) -> FmResult<()> {
         Err(e) => return Err(malformed(format!("the font header: {e}"))),
     };
     if index >= count {
-        return Err(FmError::not_found(format!("Face {index} of the font file"))
-            .with_detail(format!("the file holds {count} face(s)")));
+        return Err(
+            FmError::uncoded_not_found(format!("Face {index} of the font file"))
+                .with_detail(format!("the file holds {count} face(s)")),
+        );
     }
     let font = read_fonts::FontRef::from_index(sfnt, index)
         .map_err(|e| malformed(format!("the face header: {e}")))?;

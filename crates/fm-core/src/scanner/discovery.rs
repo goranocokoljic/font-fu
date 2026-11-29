@@ -79,14 +79,13 @@ pub fn is_font_file(path: &Path) -> bool {
 /// further down are collected in [`Discovery::unreadable`].
 pub fn discover(root: &Path) -> FmResult<Discovery> {
     let meta = fs::metadata(root)
-        .map_err(|e| FmError::io("The source folder could not be opened.", root, &e))?;
+        .map_err(|e| FmError::uncoded_io("The source folder could not be opened.", root, &e))?;
     if !meta.is_dir() {
-        return Err(
-            FmError::invalid("The source is not a folder.").with_detail(root.display().to_string())
-        );
+        return Err(FmError::uncoded_invalid("The source is not a folder.")
+            .with_detail(root.display().to_string()));
     }
     let canonical_root = fs::canonicalize(root)
-        .map_err(|e| FmError::io("The source folder could not be opened.", root, &e))?;
+        .map_err(|e| FmError::uncoded_io("The source folder could not be opened.", root, &e))?;
 
     let mut walk = Walk::default();
     walk.seen_dirs.insert(canonical_root.clone());
@@ -191,7 +190,7 @@ impl Walk {
     fn unreadable(&mut self, path: &Path, message: &str, err: &std::io::Error) {
         self.out.unreadable.push(Unreadable {
             path: path.to_path_buf(),
-            error: FmError::io(message, path, err),
+            error: FmError::uncoded_io(message, path, err),
         });
     }
 }

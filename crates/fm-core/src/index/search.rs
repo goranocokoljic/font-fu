@@ -359,7 +359,7 @@ impl Index {
         };
         let rules = smart::load_rules(&self.conn)?;
         if !rules.contains_key(&id) {
-            return Err(FmError::not_found(format!("Collection {id}")));
+            return Err(FmError::uncoded_not_found(format!("Collection {id}")));
         }
         Member::compile(&self.conn, &rules, id).map(Some)
     }

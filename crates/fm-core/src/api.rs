@@ -30,6 +30,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use fm_api::ErrorKey;
 use fm_api::activation::{
     ActivateRequest, ActivationMode, ActivationOutcome, ActivationService, ActiveFace, Clash,
     Conflict, ConflictPolicy, DeactivateRequest, DocumentClosedRequest, DocumentClosedResponse,
@@ -459,7 +460,7 @@ impl CoreApi {
     fn endpoint_keys(&self) -> FmResult<&EndpointKeys> {
         self.endpoint
             .as_ref()
-            .ok_or_else(|| FmError::unsupported("The local API is not available here."))
+            .ok_or_else(|| FmError::of(ErrorKey::EndpointUnavailable))
     }
 
     /// The same API, printing PDF specimens through `printer`; the app
@@ -481,14 +482,14 @@ impl CoreApi {
     fn catalogs(&self) -> ApiResult<&Catalogs> {
         self.catalogs
             .as_ref()
-            .ok_or_else(|| not_available("Online catalogs"))
+            .ok_or_else(|| not_available(ErrorKey::CatalogsNotAvailable))
     }
 
     /// The layout files, or the answer when there is no layouts folder.
     fn layouts(&self) -> ApiResult<&LayoutStore> {
         self.layouts
             .as_ref()
-            .ok_or_else(|| not_available("Saving layouts"))
+            .ok_or_else(|| not_available(ErrorKey::LayoutsNotAvailable))
     }
 
     /// Moves the receipt copy `old` to the trash, when it is one the app
@@ -500,17 +501,11 @@ impl CoreApi {
         let trash = self
             .trash
             .as_ref()
-            .ok_or_else(|| not_available("Moving files to the trash"))?;
+            .ok_or_else(|| not_available(ErrorKey::TrashNotAvailable))?;
         trash.trash(old).map(|_| ()).map_err(|e| {
             ApiError::from(
-                FmError::new(
-                    ErrorCode::Io,
-                    format!(
-                        "The old receipt could not be moved to the trash: {}",
-                        e.message()
-                    ),
-                )
-                .with_detail(e.detail),
+                FmError::coded(ErrorKey::ReceiptNotTrashed, [("reason", e.message())])
+                    .with_detail(e.detail),
             )
         })
     }
@@ -519,7 +514,7 @@ impl CoreApi {
     fn resolver(&self) -> ApiResult<&DuplicateResolver> {
         self.resolver
             .as_ref()
-            .ok_or_else(|| not_available("Moving files to the trash"))
+            .ok_or_else(|| not_available(ErrorKey::TrashNotAvailable))
     }
 
     /// What the app does at start (ADR 0008): cleans up what a crashed run
@@ -862,14 +857,14 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// The answer of a service that is not built yet.
 /// The answer to a PDF specimen without a printer (the CLI's direct link).
-pub const PDF_NEEDS_APP: &str = "PDF export needs the Font Fu app running.";
+pub const PDF_NEEDS_APP: &str = ErrorKey::SpecimenPdfNeedsApp.message();
 
 /// The path of a set file request: it must be absolute, so a set file is
 /// never written relative to wherever the app happens to run.
 fn set_file_path(path: &str) -> FmResult<&Path> {
     let path = Path::new(path);
     if !path.is_absolute() {
-        return Err(FmError::invalid("Choose where the set file is.")
+        return Err(FmError::of(ErrorKey::SetFileNotAbsolute)
             .with_detail(format!("not an absolute path: {}", path.display())));
     }
     Ok(path)
@@ -891,22 +886,18 @@ fn web_guard(found: &[(FaceId, WebExportFace)]) -> ApiResult<()> {
         .map(|(_, label, why)| format!("{label}: {}", why.text()))
         .collect();
     let ids: Vec<_> = blocked.iter().map(|(id, ..)| id.0.to_string()).collect();
-    Err(FmError::new(
-        ErrorCode::PermissionDenied,
-        format!(
-            "{}. Declare a web license for the family to export it.",
-            reasons.join("; ")
-        ),
+    Err(FmError::coded(
+        ErrorKey::ExportLicenseForbids,
+        [("reasons", reasons.join("; "))],
     )
     .with_detail(format!("blocked faces: {}", ids.join(", ")))
     .into())
 }
 
-fn not_available(what: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::Unsupported,
-        format!("{what} is not available in this version yet."),
-    )
+/// `key` is one of the "… is not available in this version yet." keys.
+fn not_available(key: ErrorKey) -> ApiError {
+    debug_assert_eq!(key.code(), ErrorCode::Unsupported, "{key}");
+    ApiError::of(key)
 }
 
 impl LibraryService for CoreApi {
@@ -942,11 +933,11 @@ impl LibraryService for CoreApi {
     /// scanned when the caller asks. Copying into a folder is not built.
     fn add_source(&self, req: AddSourceRequest) -> ApiResult<Source> {
         if let ImportMode::CopyTo { .. } = req.mode {
-            return Err(not_available("Copying fonts into a folder"));
+            return Err(not_available(ErrorKey::ImportCopyNotAvailable));
         }
         let path = Path::new(&req.path);
         if !req.path.trim().is_empty() && !path.is_dir() {
-            return Err(FmError::not_found(format!("The folder {}", req.path)).into());
+            return Err(FmError::not_found(ErrorKey::FolderNotFound, [("path", &req.path)]).into());
         }
         // A folder inside a source (a watched folder, the library folder or the system
         // fonts) would index the same files twice (E55.4). The same folder again keeps
@@ -959,12 +950,9 @@ impl LibraryService for CoreApi {
                     && !fm_platform::paths::is_within(os, dir, path)
             });
             if let Some(outer) = outer {
-                return Err(FmError::new(
-                    ErrorCode::Conflict,
-                    format!(
-                        "This folder is inside {}, which is already in the library.",
-                        outer.path
-                    ),
+                return Err(FmError::coded(
+                    ErrorKey::FolderInsideSource,
+                    [("folder", &outer.path)],
                 )
                 .into());
             }
@@ -1033,7 +1021,7 @@ impl LibraryService for CoreApi {
                 sources
                     .into_iter()
                     .find(|s| s.id == id)
-                    .ok_or_else(|| ApiError::not_found(format!("Source {id}")))?,
+                    .ok_or_else(|| ApiError::coded(ErrorKey::SourceNotFound, [("id", id)]))?,
             ],
             None => sources.into_iter().filter(|s| !s.paused).collect(),
         };
@@ -1083,7 +1071,7 @@ impl LibraryService for CoreApi {
         if let DuplicateScope::Source { source } = req.scope
             && !index.sources()?.iter().any(|s| s.id == source)
         {
-            return Err(ApiError::not_found(format!("Source {source}")));
+            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
         }
         let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
         // Sets answered "not duplicates" or "keep both" for exactly their
@@ -1140,7 +1128,7 @@ impl LibraryService for CoreApi {
         if let DuplicateScope::Source { source } = req.scope
             && !index.sources()?.iter().any(|s| s.id == source)
         {
-            return Err(ApiError::not_found(format!("Source {source}")));
+            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
         }
         let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
         let decided = index.decided_keys()?;
@@ -1169,7 +1157,7 @@ impl LibraryService for CoreApi {
         if let DuplicateScope::Source { source } = req.scope
             && !index.sources()?.iter().any(|s| s.id == source)
         {
-            return Err(ApiError::not_found(format!("Source {source}")));
+            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
         }
         let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
         let roots = folder_roots(&index)?;
@@ -1198,7 +1186,7 @@ impl LibraryService for CoreApi {
 
     fn compare_copies(&self, req: CompareCopiesRequest) -> ApiResult<CopyComparison> {
         if req.a == req.b {
-            return Err(ApiError::invalid("Choose two different copies to compare."));
+            return Err(ApiError::of(ErrorKey::CompareSameCopy));
         }
         let target = |face: FaceId| -> ApiResult<crate::copy_diff::Target> {
             let file = self.lock().face_file(face)?;
@@ -1794,16 +1782,12 @@ impl OrganizationService for CoreApi {
                 let dir = match place {
                     ReceiptPlace::NextToFont => target
                         .sidecar_dir
-                        .ok_or_else(|| {
-                            FmError::invalid(
-                                "The receipt cannot be kept next to this font: its folder is a system folder, paused or not there. Keep it in the app's data folder instead.",
-                            )
-                        })?
+                        .ok_or_else(|| FmError::of(ErrorKey::ReceiptNotNextToFont))?
                         .join(crate::receipt::RECEIPTS_DIR),
                     ReceiptPlace::AppData => self
                         .receipts
                         .clone()
-                        .ok_or_else(|| not_available("Keeping receipts in the app's data folder"))?,
+                        .ok_or_else(|| not_available(ErrorKey::ReceiptAppDataNotAvailable))?,
                 };
                 (
                     Some(crate::receipt::copy_into(Path::new(&path), &dir)?),
@@ -1861,10 +1845,10 @@ impl ExportService for CoreApi {
     /// `overwrite`, files of the same name are replaced ([`web_font::write`]).
     fn export_web(&self, req: ExportWebRequest) -> ApiResult<ExportWebResponse> {
         if req.faces.is_empty() || req.formats.is_empty() {
-            return Err(ApiError::invalid("Pick at least one font and one format."));
+            return Err(ApiError::of(ErrorKey::ExportNothingPicked));
         }
         if req.out_dir.trim().is_empty() {
-            return Err(ApiError::invalid("Choose an output folder."));
+            return Err(ApiError::of(ErrorKey::ExportNoOutputFolder));
         }
         let keep = req.subset.as_ref().map(subset::code_points).transpose()?;
         let mut ids = HashSet::new();
@@ -1910,7 +1894,7 @@ impl ExportService for CoreApi {
     /// off the web still gets a snippet. A face listed twice counts once.
     fn framework_snippet(&self, req: FrameworkSnippetRequest) -> ApiResult<FrameworkSnippet> {
         if req.faces.is_empty() {
-            return Err(ApiError::invalid("Pick at least one font."));
+            return Err(ApiError::of(ErrorKey::SnippetNoFontPicked));
         }
         let mut ids = HashSet::new();
         let faces = {
@@ -1957,7 +1941,7 @@ impl ExportService for CoreApi {
     /// on the caller's thread, which is never the UI thread.
     fn export_specimen(&self, req: SpecimenRequest) -> ApiResult<SpecimenResponse> {
         if req.out_path.trim().is_empty() {
-            return Err(ApiError::invalid("Choose a file to save the specimen to."));
+            return Err(ApiError::of(ErrorKey::SpecimenNoFile));
         }
         let printer = self.specimen_printer(req.format)?;
         let spec = self.lock().specimen(req.family)?;
@@ -1979,7 +1963,7 @@ impl ExportService for CoreApi {
         req: CollectionSpecimenRequest,
     ) -> ApiResult<SpecimenResponse> {
         if req.out_path.trim().is_empty() {
-            return Err(ApiError::invalid("Choose a file to save the specimen to."));
+            return Err(ApiError::of(ErrorKey::SpecimenNoFile));
         }
         let printer = self.specimen_printer(req.format)?;
         let spec = self.lock().collection_specimen(req.collection)?;
@@ -2019,7 +2003,7 @@ impl CoreApi {
                 .pdf
                 .as_deref()
                 .map(Some)
-                .ok_or_else(|| ApiError::new(ErrorCode::Unsupported, PDF_NEEDS_APP)),
+                .ok_or_else(|| ApiError::of(ErrorKey::SpecimenPdfNeedsApp)),
         }
     }
 }
@@ -2033,10 +2017,10 @@ impl WorkflowService for CoreApi {
     fn pick_fonts_for_brief(&self, req: BriefRequest) -> ApiResult<Shortlist> {
         let limit = req.limit.unwrap_or(brief::DEFAULT_LIMIT);
         if limit == 0 || limit > brief::MAX_LIMIT {
-            return Err(ApiError::invalid(format!(
-                "Ask for 1 to {} fonts.",
-                brief::MAX_LIMIT
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::BriefLimitOutOfRange,
+                [("max", brief::MAX_LIMIT)],
+            ));
         }
         let words = brief::words(&req.brief);
         let coverage = brief::coverage_reason(&req.languages);
@@ -2124,7 +2108,7 @@ impl WorkflowService for CoreApi {
     /// export fails, the faces this call activated are deactivated again.
     fn prepare_for_web(&self, req: PrepareForWebRequest) -> ApiResult<PrepareForWebResponse> {
         if req.out_dir.trim().is_empty() {
-            return Err(ApiError::invalid("Choose an output folder."));
+            return Err(ApiError::of(ErrorKey::ExportNoOutputFolder));
         }
         req.subset.as_ref().map(subset::code_points).transpose()?;
         let faces = {
@@ -2143,7 +2127,7 @@ impl WorkflowService for CoreApi {
             faces
         };
         if faces.is_empty() {
-            return Err(ApiError::invalid("The family has no fonts to export."));
+            return Err(ApiError::of(ErrorKey::ExportFamilyEmpty));
         }
         let inactive: Vec<FaceId> = faces
             .iter()
@@ -2280,7 +2264,7 @@ impl LayoutService for CoreApi {
         let dir = self
             .exports
             .as_deref()
-            .ok_or_else(|| not_available("Exporting layouts"))?;
+            .ok_or_else(|| not_available(ErrorKey::LayoutExportNotAvailable))?;
         let (fonts, _) = preview::page::request_fonts(&req, saved.layout.blocks.len())?;
         let (located, offered) = {
             let index = self.lock();
@@ -2395,11 +2379,9 @@ impl CatalogService for CoreApi {
             .sources()?
             .into_iter()
             .find(|s| s.id == req.source)
-            .ok_or_else(|| ApiError::not_found(format!("Source {}", req.source)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::SourceNotFound, [("id", req.source)]))?;
         if source.kind != SourceKind::Watched {
-            return Err(ApiError::invalid(
-                "Fonts can be downloaded only into a folder you added.",
-            ));
+            return Err(ApiError::of(ErrorKey::DownloadNotAddedFolder));
         }
         let into = PathBuf::from(&source.path);
         let saved = self.save_download(req.id, &req.family, req.kind, &source, &into, None)?;
@@ -2514,10 +2496,10 @@ impl SettingsService for CoreApi {
     /// Saves the grant; the next tool call reads it from `config.json`.
     fn set_mcp_grant(&self, req: McpGrantUpdate) -> ApiResult<McpStatus> {
         if !crate::mcp::needs_grant(&req.tool) {
-            return Err(ApiError::invalid(format!(
-                "{} needs no grant: only the tools that change something do.",
-                req.tool
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::McpNoGrantNeeded,
+                [("tool", &req.tool)],
+            ));
         }
         self.settings.set_mcp_grant(&req.tool, req.granted)?;
         self.mcp_status()

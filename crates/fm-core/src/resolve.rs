@@ -294,7 +294,7 @@ impl DuplicateResolver {
         let mut index = self.lock();
         let (mut resolution, mut moves) = index
             .resolution(id)?
-            .ok_or_else(|| FmError::not_found(format!("Action {id}")))?;
+            .ok_or_else(|| FmError::uncoded_not_found(format!("Action {id}")))?;
         let mut added: Vec<FaceId> = Vec::new();
         for m in &mut moves {
             // Moved copies, and copies an earlier undo could not put back.

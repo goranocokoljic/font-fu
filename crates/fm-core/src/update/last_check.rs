@@ -39,7 +39,7 @@ impl LastCheck {
         let check = LastUpdateCheck { at, outcome };
         let json = serde_json::to_vec(&check).map_err(|e| FmError::internal(e.to_string()))?;
         if let Some(dir) = self.path.parent() {
-            fs::create_dir_all(dir).map_err(|e| FmError::io(failed, dir, &e))?;
+            fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))?;
         }
         super::on_quit::write_atomic(&self.path, &json, failed)?;
         Ok(check)

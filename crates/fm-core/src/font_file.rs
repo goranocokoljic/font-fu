@@ -42,10 +42,10 @@ pub fn font_mime(bytes: &[u8]) -> Option<&'static str> {
 /// TrueType, OpenType, WOFF or WOFF2 font (or collection)
 /// [`fm_api::ErrorCode::Unsupported`].
 pub fn read_font_file(path: &Path) -> FmResult<FontFile> {
-    let bytes =
-        fs::read(path).map_err(|e| FmError::io("The font file could not be read.", path, &e))?;
+    let bytes = fs::read(path)
+        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
     let mime = font_mime(&bytes).ok_or_else(|| {
-        FmError::unsupported("This file is not a font the preview can show.")
+        FmError::uncoded_unsupported("This file is not a font the preview can show.")
             .with_detail(path.display().to_string())
     })?;
     Ok(FontFile { bytes, mime })

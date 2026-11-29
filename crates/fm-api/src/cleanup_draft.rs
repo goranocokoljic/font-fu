@@ -20,9 +20,10 @@ use crate::cleanup::{
     PlannedAnswer, RemoveAs, StayReason,
 };
 use crate::common::Timestamp;
+use crate::library::ProtectedFolder;
 use crate::library::{DuplicateLevel, DuplicateScope, DuplicateSet, FolderPair};
 use crate::settings::MyLanguagesStatus;
-use crate::{ApiError, ApiResult};
+use crate::{ApiError, ApiResult, ErrorKey};
 
 /// The overview of a scope ([`crate::LibraryService::duplicates_overview`]).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
@@ -190,18 +191,19 @@ impl SetDecision {
         let mut seen = HashSet::new();
         for d in copies {
             let Some(copy) = set.copies.iter().find(|c| c.path == d.path) else {
-                return Err(ApiError::invalid(format!(
-                    "{} is not a copy of this font.",
-                    d.path
-                )));
+                return Err(ApiError::coded(
+                    ErrorKey::CleanupDraftNotACopy,
+                    [("path", &d.path)],
+                ));
             };
             if !seen.insert(d.path.as_str()) {
-                return Err(ApiError::invalid(format!("{} is named twice.", d.path)));
+                return Err(ApiError::coded(
+                    ErrorKey::CleanupDraftNamedTwice,
+                    [("path", &d.path)],
+                ));
             }
             if copy.system && d.choice != CopyChoice::Keep {
-                return Err(ApiError::invalid(
-                    "A copy in a system font folder always stays. Font Fu never moves system fonts.",
-                ));
+                return Err(ApiError::of(ErrorKey::CleanupDraftSystemCopyStays));
             }
         }
         let kept = set.copies.iter().any(|c| {
@@ -211,7 +213,7 @@ impl SetDecision {
                 .is_none_or(|d| d.choice == CopyChoice::Keep)
         });
         if !kept {
-            return Err(ApiError::invalid("Keep at least one copy of the font."));
+            return Err(ApiError::of(ErrorKey::CleanupDraftKeepOneCopy));
         }
         Ok(())
     }
@@ -298,9 +300,8 @@ impl CleanupDraft {
     ) -> ApiResult<()> {
         match update {
             CleanupDraftUpdate::Decide { set, decision } => {
-                let found = set_of(&set)?.ok_or_else(|| {
-                    ApiError::not_found(format!("{set} is not a duplicate set any more."))
-                })?;
+                let found = set_of(&set)?
+                    .ok_or_else(|| ApiError::coded(ErrorKey::DuplicateSetGone, [("set", &set)]))?;
                 decision.check(&found)?;
                 let entry = DraftDecision {
                     set: found.id,
@@ -318,27 +319,31 @@ impl CleanupDraft {
             CleanupDraftUpdate::Identical { include } => self.identical = include,
             CleanupDraftUpdate::KeepSide { keep, remove } => {
                 if keep == remove {
-                    return Err(ApiError::invalid("Choose two different folders."));
+                    return Err(ApiError::of(ErrorKey::FolderPairSameFolder));
                 }
                 let pair = pair_of(&keep, &remove)?.ok_or_else(|| {
-                    ApiError::not_found(format!(
-                        "{keep} and {remove} do not hold the same fonts any more."
-                    ))
+                    ApiError::coded(
+                        ErrorKey::FolderPairGone,
+                        [("keep", &keep), ("remove", &remove)],
+                    )
                 })?;
                 let removed = if pair.a.path == remove {
                     &pair.a
                 } else if pair.b.path == remove {
                     &pair.b
                 } else {
-                    return Err(ApiError::not_found(format!(
-                        "{remove} is not a side of this folder pair."
-                    )));
+                    return Err(ApiError::coded(
+                        ErrorKey::FolderPairNotASide,
+                        [("folder", &remove)],
+                    ));
                 };
                 if let Some(kind) = removed.protected {
-                    return Err(ApiError::invalid(format!(
-                        "{remove} is {}: it can be the side that is kept, never the side that is removed.",
-                        kind.describe()
-                    )));
+                    let key = match kind {
+                        ProtectedFolder::SourceRoot => ErrorKey::FolderPairSourceRootKept,
+                        ProtectedFolder::SystemFolder => ErrorKey::FolderPairSystemFolderKept,
+                        ProtectedFolder::LibraryFolder => ErrorKey::FolderPairLibraryFolderKept,
+                    };
+                    return Err(ApiError::coded(key, [("folder", &remove)]));
                 }
                 let entry = DraftPair {
                     identical: removed.shared.identical,

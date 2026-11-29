@@ -34,6 +34,7 @@ import {
   listFolderPairs,
   type PairRoot,
 } from './mockFolderPairs';
+import { coded } from './errorKeys';
 import { mockPlanCleanup } from './mockCleanup';
 import {
   applyDraftUpdate,
@@ -940,7 +941,7 @@ export function mockLanguageCoverage(f: FaceDetail, codes: string[]): CoverageRe
   const all: string[] = [];
   const languages = codes.map((code) => {
     const preset = MOCK_PRESETS.find((p) => p[0] === code);
-    if (!preset) throw invalid(`Unknown language preset "${code}".`);
+    if (!preset) throw coded('languagePreset.unknown', { code });
     const letters = [...preset[2]];
     const missing = letters.filter((c) => !has.has(c));
     for (const c of missing) if (!all.includes(c)) all.push(c);
@@ -1254,11 +1255,9 @@ export function mockGlyphDetail(f: FaceDetail, req: GlyphRequest, cjk: boolean):
   const all = [...mockChars(f)].join('') + (cjk ? CJK : '');
   const index = [...all].findIndex((c) => c.codePointAt(0) === req.codePoint);
   if (index < 0)
-    throw {
-      code: 'notFound' as const,
-      message: `Character U+${req.codePoint.toString(16).toUpperCase().padStart(4, '0')} was not found.`,
-      detail: null,
-    };
+    throw coded('character.notFound', {
+      codePoint: req.codePoint.toString(16).toUpperCase().padStart(4, '0'),
+    });
   const c = String.fromCodePoint(req.codePoint);
   const cp = req.codePoint;
   const advance = cp >= 0x2e80 ? 1000 : 500 + (cp % 5) * 50;
@@ -1427,7 +1426,7 @@ const normalizedPolicy = (policy: KeeperPolicy): Required<KeeperPolicy> => ({
 });
 const checkCollectionColor = (color: string | null | undefined): void => {
   if (color != null && !(COLLECTION_COLORS as readonly string[]).includes(color))
-    throw invalid('Pick one of the eight collection colours.');
+    throw coded('collection.colorUnknown');
 };
 
 /** Options of a mock client. */
@@ -2877,8 +2876,7 @@ function createMockCatalogs(
     },
     refreshCatalog: async (req) => {
       const [, name] = site(req.id);
-      if (!enabled.has(req.id))
-        throw { code: 'conflict', message: `Turn on ${name} before refreshing it.`, detail: null };
+      if (!enabled.has(req.id)) throw coded('catalog.offRefresh', { catalog: name });
       if (mode === 'offline')
         throw {
           code: 'io',
@@ -2903,12 +2901,7 @@ function createMockCatalogs(
     // not in the list is not judged; an off catalog is refused.
     catalogSampleTexts: async (req) => {
       const [, name] = site(req.id);
-      if (!enabled.has(req.id))
-        throw {
-          code: 'conflict',
-          message: `${name} is turned off. Turn it on to fetch its fonts.`,
-          detail: null,
-        };
+      if (!enabled.has(req.id)) throw coded('catalog.off', { catalog: name });
       const listed = new Set(caches.get(req.id)?.families.map((f) => f.name) ?? []);
       return req.families.map((family) => {
         const chars = family === 'Lora' ? LATIN : LATIN + LATIN_EXT_A;
@@ -2925,19 +2918,9 @@ function createMockCatalogs(
     // file per style; the rescan is the mock's scan of the source.
     downloadFamily: async (req) => {
       const [, name] = site(req.id);
-      if (!enabled.has(req.id))
-        throw {
-          code: 'conflict',
-          message: `${name} is turned off. Turn it on to fetch its fonts.`,
-          detail: null,
-        };
+      if (!enabled.has(req.id)) throw coded('catalog.off', { catalog: name });
       const family = caches.get(req.id)?.families.find((f) => f.name === req.family);
-      if (!family)
-        throw {
-          code: 'notFound',
-          message: `${req.family} is not in the ${name} list.`,
-          detail: null,
-        };
+      if (!family) throw coded('catalog.familyNotListed', { family: req.family, catalog: name });
       if (download.ms > 0) await new Promise((r) => setTimeout(r, download.ms));
       if (download.result === 'fail')
         throw {
@@ -3033,19 +3016,9 @@ function createMockCatalogs(
       if (!hooks) throw { code: 'unsupported', message: 'Not in this mock.', detail: null };
       const settings = hooks.settings();
       const folder = settings.downloadFolder?.trim();
-      if (!folder)
-        throw {
-          code: 'conflict',
-          message: 'Choose the folder for installed fonts first, under Settings → Online catalogs.',
-          detail: null,
-        };
+      if (!folder) throw coded('install.noDownloadFolder');
       const [, name] = site(req.id);
-      if (!enabled.has(req.id))
-        throw {
-          code: 'conflict',
-          message: `${name} is turned off. Turn it on to fetch its fonts.`,
-          detail: null,
-        };
+      if (!enabled.has(req.id)) throw coded('catalog.off', { catalog: name });
       const within = (dir: string) => {
         const d = dir.replace(/\/$/, '');
         return folder === d || folder.startsWith(`${d}/`);
@@ -3053,10 +3026,7 @@ function createMockCatalogs(
       const sources = hooks.sources();
       if (sources.some((s) => s.kind === 'system' && within(s.path)))
         throw {
-          code: 'conflict',
-          message:
-            'Fonts cannot be installed into a system font folder. Choose another folder under Settings → Online catalogs.',
-          detail: null,
+          ...coded('install.systemFolder'),
         };
       const recorded = downloads.find((d) => d.catalog === req.id && d.family === req.family);
       let record: CatalogDownload;
@@ -3182,16 +3152,12 @@ function createMockLayouts(
   ) => ({ code, message, detail });
   const file = (id: string) => {
     const f = files.find((x) => x.id === id);
-    if (!f) throw err('notFound', 'That layout no longer exists.');
+    if (!f) throw coded('layout.gone');
     return f;
   };
   const content = (f: MockLayoutFile): Layout => {
     if ('broken' in f.content)
-      throw err(
-        'invalidRequest',
-        'This layout file cannot be read. Fix it by hand or save over it.',
-        f.content.broken,
-      );
+      throw { ...coded('layout.fileUnreadable'), detail: f.content.broken };
     return structuredClone(f.content.layout);
   };
   const presetOfId = (id: string): Layout['preset'] =>
@@ -3214,9 +3180,8 @@ function createMockLayouts(
           context: f.content.layout.context ?? null,
         };
   const save = (id: string, raw: Layout): SavedLayout => {
-    if (!id || id.startsWith('.') || /[/\\:]/.test(id))
-      throw err('invalidRequest', 'That is not a layout name the app can use.');
-    if (!raw.name.trim()) throw err('invalidRequest', 'A layout needs a name.');
+    if (!id || id.startsWith('.') || /[/\\:]/.test(id)) throw coded('layout.badName');
+    if (!raw.name.trim()) throw coded('layout.unnamed');
     const layout = mockClampLayout(raw);
     const f = files.find((x) => x.id === id);
     if (!f) {
@@ -3253,7 +3218,7 @@ function createMockLayouts(
       const taken = files.map((f) => entry(f).name.toLowerCase());
       let copyName = name?.trim() ?? '';
       if (copyName && taken.includes(copyName.toLowerCase()))
-        throw err('conflict', `There is already a layout named “${copyName}”.`);
+        throw coded('layout.nameTaken', { name: copyName });
       for (let i = 1; !copyName; i++) {
         const n = i === 1 ? `${source.name} copy` : `${source.name} copy ${i}`;
         if (!taken.includes(n.toLowerCase())) copyName = n;
@@ -3274,11 +3239,7 @@ function createMockLayouts(
       const original = context
         ? MOCK_STUDIO_CONTEXTS.find((c) => c.layout.context === context)?.layout
         : MOCK_LAYOUT_PRESETS.find((l) => l.preset === preset);
-      if (!original)
-        throw err(
-          'invalidRequest',
-          'Only a layout that started from a preset can be reset to its original.',
-        );
+      if (!original) throw coded('layout.notFromPreset');
       const name = 'layout' in f.content ? f.content.layout.name : original.name;
       return save(id, { ...structuredClone(original), name });
     },
@@ -3291,11 +3252,10 @@ function createMockLayouts(
       })),
     // The core's checks on the scale and the layout, then the file it would write.
     exportLayoutPng: async (req) => {
-      if (req.scale !== 1 && req.scale !== 2)
-        throw err('invalidRequest', 'A layout exports at 1x or 2x.');
+      if (req.scale !== 1 && req.scale !== 2) throw coded('layoutExport.badScale');
       const saved = content(file(req.layout));
       if ((req.blockFonts?.length ?? 0) > saved.blocks.length)
-        throw err('invalidRequest', 'A font was given for a block that does not exist.');
+        throw coded('layoutExport.unknownBlock');
       const stem = mockExportStem(req.layout, saved, req, familyOf);
       if (stem === null) throw err('notFound', 'That face is no longer in the library.');
       // The scales asked for are kept in `window.__fmMockPngScales` for the browser
@@ -3306,9 +3266,8 @@ function createMockLayouts(
     },
     restoreLayout: async ({ id, number }) => {
       const v = file(id).versions.find((x) => x.number === number);
-      if (!v) throw err('notFound', 'That version is no longer kept.');
-      if ('broken' in v.content)
-        throw err('invalidRequest', 'This version cannot be restored: it is not a valid layout.');
+      if (!v) throw coded('layoutVersion.gone');
+      if ('broken' in v.content) throw coded('layoutVersion.invalid');
       return save(id, structuredClone(v.content.layout));
     },
   };
@@ -3486,8 +3445,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       .filter((g) => g.copies.length > 1);
   const findSource = (id: SourceId) => {
     const s = sources.find((s) => s.id === id);
-    if (!s)
-      throw { code: 'notFound' as const, message: `Source ${id} was not found.`, detail: null };
+    if (!s) throw coded('source.notFound', { id });
     return s;
   };
   // Emits a scan of `files` files: the start, progress steps, then the finish.
@@ -3694,11 +3652,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   const familyFaces = (family: FamilyId) => (byFamily.get(family) ?? []).map(summary);
   const summaryOf = (family: FamilyId) =>
     familySummary(familyFaces(family), byFamily.get(family) ?? []);
-  const notFound = (id: FaceId) => ({
-    code: 'notFound' as const,
-    message: `Face ${id} was not found.`,
-    detail: null,
-  });
+  const notFound = (id: FaceId) => coded('face.notFound', { id });
   const faceOrThrow = (id: FaceId) => {
     const f = find(id);
     if (!f) throw notFound(id);
@@ -3825,7 +3779,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   });
   const comparisonOrThrow = (id: ComparisonId) => {
     const c = comparisons.find((x) => x.id === id);
-    if (!c) throw { code: 'notFound', message: `Comparison ${id} was not found.`, detail: null };
+    if (!c) throw coded('comparison.notFound', { id });
     return c;
   };
   const comparisonView = (c: MockComparison): Comparison => {
@@ -3843,7 +3797,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   };
   const comparisonName = (name: string) => {
     const trimmed = name.trim();
-    if (!trimmed) throw invalid('A comparison needs a name.');
+    if (!trimmed) throw coded('comparison.unnamed');
     return trimmed;
   };
   /** The last search's results and counts, for its next page (see `search`). */
@@ -3999,15 +3953,10 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     });
     if (seed.faces) members.set(id, new Set(seed.faces));
   }
-  const conflict = (name: string) => ({
-    code: 'conflict' as const,
-    message: `A collection named "${name}" already exists here.`,
-    detail: null,
-  });
+  const conflict = (name: string) => coded('collection.nameTaken', { name });
   const findCollection = (id: CollectionId) => {
     const c = collections.find((c) => c.id === id);
-    if (!c)
-      throw { code: 'notFound' as const, message: `Collection ${id} was not found.`, detail: null };
+    if (!c) throw coded('collection.notFound', { id });
     return c;
   };
   const nameTaken = (parent: CollectionId | null, name: string, except?: CollectionId) =>
@@ -4027,18 +3976,16 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   // Refuses a rule as fm-core does (E14.1): an empty group at any depth, or a
   // weight or width range whose minimum is above its maximum.
   const checkShape = (g: RuleGroup): void => {
-    if (!g.rules?.length)
-      throw invalid("Every group of a smart collection's rules needs at least one rule.");
+    if (!g.rules?.length) throw coded('ruleGroup.empty');
     for (const r of g.rules) {
       if (r.kind === 'group') checkShape(r.group);
       else if (r.filters.weight && r.filters.weight.min > r.filters.weight.max)
-        throw invalid('The lowest weight of a rule is above its highest.');
+        throw coded('rule.weightReversed');
       else if (r.filters.width && r.filters.width.min > r.filters.width.max)
-        throw invalid('The narrowest width of a rule is above its widest.');
+        throw coded('rule.widthReversed');
     }
   };
-  const loop = (c: Collection) =>
-    invalid(`The rules of "${c.name}" include the collection itself.`);
+  const loop = (c: Collection) => coded('collection.selfReference', { name: c.name });
   const inCollection = (d: FaceDetail, id: CollectionId, path: CollectionId[]): boolean => {
     const c = collections.find((x) => x.id === id);
     if (!c) return false;
@@ -4088,18 +4035,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   const virtualStyles: VirtualStyle[] = [];
   const checkHolder = (collection?: CollectionId | null, set?: number | null) => {
     if (collection != null && set == null) {
-      if (findCollection(collection).rules)
-        throw invalid(
-          'A virtual style goes in a manual collection or a set, not a smart collection.',
-        );
+      if (findCollection(collection).rules) throw coded('virtualStyle.inSmartCollection');
       return;
     }
     if (collection == null && set != null) {
-      if (!sets.some((s) => s.id === set))
-        throw { code: 'notFound' as const, message: `Set ${set} was not found.`, detail: null };
+      if (!sets.some((s) => s.id === set)) throw coded('set.notFound', { id: set });
       return;
     }
-    throw invalid('Choose one collection or one set for the virtual style.');
+    throw coded('virtualStyle.noHolder');
   };
   // The faces and every face of whole families, each once, the faces first (like fm-core).
   const facesOf = (ids: FaceId[], families: FamilyId[] = []): FaceId[] => {
@@ -4107,19 +4050,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     const out = new Set(ids);
     for (const family of families) {
       const list = byFamily.get(family);
-      if (!list)
-        throw {
-          code: 'notFound' as const,
-          message: `Family ${family} was not found.`,
-          detail: null,
-        };
+      if (!list) throw coded('family.notFound', { id: family });
       for (const d of list) out.add(d.face.id);
     }
     return [...out];
   };
   const editMembers = (req: CollectionFacesRequest, add: boolean): Collection => {
     const c = findCollection(req.collection);
-    if (c.rules) throw invalid('A smart collection fills itself from its rules.');
+    if (c.rules) throw coded('smartCollection.fillsItself');
     const ids = facesOf(req.faces, req.families);
     const set = members.get(c.id) ?? new Set<FaceId>();
     members.set(c.id, set);
@@ -4135,22 +4073,12 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     if (target.kind === 'faces') return target.faces;
     if (target.kind === 'family') {
       const list = byFamily.get(target.family);
-      if (!list)
-        throw {
-          code: 'notFound' as const,
-          message: `Family ${target.family} was not found.`,
-          detail: null,
-        };
+      if (!list) throw coded('family.notFound', { id: target.family });
       return list.map((d) => d.face.id);
     }
     if (target.kind === 'set') {
       const set = sets.find((s) => s.id === target.set);
-      if (!set)
-        throw {
-          code: 'notFound' as const,
-          message: `Set ${target.set} was not found.`,
-          detail: null,
-        };
+      if (!set) throw coded('set.notFound', { id: target.set });
       return [...set.faces];
     }
     throw invalid(`The mock cannot act on a ${target.kind}.`);
@@ -4184,13 +4112,11 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   const askReleaseServer = (how: 'manual' | 'automatic'): AvailableUpdate | null => {
     const w = globalThis as { __fmMockUpdateChecks?: string[] };
     (w.__fmMockUpdateChecks ??= []).push(how);
-    if (options.update === 'managed')
-      throw { code: 'unsupported' as const, message: managedReason, detail: null };
+    if (options.update === 'managed') throw coded('update.notOffered', { reason: managedReason });
     if (options.update === 'offline') {
-      const message =
-        'Font Fu could not reach its release server. Check your connection and try again.';
-      recordCheck({ type: 'failed', message });
-      throw { code: 'io' as const, message, detail: 'dns error' };
+      const error = { ...coded('update.serverUnreachable'), detail: 'dns error' };
+      recordCheck({ type: 'failed', message: error.message });
+      throw error;
     }
     const found =
       options.update === 'major'
@@ -4272,27 +4198,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     pendingUpdate: async () => (pendingUpdate ? { ...pendingUpdate } : null),
     // The same rules as `InstallUpdateRequest::check` in fm-api.
     installUpdate: async (req) => {
-      if (!pendingUpdate)
-        throw {
-          code: 'notFound' as const,
-          message: 'No update is on offer. Check for updates first.',
-          detail: null,
-        };
+      if (!pendingUpdate) throw coded('update.noneOnOffer');
       if (req.version !== pendingUpdate.version)
-        throw {
-          code: 'conflict' as const,
-          message: `Version ${req.version} is no longer the update on offer. Check for updates again.`,
-          detail: null,
-        };
+        throw coded('update.noLongerOffered', { version: req.version });
       if (pendingUpdate.kind === 'major' && !req.confirmMajor)
-        throw invalid(
-          `Version ${pendingUpdate.version} is a major update. Confirm it a second time to install it.`,
-        );
+        throw coded('update.confirmMajor', { version: pendingUpdate.version });
       if (options.update === 'unsigned')
         throw {
-          code: 'permissionDenied' as const,
-          message:
-            "The update was not installed: it is not signed with Font Fu's release key. Download Font Fu from its releases page instead.",
+          ...coded('update.notSigned'),
           detail: 'Minisign(InvalidSignature)',
         };
       options.onInstall?.({ ...req });
@@ -4331,8 +4244,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       options.catalogFamilies,
       (id) => {
         const s = findSource(id);
-        if (s.kind !== 'watched')
-          throw invalid('Fonts can be downloaded only into a folder you added.');
+        if (s.kind !== 'watched') throw coded('download.notAddedFolder');
         const job = ++nextId;
         runScan(job, id, s.faceCount);
         return { path: s.path, job };
@@ -4429,12 +4341,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       }
       for (const family of req.families ?? []) {
         const list = byFamily.get(family);
-        if (!list)
-          throw {
-            code: 'notFound' as const,
-            message: `Family ${family} was not found.`,
-            detail: null,
-          };
+        if (!list) throw coded('family.notFound', { id: family });
         for (const f of list) add(f.path);
       }
       options.onFileDrag?.(req);
@@ -4474,8 +4381,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     getFamily: async (id) => {
       const list = familyFaces(id);
-      if (!list.length)
-        throw { code: 'notFound' as const, message: `Family ${id} was not found.`, detail: null };
+      if (!list.length) throw coded('family.notFound', { id });
       const designer = find(list[0]!.id)!.designer;
       // As fm-core: closest to weight 400, upright, normal width, lowest id.
       const closeness = (f: FaceSummary) => [
@@ -4637,32 +4543,22 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     listFoundries: async () => foundryList(),
     mergeFoundries: async (req) => {
       const unknown = (n: string) => n.trim().toLowerCase() === UNKNOWN_FOUNDRY.toLowerCase();
-      if (unknown(req.from) || unknown(req.into))
-        throw invalid('The unknown foundry cannot be merged.');
+      if (unknown(req.from) || unknown(req.into)) throw coded('foundry.unknownNotMerged');
       const listed = foundryList();
       const findName = (n: string) => {
         const f = listed.find((x) => x.name.toLowerCase() === n.trim().toLowerCase());
-        if (!f)
-          throw {
-            code: 'notFound' as const,
-            message: `foundry ${n} was not found.`,
-            detail: null,
-          };
+        if (!f) throw coded('foundry.notFound', { name: n });
         return f.name;
       };
       const from = findName(req.from);
       const into = findName(req.into);
-      if (from === into) throw invalid('A foundry cannot be merged into itself.');
+      if (from === into) throw coded('foundry.mergedIntoItself');
       foundryMerges.set(from.toLowerCase(), [from, into]);
       return foundryList();
     },
     unmergeFoundry: async (req) => {
       if (!foundryMerges.delete(req.name.trim().toLowerCase()))
-        throw {
-          code: 'notFound' as const,
-          message: `merged foundry ${req.name} was not found.`,
-          detail: null,
-        };
+        throw coded('foundryMerge.notFound', { name: req.name });
       return foundryList();
     },
     listGlyphTraits: async () => {
@@ -4752,11 +4648,10 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     createCollection: async (req) => {
       const name = req.name.trim();
-      if (!name) throw invalid('Give the collection a name.');
+      if (!name) throw coded('collection.unnamed');
       if (req.parent != null) findCollection(req.parent);
       if (nameTaken(req.parent ?? null, name)) throw conflict(name);
-      if (req.rules && req.ruleGroup)
-        throw invalid('Give a smart collection rules or a rule group, not both.');
+      if (req.rules && req.ruleGroup) throw coded('smartCollection.rulesAndGroup');
       checkCollectionColor(req.color);
       const group: RuleGroup | null =
         req.ruleGroup ??
@@ -4787,8 +4682,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     updateCollectionRules: async (req) => {
       checkShape(req.ruleGroup);
       const c = findCollection(req.collection);
-      if (!ruleOf(c))
-        throw invalid('A manual collection has no rules; make a smart collection instead.');
+      if (!ruleOf(c)) throw coded('manualCollection.noRules');
       for (const ref of refsOf(req.ruleGroup)) if (ref !== c.id) findCollection(ref);
       const before = { rules: c.rules, ruleGroup: c.ruleGroup };
       const only = req.ruleGroup.op === 'and' && req.ruleGroup.rules?.length === 1;
@@ -4805,7 +4699,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     renameCollection: async (req) => {
       const name = req.name.trim();
-      if (!name) throw invalid('Give the collection a name.');
+      if (!name) throw coded('collection.unnamed');
       if (req.color) checkCollectionColor(req.color);
       const c = findCollection(req.collection);
       if (nameTaken(c.parent, name, c.id)) throw conflict(name);
@@ -4818,8 +4712,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const c = findCollection(req.collection);
       const parent = req.parent ?? null;
       for (let up = parent; up != null; up = findCollection(up).parent)
-        if (up === c.id)
-          throw invalid('A collection cannot go inside itself or one of its children.');
+        if (up === c.id) throw coded('collection.insideItself');
       if (nameTaken(parent, c.name, c.id)) throw conflict(c.name);
       collections.splice(collections.indexOf(c), 1);
       c.parent = parent;
@@ -4851,9 +4744,9 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // Like fm-core: names are trimmed, the same name in another case is the same tag.
     tagFaces: async (req) => {
       const names = req.tags.map((n) => n.trim()).filter(Boolean);
-      if (!names.length) throw invalid('Give the tag a name.');
+      if (!names.length) throw coded('tag.unnamed');
       const ids = facesOf(req.faces, req.families);
-      if (!ids.length) throw invalid('Choose the fonts to tag.');
+      if (!ids.length) throw coded('tag.noFonts');
       const targets = ids.map(faceOrThrow);
       const named: { id: TagId; name: string }[] = [];
       for (const name of names) {
@@ -4917,8 +4810,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       };
     },
     updateUserMeta: async (req) => {
-      if (req.rating != null && req.rating > 5)
-        throw invalid('A rating is 1 to 5 stars, or 0 to clear it.');
+      if (req.rating != null && req.rating > 5) throw coded('rating.outOfRange');
       const targets = req.faces.map(faceOrThrow);
       for (const d of targets) {
         if (req.favorite != null) d.favorite = req.favorite;
@@ -4930,12 +4822,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // The family's notes live on each of its faces' details here.
     updateFamilyNotes: async (req) => {
       const details = byFamily.get(req.family);
-      if (!details)
-        throw {
-          code: 'notFound' as const,
-          message: `Family ${req.family} was not found.`,
-          detail: null,
-        };
+      if (!details) throw coded('family.notFound', { id: req.family });
       for (const d of details) d.familyNotes = req.notes || null;
       changed(details.map((d) => d.face.id));
     },
@@ -4956,19 +4843,13 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // the copy is a made-up path in the chosen place.
     declareLicense: async (req) => {
       const details = byFamily.get(req.family);
-      if (!details)
-        throw {
-          code: 'notFound' as const,
-          message: `Family ${req.family} was not found.`,
-          detail: null,
-        };
-      if (req.seats != null && req.seats < 0)
-        throw invalid('The number of seats cannot be below 0.');
+      if (!details) throw coded('family.notFound', { id: req.family });
+      if (req.seats != null && req.seats < 0) throw coded('license.seatsNegative');
       const date = req.purchaseDate || null;
       if (date !== null && !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date))
-        throw invalid(`"${date}" is not a date. Write the purchase date as YYYY-MM-DD.`);
+        throw coded('license.badDate', { date });
       const change = req.receipt ?? { kind: 'keep' };
-      if (change.kind === 'attach' && !change.path) throw invalid('The receipt file is not there.');
+      if (change.kind === 'attach' && !change.path) throw coded('receipt.fileMissing');
       for (const d of details) {
         d.license.declared = req.licenseType ?? null;
         d.license.seats = req.seats ?? null;
@@ -5005,9 +4886,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     saveComparison: async (req) => {
       const name = comparisonName(req.name);
       if (req.faces.length < 2 || req.faces.length > 4)
-        throw invalid(`A comparison holds 2 to 4 fonts, not ${req.faces.length}.`);
-      if (new Set(req.faces).size !== req.faces.length)
-        throw invalid('A comparison names each font once.');
+        throw coded('comparison.fontCount', { min: 2, max: 4, count: req.faces.length });
+      if (new Set(req.faces).size !== req.faces.length) throw coded('comparison.fontTwice');
       const faces = req.faces.map((id) => {
         const f = faceOrThrow(id);
         return { id, name: `${f.face.familyName} ${f.face.style}` };
@@ -5038,8 +4918,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     fontUrl: (id) => `/fmfont/${id}`,
     renderPreview: async (req) => {
       const sizePx = req.sizePx ?? NaN;
-      if (!(sizePx >= 8 && sizePx <= 300))
-        throw invalid('Preview size must be between 8 and 300 px.');
+      if (!(sizePx >= 8 && sizePx <= 300)) throw coded('preview.sizeOutOfRange');
       if (!find(req.face)) throw notFound(req.face);
       return mockPreviewImage(req);
     },
@@ -5108,20 +4987,17 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // Like the Rust mock: the format from the extension, the fixed `mockDocumentFonts`,
     // each matched by PostScript name, then family and style, among the usable faces.
     checkDocumentFonts: async (req) => {
-      const unreadable = "This document's fonts could not be read.";
       const ext = /\.([^./\\]+)$/.exec(req.path)?.[1]?.toLowerCase() ?? '';
       const format = DOCUMENT_FORMATS[ext];
       if (!format)
         throw {
-          code: 'unsupported' as const,
-          message:
-            'Font Fu reads the fonts of .indd, .ai, .psd, .sketch, .fig, .docx and .pptx documents only.',
+          ...coded('document.typeUnsupported'),
           detail: `${req.path}: unknown document type`,
         };
       if (/damaged/i.test(req.path))
         throw {
+          ...coded('document.unreadable'),
           code: 'unsupported' as const,
-          message: unreadable,
           detail: `${req.path}: truncated`,
         };
       const same = (a: string | null | undefined, b: string) =>
@@ -5168,8 +5044,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // the teammate's file when nothing is queued.
     saveSetFile: async (id, fileName) => {
       const set = sets.find((s) => s.id === id);
-      if (!set)
-        throw { code: 'notFound' as const, message: `Set ${id} was not found.`, detail: null };
+      if (!set) throw coded('set.notFound', { id });
       const picked = mockPickedSaves.length
         ? mockPickedSaves.shift()!
         : `/Users/demo/Documents/${fileName}`;
@@ -5188,12 +5063,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         : '/Users/demo/Shared/Team brand.fmset.json';
       if (path === null) return null;
       const file = mockSetFiles.get(path);
-      if (!file)
-        throw {
-          code: 'notFound' as const,
-          message: `The set file ${path} was not found.`,
-          detail: null,
-        };
+      if (!file) throw coded('setFile.notFound', { path });
       const matched: FaceId[] = [];
       const missing: SetEntry[] = [];
       for (const entry of file.fonts) {
@@ -5210,21 +5080,24 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     pinInstance: async (req) => {
       const name = req.name.trim();
-      if (!name) throw invalid('Give the style a name.');
+      if (!name) throw coded('virtualStyle.unnamed');
       checkHolder(req.collection, req.set);
       const f = find(req.face);
       if (!f) throw notFound(req.face);
       const label = `${f.face.familyName} ${f.face.style}`;
-      if (!f.axes.length)
-        throw invalid(`“${label}” is not a variable font, so it has no instances to pin.`);
+      if (!f.axes.length) throw coded('virtualStyle.notVariable', { font: label });
       const given = req.coordinates ?? [];
       for (const c of given) {
         const axis = f.axes.find((a) => a.tag === c.tag);
-        if (!axis) throw invalid(`“${label}” has no axis “${c.tag}”.`);
+        if (!axis) throw coded('virtualStyle.noAxis', { font: label, axis: c.tag });
         if (c.value == null || c.value < axis.min! || c.value > axis.max!)
-          throw invalid(
-            `${axis.name} (${axis.tag}) goes from ${axis.min} to ${axis.max}; ${c.value} is outside it.`,
-          );
+          throw coded('virtualStyle.axisOutOfRange', {
+            axis: axis.name,
+            tag: axis.tag,
+            min: String(axis.min),
+            max: String(axis.max),
+            value: String(c.value),
+          });
       }
       const collection = req.collection ?? null;
       const set = req.set ?? null;
@@ -5237,11 +5110,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
             v.name.toLowerCase() === name.toLowerCase(),
         )
       )
-        throw {
-          code: 'conflict' as const,
-          message: `“${label}” already has a style named “${name}” here.`,
-          detail: null,
-        };
+        throw coded('virtualStyle.nameTaken', { font: label, name });
       const style: VirtualStyle = {
         id: ++nextId,
         face: req.face,
@@ -5267,12 +5136,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     deleteVirtualStyle: async (id) => {
       const i = virtualStyles.findIndex((v) => v.id === id);
-      if (i < 0)
-        throw {
-          code: 'notFound' as const,
-          message: `Virtual style ${id} was not found.`,
-          detail: null,
-        };
+      if (i < 0) throw coded('virtualStyle.notFound', { id });
       virtualStyles.splice(i, 1);
     },
     listProblems: async () =>
@@ -5316,11 +5180,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     listDuplicateSets: async (req) => {
       const scope = req.scope;
       if (scope?.kind === 'source' && !sources.some((s) => s.id === scope.source))
-        throw {
-          code: 'notFound' as const,
-          message: `Source ${scope.source} was not found.`,
-          detail: null,
-        };
+        throw coded('source.notFound', { id: scope.source });
       const drafted = new Set((cleanupDraft.decisions ?? []).map((d) => d.set));
       return structuredClone(listDuplicateSets(setFiles(), req, decided(), drafted));
     },
@@ -5329,16 +5189,12 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     listFolderPairs: async (req) => {
       const scope = req.scope;
       if (scope?.kind === 'source' && !sources.some((s) => s.id === scope.source))
-        throw {
-          code: 'notFound' as const,
-          message: `Source ${scope.source} was not found.`,
-          detail: null,
-        };
+        throw coded('source.notFound', { id: scope.source });
       return structuredClone(listFolderPairs(setFiles(), pairRoots(), req));
     },
     listFolderPairFiles: async (req) => {
       const page = listFolderPairFiles(setFiles(), pairRoots(), req);
-      if (!page) throw invalid('Choose two different folders.');
+      if (!page) throw coded('folderPair.sameFolder');
       return structuredClone(page);
     },
     // As the Rust mock: without the facts of an index, every set with a copy
@@ -5346,13 +5202,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     previewKeeperPolicy: async (req) => {
       const scope = req.scope ?? { kind: 'library' as const };
       if (scope.kind === 'source' && !sources.some((s) => s.id === scope.source))
-        throw {
-          code: 'notFound' as const,
-          message: `Source ${scope.source} was not found.`,
-          detail: null,
-        };
-      if (relativeFolder(req.policy))
-        throw invalid('Choose each preferred folder with its full path.');
+        throw coded('source.notFound', { id: scope.source });
+      if (relativeFolder(req.policy)) throw coded('preferredFolder.notAbsolute');
       const sets = duplicateSets(setFiles(), scope, decided());
       return {
         sets: sets.length,
@@ -5364,7 +5215,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       };
     },
     compareCopies: async (req) => {
-      if (req.a === req.b) throw invalid('Choose two different copies to compare.');
+      if (req.a === req.b) throw coded('compare.sameCopy');
       const a = find(req.a);
       if (!a) throw notFound(req.a);
       const b = find(req.b);
@@ -5374,11 +5225,11 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     keepCopy: async (req) => {
       // The rule of `KeepCopyRequest::check`: only a copy listed with the keeper moves.
       const groups = duplicates().filter((g) => g.copies.some((c) => c.path === req.keep));
-      if (!groups.length) throw invalid(`${req.keep} is not a duplicate any more.`);
-      if (!req.trash.length) throw invalid('Choose at least one copy to move to the trash.');
+      if (!groups.length) throw coded('keepCopy.notADuplicate', { path: req.keep });
+      if (!req.trash.length) throw coded('keepCopy.noTrash');
       for (const path of req.trash)
         if (path === req.keep || !groups.some((g) => g.copies.some((c) => c.path === path)))
-          throw invalid(`${path} is not a copy of the font you keep.`);
+          throw coded('keepCopy.notOfKept', { path });
       const dryRun = req.dryRun ?? false;
       const resolution: Resolution = {
         id: dryRun ? null : ++nextId,
@@ -5404,11 +5255,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     planCleanup: async (req) => {
       const scope = req.scope ?? { kind: 'library' as const };
       if (scope.kind === 'source' && !sources.some((s) => s.id === scope.source))
-        throw {
-          code: 'notFound' as const,
-          message: `Source ${scope.source} was not found.`,
-          detail: null,
-        };
+        throw coded('source.notFound', { id: scope.source });
       const files = setFiles();
       const all = duplicateSets(files, { kind: 'library' }, decided());
       const activeFiles = new Map<string, ActivationMode>();
@@ -5424,7 +5271,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
             ? path === scope.path || path.startsWith(`${scope.path.replace(/[\\/]+$/, '')}/`)
             : true;
       const planned = mockPlanCleanup(all, req, activeFiles, inScope);
-      if (typeof planned === 'string') throw invalid(planned);
+      if ('code' in planned) throw planned;
       return {
         version: 1,
         plannedAt: '2026-10-16T09:00:00Z',
@@ -5440,8 +5287,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     applyCleanup: async (req) => {
       const plan = req.plan;
-      if (plan.version !== 1)
-        throw invalid('This plan was made by another version of Font Fu. Plan the cleanup again.');
+      if (plan.version !== 1) throw coded('cleanupPlan.otherVersion');
       const choices = req.choices ?? [];
       for (const c of choices)
         if (
@@ -5449,7 +5295,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
             (x) => x.keptFace === c.keptFace && x.field === c.field && x.otherFace === c.take,
           )
         )
-          throw invalid('A choice names a value that is not a conflict of this plan.');
+          throw coded('cleanupPlan.choiceNotAConflict');
       // A plan of the draft (E56.15): its answers are recorded, and what it holds leaves
       // the draft, before any file moves.
       for (const a of plan.answers ?? [])
@@ -5585,8 +5431,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     cancelCleanup: async (job) => {
       const running = runningCleanups.get(job);
-      if (!running)
-        throw { code: 'notFound' as const, message: `Cleanup ${job} was not found.`, detail: null };
+      if (!running) throw coded('cleanup.notFound', { id: job });
       running.cancelled = true;
     },
     // As the Rust mock (E56.11): the overview counts the mock's plan of the scope.
@@ -5600,11 +5445,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     duplicateSummary: async (req) => {
       const scope = req.scope ?? { kind: 'library' as const };
       if (scope.kind === 'source' && !sources.some((s) => s.id === scope.source))
-        throw {
-          code: 'notFound' as const,
-          message: `Source ${scope.source} was not found.`,
-          detail: null,
-        };
+        throw coded('source.notFound', { id: scope.source });
       const files = setFiles();
       const byPath = new Map(files.map((f) => [f.path, f]));
       const familyOf = new Map(faces.map((f) => [f.face.id, f.face.family]));
@@ -5657,12 +5498,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const s = sessions.find((x) => x.id === req.session);
       if (!s) {
         const r = resolutions.find((x) => x.id === req.session);
-        if (!r)
-          throw {
-            code: 'notFound' as const,
-            message: `Session ${req.session} was not found.`,
-            detail: null,
-          };
+        if (!r) throw coded('cleanupSession.notFound', { id: req.session });
         const paths = req.paths ?? [];
         for (const m of r.moves)
           if (m.status === 'trashed' && (!paths.length || paths.includes(m.path))) {
@@ -5675,8 +5511,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       }
       const paths = req.paths ?? [];
       for (const p of paths)
-        if (!s.files.some((f) => f.path === p))
-          throw invalid(`${p} is not a file of this session.`);
+        if (!s.files.some((f) => f.path === p)) throw coded('cleanupSession.notAFile', { path: p });
       for (const f of s.files)
         if (f.status === 'trashed' && (!paths.length || paths.includes(f.path))) {
           if (options.undoFails?.some((part) => f.path.includes(part))) {
@@ -5704,7 +5539,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     showHiddenCopies: async (req) => {
       const shown = req.paths.map((p) => {
         const h = hidden.find((x) => x.path === p);
-        if (!h) throw invalid(`${p} is not a hidden copy.`);
+        if (!h) throw coded('cleanupSession.notHidden', { path: p });
         return structuredClone(h);
       });
       for (const h of shown) {
@@ -5719,12 +5554,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const set = duplicateSets(setFiles(), { kind: 'library' }, decided()).find(
         (s) => s.id === req.set,
       );
-      if (!set)
-        throw {
-          code: 'notFound' as const,
-          message: `Duplicate set ${req.set} was not found.`,
-          detail: null,
-        };
+      if (!set) throw coded('duplicateSet.notFound', { id: req.set });
       const decision: DuplicateDecision = {
         id: ++nextId,
         set: set.id,
@@ -5754,30 +5584,19 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     takeBackDuplicateDecision: async (req) => {
       const i = decisions.findIndex((d) => d.id === req.decision);
-      if (i < 0)
-        throw {
-          code: 'notFound' as const,
-          message: `Decision ${req.decision} was not found.`,
-          detail: null,
-        };
+      if (i < 0) throw coded('decision.notFound', { id: req.decision });
       decisions.splice(i, 1);
     },
     listSidecarConflicts: async () => structuredClone(sidecarConflicts),
     resolveSidecarConflict: async (req) => {
       const c = sidecarConflicts.find((c) => c.id === req.id);
-      if (!c)
-        throw {
-          code: 'notFound' as const,
-          message: `Sidecar conflict ${req.id} was not found.`,
-          detail: null,
-        };
+      if (!c) throw coded('sidecarConflict.notFound', { id: req.id });
       sidecarConflicts.splice(sidecarConflicts.indexOf(c), 1);
       emit({ type: 'libraryChanged', source: null, added: [], removed: [], updated: [c.face] });
     },
     undoResolution: async (id) => {
       const r = resolutions.find((r) => r.id === id);
-      if (!r)
-        throw { code: 'notFound' as const, message: `Action ${id} was not found.`, detail: null };
+      if (!r) throw coded('action.notFound', { id });
       for (const m of r.moves)
         if (m.status === 'trashed') {
           trashed.delete(m.path);
@@ -5789,21 +5608,13 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     listSources: async () => structuredClone(sources),
     addSource: async (req) => {
-      if (!req.path.trim())
-        throw { code: 'invalidRequest', message: 'Choose a folder to add.', detail: null };
-      if (sources.some((s) => s.path === req.path))
-        throw { code: 'conflict', message: 'This folder is already in the library.', detail: null };
+      if (!req.path.trim()) throw coded('source.noFolder');
+      if (sources.some((s) => s.path === req.path)) throw coded('source.alreadyAdded');
       // The same refusals as fm-core's `add_source` (E55.4): a folder inside a source, and
       // one that is not there (a picked path under `MOCK_GONE_FOLDER` stands in for it).
       const outer = sources.find((s) => req.path.startsWith(`${s.path.replace(/\/+$/, '')}/`));
-      if (outer)
-        throw {
-          code: 'conflict',
-          message: `This folder is inside ${outer.path}, which is already in the library.`,
-          detail: null,
-        };
-      if (req.path.startsWith(MOCK_GONE_FOLDER))
-        throw { code: 'notFound', message: `The folder ${req.path} was not found.`, detail: null };
+      if (outer) throw coded('folder.insideSource', { folder: outer.path });
+      if (req.path.startsWith(MOCK_GONE_FOLDER)) throw coded('folder.notFound', { path: req.path });
       // At a first start (`setup: 'first'`) the sample faces wait for a folder: the first one
       // added takes the sample folder's id, so its scan "finds" them (the setup's pane, E55.4).
       const id =
@@ -5825,12 +5636,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       return structuredClone(source);
     },
     removeSource: async (id) => {
-      if (findSource(id).kind === 'system')
-        throw {
-          code: 'permissionDenied',
-          message: 'System fonts cannot be removed.',
-          detail: null,
-        };
+      if (findSource(id).kind === 'system') throw coded('source.systemNotRemovable');
       sources.splice(
         sources.findIndex((s) => s.id === id),
         1,
@@ -5866,8 +5672,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // `window.__fmMockShownFolders`; a missing folder is refused as fm_platform does.
     showSourceFolder: async (id) => {
       const s = findSource(id);
-      if (s.missing)
-        throw { code: 'notFound' as const, message: 'The folder cannot be found.', detail: null };
+      if (s.missing) throw coded('folder.notFound', { path: s.path });
       const w = globalThis as { __fmMockShownFolders?: string[] };
       (w.__fmMockShownFolders ??= []).push(s.path);
     },
@@ -5879,12 +5684,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         side,
         page: { offset: 0, limit: 1 },
       });
-      if (!files || files.total === 0)
-        throw {
-          code: 'notFound' as const,
-          message: 'The folder holds no font of the library.',
-          detail: null,
-        };
+      if (!files || files.total === 0) throw coded('folderPair.noLibraryFont');
       const w = globalThis as { __fmMockShownFolders?: string[] };
       (w.__fmMockShownFolders ??= []).push(side === 'a' ? a : b);
     },
@@ -5922,34 +5722,27 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     updateSettings: async (req) => {
       // The same refusal as `unknown_theme` in fm-api.
       if (req.themeId != null && !MOCK_THEMES.some((t) => t.id === req.themeId))
-        throw invalid('This theme does not exist.');
+        throw coded('theme.unknown');
       // The same refusal as `unknown_language` in fm-api (E56.3).
       const presets = new Set(languagePresets().map((p) => p.code));
-      if (req.myLanguages?.some((id) => !presets.has(id)))
-        throw invalid('This language is not in the list of languages.');
+      if (req.myLanguages?.some((id) => !presets.has(id))) throw coded('language.unknown');
       const mb = req.cacheLimitMb;
       if (mb != null && (mb < 64 || mb > 16384))
-        throw invalid('The cache size must be between 64 and 16384 MB.');
+        throw coded('settings.cacheSizeOutOfRange', { min: 64, max: 16384 });
       const min = req.rescanIntervalMinutes;
       if (min != null && min > 1440)
-        throw invalid('The rescan interval must be between 0 (off) and 1440 minutes.');
+        throw coded('settings.rescanIntervalOutOfRange', { max: 1440 });
       // The same rule as `Settings::apply` and the login entry in fm-core.
       if (req.startAtLogin != null && settings.startAtLogin == null)
-        throw {
-          code: 'unsupported' as const,
-          message: 'Start at login is not available on this system.',
-          detail: null,
-        };
+        throw coded('startAtLogin.unavailable');
       if (
         req.startAtLogin != null &&
         req.startAtLogin !== settings.startAtLogin &&
         options.startAtLogin === 'refuse'
       )
         throw {
+          ...coded(req.startAtLogin ? 'startAtLogin.notTurnedOn' : 'startAtLogin.notTurnedOff'),
           code: 'permissionDenied' as const,
-          message: req.startAtLogin
-            ? 'Start at login could not be turned on: the system refused the login entry.'
-            : 'Start at login could not be turned off: the system refused to remove the login entry.',
           detail: 'blocked by policy',
         };
       // The same rule as `check_settings_update` in fm-api (E55.9, E55.10).
@@ -5957,13 +5750,9 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         (req.installUpdatesOnQuit === true || req.updateLevel === 'installOnQuit') &&
         options.update === 'managed'
       )
-        throw {
-          code: 'unsupported' as const,
-          message: `Font Fu cannot install updates when you quit here. ${managedReason}`,
-          detail: null,
-        };
+        throw coded('update.quitInstallRefused', { reason: managedReason });
       if (req.keeperPolicy != null && relativeFolder(req.keeperPolicy))
-        throw invalid('Choose each preferred folder with its full path.');
+        throw coded('preferredFolder.notAbsolute');
       // The same refusal as serde in fm-api: a size it does not have.
       if (
         req.interfaceSize != null &&
@@ -5976,7 +5765,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       // The same rule as `Settings::apply`: a path with a root, or empty to forget it.
       const folder = req.downloadFolder?.trim();
       if (folder && !/^([\\/]|[A-Za-z]:[\\/])/.test(folder))
-        throw invalid('Choose the folder for installed fonts with its full path.');
+        throw coded('downloadFolder.notAbsolute');
       // fm-core's `check_download_folder` (E55.5): a folder inside a system font folder is
       // refused before it is saved.
       const inSystem = (dir: string) => {
@@ -5984,11 +5773,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         return folder === d || !!folder?.startsWith(`${d}/`);
       };
       if (folder && sources.some((s) => s.kind === 'system' && inSystem(s.path)))
-        throw {
-          code: 'conflict' as const,
-          message: 'Fonts cannot be installed into a system font folder. Choose another folder.',
-          detail: null,
-        };
+        throw coded('install.systemFolderChosen');
       for (const [k, v] of Object.entries(req))
         if (v != null && k !== 'updateLevel') Object.assign(next, { [k]: v });
       if (req.downloadFolder != null) next.downloadFolder = folder || null;
@@ -6036,10 +5821,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     }),
     answerSetupStep: async (req) => {
       // The same refusal as `download_folder_is_chosen` in fm-api.
-      if (req.step === 'downloadFolder')
-        throw invalid(
-          'The folder for installed fonts is answered by choosing it, not by skipping it.',
-        );
+      if (req.step === 'downloadFolder') throw coded('setup.downloadFolderChosen');
       setupAnswers = { ...setupAnswers, [req.step]: req.answer };
       return client.setupStatus();
     },
@@ -6054,12 +5836,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       return mcp();
     },
     setMcpGrant: async (req) => {
-      if (!mcpTools.includes(req.tool))
-        throw {
-          code: 'invalidRequest' as const,
-          message: `${req.tool} needs no grant: only the tools that change something do.`,
-          detail: null,
-        };
+      if (!mcpTools.includes(req.tool)) throw coded('mcp.noGrantNeeded', { tool: req.tool });
       if (req.granted) mcpGranted.add(req.tool);
       else mcpGranted.delete(req.tool);
       if (options.mcpConfirm && req.granted && req.tool === 'deactivate_fonts') {
@@ -6078,33 +5855,18 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       return mcp();
     },
     answerMcpConfirmation: async (req) => {
-      if (!mcpWaiting.delete(req.id))
-        throw {
-          code: 'notFound' as const,
-          message: 'This request from an AI assistant was already answered or timed out.',
-          detail: null,
-        };
+      if (!mcpWaiting.delete(req.id)) throw coded('mcp.requestGone');
       emit({ type: 'mcpConfirmationClosed', id: req.id, allowed: req.allow });
     },
     // Browser mode: the dev server serves the built pages from public/help/.
     openHelp: async (page) => {
-      if (!HELP_PAGES.some((p) => p.slug === page))
-        throw {
-          code: 'notFound' as const,
-          message: 'This help page does not exist.',
-          detail: null,
-        };
+      if (!HELP_PAGES.some((p) => p.slug === page)) throw coded('helpPage.notFound');
       if (typeof window !== 'undefined') window.open(`/help/${page}.html`, '_blank');
     },
     // Browser mode: a new tab stands in for the default browser; like
     // fm_platform::open_url, only https addresses open.
     openUrl: async (url) => {
-      if (!/^https:\/\/[^/?#@:\s]+[^\s"'`\\<>]*$/.test(url))
-        throw {
-          code: 'invalidRequest' as const,
-          message: 'Only https addresses can be opened.',
-          detail: null,
-        };
+      if (!/^https:\/\/[^/?#@:\s]+[^\s"'`\\<>]*$/.test(url)) throw coded('url.notHttps');
       if (typeof window !== 'undefined') window.open(url, '_blank', 'noopener');
     },
     // Browser mode: the browser's own print dialog, over the same print stylesheet.

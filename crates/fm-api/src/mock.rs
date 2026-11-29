@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, MutexGuard};
 
+use crate::ErrorKey;
 use crate::activation::{
     ActivateRequest, ActivationMode, ActivationOutcome, ActiveFace, Clash, ClashWinner, Conflict,
     ConflictPolicy, ConflictWith, DeactivateRequest, DocumentClosedRequest, DocumentClosedResponse,
@@ -225,31 +226,25 @@ fn mock_web_embedding_block(l: &LicenseInfo) -> Option<String> {
 /// depth, or a weight or width range whose minimum is above its maximum.
 fn check_collection_color(color: Option<String>) -> ApiResult<Option<String>> {
     match color {
-        Some(key) if !COLLECTION_COLORS.contains(&key.as_str()) => Err(ApiError::invalid(
-            "Pick one of the eight collection colours.",
-        )),
+        Some(key) if !COLLECTION_COLORS.contains(&key.as_str()) => {
+            Err(ApiError::of(ErrorKey::CollectionColorUnknown))
+        }
         color => Ok(color),
     }
 }
 
 fn check_rule_shape(group: &RuleGroup) -> ApiResult<()> {
     if group.rules.is_empty() {
-        return Err(ApiError::invalid(
-            "Every group of a smart collection's rules needs at least one rule.",
-        ));
+        return Err(ApiError::of(ErrorKey::RuleGroupEmpty));
     }
     for rule in &group.rules {
         match rule {
             Rule::Filters { filters } => {
                 if filters.weight.is_some_and(|w| w.min > w.max) {
-                    return Err(ApiError::invalid(
-                        "The lowest weight of a rule is above its highest.",
-                    ));
+                    return Err(ApiError::of(ErrorKey::RuleWeightReversed));
                 }
                 if filters.width.is_some_and(|w| w.min > w.max) {
-                    return Err(ApiError::invalid(
-                        "The narrowest width of a rule is above its widest.",
-                    ));
+                    return Err(ApiError::of(ErrorKey::RuleWidthReversed));
                 }
             }
             Rule::Group { group } => check_rule_shape(group)?,
@@ -259,10 +254,7 @@ fn check_rule_shape(group: &RuleGroup) -> ApiResult<()> {
 }
 
 fn self_reference(c: &Collection) -> ApiError {
-    ApiError::invalid(format!(
-        "The rules of \"{}\" include the collection itself.",
-        c.name
-    ))
+    ApiError::coded(ErrorKey::CollectionSelfReference, [("name", &c.name)])
 }
 
 /// Near-misses within this many characters of a pasted text still show in a
@@ -420,23 +412,27 @@ pub fn subset_ranges(subset: &Subset) -> ApiResult<(Vec<(u32, u32)>, bool)> {
     match subset {
         Subset::Presets { names } => {
             if names.is_empty() {
-                return Err(ApiError::invalid(
-                    "Pick at least one character set to keep.",
-                ));
+                return Err(ApiError::of(ErrorKey::SubsetNoPreset));
             }
             for name in names {
                 let (_, ranges) = SUBSET_PRESETS
                     .iter()
                     .find(|p| p.0 == name.trim())
                     .ok_or_else(|| {
-                        ApiError::invalid(format!(
-                            "There is no character set called \"{name}\". Pick one of: {}.",
-                            SUBSET_PRESETS
-                                .iter()
-                                .map(|p| p.0)
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        ))
+                        ApiError::coded(
+                            ErrorKey::SubsetUnknownPreset,
+                            [
+                                ("name", name.to_string()),
+                                (
+                                    "presets",
+                                    SUBSET_PRESETS
+                                        .iter()
+                                        .map(|p| p.0)
+                                        .collect::<Vec<_>>()
+                                        .join(", "),
+                                ),
+                            ],
+                        )
                     })?;
                 out.extend_from_slice(ranges);
             }
@@ -449,23 +445,17 @@ pub fn subset_ranges(subset: &Subset) -> ApiResult<(Vec<(u32, u32)>, bool)> {
                 .filter(|v| !v.is_empty())
                 .collect();
             if values.is_empty() {
-                return Err(ApiError::invalid(
-                    "Enter at least one Unicode range to keep.",
-                ));
+                return Err(ApiError::of(ErrorKey::SubsetNoRange));
             }
             for value in values {
                 out.push(css_unicode_range(value).ok_or_else(|| {
-                    ApiError::invalid(format!(
-                        "\"{value}\" is not a Unicode range. Write it like U+0000-00FF, U+0131 or U+4??."
-                    ))
+                    ApiError::coded(ErrorKey::SubsetBadRange, [("value", value)])
                 })?);
             }
         }
         Subset::Text { text } => {
             if text.is_empty() {
-                return Err(ApiError::invalid(
-                    "Type or paste the text whose characters to keep.",
-                ));
+                return Err(ApiError::of(ErrorKey::SubsetNoText));
             }
             out.extend(text.chars().map(|c| (u32::from(c), u32::from(c))));
             out.push((0x20, 0x20));
@@ -795,7 +785,7 @@ impl MockApi {
             .faces
             .iter_mut()
             .find(|f| f.detail.face.id == face)
-            .ok_or_else(|| ApiError::not_found(format!("Face {face}")))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::FaceNotFound, [("id", face)]))?;
         f.detail.license.embedding = embedding;
         f.detail.license.web_use = Some(mock_web_use(&f.detail.license));
         f.detail.license.permissions = mock_permissions(&f.detail.license);
@@ -1182,14 +1172,14 @@ impl State {
         self.faces
             .iter()
             .find(|f| f.detail.face.id == id)
-            .ok_or_else(|| ApiError::not_found(format!("Face {id}")))
+            .ok_or_else(|| ApiError::coded(ErrorKey::FaceNotFound, [("id", id)]))
     }
 
     fn family(&self, id: FamilyId) -> ApiResult<&MockFamily> {
         self.families
             .iter()
             .find(|f| f.id == id)
-            .ok_or_else(|| ApiError::not_found(format!("Family {id}")))
+            .ok_or_else(|| ApiError::coded(ErrorKey::FamilyNotFound, [("id", id)]))
     }
 
     fn visible(&self, f: &MockFace) -> bool {
@@ -1326,7 +1316,7 @@ impl State {
                 for code in codes {
                     let (_, _, _, chars) =
                         LANGUAGES.iter().find(|l| l.0 == code).ok_or_else(|| {
-                            ApiError::invalid(format!("Unknown language preset \"{code}\"."))
+                            ApiError::coded(ErrorKey::LanguagePresetUnknown, [("code", code)])
                         })?;
                     let missing = lacks(chars);
                     let total = chars.chars().count() as u32;
@@ -1354,9 +1344,7 @@ impl State {
         match (collection, set) {
             (Some(c), None) => {
                 if self.collection(c)?.rules.is_some() {
-                    return Err(ApiError::invalid(
-                        "A virtual style goes in a manual collection or a set, not a smart collection.",
-                    ));
+                    return Err(ApiError::of(ErrorKey::VirtualStyleInSmartCollection));
                 }
                 Ok(())
             }
@@ -1364,12 +1352,10 @@ impl State {
                 if self.sets.iter().any(|x| x.id == s) {
                     Ok(())
                 } else {
-                    Err(ApiError::not_found(format!("Set {s}")))
+                    Err(ApiError::coded(ErrorKey::SetNotFound, [("id", s)]))
                 }
             }
-            _ => Err(ApiError::invalid(
-                "Choose one collection or one set for the virtual style.",
-            )),
+            _ => Err(ApiError::of(ErrorKey::VirtualStyleNoHolder)),
         }
     }
 
@@ -1377,7 +1363,7 @@ impl State {
         self.collections
             .iter()
             .find(|c| c.id == id)
-            .ok_or_else(|| ApiError::not_found(format!("Collection {id}")))
+            .ok_or_else(|| ApiError::coded(ErrorKey::CollectionNotFound, [("id", id)]))
     }
 
     /// `Conflict` when another child of `parent` (not `except`) is called `name`.
@@ -1392,9 +1378,9 @@ impl State {
             .iter()
             .any(|c| c.parent == parent && Some(c.id) != except && c.name == name)
         {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                format!("A collection named \"{name}\" already exists here."),
+            return Err(ApiError::coded(
+                ErrorKey::CollectionNameTaken,
+                [("name", name)],
             ));
         }
         Ok(())
@@ -1466,16 +1452,14 @@ impl State {
     fn check_rule(&self, id: CollectionId, group: &RuleGroup) -> ApiResult<()> {
         for c in group.collections() {
             if c != id && !self.collections.iter().any(|x| x.id == c) {
-                return Err(ApiError::not_found(format!("Collection {c}")));
+                return Err(ApiError::coded(ErrorKey::CollectionNotFound, [("id", c)]));
             }
         }
         let mut todo = group.collections();
         let mut seen = BTreeSet::new();
         while let Some(c) = todo.pop() {
             if c == id {
-                return Err(ApiError::invalid(
-                    "A smart collection's rules cannot include the collection itself.",
-                ));
+                return Err(ApiError::of(ErrorKey::SmartCollectionIncludesItself));
             }
             if !seen.insert(c) {
                 continue;
@@ -1554,7 +1538,10 @@ impl State {
             }
             Target::Collection { collection } => {
                 if !self.collections.iter().any(|c| c.id == *collection) {
-                    return Err(ApiError::not_found(format!("Collection {collection}")));
+                    return Err(ApiError::coded(
+                        ErrorKey::CollectionNotFound,
+                        [("id", collection)],
+                    ));
                 }
                 let members = self
                     .faces
@@ -1570,7 +1557,7 @@ impl State {
                     .iter()
                     .find(|s| s.id == *set)
                     .map(|s| s.faces.clone())
-                    .ok_or_else(|| ApiError::not_found(format!("Set {set}")))?;
+                    .ok_or_else(|| ApiError::coded(ErrorKey::SetNotFound, [("id", set)]))?;
                 Ok(self.with_pinned(members, |v| v.set == Some(*set)))
             }
         }
@@ -1735,7 +1722,7 @@ impl MockApi {
         if let DuplicateScope::Source { source } = *scope
             && !st.sources.iter().any(|s| s.id == source)
         {
-            return Err(ApiError::not_found(format!("Source {source}")));
+            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
         }
         let source = |id: SourceId| st.sources.iter().find(|s| s.id == id);
         // One file per path, its faces in collection order, as fm-core reads them.
@@ -1823,21 +1810,16 @@ impl LibraryService for MockApi {
 
     fn add_source(&self, req: AddSourceRequest) -> ApiResult<Source> {
         if req.path.trim().is_empty() {
-            return Err(ApiError::invalid("Choose a folder to add."));
+            return Err(ApiError::of(ErrorKey::SourceNoFolder));
         }
         if let ImportMode::CopyTo { folder } = &req.mode
             && folder.trim().is_empty()
         {
-            return Err(ApiError::invalid(
-                "Choose a library folder to copy the fonts into.",
-            ));
+            return Err(ApiError::of(ErrorKey::SourceNoCopyFolder));
         }
         let mut st = self.state();
         if st.sources.iter().any(|s| s.path == req.path) {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                "This folder is already in the library.",
-            ));
+            return Err(ApiError::of(ErrorKey::SourceAlreadyAdded));
         }
         // The same refusal as fm-core's `add_source` (E55.4): a folder inside a source.
         if let Some(outer) = st
@@ -1845,12 +1827,9 @@ impl LibraryService for MockApi {
             .iter()
             .find(|s| std::path::Path::new(&req.path).starts_with(&s.path))
         {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                format!(
-                    "This folder is inside {}, which is already in the library.",
-                    outer.path
-                ),
+            return Err(ApiError::coded(
+                ErrorKey::FolderInsideSource,
+                [("folder", &outer.path)],
             ));
         }
         let source = Source {
@@ -1873,12 +1852,9 @@ impl LibraryService for MockApi {
             .sources
             .iter()
             .find(|s| s.id == source)
-            .ok_or_else(|| ApiError::not_found(format!("Source {source}")))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]))?;
         if s.kind == SourceKind::System {
-            return Err(ApiError::new(
-                ErrorCode::PermissionDenied,
-                "System fonts cannot be removed.",
-            ));
+            return Err(ApiError::of(ErrorKey::SourceSystemNotRemovable));
         }
         let removed: Vec<FaceId> = st
             .faces
@@ -1907,7 +1883,7 @@ impl LibraryService for MockApi {
             .sources
             .iter_mut()
             .find(|s| s.id == req.source)
-            .ok_or_else(|| ApiError::not_found(format!("Source {}", req.source)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::SourceNotFound, [("id", req.source)]))?;
         s.paused = req.paused;
         Ok(s.clone())
     }
@@ -1917,7 +1893,7 @@ impl LibraryService for MockApi {
         let files = match req.source {
             Some(id) => {
                 if !st.sources.iter().any(|s| s.id == id) {
-                    return Err(ApiError::not_found(format!("Source {id}")));
+                    return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", id)]));
                 }
                 st.faces.iter().filter(|f| f.source == id).count()
             }
@@ -2205,14 +2181,14 @@ impl LibraryService for MockApi {
 
     fn compare_copies(&self, req: CompareCopiesRequest) -> ApiResult<CopyComparison> {
         if req.a == req.b {
-            return Err(ApiError::invalid("Choose two different copies to compare."));
+            return Err(ApiError::of(ErrorKey::CompareSameCopy));
         }
         let st = self.state();
         let face = |id: FaceId| {
             st.faces
                 .iter()
                 .find(|f| f.detail.face.id == id)
-                .ok_or_else(|| ApiError::not_found(format!("Face {id}")))
+                .ok_or_else(|| ApiError::coded(ErrorKey::FaceNotFound, [("id", id)]))
         };
         let (a, b) = (face(req.a)?, face(req.b)?);
         // The sample has no files: only what it knows of each face is
@@ -2443,7 +2419,12 @@ impl LibraryService for MockApi {
             .copied()
             .zip(1u32..)
             .find(|(c, _)| *c as u32 == req.code_point)
-            .ok_or_else(|| ApiError::not_found(format!("Character U+{:04X}", req.code_point)))?;
+            .ok_or_else(|| {
+                ApiError::coded(
+                    ErrorKey::CharacterNotFound,
+                    [("codePoint", format!("{:04X}", req.code_point))],
+                )
+            })?;
         let cp = c as u32;
         let features = |tags: &[&str]| tags.iter().map(|t| mock_feature(t)).collect();
         let advance = if cp >= 0x2E80 {
@@ -2548,7 +2529,7 @@ impl LibraryService for MockApi {
             .resolutions
             .iter()
             .position(|r| r.id == Some(resolution))
-            .ok_or_else(|| ApiError::not_found(format!("Action {resolution}")))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::ActionNotFound, [("id", resolution)]))?;
         let mut back = Vec::new();
         let mut r = st.resolutions[i].clone();
         for m in &mut r.moves {
@@ -2593,7 +2574,7 @@ impl LibraryService for MockApi {
     }
 
     fn cancel_cleanup(&self, job: JobId) -> ApiResult<()> {
-        Err(ApiError::not_found(format!("Cleanup {job}")))
+        Err(ApiError::coded(ErrorKey::CleanupNotFound, [("id", job)]))
     }
 
     fn list_cleanup_sessions(&self) -> ApiResult<Vec<crate::cleanup::CleanupSession>> {
@@ -2715,7 +2696,7 @@ impl LibraryService for MockApi {
             .decisions
             .iter()
             .position(|d| d.id == req.decision)
-            .ok_or_else(|| ApiError::not_found(format!("Decision {}", req.decision)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::DecisionNotFound, [("id", req.decision)]))?;
         st.mutations.push("take_back_duplicate_decision");
         st.decisions.remove(i);
         Ok(())
@@ -2731,7 +2712,7 @@ impl LibraryService for MockApi {
             .sidecar_conflicts
             .iter()
             .position(|c| c.id == req.id)
-            .ok_or_else(|| ApiError::not_found(format!("Sidecar conflict {}", req.id)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::SidecarConflictNotFound, [("id", req.id)]))?;
         let c = st.sidecar_conflicts.remove(i);
         st.emit(Event::LibraryChanged {
             from_watcher: false,
@@ -2752,9 +2733,9 @@ impl State {
     /// before the face, as the core does.
     fn glyph_distances(&self, face: FaceId, code_point: u32) -> ApiResult<Vec<(u32, f32)>> {
         if char::from_u32(code_point).is_none() {
-            return Err(ApiError::new(
-                ErrorCode::InvalidRequest,
-                format!("U+{code_point:04X} is not a character."),
+            return Err(ApiError::coded(
+                ErrorKey::CharacterNotACharacter,
+                [("codePoint", format!("{code_point:04X}"))],
             ));
         }
         let me = self.face(face)?;
@@ -3096,15 +3077,15 @@ impl SearchService for MockApi {
                 .iter()
                 .find(|f| f.name.eq_ignore_ascii_case(name.trim()))
                 .map(|f| f.name.clone())
-                .ok_or_else(|| ApiError::not_found(format!("foundry {name}")))
+                .ok_or_else(|| ApiError::coded(ErrorKey::FoundryNotFound, [("name", name)]))
         };
         let unknown = |name: &str| name.trim().eq_ignore_ascii_case(UNKNOWN_FOUNDRY);
         if unknown(&req.from) || unknown(&req.into) {
-            return Err(ApiError::invalid("The unknown foundry cannot be merged."));
+            return Err(ApiError::of(ErrorKey::FoundryUnknownNotMerged));
         }
         let (from, into) = (find(&req.from)?, find(&req.into)?);
         if from == into {
-            return Err(ApiError::invalid("A foundry cannot be merged into itself."));
+            return Err(ApiError::of(ErrorKey::FoundryMergedIntoItself));
         }
         st.foundry_merges.insert(from.to_lowercase(), (from, into));
         Ok(st.foundries())
@@ -3118,7 +3099,10 @@ impl SearchService for MockApi {
             .remove(&req.name.trim().to_lowercase())
             .is_none()
         {
-            return Err(ApiError::not_found(format!("merged foundry {}", req.name)));
+            return Err(ApiError::coded(
+                ErrorKey::FoundryMergeNotFound,
+                [("name", &req.name)],
+            ));
         }
         Ok(st.foundries())
     }
@@ -3139,10 +3123,10 @@ impl SearchService for MockApi {
                 .iter()
                 .any(|t| t.id == filter.trait_id())
             {
-                return Err(ApiError::invalid(format!(
-                    "There is no glyph trait {}.",
-                    filter.trait_id()
-                )));
+                return Err(ApiError::coded(
+                    ErrorKey::GlyphTraitUnknown,
+                    [("id", filter.trait_id())],
+                ));
             }
         }
         if !traits.is_empty() {
@@ -3376,20 +3360,19 @@ impl SearchService for MockApi {
     /// are read.
     fn find_by_image(&self, req: ImageMatchRequest) -> ApiResult<Vec<SimilarFace>> {
         use std::io::Read as _;
-        let unreadable = "This image could not be read.";
         let mut head = [0u8; 8];
         std::fs::File::open(&req.path)
             .and_then(|mut f| f.read_exact(&mut head))
             .map_err(|e| {
-                let code = if e.kind() == std::io::ErrorKind::NotFound {
-                    ErrorCode::NotFound
-                } else {
-                    ErrorCode::Unsupported
-                };
-                ApiError::new(code, unreadable).with_detail(format!("{}: {e}", req.path))
+                let mut error = ApiError::of(ErrorKey::ImageUnreadable)
+                    .with_detail(format!("{}: {e}", req.path));
+                if e.kind() == std::io::ErrorKind::NotFound {
+                    error.code = ErrorCode::NotFound;
+                }
+                error
             })?;
         if &head != b"\x89PNG\r\n\x1a\n" {
-            return Err(ApiError::new(ErrorCode::Unsupported, unreadable)
+            return Err(ApiError::of(ErrorKey::ImageUnreadable)
                 .with_detail(format!("{}: not a PNG image", req.path)));
         }
         let st = self.state();
@@ -3548,9 +3531,7 @@ impl SearchService for MockApi {
 impl PreviewService for MockApi {
     fn render_preview(&self, req: PreviewRequest) -> ApiResult<PreviewImage> {
         if !(8.0..=300.0).contains(&req.size_px) {
-            return Err(ApiError::invalid(
-                "Preview size must be between 8 and 300 px.",
-            ));
+            return Err(ApiError::of(ErrorKey::PreviewSizeOutOfRange));
         }
         self.state().face(req.face)?;
         Ok(PreviewImage {
@@ -3564,12 +3545,10 @@ impl PreviewService for MockApi {
     /// the same 1×1 transparent PNG as `render_preview`.
     fn compare_preview(&self, req: ComparePreviewRequest) -> ApiResult<PreviewImage> {
         if !COMPARE_FACES.contains(&req.faces.len()) {
-            return Err(ApiError::invalid("Compare 2 to 4 fonts."));
+            return Err(ApiError::of(ErrorKey::CompareFontCount));
         }
         if req.text.chars().count() > MAX_COMPARE_TEXT_CHARS {
-            return Err(ApiError::invalid(
-                "Comparison text must be at most 500 characters.",
-            ));
+            return Err(ApiError::of(ErrorKey::CompareTextTooLong));
         }
         for face in &req.faces {
             self.render_preview(req.row(*face))?;
@@ -4128,21 +4107,19 @@ impl OrganizationService for MockApi {
     fn create_collection(&self, req: CreateCollectionRequest) -> ApiResult<Collection> {
         let name = req.name.trim();
         if name.is_empty() {
-            return Err(ApiError::invalid("Give the collection a name."));
+            return Err(ApiError::of(ErrorKey::CollectionUnnamed));
         }
         let color = check_collection_color(req.color)?;
         let mut st = self.state();
         if let Some(p) = req.parent
             && !st.collections.iter().any(|c| c.id == p)
         {
-            return Err(ApiError::not_found(format!("Collection {p}")));
+            return Err(ApiError::coded(ErrorKey::CollectionNotFound, [("id", p)]));
         }
         st.check_sibling_name(req.parent, name, None)?;
         let group = match (req.rules, req.rule_group) {
             (Some(_), Some(_)) => {
-                return Err(ApiError::invalid(
-                    "Give a smart collection rules or a rule group, not both.",
-                ));
+                return Err(ApiError::of(ErrorKey::SmartCollectionRulesAndGroup));
             }
             (rules, group) => group.or_else(|| rules.map(RuleGroup::from)),
         };
@@ -4172,16 +4149,16 @@ impl OrganizationService for MockApi {
         check_rule_shape(&req.rule_group)?;
         let mut st = self.state();
         if st.collection(req.collection)?.rule_group.is_none() {
-            return Err(ApiError::invalid(
-                "A manual collection has no rules; make a smart collection instead.",
-            ));
+            return Err(ApiError::of(ErrorKey::ManualCollectionNoRules));
         }
         st.check_rule(req.collection, &req.rule_group)?;
         let c = st
             .collections
             .iter_mut()
             .find(|c| c.id == req.collection)
-            .ok_or_else(|| ApiError::not_found(format!("Collection {}", req.collection)))?;
+            .ok_or_else(|| {
+                ApiError::coded(ErrorKey::CollectionNotFound, [("id", req.collection)])
+            })?;
         c.rules = Some(req.rule_group.plain_filters().cloned().unwrap_or_default());
         c.rule_group = Some(req.rule_group);
         let c = c.clone();
@@ -4191,7 +4168,7 @@ impl OrganizationService for MockApi {
     fn rename_collection(&self, req: RenameCollectionRequest) -> ApiResult<Collection> {
         let name = req.name.trim();
         if name.is_empty() {
-            return Err(ApiError::invalid("Give the collection a name."));
+            return Err(ApiError::of(ErrorKey::CollectionUnnamed));
         }
         let color = match req.color.as_deref() {
             None => None,
@@ -4205,7 +4182,9 @@ impl OrganizationService for MockApi {
             .collections
             .iter_mut()
             .find(|c| c.id == req.collection)
-            .ok_or_else(|| ApiError::not_found(format!("Collection {}", req.collection)))?;
+            .ok_or_else(|| {
+                ApiError::coded(ErrorKey::CollectionNotFound, [("id", req.collection)])
+            })?;
         c.name = name.into();
         if let Some(color) = color {
             c.color = color;
@@ -4220,9 +4199,7 @@ impl OrganizationService for MockApi {
         let mut up = req.parent;
         while let Some(id) = up {
             if id == req.collection {
-                return Err(ApiError::invalid(
-                    "A collection cannot go inside itself or one of its children.",
-                ));
+                return Err(ApiError::of(ErrorKey::CollectionInsideItself));
             }
             up = st.collection(id)?.parent;
         }
@@ -4231,7 +4208,9 @@ impl OrganizationService for MockApi {
             .collections
             .iter()
             .position(|c| c.id == req.collection)
-            .ok_or_else(|| ApiError::not_found(format!("Collection {}", req.collection)))?;
+            .ok_or_else(|| {
+                ApiError::coded(ErrorKey::CollectionNotFound, [("id", req.collection)])
+            })?;
         let mut c = st.collections.remove(at);
         c.parent = req.parent;
         let siblings: Vec<usize> = st
@@ -4252,7 +4231,10 @@ impl OrganizationService for MockApi {
     fn delete_collection(&self, collection: CollectionId) -> ApiResult<()> {
         let mut st = self.state();
         if !st.collections.iter().any(|c| c.id == collection) {
-            return Err(ApiError::not_found(format!("Collection {collection}")));
+            return Err(ApiError::coded(
+                ErrorKey::CollectionNotFound,
+                [("id", collection)],
+            ));
         }
         let mut doomed = vec![collection];
         let mut i = 0;
@@ -4292,12 +4274,12 @@ impl OrganizationService for MockApi {
     fn tag_faces(&self, req: TagFacesRequest) -> ApiResult<Vec<Tag>> {
         self.state().mutations.push("tag_faces");
         if req.tags.iter().all(|n| n.trim().is_empty()) {
-            return Err(ApiError::invalid("Give the tag a name."));
+            return Err(ApiError::of(ErrorKey::TagUnnamed));
         }
         let mut st = self.state();
         let faces = faces_of(&st, &req.faces, &req.families)?;
         if faces.is_empty() {
-            return Err(ApiError::invalid("Choose the fonts to tag."));
+            return Err(ApiError::of(ErrorKey::TagNoFonts));
         }
         let mut touched = Vec::new();
         for name in req.tags.iter().map(|n| n.trim()).filter(|n| !n.is_empty()) {
@@ -4426,9 +4408,7 @@ impl OrganizationService for MockApi {
 
     fn update_user_meta(&self, req: UserMetaUpdate) -> ApiResult<()> {
         if req.rating.is_some_and(|r| r > 5) {
-            return Err(ApiError::invalid(
-                "A rating is 1 to 5 stars, or 0 to clear it.",
-            ));
+            return Err(ApiError::of(ErrorKey::RatingOutOfRange));
         }
         let mut st = self.state();
         for id in &req.faces {
@@ -4466,7 +4446,7 @@ impl OrganizationService for MockApi {
     fn create_set(&self, req: CreateSetRequest) -> ApiResult<ProjectSet> {
         let name = req.name.trim();
         if name.is_empty() {
-            return Err(ApiError::invalid("Give the set a name."));
+            return Err(ApiError::of(ErrorKey::SetUnnamed));
         }
         let mut st = self.state();
         for id in &req.faces {
@@ -4486,7 +4466,7 @@ impl OrganizationService for MockApi {
         let before = st.sets.len();
         st.sets.retain(|s| s.id != set);
         if st.sets.len() == before {
-            return Err(ApiError::not_found(format!("Set {set}")));
+            return Err(ApiError::coded(ErrorKey::SetNotFound, [("id", set)]));
         }
         st.virtual_styles.retain(|v| v.set != Some(set));
         Ok(())
@@ -4498,7 +4478,7 @@ impl OrganizationService for MockApi {
             .sets
             .iter()
             .find(|s| s.id == set)
-            .ok_or_else(|| ApiError::not_found(format!("Set {set}")))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::SetNotFound, [("id", set)]))?;
         let fonts = s
             .faces
             .iter()
@@ -4544,10 +4524,8 @@ impl OrganizationService for MockApi {
         }
         let json = serde_json::to_string_pretty(&export)
             .map_err(|e| ApiError::new(ErrorCode::Internal, e.to_string()))?;
-        std::fs::write(&path, json).map_err(|e| {
-            ApiError::new(ErrorCode::Io, "The set could not be saved there.")
-                .with_detail(e.to_string())
-        })?;
+        std::fs::write(&path, json)
+            .map_err(|e| ApiError::of(ErrorKey::SetFileNotSaved).with_detail(e.to_string()))?;
         Ok(SavedSetFile {
             path: path.display().to_string(),
             fonts: u32::try_from(export.fonts.len()).unwrap_or(u32::MAX),
@@ -4556,22 +4534,18 @@ impl OrganizationService for MockApi {
 
     fn load_set_file(&self, req: LoadSetFileRequest) -> ApiResult<ImportSetResponse> {
         let text = std::fs::read_to_string(&req.path).map_err(|e| {
-            ApiError::not_found(format!("The set file {}", req.path)).with_detail(e.to_string())
+            ApiError::coded(ErrorKey::SetFileNotFound, [("path", &req.path)])
+                .with_detail(e.to_string())
         })?;
-        let export: SetExport = serde_json::from_str(&text).map_err(|e| {
-            ApiError::new(
-                ErrorCode::InvalidRequest,
-                "This file is not a Font Fu set file.",
-            )
-            .with_detail(e.to_string())
-        })?;
+        let export: SetExport = serde_json::from_str(&text)
+            .map_err(|e| ApiError::of(ErrorKey::SetFileNotASetFile).with_detail(e.to_string()))?;
         self.import_set(export)
     }
 
     fn pin_instance(&self, req: PinInstanceRequest) -> ApiResult<VirtualStyle> {
         let name = req.name.trim();
         if name.is_empty() {
-            return Err(ApiError::invalid("Give the style a name."));
+            return Err(ApiError::of(ErrorKey::VirtualStyleUnnamed));
         }
         let mut st = self.state();
         st.check_holder(req.collection, req.set)?;
@@ -4582,20 +4556,29 @@ impl OrganizationService for MockApi {
         );
         let axes = face.detail.axes.clone();
         if axes.is_empty() {
-            return Err(ApiError::invalid(format!(
-                "“{label}” is not a variable font, so it has no instances to pin."
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::VirtualStyleNotVariable,
+                [("font", &label)],
+            ));
         }
         for c in &req.coordinates {
-            let axis = axes
-                .iter()
-                .find(|a| a.tag == c.tag)
-                .ok_or_else(|| ApiError::invalid(format!("“{label}” has no axis “{}”.", c.tag)))?;
+            let axis = axes.iter().find(|a| a.tag == c.tag).ok_or_else(|| {
+                ApiError::coded(
+                    ErrorKey::VirtualStyleNoAxis,
+                    [("font", label.clone()), ("axis", c.tag.clone())],
+                )
+            })?;
             if !(axis.min..=axis.max).contains(&c.value) {
-                return Err(ApiError::invalid(format!(
-                    "{} ({}) goes from {} to {}; {} is outside it.",
-                    axis.name, axis.tag, axis.min, axis.max, c.value
-                )));
+                return Err(ApiError::coded(
+                    ErrorKey::VirtualStyleAxisOutOfRange,
+                    [
+                        ("axis", axis.name.clone()),
+                        ("tag", axis.tag.clone()),
+                        ("min", axis.min.to_string()),
+                        ("max", axis.max.to_string()),
+                        ("value", c.value.to_string()),
+                    ],
+                ));
             }
         }
         let coordinates = axes
@@ -4614,9 +4597,9 @@ impl OrganizationService for MockApi {
                 && (v.collection, v.set) == (req.collection, req.set)
                 && v.name.eq_ignore_ascii_case(name)
         }) {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                format!("“{label}” already has a style named “{name}” here."),
+            return Err(ApiError::coded(
+                ErrorKey::VirtualStyleNameTaken,
+                [("font", label.clone()), ("name", name.to_owned())],
             ));
         }
         let style = VirtualStyle {
@@ -4649,7 +4632,10 @@ impl OrganizationService for MockApi {
         let before = st.virtual_styles.len();
         st.virtual_styles.retain(|v| v.id != style);
         if st.virtual_styles.len() == before {
-            return Err(ApiError::not_found(format!("Virtual style {style}")));
+            return Err(ApiError::coded(
+                ErrorKey::VirtualStyleNotFound,
+                [("id", style)],
+            ));
         }
         Ok(())
     }
@@ -4682,19 +4668,17 @@ impl OrganizationService for MockApi {
         let mut st = self.state();
         st.family(req.family)?;
         if req.seats.is_some_and(|s| s < 0) {
-            return Err(ApiError::invalid("The number of seats cannot be below 0."));
+            return Err(ApiError::of(ErrorKey::LicenseSeatsNegative));
         }
         let date = req.purchase_date.filter(|d| !d.is_empty());
         if let Some(d) = &date
             && !mock_date(d)
         {
-            return Err(ApiError::invalid(format!(
-                "\"{d}\" is not a date. Write the purchase date as YYYY-MM-DD."
-            )));
+            return Err(ApiError::coded(ErrorKey::LicenseBadDate, [("date", d)]));
         }
         let receipt = match &req.receipt {
             ReceiptChange::Attach { path, .. } if path.is_empty() => {
-                return Err(ApiError::invalid("The receipt file is not there."));
+                return Err(ApiError::of(ErrorKey::ReceiptFileMissing));
             }
             ReceiptChange::Attach { path, place } => {
                 let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
@@ -4788,11 +4772,9 @@ fn edit_members(api: &MockApi, req: CollectionFacesRequest, add: bool) -> ApiRes
         .iter()
         .find(|c| c.id == req.collection)
         .cloned()
-        .ok_or_else(|| ApiError::not_found(format!("Collection {}", req.collection)))?;
+        .ok_or_else(|| ApiError::coded(ErrorKey::CollectionNotFound, [("id", req.collection)]))?;
     if c.rules.is_some() {
-        return Err(ApiError::invalid(
-            "A smart collection fills itself from its rules.",
-        ));
+        return Err(ApiError::of(ErrorKey::SmartCollectionFillsItself));
     }
     for id in &req.faces {
         st.face(*id)?;
@@ -5072,10 +5054,10 @@ impl ExportService for MockApi {
     fn export_web(&self, req: ExportWebRequest) -> ApiResult<ExportWebResponse> {
         self.state().mutations.push("export_web");
         if req.faces.is_empty() || req.formats.is_empty() {
-            return Err(ApiError::invalid("Pick at least one font and one format."));
+            return Err(ApiError::of(ErrorKey::ExportNothingPicked));
         }
         if req.out_dir.trim().is_empty() {
-            return Err(ApiError::invalid("Choose an output folder."));
+            return Err(ApiError::of(ErrorKey::ExportNoOutputFolder));
         }
         let keep = req.subset.as_ref().map(subset_ranges).transpose()?;
         let st = self.state();
@@ -5096,12 +5078,9 @@ impl ExportService for MockApi {
             }
         }
         if !reasons.is_empty() {
-            return Err(ApiError::new(
-                ErrorCode::PermissionDenied,
-                format!(
-                    "{}. Declare a web license for the family to export it.",
-                    reasons.join("; ")
-                ),
+            return Err(ApiError::coded(
+                ErrorKey::ExportLicenseForbids,
+                [("reasons", reasons.join("; "))],
             )
             .with_detail(format!("blocked faces: {}", blocked.join(", "))));
         }
@@ -5115,10 +5094,10 @@ impl ExportService for MockApi {
                         && ranges.iter().any(|&(a, b)| (a..=b).contains(&cp))
                 };
                 if !f.chars.iter().any(kept) {
-                    return Err(ApiError::invalid(format!(
-                        "{} {}: The font has none of the characters to keep. Choose other characters, or export it without a subset.",
-                        s.family_name, s.style
-                    )));
+                    return Err(ApiError::coded(
+                        ErrorKey::SubsetNoCharacters,
+                        [("family", &s.family_name), ("style", &s.style)],
+                    ));
                 }
             }
             for fmt in &req.formats {
@@ -5146,7 +5125,7 @@ impl ExportService for MockApi {
     /// faces, grouped by family, with the family's class as the fallback.
     fn framework_snippet(&self, req: FrameworkSnippetRequest) -> ApiResult<FrameworkSnippet> {
         if req.faces.is_empty() {
-            return Err(ApiError::invalid("Pick at least one font."));
+            return Err(ApiError::of(ErrorKey::SnippetNoFontPicked));
         }
         let st = self.state();
         let mut families: Vec<(&str, Classification, Vec<&MockFace>)> = Vec::new();
@@ -5232,7 +5211,7 @@ impl ExportService for MockApi {
         if let Some(c) = req.collection
             && !st.collections.iter().any(|x| x.id == c)
         {
-            return Err(ApiError::not_found(format!("Collection {c}")));
+            return Err(ApiError::coded(ErrorKey::CollectionNotFound, [("id", c)]));
         }
         let mut csv = String::from("family,foundry,styles,open_license,embedding,declared\n");
         let mut rows = 0;
@@ -5265,7 +5244,7 @@ impl ExportService for MockApi {
     /// 400). A space has no outline: an empty path.
     fn export_glyph_svg(&self, req: GlyphSvgRequest) -> ApiResult<String> {
         if req.variations.iter().any(|v| !v.value.is_finite()) {
-            return Err(ApiError::invalid("An axis value must be a number."));
+            return Err(ApiError::of(ErrorKey::AxisValueNotANumber));
         }
         let st = self.state();
         let face = st.face(req.face)?;
@@ -5274,7 +5253,12 @@ impl ExportService for MockApi {
             .iter()
             .copied()
             .find(|c| *c as u32 == req.code_point)
-            .ok_or_else(|| ApiError::not_found(format!("Character U+{:04X}", req.code_point)))?;
+            .ok_or_else(|| {
+                ApiError::coded(
+                    ErrorKey::CharacterNotFound,
+                    [("codePoint", format!("{:04X}", req.code_point))],
+                )
+            })?;
         let cp = c as u32;
         let advance = if cp >= 0x2E80 {
             1000
@@ -5310,7 +5294,7 @@ impl ExportService for MockApi {
     /// nothing is written, as `export_web`.
     fn export_specimen(&self, req: SpecimenRequest) -> ApiResult<SpecimenResponse> {
         if req.out_path.trim().is_empty() {
-            return Err(ApiError::invalid("Choose a file to save the specimen to."));
+            return Err(ApiError::of(ErrorKey::SpecimenNoFile));
         }
         let st = self.state();
         st.family(req.family)?;
@@ -5326,7 +5310,7 @@ impl ExportService for MockApi {
         req: CollectionSpecimenRequest,
     ) -> ApiResult<SpecimenResponse> {
         if req.out_path.trim().is_empty() {
-            return Err(ApiError::invalid("Choose a file to save the specimen to."));
+            return Err(ApiError::of(ErrorKey::SpecimenNoFile));
         }
         let st = self.state();
         let name = st.collection(req.collection)?.name.clone();
@@ -5341,9 +5325,10 @@ impl ExportService for MockApi {
             }
         }
         if families.is_empty() {
-            return Err(ApiError::invalid(format!(
-                "The collection {name} is empty. Add fonts to it to export a specimen."
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::SpecimenCollectionEmpty,
+                [("name", &name)],
+            ));
         }
         specimen_guard(families.iter().flat_map(|&id| st.family_faces(id)))?;
         Ok(SpecimenResponse { path: req.out_path })
@@ -5371,12 +5356,9 @@ fn specimen_guard<'a>(faces: impl Iterator<Item = &'a MockFace>) -> ApiResult<()
         .iter()
         .map(|f| f.detail.face.id.0.to_string())
         .collect();
-    Err(ApiError::new(
-        ErrorCode::PermissionDenied,
-        format!(
-            "{}: Embedding restricted and no license declared, so the font may not be embedded in a specimen. Declare a license for the family to export it.",
-            names.join(", ")
-        ),
+    Err(ApiError::coded(
+        ErrorKey::SpecimenEmbeddingRestricted,
+        [("fonts", names.join(", "))],
     )
     .with_detail(format!("blocked faces: {}", ids.join(", "))))
 }
@@ -5446,10 +5428,9 @@ impl WorkflowService for MockApi {
     /// The format from the extension and a fixed list, one face the mock
     /// library has and one it lacks; the file must exist and is only looked at.
     fn document_fonts(&self, req: DocumentFontsRequest) -> ApiResult<DocumentFonts> {
-        let unreadable = "This document's fonts could not be read.";
         let path = std::path::Path::new(&req.path);
         if !path.is_file() {
-            return Err(ApiError::new(ErrorCode::NotFound, unreadable)
+            return Err(ApiError::of(ErrorKey::DocumentUnreadable)
                 .with_detail(format!("{}: no such file", req.path)));
         }
         let ext = path
@@ -5466,10 +5447,7 @@ impl WorkflowService for MockApi {
             "ai" => DocumentFormat::Ai,
             "psd" | "psb" => DocumentFormat::Psd,
             _ => {
-                return Err(ApiError::new(
-                    ErrorCode::Unsupported,
-                    "Font Fu reads the fonts of .indd, .ai, .psd, .sketch, .fig, .docx and .pptx documents only.",
-                )
+                return Err(ApiError::of(ErrorKey::DocumentTypeUnsupported)
                     .with_detail(format!("{}: unknown document type", req.path)));
             }
         };
@@ -5603,10 +5581,7 @@ impl SettingsService for MockApi {
                     && (folder == dir || folder.starts_with(&format!("{dir}/")))
             })
         {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                "Fonts cannot be installed into a system font folder. Choose another folder.",
-            ));
+            return Err(ApiError::of(ErrorKey::InstallSystemFolderChosen));
         }
         // "Install updates when I quit" only where this copy updates itself (E55.9).
         let support = crate::update::UpdateSupport {
@@ -5671,10 +5646,10 @@ impl SettingsService for MockApi {
 
     fn set_mcp_grant(&self, req: McpGrantUpdate) -> ApiResult<McpStatus> {
         if !MCP_MUTATING_TOOLS.contains(&req.tool.as_str()) {
-            return Err(ApiError::invalid(format!(
-                "{} needs no grant: only the tools that change something do.",
-                req.tool
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::McpNoGrantNeeded,
+                [("tool", &req.tool)],
+            ));
         }
         {
             let mut st = self.state();
@@ -5694,13 +5669,11 @@ impl SettingsService for MockApi {
         if !MCP_MUTATING_TOOLS.contains(&tool) {
             return Ok(());
         }
-        let refused = |message: String| ApiError::new(ErrorCode::PermissionDenied, message);
+        let refused = |key: ErrorKey| ApiError::coded(key, [("tool", tool)]);
         let (id, rx) = {
             let mut st = self.state();
             if !st.mcp_grants.contains(tool) {
-                return Err(refused(format!(
-                    "AI assistants may not use {tool} yet. Turn it on in Settings → AI assistants to allow it."
-                )));
+                return Err(refused(ErrorKey::McpToolNotAllowed));
             }
             if !MCP_CONFIRM_TOOLS.contains(&tool) {
                 return Ok(());
@@ -5733,19 +5706,14 @@ impl SettingsService for MockApi {
         if allowed {
             Ok(())
         } else {
-            Err(refused(format!(
-                "The user did not allow {tool}. Nothing was changed."
-            )))
+            Err(refused(ErrorKey::McpUserRefused))
         }
     }
 
     fn answer_mcp_confirmation(&self, req: McpConfirmationAnswer) -> ApiResult<()> {
         let mut st = self.state();
         let Some(tx) = st.mcp_pending.remove(&req.id) else {
-            return Err(ApiError::new(
-                ErrorCode::NotFound,
-                "This request from an AI assistant was already answered or timed out.",
-            ));
+            return Err(ApiError::of(ErrorKey::McpRequestGone));
         };
         let _ = tx.send(req.allow);
         st.emit(Event::McpConfirmationClosed {
@@ -6302,10 +6270,7 @@ impl LayoutService for MockApi {
             .collect();
         let name = match req.name.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
             Some(n) if taken.contains(&n.to_lowercase()) => {
-                return Err(ApiError::new(
-                    ErrorCode::Conflict,
-                    format!("There is already a layout named \u{201c}{n}\u{201d}."),
-                ));
+                return Err(ApiError::coded(ErrorKey::LayoutNameTaken, [("name", n)]));
             }
             Some(n) => n.to_owned(),
             None => (1..)
@@ -6346,10 +6311,7 @@ impl LayoutService for MockApi {
             (Some(c), _) => mock_context(c),
             (None, Some(p)) => mock_preset(p),
             (None, None) => {
-                return Err(ApiError::new(
-                    ErrorCode::InvalidRequest,
-                    "Only a layout that started from a preset can be reset to its original.",
-                ));
+                return Err(ApiError::of(ErrorKey::LayoutNotFromPreset));
             }
         };
         let name = name.unwrap_or_else(|| original.name.clone());
@@ -6379,14 +6341,9 @@ impl LayoutService for MockApi {
             .iter()
             .find(|(n, _)| *n == req.number)
             .map(|(_, c)| c.clone())
-            .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "That version is no longer kept."))?;
-        let layout = content.map_err(|reason| {
-            ApiError::new(
-                ErrorCode::InvalidRequest,
-                "This version cannot be restored: it is not a valid layout.",
-            )
-            .with_detail(reason)
-        })?;
+            .ok_or_else(|| ApiError::of(ErrorKey::LayoutVersionGone))?;
+        let layout = content
+            .map_err(|reason| ApiError::of(ErrorKey::LayoutVersionInvalid).with_detail(reason))?;
         mock_save_layout(&mut st.layouts, &req.id, layout)
     }
 
@@ -6395,15 +6352,13 @@ impl LayoutService for MockApi {
     /// written.
     fn export_layout_png(&self, req: ExportLayoutPngRequest) -> ApiResult<String> {
         if !matches!(req.scale, 1 | 2) {
-            return Err(ApiError::invalid("A layout exports at 1x or 2x."));
+            return Err(ApiError::of(ErrorKey::LayoutExportBadScale));
         }
         let saved = self.get_layout(LayoutRef {
             id: req.layout.clone(),
         })?;
         if req.block_fonts.len() > saved.layout.blocks.len() {
-            return Err(ApiError::invalid(
-                "A font was given for a block that does not exist.",
-            ));
+            return Err(ApiError::of(ErrorKey::LayoutExportUnknownBlock));
         }
         let st = self.state();
         st.face(req.font.face)?;
@@ -6555,17 +6510,13 @@ fn mock_layout_file<'a>(files: &'a [MockLayoutFile], id: &str) -> ApiResult<&'a 
     files
         .iter()
         .find(|f| f.id == id)
-        .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "That layout no longer exists."))
+        .ok_or_else(|| ApiError::of(ErrorKey::LayoutGone))
 }
 
 fn mock_layout_content(file: &MockLayoutFile) -> ApiResult<Layout> {
-    file.content.clone().map_err(|reason| {
-        ApiError::new(
-            ErrorCode::InvalidRequest,
-            "This layout file cannot be read. Fix it by hand or save over it.",
-        )
-        .with_detail(reason)
-    })
+    file.content
+        .clone()
+        .map_err(|reason| ApiError::of(ErrorKey::LayoutFileUnreadable).with_detail(reason))
 }
 
 /// A file-name id for `name`, as the core makes it.
@@ -6596,16 +6547,10 @@ fn mock_save_layout(
     layout: Layout,
 ) -> ApiResult<SavedLayout> {
     if id.is_empty() || id.starts_with('.') || id.contains(['/', '\\', ':']) {
-        return Err(ApiError::new(
-            ErrorCode::InvalidRequest,
-            "That is not a layout name the app can use.",
-        ));
+        return Err(ApiError::of(ErrorKey::LayoutBadName));
     }
     if layout.name.trim().is_empty() {
-        return Err(ApiError::new(
-            ErrorCode::InvalidRequest,
-            "A layout needs a name.",
-        ));
+        return Err(ApiError::of(ErrorKey::LayoutUnnamed));
     }
     let saved = SavedLayout {
         id: id.to_owned(),
@@ -6642,7 +6587,7 @@ struct MockComparison {
 fn comparison_name(name: &str) -> ApiResult<String> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(ApiError::invalid("A comparison needs a name."));
+        return Err(ApiError::of(ErrorKey::ComparisonUnnamed));
     }
     Ok(name.to_owned())
 }
@@ -6670,7 +6615,7 @@ impl ComparisonService for MockApi {
             .comparisons
             .iter()
             .find(|c| c.entry.id == req.id)
-            .ok_or_else(|| ApiError::not_found(format!("Comparison {}", req.id)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::ComparisonNotFound, [("id", req.id)]))?;
         let mut faces = Vec::new();
         let mut missing = Vec::new();
         for (id, name) in &c.faces {
@@ -6697,10 +6642,14 @@ impl ComparisonService for MockApi {
     fn save_comparison(&self, req: SaveComparisonRequest) -> ApiResult<Comparison> {
         let name = comparison_name(&req.name)?;
         if !(MIN_COMPARISON_FACES..=MAX_COMPARISON_FACES).contains(&req.faces.len()) {
-            return Err(ApiError::invalid(format!(
-                "A comparison holds {MIN_COMPARISON_FACES} to {MAX_COMPARISON_FACES} fonts, not {}.",
-                req.faces.len()
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::ComparisonFontCount,
+                [
+                    ("min", MIN_COMPARISON_FACES),
+                    ("max", MAX_COMPARISON_FACES),
+                    ("count", req.faces.len()),
+                ],
+            ));
         }
         if req
             .faces
@@ -6708,7 +6657,7 @@ impl ComparisonService for MockApi {
             .enumerate()
             .any(|(i, f)| req.faces[..i].contains(f))
         {
-            return Err(ApiError::invalid("A comparison names each font once."));
+            return Err(ApiError::of(ErrorKey::ComparisonFontTwice));
         }
         let id = {
             let mut st = self.state();
@@ -6720,7 +6669,7 @@ impl ComparisonService for MockApi {
             let id = match req.id {
                 Some(id) => {
                     if !st.comparisons.iter().any(|c| c.entry.id == id) {
-                        return Err(ApiError::not_found(format!("Comparison {id}")));
+                        return Err(ApiError::coded(ErrorKey::ComparisonNotFound, [("id", id)]));
                     }
                     id
                 }
@@ -6752,7 +6701,7 @@ impl ComparisonService for MockApi {
             .comparisons
             .iter_mut()
             .find(|c| c.entry.id == req.id)
-            .ok_or_else(|| ApiError::not_found(format!("Comparison {}", req.id)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::ComparisonNotFound, [("id", req.id)]))?;
         c.entry.name = name;
         Ok(c.entry.clone())
     }
@@ -6762,15 +6711,14 @@ impl ComparisonService for MockApi {
         let before = st.comparisons.len();
         st.comparisons.retain(|c| c.entry.id != req.id);
         if st.comparisons.len() == before {
-            return Err(ApiError::not_found(format!("Comparison {}", req.id)));
+            return Err(ApiError::coded(
+                ErrorKey::ComparisonNotFound,
+                [("id", req.id)],
+            ));
         }
         Ok(())
     }
 }
-
-/// The answer to an install with no download folder set.
-const MOCK_NO_DOWNLOAD_FOLDER: &str =
-    "Choose the folder for installed fonts first, under Settings → Online catalogs.";
 
 /// The folder of a catalog's installs inside the download folder, as
 /// `fm_core::catalog::catalog_folder_name` names it (E55.3).
@@ -6864,9 +6812,9 @@ impl CatalogService for MockApi {
     fn refresh_catalog(&self, req: CatalogRef) -> ApiResult<Catalog> {
         let mut st = self.state();
         if !st.catalogs_on.contains(&req.id) {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                format!("Turn on {} before refreshing it.", req.id),
+            return Err(ApiError::coded(
+                ErrorKey::CatalogOffRefresh,
+                [("catalog", req.id)],
             ));
         }
         st.catalog_cache
@@ -6911,10 +6859,7 @@ impl CatalogService for MockApi {
     ) -> ApiResult<Vec<CatalogSampleText>> {
         let st = self.state();
         if !st.catalogs_on.contains(&req.id) {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                format!("{} is turned off. Turn it on to fetch its fonts.", req.id),
-            ));
+            return Err(ApiError::coded(ErrorKey::CatalogOff, [("catalog", req.id)]));
         }
         let listed = |name: &str| {
             st.catalog_cache
@@ -6953,19 +6898,19 @@ impl CatalogService for MockApi {
     fn catalog_font_source(&self, req: CatalogFontRequest) -> ApiResult<CatalogFontSource> {
         let st = self.state();
         if !st.catalogs_on.contains(&req.id) {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                format!("{} is turned off. Turn it on to fetch its fonts.", req.id),
-            ));
+            return Err(ApiError::coded(ErrorKey::CatalogOff, [("catalog", req.id)]));
         }
         let known = st
             .catalog_cache
             .get(&req.id)
             .is_some_and(|(_, families)| families.iter().any(|f| f.name == req.family));
         if !known {
-            return Err(ApiError::new(
-                ErrorCode::NotFound,
-                format!("{} is not in the {} list.", req.family, req.id),
+            return Err(ApiError::coded(
+                ErrorKey::CatalogFamilyNotListed,
+                [
+                    ("family", req.family.to_string()),
+                    ("catalog", req.id.to_string()),
+                ],
             ));
         }
         let path = format!("/mock/cache/catalogs/{}.ttf", req.family.replace(' ', "-"));
@@ -6985,10 +6930,7 @@ impl CatalogService for MockApi {
         let download = {
             let st = self.state();
             if !st.catalogs_on.contains(&req.id) {
-                return Err(ApiError::new(
-                    ErrorCode::Conflict,
-                    format!("{} is turned off. Turn it on to fetch its fonts.", req.id),
-                ));
+                return Err(ApiError::coded(ErrorKey::CatalogOff, [("catalog", req.id)]));
             }
             let family = st
                 .catalog_cache
@@ -6996,20 +6938,21 @@ impl CatalogService for MockApi {
                 .and_then(|(_, families)| families.iter().find(|f| f.name == req.family))
                 .cloned()
                 .ok_or_else(|| {
-                    ApiError::new(
-                        ErrorCode::NotFound,
-                        format!("{} is not in the {} list.", req.family, req.id),
+                    ApiError::coded(
+                        ErrorKey::CatalogFamilyNotListed,
+                        [
+                            ("family", req.family.to_string()),
+                            ("catalog", req.id.to_string()),
+                        ],
                     )
                 })?;
             let source = st
                 .sources
                 .iter()
                 .find(|s| s.id == req.source)
-                .ok_or_else(|| ApiError::not_found(format!("Source {}", req.source)))?;
+                .ok_or_else(|| ApiError::coded(ErrorKey::SourceNotFound, [("id", req.source)]))?;
             if source.kind != SourceKind::Watched {
-                return Err(ApiError::invalid(
-                    "Fonts can be downloaded only into a folder you added.",
-                ));
+                return Err(ApiError::of(ErrorKey::DownloadNotAddedFolder));
             }
             let stem = family.name.replace(' ', "");
             let variable = !family.axes.is_empty()
@@ -7076,12 +7019,9 @@ impl CatalogService for MockApi {
                 .download_folder
                 .clone()
                 .filter(|f| !f.trim().is_empty())
-                .ok_or_else(|| ApiError::new(ErrorCode::Conflict, MOCK_NO_DOWNLOAD_FOLDER))?;
+                .ok_or_else(|| ApiError::of(ErrorKey::InstallNoDownloadFolder))?;
             if !st.catalogs_on.contains(&req.id) {
-                return Err(ApiError::new(
-                    ErrorCode::Conflict,
-                    format!("{} is turned off. Turn it on to fetch its fonts.", req.id),
-                ));
+                return Err(ApiError::coded(ErrorKey::CatalogOff, [("catalog", req.id)]));
             }
             let within = |dir: &str| {
                 let dir = dir.trim_end_matches('/');
@@ -7092,10 +7032,7 @@ impl CatalogService for MockApi {
                 .iter()
                 .any(|s| s.kind == SourceKind::System && within(&s.path))
             {
-                return Err(ApiError::new(
-                    ErrorCode::Conflict,
-                    "Fonts cannot be installed into a system font folder. Choose another folder.",
-                ));
+                return Err(ApiError::of(ErrorKey::InstallSystemFolderChosen));
             }
             let recorded = st
                 .catalog_downloads

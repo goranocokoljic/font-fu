@@ -225,8 +225,8 @@ impl ParsedFace {
 /// Fails only when the file cannot be read from disk; malformed font data is
 /// a [`ParsedFile`] with [`Health::Broken`].
 pub fn parse_file(path: &Path) -> FmResult<ParsedFile> {
-    let data =
-        fs::read(path).map_err(|e| FmError::io("The font file could not be read.", path, &e))?;
+    let data = fs::read(path)
+        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
     Ok(parse(&data))
 }
 

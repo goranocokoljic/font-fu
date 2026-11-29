@@ -163,7 +163,7 @@ fn save(page: &str, out: &Path) -> FmResult<PathBuf> {
     let out = absolute(out)?;
     ensure_folder(&out)?;
     std::fs::write(&out, page)
-        .map_err(|e| FmError::io("The specimen could not be saved.", &out, &e))?;
+        .map_err(|e| FmError::uncoded_io("The specimen could not be saved.", &out, &e))?;
     Ok(out)
 }
 
@@ -183,8 +183,9 @@ fn ensure_folder(out: &Path) -> FmResult<()> {
     if let Some(folder) = out.parent()
         && !folder.is_dir()
     {
-        std::fs::create_dir_all(folder)
-            .map_err(|e| FmError::io("The output folder could not be created.", folder, &e))?;
+        std::fs::create_dir_all(folder).map_err(|e| {
+            FmError::uncoded_io("The output folder could not be created.", folder, &e)
+        })?;
     }
     Ok(())
 }
@@ -197,7 +198,7 @@ fn print(page: &str, out: &Path, printer: &dyn PdfPrinter) -> FmResult<PathBuf> 
     let pid = std::process::id();
     let html = TempFile(std::env::temp_dir().join(format!("fm-specimen-{pid}-{n}.html")));
     std::fs::write(&html.0, page)
-        .map_err(|e| FmError::io("The specimen could not be prepared.", &html.0, &e))?;
+        .map_err(|e| FmError::uncoded_io("The specimen could not be prepared.", &html.0, &e))?;
     let name = out.file_name().map_or_else(
         || "specimen.pdf".into(),
         |n| n.to_string_lossy().into_owned(),
@@ -215,7 +216,7 @@ fn print(page: &str, out: &Path, printer: &dyn PdfPrinter) -> FmResult<PathBuf> 
         );
     }
     std::fs::rename(&partial.0, &out)
-        .map_err(|e| FmError::io("The specimen could not be saved.", &out, &e))?;
+        .map_err(|e| FmError::uncoded_io("The specimen could not be saved.", &out, &e))?;
     Ok(out)
 }
 
@@ -223,7 +224,10 @@ fn print(page: &str, out: &Path, printer: &dyn PdfPrinter) -> FmResult<PathBuf> 
 /// allow embedding, every face file readable.
 fn checked_page(spec: &Specimen) -> FmResult<String> {
     if spec.faces.is_empty() {
-        return Err(FmError::not_found(format!("Family {}", spec.family)));
+        return Err(FmError::uncoded_not_found(format!(
+            "Family {}",
+            spec.family
+        )));
     }
     check_embedding(spec)?;
     let files = spec
@@ -240,7 +244,7 @@ fn checked_page(spec: &Specimen) -> FmResult<String> {
 /// every face file readable.
 fn checked_collection_page(c: &CollectionSpecimen, date: &str) -> FmResult<String> {
     if c.families.is_empty() {
-        return Err(FmError::invalid(format!(
+        return Err(FmError::uncoded_invalid(format!(
             "The collection {} is empty. Add fonts to it to export a specimen.",
             c.name
         )));
@@ -256,7 +260,8 @@ fn checked_collection_page(c: &CollectionSpecimen, date: &str) -> FmResult<Strin
 }
 
 fn absolute(out: &Path) -> FmResult<PathBuf> {
-    std::path::absolute(out).map_err(|e| FmError::io("The specimen could not be saved.", out, &e))
+    std::path::absolute(out)
+        .map_err(|e| FmError::uncoded_io("The specimen could not be saved.", out, &e))
 }
 
 /// Tells the temporary files of concurrent PDF exports apart.
@@ -286,7 +291,10 @@ pub fn page(spec: &Specimen, src: impl Fn(usize) -> String) -> FmResult<String> 
     let table = blocks::load()?;
     let shown = shown_face(&spec.faces);
     let Some(main) = spec.faces.get(shown) else {
-        return Err(FmError::not_found(format!("Family {}", spec.family)));
+        return Err(FmError::uncoded_not_found(format!(
+            "Family {}",
+            spec.family
+        )));
     };
     let sample = escape(&sample::dynamic_sample(&main.code_points, SAMPLE).text);
     let family = escape(&spec.family);
@@ -407,7 +415,10 @@ pub fn collection_page(
     for spec in &c.families {
         let shown = shown_face(&spec.faces);
         let Some(main) = spec.faces.get(shown) else {
-            return Err(FmError::not_found(format!("Family {}", spec.family)));
+            return Err(FmError::uncoded_not_found(format!(
+                "Family {}",
+                spec.family
+            )));
         };
         let sample = escape(&sample::dynamic_sample(&main.code_points, SAMPLE).text);
         let _ = writeln!(

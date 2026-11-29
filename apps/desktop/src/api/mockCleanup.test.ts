@@ -31,7 +31,7 @@ describe('mockPlanCleanup', () => {
       new Map([['/z/B.ttf', 'session']]),
       () => true,
     );
-    if (typeof planned === 'string') throw new Error(planned);
+    if ('code' in planned) throw new Error(planned.message);
     expect(planned.sets).toBe(3);
     const of = (p: string) => {
       const r = planned.files.find((f) => f.path === p)!;
@@ -48,6 +48,11 @@ describe('mockPlanCleanup', () => {
   it('refuses an unknown set', () => {
     expect(
       mockPlanCleanup([], { scope: { kind: 'sets', ids: ['name:X'] } }, new Map(), () => true),
-    ).toBe('name:X is not a duplicate set any more.');
+    ).toMatchObject({
+      code: 'invalidRequest',
+      key: 'duplicateSet.gone',
+      message: 'name:X is not a duplicate set any more.',
+      params: { set: 'name:X' },
+    });
   });
 });

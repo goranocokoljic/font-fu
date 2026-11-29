@@ -5788,7 +5788,10 @@ fn an_install_is_refused_without_a_folder_while_off_or_into_system_fonts_before_
     let hits = server.hits();
     let e = install_lato(&lib).expect_err("no folder");
     assert_eq!(e.code, ErrorCode::Conflict);
-    assert_eq!(e.message, crate::api::install::NO_DOWNLOAD_FOLDER);
+    assert_eq!(
+        e.message,
+        fm_api::ErrorKey::InstallNoDownloadFolder.message()
+    );
 
     // A system font folder: one the OS reads, and a system source of the library.
     let os_fonts = fm_platform::paths::system_font_folders();
@@ -5823,7 +5826,7 @@ fn an_install_is_refused_without_a_folder_while_off_or_into_system_fonts_before_
         assert_eq!(e.code, ErrorCode::Conflict, "{folder:?}");
         assert_eq!(
             e.message,
-            crate::api::install::SYSTEM_DOWNLOAD_FOLDER_CHOSEN
+            fm_api::ErrorKey::InstallSystemFolderChosen.message()
         );
         assert_eq!(
             lib.api.get_settings().expect("settings").download_folder,
@@ -5834,7 +5837,7 @@ fn an_install_is_refused_without_a_folder_while_off_or_into_system_fonts_before_
         write_download_folder(&lib, &folder);
         let e = install_lato(&lib).expect_err("system fonts");
         assert_eq!(e.code, ErrorCode::Conflict, "{folder:?}");
-        assert_eq!(e.message, crate::api::install::SYSTEM_DOWNLOAD_FOLDER);
+        assert_eq!(e.message, fm_api::ErrorKey::InstallSystemFolder.message());
     }
     assert!(!system.join("Lato").exists());
     // On Windows a path with a root but no drive (`\Windows\Fonts`) is not a
@@ -5844,7 +5847,10 @@ fn an_install_is_refused_without_a_folder_while_off_or_into_system_fonts_before_
         write_download_folder(&lib, Path::new(&text[2..]));
         let e = install_lato(&lib).expect_err("no drive");
         assert_eq!(e.code, ErrorCode::Conflict);
-        assert_eq!(e.message, crate::api::install::RELATIVE_DOWNLOAD_FOLDER);
+        assert_eq!(
+            e.message,
+            fm_api::ErrorKey::InstallRelativeDownloadFolder.message()
+        );
     }
 
     let folder = lib.dir.path().join("Installed");

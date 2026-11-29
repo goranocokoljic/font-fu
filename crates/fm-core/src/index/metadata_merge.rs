@@ -148,7 +148,7 @@ impl MergePlan {
                         && c.other_face == choice.take
                 })
                 .ok_or_else(|| {
-                    FmError::invalid(format!(
+                    FmError::uncoded_invalid(format!(
                         "Face {} has no conflict on that field with face {}.",
                         choice.kept_face, choice.take
                     ))
@@ -253,7 +253,8 @@ fn names(conn: &Connection, faces: &[FaceId]) -> FmResult<Vec<(FaceId, String, u
             .query_row([face.0], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()
             .map_err(|e| db_error(&e))?;
-        let (name, index) = row.ok_or_else(|| FmError::not_found(format!("Face {face}")))?;
+        let (name, index) =
+            row.ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))?;
         out.push((*face, name, index));
     }
     Ok(out)

@@ -23,7 +23,7 @@ impl Index {
             })
             .optional()
             .map_err(|e| db_error(&e))?;
-        blob.ok_or_else(|| FmError::not_found(format!("Face {face}")))
+        blob.ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))
     }
 
     /// The stored `cmap` of the face `face`; empty when the face was indexed
@@ -80,7 +80,7 @@ impl Index {
                     .query_row([face.0], |row| row.get(0))
                     .optional()
                     .map_err(|e| db_error(&e))?
-                    .ok_or_else(|| FmError::not_found(format!("Face {face}")))?;
+                    .ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))?;
                 let stored = json.and_then(|j| serde_json::from_str::<Metrics>(&j).ok());
                 let factor = stored.map_or(1.0, |m| metrics::size_factor(&m, req.basis));
                 Ok(SizeFactor { face, factor })

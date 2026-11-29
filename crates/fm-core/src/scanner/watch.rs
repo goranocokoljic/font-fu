@@ -418,11 +418,11 @@ impl<W: notify::Watcher> Worker<W> {
 
     fn add(&mut self, root: &Path, how: Added) -> FmResult<()> {
         if self.sources.contains_key(root) {
-            return Err(FmError::invalid("The folder is already a source.")
+            return Err(FmError::uncoded_invalid("The folder is already a source.")
                 .with_detail(root.display().to_string()));
         }
         if !root.is_dir() {
-            return Err(FmError::invalid("The source is not a folder.")
+            return Err(FmError::uncoded_invalid("The source is not a folder.")
                 .with_detail(root.display().to_string()));
         }
         let (paused, next_rescan) = match how {
@@ -654,12 +654,12 @@ fn lock(index: &Mutex<FileIndex>) -> MutexGuard<'_, FileIndex> {
 }
 
 fn not_a_source(root: &Path) -> FmError {
-    FmError::not_found("The source folder").with_detail(root.display().to_string())
+    FmError::uncoded_not_found("The source folder").with_detail(root.display().to_string())
 }
 
 fn watch_error(message: &str, path: &Path, e: notify::Error) -> FmError {
     match e.kind {
-        notify::ErrorKind::Io(io) => FmError::io(message, path, &io),
+        notify::ErrorKind::Io(io) => FmError::uncoded_io(message, path, &io),
         notify::ErrorKind::PathNotFound => FmError::new(ErrorCode::NotFound, message)
             .with_detail(format!("{}: not found", path.display())),
         kind => FmError::new(ErrorCode::Io, message)

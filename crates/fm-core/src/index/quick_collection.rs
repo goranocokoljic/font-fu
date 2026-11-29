@@ -48,7 +48,7 @@ impl Index {
                 .map_err(|e| db_error(&e))?;
             for FaceId(face) in faces {
                 if !known.exists([face]).map_err(|e| db_error(&e))? {
-                    return Err(FmError::not_found(format!("Face {face}")));
+                    return Err(FmError::uncoded_not_found(format!("Face {face}")));
                 }
             }
             let mut add = tx

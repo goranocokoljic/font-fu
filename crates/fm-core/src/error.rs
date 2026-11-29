@@ -5,12 +5,23 @@
 //! developer detail (the underlying error, a path). It converts losslessly into
 //! [`fm_api::ApiError`], so errors cross the API as structured data and never
 //! as a bare string.
+//!
+//! From E59.2 an error is built from its own code, an [`ErrorKey`], and its
+//! values: [`FmError::coded`] and the helpers [`FmError::not_found`],
+//! [`FmError::invalid`], [`FmError::unsupported`] and [`FmError::io`] take a
+//! key, and the English sentence is made from the key and the values in one
+//! place ([`ErrorKey::render`]). [`FmError::internal`] takes none: a bug has
+//! one general message for the user and its detail for the log.
+//!
+//! The `uncoded_*` helpers are the errors not yet given a key (the rest of
+//! the core, E59.3): they still work, and have no code of their own.
 
 use std::fmt;
 use std::io;
 use std::path::Path;
 
-use fm_api::{ApiError, ErrorCode};
+use fm_api::error_key::params_of;
+use fm_api::{ApiError, ErrorCode, ErrorKey, ErrorParams};
 
 /// The result of every fallible core function.
 pub type FmResult<T> = Result<T, FmError>;
@@ -21,16 +32,42 @@ pub struct FmError {
     code: ErrorCode,
     message: String,
     detail: Option<String>,
+    key: Option<ErrorKey>,
+    params: ErrorParams,
 }
 
 impl FmError {
-    /// An error with a code and a user-facing message.
+    /// An error with a code and a user-facing message, and no key of its
+    /// own (E59.3 gives the rest of the core's errors theirs).
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),
             detail: None,
+            key: None,
+            params: ErrorParams::new(),
         }
+    }
+
+    /// The error `key` with its values: the key's kind, and its English
+    /// sentence with the values filled in.
+    pub fn coded<V: fmt::Display>(
+        key: ErrorKey,
+        params: impl IntoIterator<Item = (&'static str, V)>,
+    ) -> Self {
+        let params = params_of(key, params);
+        Self {
+            code: key.code(),
+            message: key.render(&params),
+            detail: None,
+            key: Some(key),
+            params,
+        }
+    }
+
+    /// The error `key`, which takes no values.
+    pub fn of(key: ErrorKey) -> Self {
+        Self::coded(key, std::iter::empty::<(&str, &str)>())
     }
 
     /// Adds the developer detail.
@@ -40,31 +77,77 @@ impl FmError {
         self
     }
 
-    /// `what` (for example "face 12") does not exist.
-    pub fn not_found(what: impl fmt::Display) -> Self {
-        Self::new(ErrorCode::NotFound, format!("{what} was not found."))
+    /// Something the user named does not exist: `key` is an
+    /// [`ErrorCode::NotFound`] key.
+    pub fn not_found<V: fmt::Display>(
+        key: ErrorKey,
+        params: impl IntoIterator<Item = (&'static str, V)>,
+    ) -> Self {
+        debug_assert_eq!(key.code(), ErrorCode::NotFound, "{key}");
+        Self::coded(key, params)
     }
 
-    /// The request is not valid; `why` says what to change.
-    pub fn invalid(why: impl Into<String>) -> Self {
-        Self::new(ErrorCode::InvalidRequest, why)
+    /// The request is not valid: `key` is an [`ErrorCode::InvalidRequest`]
+    /// key whose sentence says what to change.
+    pub fn invalid<V: fmt::Display>(
+        key: ErrorKey,
+        params: impl IntoIterator<Item = (&'static str, V)>,
+    ) -> Self {
+        debug_assert_eq!(key.code(), ErrorCode::InvalidRequest, "{key}");
+        Self::coded(key, params)
     }
 
-    /// The font or the platform does not support the action.
-    pub fn unsupported(why: impl Into<String>) -> Self {
-        Self::new(ErrorCode::Unsupported, why)
+    /// The font or the platform does not support the action: `key` is an
+    /// [`ErrorCode::Unsupported`] key.
+    pub fn unsupported<V: fmt::Display>(
+        key: ErrorKey,
+        params: impl IntoIterator<Item = (&'static str, V)>,
+    ) -> Self {
+        debug_assert_eq!(key.code(), ErrorCode::Unsupported, "{key}");
+        Self::coded(key, params)
     }
 
-    /// A bug. `detail` says where; the user sees a generic sentence.
+    /// A bug. `detail` says where; the user sees a generic sentence, and
+    /// there is no key: a bug has one general message.
     pub fn internal(detail: impl Into<String>) -> Self {
         Self::new(ErrorCode::Internal, "Something went wrong inside Font Fu.").with_detail(detail)
     }
 
-    /// A file or OS call on `path` failed. `message` is the sentence for the
-    /// user; the path and the OS error go into the detail. A missing file maps
-    /// to [`ErrorCode::NotFound`] and a refused one to
-    /// [`ErrorCode::PermissionDenied`], so a program can tell them apart.
-    pub fn io(message: impl Into<String>, path: &Path, err: &io::Error) -> Self {
+    /// A file or OS call on `path` failed. `key` (an [`ErrorCode::Io`] key)
+    /// and its values make the sentence for the user; the path and the OS
+    /// error go into the detail. A missing file maps to
+    /// [`ErrorCode::NotFound`] and a refused one to
+    /// [`ErrorCode::PermissionDenied`], so a program can tell them apart;
+    /// the key stays the same.
+    pub fn io<V: fmt::Display>(
+        key: ErrorKey,
+        params: impl IntoIterator<Item = (&'static str, V)>,
+        path: &Path,
+        err: &io::Error,
+    ) -> Self {
+        debug_assert_eq!(key.code(), ErrorCode::Io, "{key}");
+        let mut e = Self::coded(key, params).with_detail(format!("{}: {err}", path.display()));
+        e.code = io_code(err);
+        e
+    }
+
+    /// Not yet given a key (E59.3): `what` (for example "face 12") does not exist.
+    pub fn uncoded_not_found(what: impl fmt::Display) -> Self {
+        Self::new(ErrorCode::NotFound, format!("{what} was not found."))
+    }
+
+    /// Not yet given a key (E59.3): the request is not valid; `why` says what to change.
+    pub fn uncoded_invalid(why: impl Into<String>) -> Self {
+        Self::new(ErrorCode::InvalidRequest, why)
+    }
+
+    /// Not yet given a key (E59.3): the font or the platform does not support the action.
+    pub fn uncoded_unsupported(why: impl Into<String>) -> Self {
+        Self::new(ErrorCode::Unsupported, why)
+    }
+
+    /// Not yet given a key (E59.3): a file or OS call on `path` failed; see [`FmError::io`].
+    pub fn uncoded_io(message: impl Into<String>, path: &Path, err: &io::Error) -> Self {
         Self::new(io_code(err), message).with_detail(format!("{}: {err}", path.display()))
     }
 
@@ -81,6 +164,16 @@ impl FmError {
     /// The developer detail, if any.
     pub fn detail(&self) -> Option<&str> {
         self.detail.as_deref()
+    }
+
+    /// The error's own code, if it has one.
+    pub fn key(&self) -> Option<ErrorKey> {
+        self.key
+    }
+
+    /// The error's values by name.
+    pub fn params(&self) -> &ErrorParams {
+        &self.params
     }
 }
 
@@ -109,20 +202,24 @@ impl std::error::Error for FmError {}
 
 impl From<FmError> for ApiError {
     fn from(e: FmError) -> Self {
-        Self {
-            code: e.code,
-            message: e.message,
-            detail: e.detail,
-        }
+        let mut api = Self::new(e.code, e.message);
+        api.detail = e.detail;
+        api.key = e.key.map(|k| k.as_str().to_owned());
+        api.params = e.params;
+        api
     }
 }
 
+/// A key this version does not know is dropped; the code, the message and
+/// the values are kept.
 impl From<ApiError> for FmError {
     fn from(e: ApiError) -> Self {
         Self {
+            key: e.error_key(),
             code: e.code,
             message: e.message,
             detail: e.detail,
+            params: e.params,
         }
     }
 }
@@ -133,7 +230,7 @@ mod tests {
 
     #[test]
     fn crosses_the_api_as_structured_data() {
-        let e = FmError::not_found("face 7").with_detail("no row 7 in face");
+        let e = FmError::uncoded_not_found("face 7").with_detail("no row 7 in face");
         let api: ApiError = e.into();
         let json = serde_json::to_value(&api).unwrap();
         assert_eq!(
@@ -142,18 +239,35 @@ mod tests {
                 "code": "notFound",
                 "message": "face 7 was not found.",
                 "detail": "no row 7 in face",
+                "key": null,
+                "params": {},
             })
         );
     }
 
     #[test]
+    fn a_coded_error_crosses_the_api_with_its_key_and_values() {
+        let e = FmError::not_found(ErrorKey::FolderNotFound, [("path", "D:\\Fonts")]);
+        assert_eq!(e.code(), ErrorCode::NotFound);
+        assert_eq!(e.message(), "The folder D:\\Fonts was not found.");
+        assert_eq!(e.key(), Some(ErrorKey::FolderNotFound));
+        let json = serde_json::to_value(ApiError::from(e.clone())).unwrap();
+        assert_eq!(json["key"], "folder.notFound");
+        assert_eq!(json["params"], serde_json::json!({ "path": "D:\\Fonts" }));
+        let back = FmError::from(ApiError::from(e.clone()));
+        assert_eq!(back, e);
+    }
+
+    #[test]
     fn round_trips_through_api_error_without_loss() {
-        let e = FmError::unsupported("Type 1 fonts cannot be activated.").with_detail("x.pfb");
+        let e =
+            FmError::uncoded_unsupported("Type 1 fonts cannot be activated.").with_detail("x.pfb");
         let back = FmError::from(ApiError::from(e.clone()));
         assert_eq!(back, e);
         assert_eq!(back.code(), ErrorCode::Unsupported);
         assert_eq!(back.message(), "Type 1 fonts cannot be activated.");
         assert_eq!(back.detail(), Some("x.pfb"));
+        assert_eq!(back.key(), None);
     }
 
     #[test]
@@ -162,6 +276,7 @@ mod tests {
         assert_eq!(e.message(), "Something went wrong inside Font Fu.");
         assert!(!e.message().contains("index.rs"));
         assert_eq!(e.detail(), Some("index.rs:42: row without a family"));
+        assert_eq!(e.key(), None, "a bug has no key of its own");
         assert_eq!(
             e.to_string(),
             "Something went wrong inside Font Fu. (index.rs:42: row without a family)"
@@ -169,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn io_errors_keep_their_kind_and_put_the_path_in_the_detail() {
+    fn io_errors_keep_their_kind_and_key_and_put_the_path_in_the_detail() {
         let path = Path::new("fonts").join("ünï.ttf");
         let cases = [
             (io::ErrorKind::NotFound, ErrorCode::NotFound),
@@ -179,18 +294,28 @@ mod tests {
         ];
         for (kind, code) in cases {
             let os = io::Error::new(kind, "os says no");
-            let e = FmError::io("The font could not be read.", &path, &os);
+            let e = FmError::io(
+                ErrorKey::InstallNotSaved,
+                std::iter::empty::<(&str, &str)>(),
+                &path,
+                &os,
+            );
             assert_eq!(e.code(), code, "{kind:?}");
-            assert_eq!(e.message(), "The font could not be read.");
+            assert_eq!(e.key(), Some(ErrorKey::InstallNotSaved));
+            assert_eq!(e.message(), "The downloaded fonts could not be saved.");
             let detail = e.detail().unwrap();
             assert!(detail.contains("ünï.ttf"), "{detail}");
             assert!(detail.contains("os says no"), "{detail}");
+
+            let old = FmError::uncoded_io("The font could not be read.", &path, &os);
+            assert_eq!(old.code(), code, "{kind:?}");
+            assert_eq!(old.key(), None, "an error not yet converted has no key");
         }
     }
 
     #[test]
     fn detail_is_absent_until_added() {
-        let api = ApiError::from(FmError::invalid("The name is empty."));
+        let api = ApiError::from(FmError::of(ErrorKey::FolderPairSameFolder));
         assert_eq!(api.detail, None);
         assert_eq!(api.code, ErrorCode::InvalidRequest);
     }

@@ -9,13 +9,14 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
+use crate::ErrorKey;
 use crate::activation::ActivationMode;
 use crate::cleanup::{
     ActivationMove, CleanupAction, CleanupFile, CleanupScope, PlanCleanupRequest, RemoveAs,
     StayReason,
 };
 use crate::library::{DuplicateCopy, DuplicateGroup, DuplicateKind, DuplicateLevel, DuplicateSet};
-use crate::{ApiError, ApiResult};
+use crate::{ApiError, ApiResult, ErrorCode};
 
 /// The keeper of `set` by [`DuplicateGroup::choose_keeper`], among the
 /// copies outside the system folders; `None` when every copy is a system copy.
@@ -41,6 +42,15 @@ pub(super) fn keeper(set: &DuplicateSet) -> Option<String> {
     };
     group.choose_keeper();
     group.copies.first().map(|c| c.path.clone())
+}
+
+/// A plan that names a set that is gone: `duplicateSet.gone`, refused as an
+/// invalid plan (`InvalidRequest`, as fm-core's planner answers; the CLI
+/// exits 2) while the draft answers `NotFound` for the same sentence.
+fn plan_set_gone(set: &str) -> ApiError {
+    let mut e = ApiError::coded(ErrorKey::DuplicateSetGone, [("set", set)]);
+    e.code = ErrorCode::InvalidRequest;
+    e
 }
 
 fn name(path: &str) -> String {
@@ -72,14 +82,15 @@ pub(super) fn plan(
     in_scope: &dyn Fn(&str) -> bool,
 ) -> ApiResult<(u32, Vec<CleanupFile>)> {
     for k in &req.keepers {
-        let set = all.iter().find(|s| s.id == k.set).ok_or_else(|| {
-            ApiError::invalid(format!("{} is not a duplicate set any more.", k.set))
-        })?;
+        let set = all
+            .iter()
+            .find(|s| s.id == k.set)
+            .ok_or_else(|| plan_set_gone(&k.set))?;
         if !set.copies.iter().any(|c| c.path == k.keep) {
-            return Err(ApiError::invalid(format!(
-                "{} is not a copy of {}.",
-                k.keep, k.set
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::DuplicateSetNotACopy,
+                [("path", &k.keep), ("set", &k.set)],
+            ));
         }
     }
     let keeper_of = |set: &DuplicateSet| {
@@ -111,7 +122,7 @@ pub(super) fn plan(
     };
     if let CleanupScope::FolderPair { keep, remove, .. } = &req.scope {
         if keep == remove {
-            return Err(ApiError::invalid("Choose two different folders."));
+            return Err(ApiError::of(ErrorKey::FolderPairSameFolder));
         }
         let under = |p: &str, dir: &str| Path::new(p).starts_with(dir);
         let mut files = Vec::new();
@@ -157,9 +168,10 @@ pub(super) fn plan(
         CleanupScope::Sets { ids } => {
             let mut out: Vec<&DuplicateSet> = Vec::new();
             for id in ids {
-                let s = all.iter().find(|s| s.id == *id).ok_or_else(|| {
-                    ApiError::invalid(format!("{id} is not a duplicate set any more."))
-                })?;
+                let s = all
+                    .iter()
+                    .find(|s| s.id == *id)
+                    .ok_or_else(|| plan_set_gone(id))?;
                 if !out.iter().any(|o| o.id == s.id) {
                     out.push(s);
                 }

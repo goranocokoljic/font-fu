@@ -20,8 +20,10 @@ use crate::{FmError, FmResult};
 pub fn face_palettes(data: &[u8], collection_index: u32) -> FmResult<Vec<Palette>> {
     let sfnt = sfnt_data(data)?;
     let font = FontRef::from_index(&sfnt, collection_index).map_err(|e| {
-        FmError::unsupported("The font's palettes cannot be read: its font data is malformed.")
-            .with_detail(format!("the font header: {e}"))
+        FmError::uncoded_unsupported(
+            "The font's palettes cannot be read: its font data is malformed.",
+        )
+        .with_detail(format!("the font header: {e}"))
     })?;
     Ok(palettes(&font))
 }

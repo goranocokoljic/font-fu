@@ -134,8 +134,9 @@ pub fn cell(value: &str) -> Cow<'_, str> {
 /// Writes `csv` to `path`, the file the user picked, replacing it. A file
 /// that cannot be written is an error with the path in its detail.
 pub fn save(path: &Path, csv: &str) -> FmResult<()> {
-    std::fs::write(path, csv)
-        .map_err(|e| FmError::io("The license inventory could not be saved there.", path, &e))
+    std::fs::write(path, csv).map_err(|e| {
+        FmError::uncoded_io("The license inventory could not be saved there.", path, &e)
+    })
 }
 
 fn format_label(f: FontFormat) -> &'static str {

@@ -48,7 +48,7 @@ impl Index {
     pub fn pin_instance(&mut self, req: &PinInstanceRequest) -> FmResult<VirtualStyle> {
         let name = req.name.trim();
         if name.is_empty() {
-            return Err(FmError::invalid("Give the style a name."));
+            return Err(FmError::uncoded_invalid("Give the style a name."));
         }
         let holder = holder(&self.conn, req.collection, req.set)?;
         let (label, axes) = face_axes(&self.conn, req.face)?;
@@ -91,7 +91,7 @@ impl Index {
             .execute("DELETE FROM virtual_style WHERE id = ?1", [id.0])
             .map_err(|e| db_error(&e))?;
         if deleted == 0 {
-            return Err(FmError::not_found(format!("Virtual style {id}")));
+            return Err(FmError::uncoded_not_found(format!("Virtual style {id}")));
         }
         self.mirror_sidecars();
         Ok(())
@@ -102,7 +102,7 @@ impl Index {
             .query_row(&format!("{STYLE} WHERE id = ?1"), [id.0], style_row)
             .optional()
             .map_err(|e| db_error(&e))?
-            .ok_or_else(|| FmError::not_found(format!("Virtual style {id}")))?
+            .ok_or_else(|| FmError::uncoded_not_found(format!("Virtual style {id}")))?
     }
 }
 
@@ -117,27 +117,27 @@ pub(crate) fn resolve_coordinates(
     requested: &[AxisValue],
 ) -> FmResult<Vec<AxisValue>> {
     if axes.is_empty() {
-        return Err(FmError::invalid(format!(
+        return Err(FmError::uncoded_invalid(format!(
             "“{label}” is not a variable font, so it has no instances to pin."
         )));
     }
     for (i, c) in requested.iter().enumerate() {
         let Some(axis) = axes.iter().find(|a| a.tag == c.tag) else {
             let tags: Vec<&str> = axes.iter().map(|a| a.tag.as_str()).collect();
-            return Err(FmError::invalid(format!(
+            return Err(FmError::uncoded_invalid(format!(
                 "“{label}” has no axis “{}”. Its axes are {}.",
                 c.tag,
                 tags.join(", ")
             )));
         };
         if requested[..i].iter().any(|o| o.tag == c.tag) {
-            return Err(FmError::invalid(format!(
+            return Err(FmError::uncoded_invalid(format!(
                 "The axis “{}” is given twice.",
                 c.tag
             )));
         }
         if !c.value.is_finite() || c.value < axis.min || c.value > axis.max {
-            return Err(FmError::invalid(format!(
+            return Err(FmError::uncoded_invalid(format!(
                 "{} ({}) goes from {} to {}; {} is outside it.",
                 axis.name, axis.tag, axis.min, axis.max, c.value
             )));
@@ -321,9 +321,9 @@ fn holder(
                 )
                 .optional()
                 .map_err(|e| db_error(&e))?
-                .ok_or_else(|| FmError::not_found(format!("Collection {c}")))?;
+                .ok_or_else(|| FmError::uncoded_not_found(format!("Collection {c}")))?;
             if smart {
-                return Err(FmError::invalid(
+                return Err(FmError::uncoded_invalid(
                     "A virtual style goes in a manual collection or a set, not a smart collection.",
                 ));
             }
@@ -335,11 +335,11 @@ fn holder(
                 .and_then(|mut st| st.exists([s.0]))
                 .map_err(|e| db_error(&e))?;
             if !exists {
-                return Err(FmError::not_found(format!("Set {s}")));
+                return Err(FmError::uncoded_not_found(format!("Set {s}")));
             }
             Ok(Holder::Set(s.0))
         }
-        _ => Err(FmError::invalid(
+        _ => Err(FmError::uncoded_invalid(
             "Choose one collection or one set for the virtual style.",
         )),
     }
@@ -356,7 +356,7 @@ fn face_axes(conn: &Connection, face: FaceId) -> FmResult<(String, Vec<Axis>)> {
         )
         .optional()
         .map_err(|e| db_error(&e))?
-        .ok_or_else(|| FmError::not_found(format!("Face {face}")))?;
+        .ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))?;
     let axes = if variable {
         serde_json::from_str(&axes).unwrap_or_default()
     } else {

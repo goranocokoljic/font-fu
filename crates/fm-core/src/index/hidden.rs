@@ -397,7 +397,8 @@ impl Index {
             )
             .optional()
             .map_err(|e| db_error(&e))?;
-        let (set, hashes) = found.ok_or_else(|| FmError::not_found(format!("Decision {id}")))?;
+        let (set, hashes) =
+            found.ok_or_else(|| FmError::uncoded_not_found(format!("Decision {id}")))?;
         let hashes: Vec<String> = hashes.split(',').map(str::to_owned).collect();
         forget(&self.conn, &set, &hashes)?;
         self.mirror_sidecars();

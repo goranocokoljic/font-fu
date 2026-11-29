@@ -12,7 +12,7 @@ use std::path::Path;
 
 use fm_api::settings::{InterfaceSize, Settings};
 use fm_api::setup::{SetupAnswer, SetupStep};
-use fm_api::{ApiError, ErrorCode};
+use fm_api::{ApiError, ErrorCode, ErrorKey};
 use serde::{Deserialize, Serialize};
 
 /// The JSON key of `Settings::start_at_login`, left out of the file.
@@ -91,14 +91,10 @@ impl Config {
         let text = match fs::read_to_string(path) {
             Ok(text) => text,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
-            Err(e) => return Err(io_error("The settings file could not be read.", path, &e)),
+            Err(e) => return Err(io_error(ErrorKey::SettingsNotRead, path, &e)),
         };
         let invalid = |e: serde_json::Error| {
-            ApiError::new(
-                ErrorCode::InvalidRequest,
-                "The settings file is not valid. Fix or remove it to use the defaults.",
-            )
-            .with_detail(format!("{}: {e}", path.display()))
+            ApiError::of(ErrorKey::SettingsNotValid).with_detail(format!("{}: {e}", path.display()))
         };
         let value: serde_json::Value = serde_json::from_str(&text).map_err(invalid)?;
         let unknown_size = value
@@ -137,12 +133,12 @@ impl Config {
     /// Writes the config file, creating its folder. The write goes to a
     /// temporary file first, so a crash never leaves a half-written file.
     pub fn save(&self, path: &Path) -> Result<(), ApiError> {
-        let failed = "The settings could not be saved.";
+        let failed = ErrorKey::SettingsNotSaved;
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).map_err(|e| io_error(failed, dir, &e))?;
         }
         let internal = |e: serde_json::Error| {
-            ApiError::new(ErrorCode::Internal, failed).with_detail(e.to_string())
+            ApiError::new(ErrorCode::Internal, failed.message()).with_detail(e.to_string())
         };
         let mut value = serde_json::to_value(self).map_err(internal)?;
         // The login state is the OS's login entry (ADR 0011), never stored;
@@ -164,8 +160,9 @@ impl Config {
     }
 }
 
-fn io_error(message: &str, path: &Path, e: &io::Error) -> ApiError {
-    ApiError::new(ErrorCode::Io, message).with_detail(format!("{}: {e}", path.display()))
+/// `key` (an `Io` key) with the path and the OS error in the detail.
+fn io_error(key: ErrorKey, path: &Path, e: &io::Error) -> ApiError {
+    ApiError::of(key).with_detail(format!("{}: {e}", path.display()))
 }
 
 #[cfg(test)]

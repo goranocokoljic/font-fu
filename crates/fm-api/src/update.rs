@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ApiError, ApiResult, ErrorCode};
+use crate::{ApiError, ApiResult, ErrorKey};
 
 /// How far an update moves the app, by semantic version.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -259,9 +259,9 @@ pub fn check_settings_update(
     let reason = support
         .and_then(|s| s.reason.clone())
         .unwrap_or_else(|| "This copy of Font Fu does not update itself.".to_owned());
-    Err(ApiError::new(
-        ErrorCode::Unsupported,
-        format!("Font Fu cannot install updates when you quit here. {reason}"),
+    Err(ApiError::coded(
+        ErrorKey::UpdateQuitInstallRefused,
+        [("reason", reason)],
     ))
 }
 
@@ -350,20 +350,17 @@ impl InstallUpdateRequest {
     /// downloaded or installed.
     pub fn check(&self, pending: &AvailableUpdate) -> ApiResult<()> {
         if self.version != pending.version {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                format!(
-                    "Version {} is no longer the update on offer. Check for updates again.",
-                    self.version
-                ),
+            return Err(ApiError::coded(
+                ErrorKey::UpdateNoLongerOffered,
+                [("version", &self.version)],
             )
             .with_detail(format!("pending update is {}", pending.version)));
         }
         if pending.needs_second_confirmation() && !self.confirm_major {
-            return Err(ApiError::invalid(format!(
-                "Version {} is a major update. Confirm it a second time to install it.",
-                pending.version
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::UpdateConfirmMajor,
+                [("version", &pending.version)],
+            ));
         }
         Ok(())
     }
@@ -392,7 +389,7 @@ pub fn update_kind(current: &str, offered: &str) -> ApiResult<Option<UpdateKind>
 fn parse(version: &str) -> ApiResult<semver::Version> {
     let text = version.trim();
     semver::Version::parse(text.strip_prefix('v').unwrap_or(text)).map_err(|e| {
-        ApiError::invalid(format!("{version:?} is not a version number."))
+        ApiError::coded(ErrorKey::UpdateBadVersion, [("version", version)])
             .with_detail(e.to_string())
     })
 }
@@ -400,6 +397,7 @@ fn parse(version: &str) -> ApiResult<semver::Version> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ErrorCode;
 
     fn kind(current: &str, offered: &str) -> Option<UpdateKind> {
         update_kind(current, offered).expect("valid versions")

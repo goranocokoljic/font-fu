@@ -140,7 +140,7 @@ impl Index {
     pub fn open(path: &Path) -> FmResult<Opened> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).map_err(|e| {
-                FmError::io("The library index folder could not be created.", dir, &e)
+                FmError::uncoded_io("The library index folder could not be created.", dir, &e)
             })?;
         }
         match Self::open_checked(path) {
@@ -251,7 +251,7 @@ impl Index {
         let current = user_version(&self.conn)?;
         if current > SCHEMA_VERSION {
             return Err(Damage::Other(
-                FmError::unsupported(
+                FmError::uncoded_unsupported(
                     "The library index was made by a newer Font Fu. Update the app to open it.",
                 )
                 .with_detail(format!(
