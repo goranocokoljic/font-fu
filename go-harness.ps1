@@ -963,6 +963,10 @@ function Invoke-Story {
             }
             'ci' {
                 $script:Stage = 'ci'; $script:Phase = 'ci'; $script:StageStart = Get-Date
+                # The issue's ci:defer goes on the PR (E59.14), if the build stage did not put it there.
+                $lr = Invoke-Node 'issue.mjs' @('copy-labels', "$($s.issue)", '--pr', "$($s.pr)")
+                if ($lr.Code -ne 0) { Write-Log "    ! could not copy the issue's labels to PR #$($s.pr): $($lr.Err.Trim())" 'Yellow' }
+                elseif ($lr.Out.Trim()) { Write-Log "    $($lr.Out.Trim())" 'DarkGray' }
                 $bench = $s.numeric -and $s.after_ci -eq 'finalize'
                 $script:PhaseDetail = "waiting for $(@($Cfg.ci.required_checks).Count) OS$(if ($bench) { ' + bench' }) on PR #$($s.pr)"
                 Write-Log "=== #$($s.issue) CI: $($script:PhaseDetail) (no tokens spent while waiting) ===" 'Cyan'

@@ -18,12 +18,14 @@
 // its job part ("windows"). A story is green only when ALL of them conclude
 // `success` — a Windows-only pass is not a pass. For a light or frontend PR
 // (ci-scope.mjs) ci.yml skips the OS jobs and runs `ci.light_check` or
-// `ci.frontend_check` alone; that job's run stands in for all three.
+// `ci.frontend_check` alone; that job's run stands in for all three. For a
+// `ci:defer` PR (scope linux) ci.yml runs the Linux OS job alone
+// (`ci.defer_check`); it stands in for Windows and macOS.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns } from './lib.mjs';
+import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns, deferCheck } from './lib.mjs';
 import { blocking, changesNative } from '../bench/lib.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -120,7 +122,7 @@ async function waitFor(sha, names, cfg, deadline, pr = null, opts = {}) {
   for (;;) {
     // The light or frontend job (a PR with harness scripts, developer docs or
     // frontend code only) stands in for the OS jobs ci.yml skipped.
-    const runs = withLight(checkRuns(sha, opts), names, opts.light);
+    const runs = withLight(checkRuns(sha, opts), names, opts.light, 'conclusion', opts.defer);
     const found = names.map((n) => ({ want: n, run: matchCheck(n, runs) }));
     // No run yet and the PR conflicts with main: GitHub will never start one.
     if (pr && found.every((f) => !f.run) && mergeable(pr) === 'CONFLICTING') return 'conflict';
@@ -182,7 +184,7 @@ async function main() {
   if (!existsSync('.github/workflows/ci.yml')) {
     verdict = { status: 'no-ci', sha, checks: [], failed: [], bench: null, note: '.github/workflows/ci.yml does not exist (E1.2 not merged?)' };
   } else {
-    const found = await waitFor(sha, cfg.ci.required_checks, cfg, deadline, pr.number, { light: standIns(cfg) });
+    const found = await waitFor(sha, cfg.ci.required_checks, cfg, deadline, pr.number, { light: standIns(cfg), defer: deferCheck(cfg) });
     if (found === 'conflict') {
       verdict = { status: 'conflict', sha, checks: [], failed: [], bench: null, note: 'the PR conflicts with main, so no CI runs' };
     } else if (!found) {

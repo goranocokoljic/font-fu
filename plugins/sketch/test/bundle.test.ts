@@ -89,8 +89,9 @@ describe('pnpm --filter @fm/sketch-plugin build', () => {
 describe('CI', () => {
   it('builds the bundle on every OS of the matrix', () => {
     const ci = readFileSync(join(root, '..', '..', '.github/workflows/ci.yml'), 'utf-8');
+    // The matrix is a JSON list in ci.yml (E59.14: a `ci:defer` run has the Linux entry alone).
     for (const os of ['windows-latest', 'macos-latest', 'ubuntu-latest']) {
-      expect(ci).toContain(`os: ${os}`);
+      expect(ci).toMatch(new RegExp(`"?os"?:\\s*"?${os}`));
     }
     expect(ci).toContain('pnpm --filter @fm/sketch-plugin build');
     expect(ci).toContain('test -f plugins/sketch/dist/font-manager.sketchplugin.zip');

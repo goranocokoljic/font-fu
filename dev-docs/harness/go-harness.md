@@ -13,13 +13,13 @@ as briefed in `dev-docs/HARNESS-ADAPTATION.md`.
 | `.claude/skills/go-cycle/SKILL.md` | one story, one stage: `build`, `ci-fix`, `review`, `finalize` |
 | `.claude/commands/fm-review.md` | the code review (must/should, verified, verify-mode later cycles) |
 | `scripts/harness/pick.mjs` | Definition of Ready, lane choice, ordering, overlap, dry run |
-| `scripts/harness/ci-scope.mjs` | the CI scope of a change: `light`, `frontend` or `full` (see CI scopes) |
-| `scripts/harness/ci-wait.mjs` | waits for `ci / windows`, `ci / macos`, `ci / linux` (or the `light` / `frontend` job that stands in for them) (+ bench) |
+| `scripts/harness/ci-scope.mjs` | the CI scope of a change: `light`, `frontend`, `linux` or `full` (see CI scopes) |
+| `scripts/harness/ci-wait.mjs` | waits for `ci / windows`, `ci / macos`, `ci / linux` (or the `light` / `frontend` job that stands in for them, or `ci / linux` alone for a `ci:defer` PR) (+ bench) |
 | `scripts/harness/main-check.mjs` | the keeper's facts: is `main` red (a red full run counts over newer frontend runs), which job and step, runner or code; the state of a fix PR |
 | `scripts/harness/full-run.mjs` | the keeper's question: start a full CI run on `main` now? (see CI scopes) |
 | `scripts/harness/install-keeper.ps1` | registers the keeper as a logon task (Task Scheduler) |
 | `.claude/skills/fix-main/SKILL.md` | the keeper's agent run: fix a flaky test for good or revert the bad commit, open a PR |
-| `scripts/harness/issue.mjs` | fm-meta, criteria tick with evidence, `harness:blocked`, `labels` (creates the harness labels, `ci:full` among them, at every lane start) |
+| `scripts/harness/issue.mjs` | fm-meta, criteria tick with evidence, `harness:blocked`, `labels` (creates the harness labels, `ci:full` and `ci:defer` among them, at every lane start), `copy-labels` (puts the issue's `ci:defer` on the story's PR) |
 | `scripts/harness/kb.mjs` | review knowledge base (lessons, retrieval, graduation) |
 | `scripts/harness/epic-sync.mjs` | summary comment on the epic when a story closes; closes done epics |
 | `scripts/harness/loop-check.mjs` | convergence guard after each story |
@@ -157,12 +157,13 @@ memory if a cold start is needed, and the decision record reviewers read.
 ## CI scopes
 
 `scripts/harness/ci-scope.mjs` (the `scope` job of `.github/workflows/ci.yml`)
-reads the changed files of a PR or a push to `main` and gives one of three answers:
+reads the changed files of a PR or a push to `main` and gives one of four answers:
 
 | Scope | When | ci.yml runs | The harness reads |
 |---|---|---|---|
 | `light` | every file is a harness script or a developer doc: `scripts/harness/`, `dev-docs/`, `docs/adr/`, `.claude/`, `go-harness.*`, `CLAUDE.md` | the `light` job alone: ESLint and the script tests on Linux | `ci / light` (`ci.light_check`) |
 | `frontend` | every file is under `apps/desktop/src/` (but not `src/api/types.ts`, generated from fm-api), `apps/desktop/e2e/`, `apps/desktop/public/`, or is `apps/desktop/index.html`, or is light | the `frontend` job alone (Linux, no Rust, 20 min): `pnpm lint:js`, `pnpm test`, the desktop build (`vue-tsc`, `vite build`), the Playwright browser, `pnpm test:e2e` | `ci / frontend` (`ci.frontend_check`) |
+| `linux` | it would be `full`, the PR carries `ci:defer` (not `ci:full`), and no file is code that differs by system (below) | the Linux job of the matrix alone: lint, Rust tests, Vitest, e2e, Tauri build; not Windows, not macOS | `ci / linux` alone (`ci.defer_check`) |
 | `full` | anything else, and everything the script cannot tell (no file list, an API error, 300+ files, a manual run) | the three OS jobs (lint, Rust tests, Vitest, e2e, Tauri build) | `ci / windows`, `ci / macos`, `ci / linux` |
 
 Never frontend: `apps/desktop/src-tauri/`, `crates/`, `Cargo.*`, any
@@ -174,6 +175,25 @@ so is the push to `main` its merge makes. A person adds the label to force the
 matrix (then pushes, or re-runs the workflow: the scope job reads the labels
 when it runs). `/fix-main` puts it on every fix PR. `issue.mjs labels` creates it
 at every lane start.
+
+**`ci:defer` (E59.14).** A story's issue carries it from
+`dev-docs/redesign/issues.json` (the import creates the label; `issue.mjs labels`
+creates it at every lane start too). The build stage puts it on the PR, and the
+harness copies it from the issue before it waits for CI (`issue.mjs copy-labels`).
+A change that would be `full` then runs the Linux job alone; `ci:full` wins
+over it, and `light` and `frontend` changes are as before. Never `linux`,
+whatever the label says: `crates/fm-platform/`, `.github/`, the release
+scripts (`scripts/release/`) and `apps/desktop/src-tauri/`, except the files on
+`SYSTEM_NEUTRAL` in `ci-scope.mjs` (today `src/shell_text.rs` and `build.rs`,
+for E59.1). The push to `main` the merge makes follows the same scope, and
+`main-check.mjs` and `full-run.mjs` count its commit as not covered by a full
+run, so the keeper's full run at the end of the epic covers it.
+
+What is given up: a break that only Windows or macOS shows is found at the end
+of the epic, among its commits, and `/fix-main` gets every commit since the
+last green full run. The local preflight does not change: Rust is compiled and
+tested on Windows before every push. The label is for changes whose logic does
+not differ by system, and a person decides that per story (in `issues.json`).
 
 **Main follows the same scope**: a merged frontend story costs `main` one
 frontend job. Runs on `main` never cancel each other (a frontend push must not

@@ -230,10 +230,11 @@ git push -u origin HEAD
 
 Commit messages: imperative, one line of what, a body of why if not obvious.
 
-If no PR exists:
+If no PR exists (the issue carries `ci:defer` → add `--label ci:defer`, so the
+first CI run already has it; the harness also copies it before it waits for CI):
 
 ```bash
-gh pr create --draft --base main --title "{id} {title}" --body-file - <<'EOF'
+gh pr create --draft --base main --title "{id} {title}" [--label ci:defer] --body-file - <<'EOF'
 Closes #{n}
 
 ## What changed

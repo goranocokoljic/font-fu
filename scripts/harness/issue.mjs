@@ -7,6 +7,7 @@
 //   node scripts/harness/issue.mjs pending <n> --index 3 --note "verified locally, pending E9.1: 41 ms p95"
 //   node scripts/harness/issue.mjs block <n> --reason "CI failed 3x on macos" --tried "fixed path case; fixed CRLF"
 //   node scripts/harness/issue.mjs labels                         # create the harness labels that are missing
+//   node scripts/harness/issue.mjs copy-labels <n> --pr <pr>      # put the issue's ci:defer on the story's PR
 //
 // `tick` flips exactly one `- [ ]` under "## Acceptance criteria" to `- [x]` and
 // posts a one-line evidence comment. It refuses an empty evidence string: a box
@@ -19,7 +20,7 @@
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gh, ghJson, parseMeta, parseCriteria, labelNames, parseArgs, isMain, HARNESS_LABELS } from './lib.mjs';
+import { gh, ghJson, parseMeta, parseCriteria, labelNames, parseArgs, isMain, HARNESS_LABELS, labelsToCopy } from './lib.mjs';
 
 const PENDING_MARK = '_(verified locally, pending E9.1)_';
 
@@ -75,7 +76,7 @@ function main() {
   const [cmd, num] = args._;
   if (cmd === 'labels') { ensureLabels(); return; }
   const n = Number(num);
-  if (!cmd || !Number.isInteger(n)) throw new Error('usage: issue.mjs <meta|numeric|tick|pending|block> <issue> [...] | issue.mjs labels');
+  if (!cmd || !Number.isInteger(n)) throw new Error('usage: issue.mjs <meta|numeric|tick|pending|block|copy-labels> <issue> [...] | issue.mjs labels');
 
   const issue = view(n);
   switch (cmd) {
@@ -103,6 +104,17 @@ function main() {
       const head = cmd === 'tick' ? `✓ Criterion ${index} verified` : `◐ Criterion ${index} verified locally, pending E9.1`;
       comment(n, `${head}: ${crit.text}\n\nEvidence: ${text}`);
       console.log(`${cmd}: #${n} criterion ${index}`);
+      return;
+    }
+    case 'copy-labels': {
+      const pr = Number(args.pr);
+      if (!Number.isInteger(pr) || pr <= 0) throw new Error('copy-labels needs --pr <number>');
+      const have = ghJson(['pr', 'view', String(pr), '--json', 'labels'])?.labels?.map((l) => l.name) ?? [];
+      const add = labelsToCopy(labelNames(issue), have);
+      if (add.length) {
+        gh(['pr', 'edit', String(pr), ...add.flatMap((l) => ['--add-label', l])]);
+        console.log(`labels copied to PR #${pr}: ${add.join(', ')}`);
+      }
       return;
     }
     case 'block': {

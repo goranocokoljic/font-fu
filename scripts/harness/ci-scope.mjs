@@ -1,22 +1,29 @@
 #!/usr/bin/env node
 // ci-scope.mjs — does this change need the three-OS CI matrix?
 //
-//   node scripts/harness/ci-scope.mjs        # prints `scope=light`, `scope=frontend` or `scope=full`
+//   node scripts/harness/ci-scope.mjs        # prints `scope=light`, `scope=frontend`, `scope=linux` or `scope=full`
 //
 // Run by the `scope` job of .github/workflows/ci.yml, which appends the line to
-// $GITHUB_OUTPUT. Three answers:
+// $GITHUB_OUTPUT. Four answers:
 //   light    — every changed file is a harness script or a developer doc, which
 //              the app, the CLI and the plugins never read. ci.yml runs the
 //              `light` job alone (ESLint and the script tests on Linux).
 //   frontend — every changed file is Vue/TypeScript frontend code, its tests or
 //              its static files (or light). ci.yml runs the `frontend` job alone
 //              (lint:js, Vitest, the desktop build, Playwright on Linux; no Rust).
+//   linux    — a change that would be full, on a pull request labelled
+//              `ci:defer` (E59.14), that touches no code that differs by
+//              system (SYSTEM below). ci.yml runs the Linux job of the matrix
+//              alone; Windows and macOS see the commit at the keeper's full run
+//              at the end of the epic.
 //   full     — anything else: lint, tests, end-to-end tests and a Tauri build
 //              on Windows, macOS and Linux.
 //
-// A pull request labelled `ci:full` is always full, and so is a push to main
-// whose merged pull request carries it. The labels are read from the API when
-// the job runs, so a re-run after adding the label sees it.
+// A pull request labelled `ci:full` is always full (it wins over `ci:defer`),
+// and so is a push to main whose merged pull request carries it; a push whose
+// merged pull request carries `ci:defer` follows the same rule as the PR. The
+// labels are read from the API when the job runs, so a re-run after adding the
+// label sees it.
 //
 // Everything this script cannot tell (no file list, an API error, a push of
 // 300 files or more, a manual run) is "full": the careful answer.
@@ -45,6 +52,54 @@ export function isLightPath(path) {
 
 /** The label that forces the three-OS matrix on a pull request. */
 export const FULL_LABEL = 'ci:full';
+
+/** The label that runs the Linux job alone for a change that would be full. */
+export const DEFER_LABEL = 'ci:defer';
+
+/**
+ * Code that differs by system: a change here stays `full` whatever the labels
+ * say. fm-platform (the one place with OS code), the workflows, the release
+ * scripts, and the Tauri shell: its per-system files, its config, capabilities,
+ * icons, sidecar binaries and tests. A new file under src-tauri/ is per system
+ * until it is put on SYSTEM_NEUTRAL.
+ */
+const SYSTEM = [
+  /^crates\/fm-platform\//,
+  /^\.github\//,
+  /^scripts\/release\//,
+  /^scripts\/release\.sh$/,
+  /^apps\/desktop\/src-tauri\//,
+];
+
+/**
+ * Files under src-tauri/ whose logic is the same on every system, so a
+ * `ci:defer` change may touch them: E59.1's plural rules in shell_text.rs and
+ * the build script that embeds the catalogs (its Windows branch, the manifest
+ * resource, is not what E59.1 changes). A person adds a file here per story.
+ */
+export const SYSTEM_NEUTRAL = [
+  'apps/desktop/src-tauri/src/shell_text.rs',
+  'apps/desktop/src-tauri/build.rs',
+];
+
+/** The per-system files of apps/desktop/src-tauri/src/ as they are today (the test names them). */
+export const PER_SYSTEM_TAURI = [
+  'apps/desktop/src-tauri/src/auto_update.rs',
+  'apps/desktop/src-tauri/src/help.rs',
+  'apps/desktop/src-tauri/src/interface_size.rs',
+  'apps/desktop/src-tauri/src/lib.rs',
+  'apps/desktop/src-tauri/src/main.rs',
+  'apps/desktop/src-tauri/src/menu.rs',
+  'apps/desktop/src-tauri/src/quit_install.rs',
+  'apps/desktop/src-tauri/src/tray.rs',
+  'apps/desktop/src-tauri/src/updater.rs',
+  'apps/desktop/src-tauri/src/window_raise.rs',
+];
+
+export function isSystemPath(path) {
+  if (SYSTEM_NEUTRAL.includes(path)) return false;
+  return SYSTEM.some((re) => re.test(path));
+}
 
 /**
  * Frontend files the `frontend` job proves on Linux: the Vue/TypeScript code,
@@ -85,6 +140,7 @@ export function ciScope(paths, { labels = [] } = {}) {
   if (!paths || paths.length === 0 || labels.includes(FULL_LABEL)) return 'full';
   if (paths.every(isLightPath)) return 'light';
   if (paths.every((p) => isLightPath(p) || isFrontendPath(p))) return 'frontend';
+  if (labels.includes(DEFER_LABEL) && !paths.some(isSystemPath)) return 'linux';
   return 'full';
 }
 
@@ -131,7 +187,7 @@ function main() {
     paths = null;
   }
   const scope = ciScope(paths, { labels: names });
-  const forced = names.includes(FULL_LABEL) ? `, label ${FULL_LABEL}` : '';
+  const forced = [FULL_LABEL, DEFER_LABEL].filter((l) => names.includes(l)).map((l) => `, label ${l}`).join('');
   console.error(`ci-scope: ${scope} (${paths ? paths.length : 'unknown'} changed files${forced})`);
   process.stdout.write(`scope=${scope}\n`);
 }
