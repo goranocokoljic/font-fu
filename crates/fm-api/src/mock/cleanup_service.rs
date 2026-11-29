@@ -5,6 +5,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::{ACTIVE_COPY, MOCK_NOW, MockApi, cleanup, duplicate_sets};
+use crate::ErrorKey;
 use crate::activation::ActivationMode;
 use crate::cleanup::{
     ApplyCleanupRequest, CLEANUP_PLAN_VERSION, CleanupAction, CleanupFile, CleanupPlan,
@@ -123,9 +124,7 @@ impl MockApi {
     pub(super) fn mock_apply_cleanup(&self, req: ApplyCleanupRequest) -> ApiResult<JobId> {
         req.plan.check()?;
         if !req.choices.is_empty() {
-            return Err(ApiError::invalid(
-                "A choice names a value that is not a conflict of this plan.",
-            ));
+            return Err(ApiError::of(ErrorKey::CleanupPlanChoiceNotAConflict));
         }
         // A plan of the draft (E56.15): its answers are recorded, and what it
         // holds leaves the draft.
@@ -293,9 +292,10 @@ impl MockApi {
             let mut r = st.resolutions[i].clone();
             for p in &req.paths {
                 if !r.moves.iter().any(|m| m.path == *p) {
-                    return Err(ApiError::invalid(format!(
-                        "{p} is not a file of this session."
-                    )));
+                    return Err(ApiError::coded(
+                        ErrorKey::CleanupSessionNotAFile,
+                        [("path", p)],
+                    ));
                 }
             }
             for m in &mut r.moves {
@@ -315,13 +315,16 @@ impl MockApi {
                 .sessions
                 .iter()
                 .position(|s| s.id == req.session)
-                .ok_or_else(|| ApiError::not_found(format!("Session {}", req.session)))?;
+                .ok_or_else(|| {
+                    ApiError::coded(ErrorKey::CleanupSessionNotFound, [("id", req.session)])
+                })?;
             let mut session = st.sessions[i].clone();
             for p in &req.paths {
                 if !session.files.iter().any(|f| f.path == *p) {
-                    return Err(ApiError::invalid(format!(
-                        "{p} is not a file of this session."
-                    )));
+                    return Err(ApiError::coded(
+                        ErrorKey::CleanupSessionNotAFile,
+                        [("path", p)],
+                    ));
                 }
             }
             for f in &mut session.files {
@@ -391,7 +394,9 @@ impl MockApi {
                         .iter()
                         .find(|h| h.path == *p)
                         .cloned()
-                        .ok_or_else(|| ApiError::invalid(format!("{p} is not a hidden copy.")))
+                        .ok_or_else(|| {
+                            ApiError::coded(ErrorKey::CleanupSessionNotHidden, [("path", p)])
+                        })
                 })
                 .collect::<ApiResult<_>>()?
         };
@@ -416,7 +421,7 @@ impl MockApi {
         let set = sets
             .iter()
             .find(|s| s.id == req.set)
-            .ok_or_else(|| ApiError::not_found(format!("Duplicate set {}", req.set)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::DuplicateSetNotFound, [("id", &req.set)]))?;
         // One hash per copy: a new identical copy changes the answer's key.
         let mut hashes: Vec<String> = set.copies.iter().map(|c| c.hash.clone()).collect();
         hashes.sort();

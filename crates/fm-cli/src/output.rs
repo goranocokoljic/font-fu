@@ -26,8 +26,9 @@ pub enum Failure {
     Api(ApiError),
     /// A font argument names several faces: the error and the faces.
     Ambiguous {
-        /// `InvalidRequest`, with the candidates in its detail.
-        error: ApiError,
+        /// `InvalidRequest`, with the candidates in its detail (boxed: an
+        /// `ApiError` with its key and values is large).
+        error: Box<ApiError>,
         /// The faces it names.
         candidates: Vec<FontMatch>,
     },
@@ -42,7 +43,8 @@ impl From<ApiError> for Failure {
 impl Failure {
     fn error(&self) -> &ApiError {
         match self {
-            Self::Api(error) | Self::Ambiguous { error, .. } => error,
+            Self::Api(error) => error,
+            Self::Ambiguous { error, .. } => error,
         }
     }
 }
@@ -154,11 +156,21 @@ impl<'a> Output<'a> {
             serde_json::to_writer(&mut *self.err, failure.error())?;
             return writeln!(self.err);
         }
-        writeln!(self.err, "fm: {}", failure.error().message)?;
+        writeln!(self.err, "fm: {}", message_with_key(failure.error()))?;
         if let Failure::Ambiguous { candidates, .. } = failure {
             writeln!(self.err, "{}", faces(candidates))?;
         }
         Ok(())
+    }
+}
+
+/// The error's sentence and, when it has one, its own code in brackets
+/// (`… was not found. [folder.notFound]`, E59.2). The CLI stays English;
+/// the code is what a user can look up or quote.
+fn message_with_key(error: &ApiError) -> String {
+    match &error.key {
+        Some(key) => format!("{} [{key}]", error.message),
+        None => error.message.clone(),
     }
 }
 

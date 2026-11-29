@@ -123,7 +123,7 @@ impl Index {
     /// Adds a folder as a source. `Conflict` when the folder is already one.
     pub fn add_source(&mut self, path: &str, kind: SourceKind) -> FmResult<Source> {
         if path.trim().is_empty() {
-            return Err(FmError::invalid("Choose a folder to add."));
+            return Err(FmError::uncoded_invalid("Choose a folder to add."));
         }
         let backup = self.backup_path();
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
@@ -155,7 +155,7 @@ impl Index {
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         let removed = tx.execute("DELETE FROM source WHERE id = ?1", [id.0]);
         match removed {
-            Ok(0) => return Err(FmError::not_found(format!("Source {id}"))),
+            Ok(0) => return Err(FmError::uncoded_not_found(format!("Source {id}"))),
             Ok(_) => {}
             Err(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::ConstraintViolation) => {
                 return Err(FmError::new(
@@ -180,7 +180,7 @@ impl Index {
             )
             .map_err(|e| db_error(&e))?;
         if changed == 0 {
-            return Err(FmError::not_found(format!("Source {id}")));
+            return Err(FmError::uncoded_not_found(format!("Source {id}")));
         }
         commit_with_backup(tx, backup.as_deref())?;
         self.source(id)
@@ -190,7 +190,7 @@ impl Index {
         self.sources()?
             .into_iter()
             .find(|s| s.id == id)
-            .ok_or_else(|| FmError::not_found(format!("Source {id}")))
+            .ok_or_else(|| FmError::uncoded_not_found(format!("Source {id}")))
     }
 
     /// Fills an empty `source` table from the backup, keeping the ids. A
@@ -270,10 +270,10 @@ fn write_backup(path: &Path, records: &[SourceRecord]) -> FmResult<()> {
     let json = serde_json::to_string_pretty(records)
         .map_err(|e| FmError::internal(format!("sources backup: {e}")))?;
     let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, json + "\n").map_err(|e| FmError::io(failed, &tmp, &e))?;
+    fs::write(&tmp, json + "\n").map_err(|e| FmError::uncoded_io(failed, &tmp, &e))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        FmError::io(failed, path, &e)
+        FmError::uncoded_io(failed, path, &e)
     })
 }
 

@@ -19,7 +19,7 @@ use fm_api::catalog::{
 };
 use fm_api::library::{Source, SourceKind};
 use fm_api::settings::{Settings, SettingsUpdate};
-use fm_api::{ApiError, ApiResult, ErrorCode, FaceId};
+use fm_api::{ApiError, ApiResult, ErrorKey, FaceId};
 use fm_platform::Os;
 use fm_platform::paths::{is_within, resolve_links, system_font_folders};
 
@@ -49,25 +49,6 @@ impl Placed {
     }
 }
 use crate::catalog::{catalog_folder, family_folder, now_rfc3339};
-
-/// The answer to an install while no download folder is set.
-pub const NO_DOWNLOAD_FOLDER: &str =
-    "Choose the folder for installed fonts first, under Settings → Online catalogs.";
-
-/// The answer to an install while the download folder has no full path for
-/// the host (on Windows: no drive or network share).
-pub const RELATIVE_DOWNLOAD_FOLDER: &str =
-    "Choose the folder for installed fonts with its full path, under Settings → Online catalogs.";
-
-/// The answer to an install into a system font folder (rule 4).
-pub const SYSTEM_DOWNLOAD_FOLDER: &str = "Fonts cannot be installed into a system font folder. \
-     Choose another folder under Settings → Online catalogs.";
-
-/// The answer to `update_settings` with a download folder inside a system
-/// font folder (rule 4, E55.5): refused before it is saved, so the setup and
-/// Settings say so at once instead of at the first Install.
-pub const SYSTEM_DOWNLOAD_FOLDER_CHOSEN: &str =
-    "Fonts cannot be installed into a system font folder. Choose another folder.";
 
 /// Whether `folder` is, or is inside, a folder the OS reads fonts from or a
 /// system source of the library; through links and `..` too.
@@ -101,10 +82,7 @@ impl CoreApi {
         };
         let sources = self.lock().sources()?;
         if in_system_font_folder(Os::current(), &folder, &sources) {
-            return Err(ApiError::new(
-                ErrorCode::Conflict,
-                SYSTEM_DOWNLOAD_FOLDER_CHOSEN,
-            ));
+            return Err(ApiError::of(ErrorKey::InstallSystemFolderChosen));
         }
         Ok(())
     }
@@ -139,16 +117,16 @@ impl CoreApi {
             .map(str::trim)
             .filter(|f| !f.is_empty())
             .map(PathBuf::from)
-            .ok_or_else(|| ApiError::new(ErrorCode::Conflict, NO_DOWNLOAD_FOLDER))?;
+            .ok_or_else(|| ApiError::of(ErrorKey::InstallNoDownloadFolder))?;
         let catalogs = self.catalogs()?;
         catalogs.ensure_enabled(req.id)?;
         let os = Os::current();
         if !folder.is_absolute() {
-            return Err(ApiError::new(ErrorCode::Conflict, RELATIVE_DOWNLOAD_FOLDER));
+            return Err(ApiError::of(ErrorKey::InstallRelativeDownloadFolder));
         }
         let sources = self.lock().sources()?;
         if in_system_font_folder(os, &folder, &sources) {
-            return Err(ApiError::new(ErrorCode::Conflict, SYSTEM_DOWNLOAD_FOLDER));
+            return Err(ApiError::of(ErrorKey::InstallSystemFolder));
         }
 
         if let Some(found) = self.installed_already(os, req, &folder)? {
@@ -174,7 +152,8 @@ impl CoreApi {
         }
         std::fs::create_dir_all(&catalog_dir).map_err(|e| {
             ApiError::from(crate::error::FmError::io(
-                "The downloaded fonts could not be saved.",
+                ErrorKey::InstallNotSaved,
+                std::iter::empty::<(&str, &str)>(),
                 &catalog_dir,
                 &e,
             ))
@@ -312,7 +291,8 @@ impl CoreApi {
     fn download_source(&self, os: Os, folder: &Path, sources: &[Source]) -> ApiResult<Source> {
         std::fs::create_dir_all(folder).map_err(|e| {
             ApiError::from(crate::error::FmError::io(
-                "The folder for installed fonts could not be made.",
+                ErrorKey::InstallFolderNotMade,
+                std::iter::empty::<(&str, &str)>(),
                 folder,
                 &e,
             ))

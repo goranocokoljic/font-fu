@@ -63,12 +63,14 @@ pub fn format_of(path: &Path) -> Option<DocumentFormat> {
 /// file is opened read-only and never written, moved or renamed.
 pub fn document_fonts(path: &Path) -> FmResult<DocumentFonts> {
     let Some(format) = format_of(path) else {
-        return Err(FmError::unsupported(UNSUPPORTED).with_detail(format!(
-            "{}: not a document type Font Fu reads",
-            path.display()
-        )));
+        return Err(
+            FmError::uncoded_unsupported(UNSUPPORTED).with_detail(format!(
+                "{}: not a document type Font Fu reads",
+                path.display()
+            )),
+        );
     };
-    let file = File::open(path).map_err(|e| FmError::io(UNREADABLE, path, &e))?;
+    let file = File::open(path).map_err(|e| FmError::uncoded_io(UNREADABLE, path, &e))?;
     let fonts = read(format, &mut BufReader::new(file)).map_err(|e| {
         let why = e.detail().unwrap_or_default().to_owned();
         e.with_detail(format!("{}: {why}", path.display()))

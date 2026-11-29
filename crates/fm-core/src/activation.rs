@@ -32,7 +32,7 @@ use fm_api::activation::{
 use fm_api::common::FontFormat;
 use fm_api::event::Event;
 use fm_api::library::Problem;
-use fm_api::{ApiError, ApiResult, ErrorCode, FaceId};
+use fm_api::{ApiError, ApiResult, ErrorKey, FaceId};
 use fm_platform::{
     ActivationError, ActivationErrorKind, FaceFile, FontActivator, Outcome, OutcomeStatus as Os,
     Registration,
@@ -815,14 +815,20 @@ fn failed_status(err: &ActivationError) -> OutcomeStatus {
     }
 }
 
+/// fm-platform's activation error as an API error: its kind is its key.
 fn api_error(err: &ActivationError) -> ApiError {
-    let code = match err.kind {
-        ActivationErrorKind::FileNotFound => ErrorCode::NotFound,
-        ActivationErrorKind::PermissionDenied => ErrorCode::PermissionDenied,
-        ActivationErrorKind::Unsupported => ErrorCode::Unsupported,
-        ActivationErrorKind::Os => ErrorCode::Io,
-    };
-    ApiError::new(code, err.to_string()).with_detail(err.detail.clone())
+    ApiError::of(activation_key(err.kind)).with_detail(err.detail.clone())
+}
+
+/// The key of each kind of activation failure; its sentence is the one
+/// fm-platform's error says.
+pub(crate) fn activation_key(kind: ActivationErrorKind) -> ErrorKey {
+    match kind {
+        ActivationErrorKind::FileNotFound => ErrorKey::ActivationFileNotFound,
+        ActivationErrorKind::PermissionDenied => ErrorKey::ActivationAccessDenied,
+        ActivationErrorKind::Unsupported => ErrorKey::ActivationUnsupported,
+        ActivationErrorKind::Os => ErrorKey::ActivationSystemFailed,
+    }
 }
 
 fn platform_error(err: ActivationError) -> FmError {

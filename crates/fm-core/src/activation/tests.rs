@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use fm_api::ErrorCode;
 use fm_api::activation::OfferedFace;
 use fm_api::activation::OutcomeStatus as Status;
 use fm_api::common::Health;

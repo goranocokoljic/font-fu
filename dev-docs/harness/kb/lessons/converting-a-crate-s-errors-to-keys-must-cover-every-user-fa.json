@@ -1,0 +1,20 @@
+{
+  "id": "converting-a-crate-s-errors-to-keys-must-cover-every-user-fa",
+  "title": "Converting a crate's errors to keys must cover every user-facing constructor in it",
+  "category": "api-contract",
+  "rule": "When a story gives the errors of a crate or module their own codes (ErrorKey), first list every user-facing error constructor in its scope (grep for ApiError::new, ApiError::invalid, ApiError::not_found, FmError::new and FmError::uncoded_ over those paths, including files the story does not otherwise touch). Convert each one or record it in the notes as an exception with its constraint. Keep fixed advice as words of the sentence (one key per remedy) and every version, path, name or count as a value. Only ErrorCode::Internal stays without a key. Assert the key and the values in the test that already checks the message.",
+  "rationale": "E59.2 (#736): the fm-api API-version refusal in version.rs (negotiate) was missed because the file had no other change; it kept key null with the versions baked into the sentence.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    736
+  ],
+  "file_globs": [
+    "crates/**/src/**/*.rs",
+    "apps/desktop/src-tauri/src/**/*.rs",
+    "apps/desktop/src/api/mock*.ts"
+  ],
+  "first_seen": "2026-11-29T17:54:17.291Z",
+  "last_seen": "2026-11-29T17:54:17.291Z"
+}

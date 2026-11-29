@@ -171,7 +171,8 @@ impl QuitInstall {
     pub fn stage(&self, version: &str, bytes: &[u8]) -> FmResult<()> {
         let failed = "The downloaded update could not be saved.";
         self.discard();
-        fs::create_dir_all(&self.packages).map_err(|e| FmError::io(failed, &self.packages, &e))?;
+        fs::create_dir_all(&self.packages)
+            .map_err(|e| FmError::uncoded_io(failed, &self.packages, &e))?;
         write_atomic(&self.packages.join(PACKAGE), bytes, failed)?;
         let info = serde_json::to_vec(&PackageInfo {
             version: version.to_owned(),
@@ -219,7 +220,7 @@ impl QuitInstall {
         notes_url: Option<String>,
     ) -> FmResult<()> {
         let failed = "The update could not be prepared.";
-        fs::create_dir_all(&self.data).map_err(|e| FmError::io(failed, &self.data, &e))?;
+        fs::create_dir_all(&self.data).map_err(|e| FmError::uncoded_io(failed, &self.data, &e))?;
         let marker = serde_json::to_vec(&InstallMarker {
             from_version: from_version.to_owned(),
             version: version.to_owned(),
@@ -277,7 +278,7 @@ impl QuitInstall {
             .map_err(|e| FmError::internal(e.to_string()))
             .and_then(|json| {
                 fs::create_dir_all(&self.data).map_err(|e| {
-                    FmError::io("The update notice could not be saved.", &self.data, &e)
+                    FmError::uncoded_io("The update notice could not be saved.", &self.data, &e)
                 })?;
                 write_atomic(
                     &self.data.join(NOTICE),
@@ -311,10 +312,10 @@ fn remove(path: &Path) {
 /// package or record in place.
 pub(super) fn write_atomic(path: &Path, data: &[u8], failed: &str) -> FmResult<()> {
     let tmp = path.with_extension("tmp");
-    fs::write(&tmp, data).map_err(|e| FmError::io(failed, &tmp, &e))?;
+    fs::write(&tmp, data).map_err(|e| FmError::uncoded_io(failed, &tmp, &e))?;
     fs::rename(&tmp, path).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        FmError::io(failed, path, &e)
+        FmError::uncoded_io(failed, path, &e)
     })
 }
 

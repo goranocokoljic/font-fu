@@ -26,6 +26,29 @@ is a public contract. Its shape has to suit all four and survive additive change
   programs, one plain sentence for the user, developer detail on the side. `fm-core`'s
   `FmError` (E1.7) maps into it. Activation never fails all-or-nothing: each face gets
   its own `OutcomeStatus`.
+- **Every error has its own code and its values (E59.2).** `ApiError` gains two optional
+  fields, both `#[serde(default)]` and left out of the JSON when empty: `key`, the
+  error's own code (`folder.notFound`), and `params`, its values by name (`path`:
+  `D:\Fonts`, all strings). `code` stays the kind (`ErrorCode`, nine values) and
+  `message` stays the English sentence, so an older caller reads what it read before.
+  The rule for a key: a name, not a number; two camelCase parts joined by a dot, the
+  thing and what happened (`collection.nameTaken`, `export.licenseForbids`); once
+  released it is never renamed, renumbered or used for another error
+  (`error_key/released.txt` and its test). The keys are one list, `fm_api::error_key`
+  (in `fm-api`, because the validators and `MockApi` there make errors and `fm-api`
+  depends on nothing): each key with its kind, its English sentence with
+  `{placeholders}` and one sample of values. `FmError` and `ApiError` are built from a
+  key and values, and the sentence is made from them in one place
+  (`ErrorKey::render`). A path, a file name or a font's name is always a value. A bug
+  (`ErrorCode::Internal`) has no key: one general message for the user, the detail for
+  the log. `pnpm gen:types` writes the list into `types.ts` (`ERROR_KEYS`) for the UI;
+  it is also the one source for the website's pages on error codes, later. The CLI and
+  MCP stay English and give the key: `fm` prints it in brackets after the message and
+  as `key` in `--json`; an MCP tool error carries `key` and `params` in its structured
+  content. Decided under rule 6 by Goran, 29 Nov 2026: named codes, not numbers; the
+  CLI and MCP are not translated. E59.2 converts fm-api, fm-platform's mapped errors,
+  the shell and fm-core's api, activation and settings; the rest of fm-core keeps
+  `FmError::uncoded_*` (no key, the same message) until E59.3.
 - **Wire format for TypeScript.** Fields are camelCase. Enums with data are tagged
   (`kind`, `status`, or `type` for events). Ids are `u32` newtypes and sizes are `u32`:
   specta refuses 64-bit integers, because JavaScript numbers lose precision above 2^53.

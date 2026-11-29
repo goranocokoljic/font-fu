@@ -18,7 +18,9 @@
 //! exports, `build_specimen` writes a file.
 //!
 //! An [`ApiError`] becomes a tool error (`isError: true`) whose text is the
-//! error's user message and whose structured content is the error itself.
+//! error's user message and whose structured content is the error itself:
+//! the message stays English, and its own code (`key`) and values
+//! (`params`, E59.2) are beside it.
 //! The mutating tools ask the [`ToolGate`] first, after their arguments are
 //! read: a call with bad arguments is refused before the user is asked.
 

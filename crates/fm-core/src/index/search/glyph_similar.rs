@@ -27,7 +27,7 @@ use crate::index::DescriptorTodo;
 /// request.
 pub(crate) fn check_code_point(code_point: u32) -> FmResult<char> {
     char::from_u32(code_point)
-        .ok_or_else(|| FmError::invalid(format!("U+{code_point:04X} is not a character.")))
+        .ok_or_else(|| FmError::uncoded_invalid(format!("U+{code_point:04X} is not a character.")))
 }
 
 /// What similar-glyph queries keep between database changes, in the
@@ -146,7 +146,7 @@ impl Index {
             .ok()
             .map(|at| &stored[at].2)
             .ok_or_else(|| {
-                FmError::not_found(format!(
+                FmError::uncoded_not_found(format!(
                     "The glyph '{ch}' (U+{:04X}) of face {}",
                     reference.code_point, reference.face
                 ))

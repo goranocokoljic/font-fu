@@ -303,7 +303,7 @@ pub fn parse_files(body: &[u8], family: &str) -> FmResult<CatalogFiles> {
                 .iter()
                 .position(|e| e.name.trim().eq_ignore_ascii_case(wanted))
         })
-        .ok_or_else(|| FmError::not_found(format!("The Fontshare family \"{wanted}\"")))?;
+        .ok_or_else(|| FmError::uncoded_not_found(format!("The Fontshare family \"{wanted}\"")))?;
     let entry = entries.swap_remove(at);
     let stem = match file_part(&entry.name) {
         stem if stem.is_empty() => "Font".to_owned(),

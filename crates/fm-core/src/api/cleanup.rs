@@ -17,7 +17,7 @@ use fm_api::cleanup::{
 use fm_api::cleanup_draft::{DuplicateSummary, DuplicateSummaryRequest, PlanDraftRequest};
 use fm_api::event::Event;
 use fm_api::library::DuplicateScope;
-use fm_api::{ActivationService, ApiError, ApiResult, FaceId, JobId};
+use fm_api::{ActivationService, ApiError, ApiResult, ErrorKey, FaceId, JobId};
 
 use super::{CoreApi, folder_roots, lock};
 use crate::activation::ActivationManager;
@@ -89,7 +89,7 @@ impl CoreApi {
         if let CleanupScope::Source { source } = req.scope
             && !index.sources()?.iter().any(|s| s.id == source)
         {
-            return Err(ApiError::not_found(format!("Source {source}")));
+            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
         }
         let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
         let roots = folder_roots(&index)?;
@@ -206,7 +206,7 @@ impl CoreApi {
         if let DuplicateScope::Source { source } = req.scope
             && !index.sources()?.iter().any(|s| s.id == source)
         {
-            return Err(ApiError::not_found(format!("Source {source}")));
+            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
         }
         let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
         let decided = index.decided_keys()?;
@@ -315,7 +315,7 @@ impl CoreApi {
         let set = sets
             .iter()
             .find(|s| s.id == req.set)
-            .ok_or_else(|| ApiError::not_found(format!("Duplicate set {}", req.set)))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::DuplicateSetNotFound, [("id", &req.set)]))?;
         // One hash per copy: a new identical copy changes the answer's key.
         let mut hashes: Vec<String> = set.copies.iter().map(|c| c.hash.clone()).collect();
         hashes.sort();
@@ -324,7 +324,7 @@ impl CoreApi {
             .duplicate_decisions()?
             .into_iter()
             .find(|d| d.id == id)
-            .ok_or_else(|| ApiError::not_found(format!("Decision {id}")))?;
+            .ok_or_else(|| ApiError::coded(ErrorKey::DecisionNotFound, [("id", id)]))?;
         Ok(made)
     }
 

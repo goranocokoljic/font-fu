@@ -628,5 +628,8 @@ pub fn resolve(api: &dyn Api, font: &str) -> Result<FontMatch, output::Failure> 
     let candidates = matches.faces.clone();
     matches
         .single(font)
-        .map_err(|error| output::Failure::Ambiguous { error, candidates })
+        .map_err(|error| output::Failure::Ambiguous {
+            error: Box::new(error),
+            candidates,
+        })
 }

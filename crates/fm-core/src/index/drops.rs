@@ -80,7 +80,7 @@ impl Index {
                 .optional()
                 .map_err(|e| db_error(&e))?;
             match shown {
-                None => return Err(FmError::not_found(format!("Face {face}"))),
+                None => return Err(FmError::uncoded_not_found(format!("Face {face}"))),
                 Some(true) => {
                     out.insert(*face);
                 }

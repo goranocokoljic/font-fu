@@ -17,7 +17,7 @@ use fm_api::update::{
     AvailableUpdate, InstallUpdateRequest, UpdateCheck, UpdateCheckOutcome, UpdateStatus,
     UpdateSupport,
 };
-use fm_api::{ApiError, ApiResult, ErrorCode, Event};
+use fm_api::{ApiError, ApiResult, ErrorKey, Event};
 use fm_core::update::last_check::LastCheck;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_updater::{Error as UpdaterError, Update, UpdaterExt};
@@ -116,18 +116,9 @@ pub fn is_signature_error(e: &UpdaterError) -> bool {
 /// Fu; nothing of it is installed.
 pub fn install_error(e: UpdaterError) -> ApiError {
     if is_signature_error(&e) {
-        ApiError::new(
-            ErrorCode::PermissionDenied,
-            "The update was not installed: it is not signed with Font Fu's release key. \
-             Download Font Fu from its releases page instead.",
-        )
-        .with_detail(e.to_string())
+        ApiError::of(ErrorKey::UpdateNotSigned).with_detail(e.to_string())
     } else {
-        ApiError::new(
-            ErrorCode::Io,
-            "The update could not be downloaded or installed. Try again later.",
-        )
-        .with_detail(e.to_string())
+        ApiError::of(ErrorKey::UpdateNotInstalled).with_detail(e.to_string())
     }
 }
 
@@ -138,21 +129,15 @@ pub fn verify(update: &Update, bytes: &[u8]) -> ApiResult<()> {
 }
 
 fn check_error(e: UpdaterError) -> ApiError {
-    ApiError::new(
-        ErrorCode::Io,
-        "Font Fu could not reach its release server. Check your connection and try again.",
-    )
-    .with_detail(e.to_string())
+    ApiError::of(ErrorKey::UpdateServerUnreachable).with_detail(e.to_string())
 }
 
 fn not_offered(support: &UpdateSupport) -> ApiError {
-    ApiError::new(
-        ErrorCode::Unsupported,
-        support
-            .reason
-            .clone()
-            .unwrap_or_else(|| "This copy of Font Fu does not update itself.".to_owned()),
-    )
+    let reason = support
+        .reason
+        .clone()
+        .unwrap_or_else(|| "This copy of Font Fu does not update itself.".to_owned());
+    ApiError::coded(ErrorKey::UpdateNotOffered, [("reason", reason)])
 }
 
 /// Runs the normal quit path (session fonts are deregistered, ADR 0008),
@@ -282,10 +267,7 @@ pub async fn install_update<R: Runtime>(
     req: InstallUpdateRequest,
 ) -> ApiResult<()> {
     let Some((shown, update)) = pending.get() else {
-        return Err(ApiError::new(
-            ErrorCode::NotFound,
-            "No update is on offer. Check for updates first.",
-        ));
+        return Err(ApiError::of(ErrorKey::UpdateNoneOnOffer));
     };
     req.check(&shown)?;
     // Asked again now: a copy moved since the check to a folder this user

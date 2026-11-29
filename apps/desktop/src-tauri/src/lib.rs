@@ -59,8 +59,8 @@ use fm_api::settings::{
 use fm_api::setup::{AnswerSetupStepRequest, SetupStatus};
 use fm_api::workflows::{DocumentFontsCheck, DocumentFontsRequest};
 use fm_api::{
-    Api, ApiError, ApiResult, CollectionId, ErrorCode, FaceId, FamilyId, JobId, ResolutionId,
-    SetId, SettingsService, SourceId, VirtualStyleId,
+    Api, ApiError, ApiResult, CollectionId, ErrorCode, ErrorKey, FaceId, FamilyId, JobId,
+    ResolutionId, SetId, SettingsService, SourceId, VirtualStyleId,
 };
 use fm_core::index::Opened;
 use fm_core::lifecycle::{self, LaunchWindow};
@@ -1463,10 +1463,9 @@ async fn save_license_inventory<R: Runtime>(
     let Some(picked) = picked else {
         return Ok(None);
     };
-    let path = picked.into_path().map_err(|e| {
-        ApiError::new(ErrorCode::InvalidRequest, "Choose a file on this computer.")
-            .with_detail(e.to_string())
-    })?;
+    let path = picked
+        .into_path()
+        .map_err(|e| ApiError::of(ErrorKey::FileNotLocal).with_detail(e.to_string()))?;
     call(&state, move |api| write_license_inventory(api, req, &path))
         .await
         .map(Some)
@@ -1534,10 +1533,9 @@ fn join_error(e: tauri::Error) -> ApiError {
 
 /// The local path of a file the dialog picked.
 fn local_path(picked: tauri_plugin_dialog::FilePath) -> ApiResult<String> {
-    let path = picked.into_path().map_err(|e| {
-        ApiError::new(ErrorCode::InvalidRequest, "Choose a file on this computer.")
-            .with_detail(e.to_string())
-    })?;
+    let path = picked
+        .into_path()
+        .map_err(|e| ApiError::of(ErrorKey::FileNotLocal).with_detail(e.to_string()))?;
     Ok(path.display().to_string())
 }
 
@@ -1692,11 +1690,10 @@ async fn open_help<R: Runtime>(app: AppHandle<R>, page: String) -> ApiResult<()>
 async fn open_url(url: String) -> ApiResult<()> {
     fm_platform::open_url(&url).map_err(|e| match e {
         fm_platform::OpenUrlError::NotHttps(_) => {
-            ApiError::invalid("Only https addresses can be opened.").with_detail(e.to_string())
+            ApiError::of(ErrorKey::UrlNotHttps).with_detail(e.to_string())
         }
         fm_platform::OpenUrlError::Launch(_) => {
-            ApiError::new(ErrorCode::Io, "The browser could not be opened.")
-                .with_detail(e.to_string())
+            ApiError::of(ErrorKey::BrowserNotOpened).with_detail(e.to_string())
         }
     })
 }
@@ -1711,7 +1708,7 @@ async fn show_source_folder(state: State<'_, AppState>, source: SourceId) -> Api
     let found = sources
         .into_iter()
         .find(|s| s.id == source)
-        .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "The source is not in the library."))?;
+        .ok_or_else(|| ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]))?;
     show_in_file_manager(Path::new(&found.path))
 }
 
@@ -1740,10 +1737,7 @@ async fn show_pair_folder(
     };
     let files = call(&state, move |api| api.list_folder_pair_files(req)).await?;
     if files.total == 0 {
-        return Err(ApiError::new(
-            ErrorCode::NotFound,
-            "The folder holds no font of the library.",
-        ));
+        return Err(ApiError::of(ErrorKey::FolderPairNoLibraryFont));
     }
     let folder = match side {
         PairSide::A => a,
@@ -1757,12 +1751,11 @@ async fn show_pair_folder(
 fn show_in_file_manager(folder: &Path) -> ApiResult<()> {
     fm_platform::show_folder(folder).map_err(|e| match e {
         fm_platform::ShowFolderError::NotAFolder(_) => {
-            ApiError::new(ErrorCode::NotFound, "The folder cannot be found.")
+            ApiError::coded(ErrorKey::FolderNotFound, [("path", folder.display())])
                 .with_detail(e.to_string())
         }
         fm_platform::ShowFolderError::Launch(_) => {
-            ApiError::new(ErrorCode::Io, "The file manager could not be opened.")
-                .with_detail(e.to_string())
+            ApiError::of(ErrorKey::FileManagerNotOpened).with_detail(e.to_string())
         }
     })
 }
@@ -1786,10 +1779,9 @@ async fn set_shell_locale<R: Runtime>(
 /// dialog's own "Save as PDF" / "Print to File" makes the PDF on every OS.
 #[tauri::command]
 async fn print_page<R: Runtime>(webview: Webview<R>) -> ApiResult<()> {
-    webview.print().map_err(|e| {
-        ApiError::new(ErrorCode::Io, "The print dialog could not be opened.")
-            .with_detail(e.to_string())
-    })
+    webview
+        .print()
+        .map_err(|e| ApiError::of(ErrorKey::PrintDialogNotOpened).with_detail(e.to_string()))
 }
 
 /// Registers the shared state and every command on a builder.
@@ -2129,11 +2121,8 @@ pub fn run() {
             match fm_platform::activator::system(&startup.paths) {
                 Ok(activator) => serve(&startup.paths, index, activator).0,
                 Err(e) => {
-                    let e = ApiError::new(
-                        ErrorCode::Unsupported,
-                        "Font activation is not available on this system.",
-                    )
-                    .with_detail(e.to_string());
+                    let e =
+                        ApiError::of(ErrorKey::ActivationNotAvailable).with_detail(e.to_string());
                     serve(&startup.paths, Err(e), Arc::new(MockActivator::new())).0
                 }
             }

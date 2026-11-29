@@ -184,7 +184,7 @@ fn compose(page: &Page<'_>, sfnts: &[Cow<'_, [u8]>]) -> FmResult<Raster> {
             .block_fonts
             .get(i)
             .and_then(|at| faces.get(*at))
-            .ok_or_else(|| FmError::invalid("A block has no font to be set in."))?;
+            .ok_or_else(|| FmError::uncoded_invalid("A block has no font to be set in."))?;
         let size = block.size_pt * PX_PER_PT;
         let columns = f32::from(block.columns.max(1));
         let gap = COLUMN_GAP_EM * size;
@@ -294,7 +294,7 @@ fn load_face<'s, 'a, 'f>(
     units_per_em: f32,
 ) -> FmResult<Face<'s, 'a, 'f>> {
     if font.variations.iter().any(|v| !v.value.is_finite()) {
-        return Err(FmError::invalid("An axis value must be a number."));
+        return Err(FmError::uncoded_invalid("An axis value must be a number."));
     }
     if units_per_em <= 0.0 {
         return Err(malformed("units per em is not positive"));
@@ -622,11 +622,11 @@ pub fn request_fonts(
     blocks: usize,
 ) -> FmResult<(Vec<&LayoutFont>, Vec<usize>)> {
     if !matches!(req.scale, 1 | 2) {
-        return Err(FmError::invalid("A layout exports at 1x or 2x.")
+        return Err(FmError::uncoded_invalid("A layout exports at 1x or 2x.")
             .with_detail(format!("scale {}", req.scale)));
     }
     if req.block_fonts.len() > blocks {
-        return Err(FmError::invalid(
+        return Err(FmError::uncoded_invalid(
             "A font was given for a block that does not exist.",
         ));
     }
@@ -661,7 +661,8 @@ pub fn export_layout(
     let data = files
         .iter()
         .map(|(path, _)| {
-            fs::read(path).map_err(|e| FmError::io("The font file could not be read.", path, &e))
+            fs::read(path)
+                .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))
         })
         .collect::<FmResult<Vec<_>>>()?;
     let page_fonts: Vec<PageFont<'_>> = fonts
@@ -761,7 +762,7 @@ fn file_safe(name: &str) -> String {
 /// an earlier export is never replaced. A write that fails leaves no file.
 fn write_new(dir: &Path, stem: &str, bytes: &[u8]) -> FmResult<PathBuf> {
     let failed = "The image could not be saved.";
-    fs::create_dir_all(dir).map_err(|e| FmError::io(failed, dir, &e))?;
+    fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))?;
     let mut n = 1u32;
     loop {
         let name = if n == 1 {
@@ -776,12 +777,12 @@ fn write_new(dir: &Path, stem: &str, bytes: &[u8]) -> FmResult<PathBuf> {
                     Ok(()) => Ok(path),
                     Err(e) => {
                         let _ = fs::remove_file(&path);
-                        Err(FmError::io(failed, &path, &e))
+                        Err(FmError::uncoded_io(failed, &path, &e))
                     }
                 };
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => n += 1,
-            Err(e) => return Err(FmError::io(failed, &path, &e)),
+            Err(e) => return Err(FmError::uncoded_io(failed, &path, &e)),
         }
     }
 }

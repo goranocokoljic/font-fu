@@ -198,9 +198,9 @@ impl PreviewCache {
     /// oldest entries are removed now.
     pub fn open(dir: &Path, limit_bytes: u64) -> FmResult<Self> {
         let failed = "The preview cache could not be opened.";
-        fs::create_dir_all(dir).map_err(|e| FmError::io(failed, dir, &e))?;
+        fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))?;
         let mut found = Vec::new();
-        for item in fs::read_dir(dir).map_err(|e| FmError::io(failed, dir, &e))? {
+        for item in fs::read_dir(dir).map_err(|e| FmError::uncoded_io(failed, dir, &e))? {
             let Ok(item) = item else { continue };
             let name = item.file_name();
             let Some(name) = name.to_str() else { continue };
@@ -313,7 +313,7 @@ impl PreviewCache {
         }
         let path = self.dir.join(key.file_name());
         write_atomic(&path, &image.png)
-            .map_err(|e| FmError::io("A preview could not be cached.", &path, &e))?;
+            .map_err(|e| FmError::uncoded_io("A preview could not be cached.", &path, &e))?;
         let mut state = self.lock();
         state.clock += 1;
         let used = state.clock;

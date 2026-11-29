@@ -20,7 +20,7 @@ use crate::activation::ActivationMode;
 use crate::common::Timestamp;
 use crate::library::{DuplicateLevel, TrashMoveStatus};
 use crate::settings::MyLanguagesStatus;
-use crate::{ApiError, ApiResult, DecisionId, FaceId, ResolutionId, SourceId};
+use crate::{ApiError, ApiResult, DecisionId, ErrorKey, FaceId, ResolutionId, SourceId};
 
 /// The version of the [`CleanupPlan`] format this build writes and reads.
 pub const CLEANUP_PLAN_VERSION: u32 = 1;
@@ -321,18 +321,16 @@ impl CleanupPlan {
     /// read, or names a file twice.
     pub fn check(&self) -> ApiResult<()> {
         if self.version != CLEANUP_PLAN_VERSION {
-            return Err(ApiError::invalid(
-                "This plan was made by another version of Font Fu. Plan the cleanup again.",
-            )
-            .with_detail(format!("plan version {}", self.version)));
+            return Err(ApiError::of(ErrorKey::CleanupPlanOtherVersion)
+                .with_detail(format!("plan version {}", self.version)));
         }
         let mut seen = std::collections::HashSet::new();
         for f in &self.files {
             if !seen.insert(f.path.as_str()) {
-                return Err(ApiError::invalid(format!(
-                    "{} is in the plan twice.",
-                    f.path
-                )));
+                return Err(ApiError::coded(
+                    ErrorKey::CleanupPlanFileTwice,
+                    [("path", &f.path)],
+                ));
             }
         }
         Ok(())

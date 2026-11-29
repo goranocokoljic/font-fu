@@ -229,7 +229,7 @@ impl Compiler<'_> {
             return Ok(Member::Known(*at));
         }
         if self.path.contains(&id) {
-            return Err(FmError::invalid(format!(
+            return Err(FmError::uncoded_invalid(format!(
                 "The rules of \"{name}\" include the collection itself."
             )));
         }
@@ -276,7 +276,7 @@ impl Compiler<'_> {
 /// its maximum. Each is `InvalidRequest` with a message for the user.
 pub(in crate::index) fn check_rule(group: &RuleGroup) -> FmResult<()> {
     if group.rules.is_empty() {
-        return Err(FmError::invalid(
+        return Err(FmError::uncoded_invalid(
             "Every group of a smart collection's rules needs at least one rule.",
         ));
     }
@@ -284,12 +284,12 @@ pub(in crate::index) fn check_rule(group: &RuleGroup) -> FmResult<()> {
         match rule {
             Rule::Filters { filters } => {
                 if filters.weight.is_some_and(|w| w.min > w.max) {
-                    return Err(FmError::invalid(
+                    return Err(FmError::uncoded_invalid(
                         "The lowest weight of a rule is above its highest.",
                     ));
                 }
                 if filters.width.is_some_and(|w| w.min > w.max) {
-                    return Err(FmError::invalid(
+                    return Err(FmError::uncoded_invalid(
                         "The narrowest width of a rule is above its widest.",
                     ));
                 }

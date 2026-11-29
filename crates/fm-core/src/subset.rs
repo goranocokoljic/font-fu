@@ -220,12 +220,14 @@ pub fn code_points(subset: &Subset) -> FmResult<Keep> {
     match subset {
         Subset::Presets { names } => {
             if names.is_empty() {
-                return Err(FmError::invalid("Pick at least one character set to keep."));
+                return Err(FmError::uncoded_invalid(
+                    "Pick at least one character set to keep.",
+                ));
             }
             let all = presets()?;
             for name in names {
                 let preset = all.iter().find(|p| p.name == name.trim()).ok_or_else(|| {
-                    FmError::invalid(format!(
+                    FmError::uncoded_invalid(format!(
                         "There is no character set called \"{name}\". Pick one of: {}.",
                         all.iter()
                             .map(|p| p.name.as_str())
@@ -245,13 +247,13 @@ pub fn code_points(subset: &Subset) -> FmResult<Keep> {
                 .filter(|v| !v.is_empty())
                 .collect();
             if values.is_empty() {
-                return Err(FmError::invalid(
+                return Err(FmError::uncoded_invalid(
                     "Enter at least one Unicode range to keep.",
                 ));
             }
             for value in values {
                 let (first, last) = unicode_range(value).ok_or_else(|| {
-                    FmError::invalid(format!(
+                    FmError::uncoded_invalid(format!(
                         "\"{value}\" is not a Unicode range. Write it like U+0000-00FF, U+0131 or U+4??."
                     ))
                 })?;
@@ -260,7 +262,7 @@ pub fn code_points(subset: &Subset) -> FmResult<Keep> {
         }
         Subset::Text { text } => {
             if text.is_empty() {
-                return Err(FmError::invalid(
+                return Err(FmError::uncoded_invalid(
                     "Type or paste the text whose characters to keep.",
                 ));
             }
@@ -290,11 +292,12 @@ const DROP_TABLES: [&[u8; 4]; 17] = [
 pub fn cut(sfnt: &Sfnt, keep: &Keep) -> FmResult<Sfnt> {
     let bytes = web_font::sfnt_bytes(sfnt)?;
     let font = FontRef::new(&bytes).map_err(|e| {
-        FmError::unsupported("The font is damaged and cannot be subset.").with_detail(e.to_string())
+        FmError::uncoded_unsupported("The font is damaged and cannot be subset.")
+            .with_detail(e.to_string())
     })?;
     if font.table_data(Tag::new(b"CFF ")).is_some() || font.table_data(Tag::new(b"CFF2")).is_some()
     {
-        return Err(FmError::unsupported(
+        return Err(FmError::uncoded_unsupported(
             "Fonts with PostScript (CFF) outlines cannot be subset yet. Export them without a subset.",
         ));
     }
@@ -306,7 +309,7 @@ pub fn cut(sfnt: &Sfnt, keep: &Keep) -> FmResult<Sfnt> {
     }
     let mapped: IntSet<u32> = skrifa::FontRef::new(&bytes)
         .map_err(|e| {
-            FmError::unsupported("The font is damaged and cannot be subset.")
+            FmError::uncoded_unsupported("The font is damaged and cannot be subset.")
                 .with_detail(e.to_string())
         })?
         .charmap()
@@ -316,7 +319,7 @@ pub fn cut(sfnt: &Sfnt, keep: &Keep) -> FmResult<Sfnt> {
         .collect();
     let asked = |cp: u32| !(keep.space_added && cp == 0x20);
     if !mapped.iter().any(asked) {
-        return Err(FmError::invalid(
+        return Err(FmError::uncoded_invalid(
             "The font has none of the characters to keep. Choose other characters, or export it without a subset.",
         ));
     }
@@ -343,9 +346,9 @@ pub fn cut(sfnt: &Sfnt, keep: &Keep) -> FmResult<Sfnt> {
         );
         skera::subset_font(&font, &plan)
     }))
-    .map_err(|_| FmError::unsupported("The font is damaged and cannot be subset."))?;
+    .map_err(|_| FmError::uncoded_unsupported("The font is damaged and cannot be subset."))?;
     let out = subset.map_err(|e| {
-        FmError::unsupported("The font could not be subset.").with_detail(e.to_string())
+        FmError::uncoded_unsupported("The font could not be subset.").with_detail(e.to_string())
     })?;
     web_font::standalone(&out, 0)
 }

@@ -83,8 +83,8 @@ impl fmt::Debug for FileHash {
 /// Fails only when the file cannot be read; malformed font data is a
 /// [`ParsedFile`] with [`fm_api::common::Health::Broken`].
 pub fn hash_and_parse(path: &Path) -> FmResult<(FileHash, ParsedFile)> {
-    let data =
-        fs::read(path).map_err(|e| FmError::io("The font file could not be read.", path, &e))?;
+    let data = fs::read(path)
+        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
     let (mut parsed, sfnt) = parse_keeping_sfnt(&data);
     fingerprint::fill_sfnt(&sfnt, &mut parsed);
     Ok((FileHash::of(&data), parsed))
@@ -268,7 +268,7 @@ impl FileIndex {
                 Err(e) if e.kind() == io::ErrorKind::NotFound => self.mark_gone(path, &mut out),
                 Err(e) => out.failed.push(Unreadable {
                     path: path.clone(),
-                    error: FmError::io("A font file could not be read.", path, &e),
+                    error: FmError::uncoded_io("A font file could not be read.", path, &e),
                 }),
             }
         }

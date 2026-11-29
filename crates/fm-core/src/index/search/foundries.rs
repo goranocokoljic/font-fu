@@ -123,7 +123,9 @@ impl Index {
     pub fn merge_foundries(&mut self, req: &MergeFoundriesRequest) -> FmResult<Vec<FoundryInfo>> {
         let unknown = group_key(UNKNOWN_FOUNDRY);
         if group_key(&req.from) == unknown || group_key(&req.into) == unknown {
-            return Err(FmError::invalid("The unknown foundry cannot be merged."));
+            return Err(FmError::uncoded_invalid(
+                "The unknown foundry cannot be merged.",
+            ));
         }
         let listed = self.list_foundries()?;
         let find = |name: &str| {
@@ -132,13 +134,15 @@ impl Index {
                 .iter()
                 .find(|f| !f.unknown && group_key(&f.name) == k)
                 .map(|f| f.name.clone())
-                .ok_or_else(|| FmError::not_found(format!("The foundry {:?}", name.trim())))
+                .ok_or_else(|| FmError::uncoded_not_found(format!("The foundry {:?}", name.trim())))
         };
         let (from, into) = (find(&req.from)?, find(&req.into)?);
         let from_key = group_key(&from);
         // Two listed names are two keys; a merge back is a name not listed.
         if from_key == group_key(&into) {
-            return Err(FmError::invalid("A foundry cannot be merged into itself."));
+            return Err(FmError::uncoded_invalid(
+                "A foundry cannot be merged into itself.",
+            ));
         }
         self.conn
             .execute(
@@ -162,7 +166,7 @@ impl Index {
             )
             .map_err(|e| db_error(&e))?;
         if removed == 0 {
-            return Err(FmError::not_found(format!(
+            return Err(FmError::uncoded_not_found(format!(
                 "A merge of the foundry {:?}",
                 req.name.trim()
             )));

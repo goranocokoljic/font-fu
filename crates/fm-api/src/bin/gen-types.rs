@@ -36,12 +36,54 @@ mod fm_api_types {
             .map_err(|e| e.to_string())?;
         let version = fm_api::API_VERSION;
         let text = format!(
-            "{body}\nexport const API_VERSION: ApiVersion = {{ major: {}, minor: {}, patch: {} }};\n",
-            version.major, version.minor, version.patch
+            "{body}\nexport const API_VERSION: ApiVersion = {{ major: {}, minor: {}, patch: {} }};\n{}",
+            version.major,
+            version.minor,
+            version.patch,
+            error_keys()
         );
         if let Some(dir) = out.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
         std::fs::write(out, text).map_err(|e| format!("{}: {e}", out.display()))
+    }
+
+    /// The error codes (E59.2), from `fm_api::error_key`: each with its
+    /// kind, its English sentence, the names of its values and one sample.
+    fn error_keys() -> String {
+        use fm_api::ErrorKey;
+        let json = |s: &str| serde_json::to_string(s).unwrap_or_default();
+        let mut out = String::from(
+            "\n/** One error's own code (E59.2): its kind, its English sentence with `{placeholders}`, \
+             the names of its values and one sample of them. */\n\
+             export type ErrorKeyInfo = {\n\tcode: ErrorCode,\n\tmessage: string,\n\
+             \tparams: readonly string[],\n\tsample: Readonly<Record<string, string>>,\n};\n\n\
+             /** Every error's own code, from crates/fm-api/src/error_key.rs. */\n\
+             export const ERROR_KEYS = {\n",
+        );
+        for key in ErrorKey::ALL {
+            let mut names = key.placeholders();
+            names.dedup();
+            let params: Vec<String> = names.iter().map(|n| json(n)).collect();
+            let sample: Vec<String> = key
+                .sample()
+                .iter()
+                .map(|(n, v)| format!("{}: {}", json(n), json(v)))
+                .collect();
+            let code = serde_json::to_string(&key.code()).unwrap_or_default();
+            out.push_str(&format!(
+                "\t{}: {{ code: {code}, message: {}, params: [{}], sample: {{ {} }} }},\n",
+                json(key.as_str()),
+                json(key.message()),
+                params.join(", "),
+                sample.join(", ")
+            ));
+        }
+        out.push_str(
+            "} as const satisfies Record<string, ErrorKeyInfo>;\n\n\
+             /** The name of an error's own code (`folder.notFound`). */\n\
+             export type ErrorKey = keyof typeof ERROR_KEYS;\n",
+        );
+        out
     }
 }

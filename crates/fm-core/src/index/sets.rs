@@ -70,7 +70,7 @@ impl Index {
             })
             .optional()
             .map_err(|e| db_error(&e))?
-            .ok_or_else(|| FmError::not_found(format!("Set {id}")))?;
+            .ok_or_else(|| FmError::uncoded_not_found(format!("Set {id}")))?;
         Ok(ProjectSet {
             id,
             name,
@@ -107,7 +107,7 @@ impl Index {
             .execute("DELETE FROM project_set WHERE id = ?1", [id.0])
             .map_err(|e| db_error(&e))?;
         if deleted == 0 {
-            return Err(FmError::not_found(format!("Set {id}")));
+            return Err(FmError::uncoded_not_found(format!("Set {id}")));
         }
         self.mirror_sidecars();
         Ok(())
@@ -202,7 +202,7 @@ fn members(conn: &Connection, set: u32) -> FmResult<Vec<FaceId>> {
 fn set_name(name: &str) -> FmResult<&str> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(FmError::invalid("Give the set a name."));
+        return Err(FmError::uncoded_invalid("Give the set a name."));
     }
     Ok(name)
 }
@@ -234,7 +234,7 @@ fn ensure_faces(tx: &Transaction<'_>, faces: &[FaceId]) -> FmResult<()> {
         .map_err(|e| db_error(&e))?;
     for FaceId(face) in faces {
         if !known.exists([face]).map_err(|e| db_error(&e))? {
-            return Err(FmError::not_found(format!("Face {face}")));
+            return Err(FmError::uncoded_not_found(format!("Face {face}")));
         }
     }
     Ok(())

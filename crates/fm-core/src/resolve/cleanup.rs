@@ -556,7 +556,7 @@ impl DuplicateResolver {
         let index = self.lock();
         let head = index
             .session_head(id)?
-            .ok_or_else(|| FmError::not_found(format!("Session {id}")))?;
+            .ok_or_else(|| FmError::uncoded_not_found(format!("Session {id}")))?;
         let moves = index.session_moves(id)?;
         Ok(crate::index::session(&head, &moves, running.contains(&id)))
     }
@@ -572,7 +572,7 @@ impl DuplicateResolver {
         let mut index = self.lock();
         let head = index
             .session_head(req.session)?
-            .ok_or_else(|| FmError::not_found(format!("Session {}", req.session)))?;
+            .ok_or_else(|| FmError::uncoded_not_found(format!("Session {}", req.session)))?;
         let mut moves = index.session_moves(req.session)?;
         for p in &req.paths {
             if !moves.iter().any(|m| m.stored.row.path == *p) {

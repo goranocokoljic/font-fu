@@ -27,6 +27,7 @@ pub mod cleanup_draft;
 pub mod common;
 pub mod comparison;
 pub mod error;
+pub mod error_key;
 pub mod event;
 pub mod export;
 pub mod ids;
@@ -46,6 +47,7 @@ pub use activation::ActivationService;
 pub use catalog::CatalogService;
 pub use comparison::ComparisonService;
 pub use error::{ApiError, ApiResult, ErrorCode};
+pub use error_key::{ErrorKey, ErrorParams};
 pub use event::{Event, EventSource};
 pub use export::ExportService;
 pub use ids::{

@@ -264,7 +264,7 @@ impl Index {
             .optional()
             .map_err(|e| db_error(&e))?;
         if known.is_none() {
-            return Err(FmError::not_found(format!("Source {source}")));
+            return Err(FmError::uncoded_not_found(format!("Source {source}")));
         }
         let mut out = Persisted::default();
         for batch in writes.chunks(BATCH_SIZE) {

@@ -63,7 +63,7 @@ impl Index {
         let faces = self.rank(req.limit, similar::MIN_SCORE, |profiles| {
             let target = profiles
                 .get(&req.face.0)
-                .ok_or_else(|| FmError::not_found(format!("Face {}", req.face)))?
+                .ok_or_else(|| FmError::uncoded_not_found(format!("Face {}", req.face)))?
                 .clone();
             measured = target.fingerprint.is_some();
             let reference = target.clone();

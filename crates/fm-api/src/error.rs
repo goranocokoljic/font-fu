@@ -1,8 +1,20 @@
 //! The error that crosses the API. Errors are structured data, never a bare
 //! string: a stable code for programs, a message for people, a detail for
 //! developers. `fm-core`'s own error type (E1.7) maps into this one.
+//!
+//! From E59.2 an error a user can meet also has its own code, a [`key`]
+//! (`folder.notFound`), and its values by name, [`params`]; the list of keys
+//! is [`crate::error_key`]. Both fields are optional: an error not yet given
+//! a key, and an older caller, read `code` and `message` as before.
+//!
+//! [`key`]: ApiError::key
+//! [`params`]: ApiError::params
+
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
+
+use crate::error_key::{ErrorKey, ErrorParams, params_of};
 
 /// The result of every service method.
 pub type ApiResult<T> = Result<T, ApiError>;
@@ -42,6 +54,15 @@ pub struct ApiError {
     /// Developer detail (the underlying error, a path); not shown by default.
     #[serde(default)]
     pub detail: Option<String>,
+    /// The error's own code, a stable name (`folder.notFound`; E59.2); none
+    /// for a bug or an error not yet given one. `message` is its English
+    /// sentence made from `params`.
+    #[serde(default)]
+    pub key: Option<String>,
+    /// The error's values by name (`path`: `D:\Fonts`), for a window that
+    /// says the sentence in another language; empty without a key.
+    #[serde(default)]
+    pub params: ErrorParams,
 }
 
 impl ApiError {
@@ -51,7 +72,35 @@ impl ApiError {
             code,
             message: message.into(),
             detail: None,
+            key: None,
+            params: ErrorParams::new(),
         }
+    }
+
+    /// The error `key`, which takes no values.
+    pub fn of(key: ErrorKey) -> Self {
+        Self::coded(key, std::iter::empty::<(&str, &str)>())
+    }
+
+    /// The error `key` with its values: its kind is the key's, its message
+    /// the key's English sentence with the values filled in.
+    pub fn coded<V: fmt::Display>(
+        key: ErrorKey,
+        params: impl IntoIterator<Item = (&'static str, V)>,
+    ) -> Self {
+        let params = params_of(key, params);
+        Self {
+            code: key.code(),
+            message: key.render(&params),
+            detail: None,
+            key: Some(key.as_str().to_owned()),
+            params,
+        }
+    }
+
+    /// The error's own code, when it has one this version knows.
+    pub fn error_key(&self) -> Option<ErrorKey> {
+        self.key.as_deref().and_then(ErrorKey::parse)
     }
 
     /// Adds the developer detail.
@@ -72,8 +121,8 @@ impl ApiError {
     }
 }
 
-impl std::fmt::Display for ApiError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for ApiError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.message)?;
         if let Some(detail) = &self.detail {
             write!(f, " ({detail})")?;
@@ -94,9 +143,60 @@ mod tests {
         let json = serde_json::to_string(&e).unwrap();
         assert_eq!(
             json,
-            r#"{"code":"notFound","message":"face 7 was not found.","detail":"no row 7 in face"}"#
+            r#"{"code":"notFound","message":"face 7 was not found.","detail":"no row 7 in face","key":null,"params":{}}"#
         );
         assert_eq!(e.to_string(), "face 7 was not found. (no row 7 in face)");
+    }
+
+    #[test]
+    fn a_coded_error_carries_its_key_and_values_beside_the_sentence() {
+        let e = ApiError::coded(ErrorKey::FontNotCalled, [("font", "Inter Bold")]);
+        assert_eq!(e.code, ErrorCode::NotFound);
+        assert_eq!(
+            e.message,
+            "No font in the library is called \"Inter Bold\"."
+        );
+        assert_eq!(e.error_key(), Some(ErrorKey::FontNotCalled));
+        let json = serde_json::to_value(&e).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "code": "notFound",
+                "message": "No font in the library is called \"Inter Bold\".",
+                "detail": null,
+                "key": "font.notCalled",
+                "params": { "font": "Inter Bold" },
+            })
+        );
+        let back: ApiError = serde_json::from_value(json).unwrap();
+        assert_eq!(back, e);
+    }
+
+    #[test]
+    fn an_older_caller_reads_a_coded_error_as_before() {
+        /// `ApiError` as it was before E59.2.
+        #[derive(Debug, PartialEq, Deserialize)]
+        struct Before {
+            code: ErrorCode,
+            message: String,
+            #[serde(default)]
+            detail: Option<String>,
+        }
+        let e =
+            ApiError::coded(ErrorKey::FolderNotFound, [("path", "D:\\Fonts")]).with_detail("os");
+        let before: Before = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();
+        assert_eq!(
+            before,
+            Before {
+                code: ErrorCode::NotFound,
+                message: "The folder D:\\Fonts was not found.".into(),
+                detail: Some("os".into()),
+            }
+        );
+        assert_eq!(
+            ApiError::new(ErrorCode::Busy, "A scan is running.").error_key(),
+            None
+        );
     }
 
     #[test]

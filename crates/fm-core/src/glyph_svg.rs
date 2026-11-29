@@ -34,7 +34,7 @@ pub fn glyph_svg_file(
     req: &GlyphSvgRequest,
 ) -> FmResult<String> {
     let data = std::fs::read(path)
-        .map_err(|e| FmError::io("The font file could not be read.", path, &e))?;
+        .map_err(|e| FmError::uncoded_io("The font file could not be read.", path, &e))?;
     glyph_svg(&data, collection_index, req)
 }
 
@@ -48,7 +48,7 @@ pub fn glyph_svg(data: &[u8], collection_index: u32, req: &GlyphSvgRequest) -> F
         .map(|v| Ok((Tag::new(&tag(&v.tag)?), v.value)))
         .collect::<FmResult<Vec<_>>>()?;
     if req.variations.iter().any(|v| !v.value.is_finite()) {
-        return Err(FmError::invalid("An axis value must be a number."));
+        return Err(FmError::uncoded_invalid("An axis value must be a number."));
     }
     let sfnt = sfnt(data).map_err(malformed)?;
     let font = face(&sfnt, collection_index).map_err(malformed)?;
@@ -58,13 +58,13 @@ pub fn glyph_svg(data: &[u8], collection_index: u32, req: &GlyphSvgRequest) -> F
         .charmap()
         .map(code_point)
         .filter(|&gid| draws(gid, count))
-        .ok_or_else(|| FmError::not_found(format_args!("Character U+{code_point:04X}")))?;
+        .ok_or_else(|| FmError::uncoded_not_found(format_args!("Character U+{code_point:04X}")))?;
 
     let location = font.axes().location(settings);
     let outline = font
         .outline_glyphs()
         .get(gid)
-        .ok_or_else(|| FmError::unsupported("This font has no outlines to export."))?;
+        .ok_or_else(|| FmError::uncoded_unsupported("This font has no outlines to export."))?;
     let (ascender, descender) = frame(&font, &location);
     let mut pen = SvgPath {
         d: String::new(),
@@ -103,7 +103,7 @@ fn frame(font: &FontRef<'_>, location: &skrifa::instance::Location) -> (f32, f32
 }
 
 fn malformed(detail: impl Into<String>) -> FmError {
-    FmError::unsupported("This glyph cannot be exported: the font data is malformed.")
+    FmError::uncoded_unsupported("This glyph cannot be exported: the font data is malformed.")
         .with_detail(detail)
 }
 

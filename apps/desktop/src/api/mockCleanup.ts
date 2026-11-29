@@ -4,8 +4,10 @@
 // copy and an active copy stay (an active identical copy can move its activation),
 // a file another set keeps stays, and a folder pair plans the identical copies of
 // the removed side only.
+import { coded } from './errorKeys';
 import type {
   ActivationMode,
+  ApiError,
   CleanupAction,
   CleanupFile,
   DuplicateSet,
@@ -61,6 +63,12 @@ export const mockKeeper = (set: DuplicateSet): string | null => {
   return copies[0]?.path ?? null;
 };
 
+/** A plan that names a set that is gone: refused as an invalid plan, as the core does. */
+const planSetGone = (set: string): ApiError => ({
+  ...coded('duplicateSet.gone', { set }),
+  code: 'invalidRequest',
+});
+
 const name = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 const SENTENCES: Partial<Record<StayReason, string>> = {
@@ -78,17 +86,18 @@ const under = (path: string, dir: string) => {
   return d.length <= p.length && d.every((x, i) => x === p[i]);
 };
 
-/** The planned files and the number of sets, or the refusal's message. */
+/** The planned files and the number of sets, or the refusal. */
 export const mockPlanCleanup = (
   all: DuplicateSet[],
   req: PlanCleanupRequest,
   active: Map<string, ActivationMode>,
   inScope: (path: string) => boolean,
-): { sets: number; files: CleanupFile[] } | string => {
+): { sets: number; files: CleanupFile[] } | ApiError => {
   for (const k of req.keepers ?? []) {
     const set = all.find((s) => s.id === k.set);
-    if (!set) return `${k.set} is not a duplicate set any more.`;
-    if (!set.copies.some((c) => c.path === k.keep)) return `${k.keep} is not a copy of ${k.set}.`;
+    if (!set) return planSetGone(k.set);
+    if (!set.copies.some((c) => c.path === k.keep))
+      return coded('duplicateSet.notACopy', { path: k.keep, set: k.set });
   }
   const keeperOf = (set: DuplicateSet) =>
     req.keepers?.find((k) => k.set === set.id)?.keep ?? mockKeeper(set);
@@ -112,7 +121,7 @@ export const mockPlanCleanup = (
   const seen = new Set<string>();
   const files: CleanupFile[] = [];
   if (scope.kind === 'folderPair') {
-    if (scope.keep === scope.remove) return 'Choose two different folders.';
+    if (scope.keep === scope.remove) return coded('folderPair.sameFolder');
     const sets = new Set<string>();
     for (const set of all)
       for (const c of set.copies.filter((c) => under(c.path, scope.remove))) {
@@ -139,7 +148,7 @@ export const mockPlanCleanup = (
     selected = [];
     for (const id of scope.ids) {
       const s = all.find((s) => s.id === id);
-      if (!s) return `${id} is not a duplicate set any more.`;
+      if (!s) return planSetGone(id);
       if (!selected.includes(s)) selected.push(s);
     }
   } else selected = all.filter((s) => s.copies.some((c) => inScope(c.path)));

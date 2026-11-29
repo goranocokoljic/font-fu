@@ -76,6 +76,20 @@ else: the answer on stdout, or the error on stderr. Without `--json`, `fm`
 prints text and tables. The JSON shows paths and sizes, never font or image
 data, so `fm preview --out -` cannot be used with `--json`.
 
+## Error codes
+
+An error has its own code, a name such as `folder.notFound`. Without
+`--json`, `fm` prints the code in brackets after the message on stderr:
+
+```
+fm: The folder D:\Fonts was not found. [folder.notFound]
+```
+
+With `--json`, the error has the code as `key` and its values as `params`
+(`"params": { "path": "D:\\Fonts" }`), next to `code` (the kind of error)
+and `message`. A code never changes, so a script can use it. Messages are
+in English. An unexpected error has no code of its own.
+
 ## Exit codes
 
 | Code | Meaning |

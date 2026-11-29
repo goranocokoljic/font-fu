@@ -62,7 +62,7 @@ impl Index {
                     .rows
                     .iter()
                     .find(|r| r.id == face.0)
-                    .ok_or_else(|| FmError::not_found(format!("Face {face}")))
+                    .ok_or_else(|| FmError::uncoded_not_found(format!("Face {face}")))
             };
             let replaced = visible(req.face)?;
             let base = match req.partner_of {

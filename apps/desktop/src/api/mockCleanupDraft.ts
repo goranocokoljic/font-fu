@@ -2,8 +2,10 @@
 // copy of `fm_api::cleanup_draft`. The overview counts a plan as
 // `DuplicatesOverview::from_plan`; a draft change follows `CleanupDraft::apply`. The
 // draft's plan (E56.15) follows `plan_draft`, the summary `DuplicateSummary::from_sets`.
+import { coded } from './errorKeys';
 import type {
   ApiError,
+  ErrorKey,
   CleanupKeeper,
   CopyChoice,
   DuplicateSummary,
@@ -26,8 +28,6 @@ import type {
   ProtectedFolder,
   SetDecision,
 } from './types';
-
-const invalid = (message: string): ApiError => ({ code: 'invalidRequest', message, detail: null });
 
 const cap = (n: number) => Math.min(n, 0xffff_ffff);
 
@@ -82,26 +82,23 @@ const check = (decision: SetDecision, set: DuplicateSet): ApiError | null => {
   const seen = new Set<string>();
   for (const d of decision.copies) {
     const copy = set.copies.find((c) => c.path === d.path);
-    if (!copy) return invalid(`${d.path} is not a copy of this font.`);
-    if (seen.has(d.path)) return invalid(`${d.path} is named twice.`);
+    if (!copy) return coded('cleanupDraft.notACopy', { path: d.path });
+    if (seen.has(d.path)) return coded('cleanupDraft.namedTwice', { path: d.path });
     seen.add(d.path);
-    if (copy.system && d.choice !== 'keep')
-      return invalid(
-        'A copy in a system font folder always stays. Font Fu never moves system fonts.',
-      );
+    if (copy.system && d.choice !== 'keep') return coded('cleanupDraft.systemCopyStays');
   }
   const kept = set.copies.some((c) => {
     const d = decision.copies.find((x) => x.path === c.path);
     return !d || d.choice === 'keep';
   });
-  return kept ? null : invalid('Keep at least one copy of the font.');
+  return kept ? null : coded('cleanupDraft.keepOneCopy');
 };
 
-/** What a protected folder is, as `ProtectedFolder::describe`. */
-const DESCRIBE: Record<ProtectedFolder, string> = {
-  sourceRoot: 'a folder you added to the library',
-  systemFolder: 'a system font folder',
-  libraryFolder: 'the library folder',
+/** The refusal to remove a protected folder, one key per kind (E59.2). */
+const KEPT: Record<ProtectedFolder, ErrorKey> = {
+  sourceRoot: 'folderPair.sourceRootKept',
+  systemFolder: 'folderPair.systemFolderKept',
+  libraryFolder: 'folderPair.libraryFolderKept',
 };
 
 /** Whether `p` is about the folders `a` and `b`, either way round, as `DraftPair::is_pair`. */
@@ -126,12 +123,7 @@ export const applyDraftUpdate = (
   switch (update.kind) {
     case 'decide': {
       const set = setOf(update.set);
-      if (!set)
-        throw {
-          code: 'notFound',
-          message: `${update.set} is not a duplicate set any more.`,
-          detail: null,
-        } satisfies ApiError;
+      if (!set) throw coded('duplicateSet.gone', { set: update.set });
       const error = check(update.decision, set);
       if (error) throw error;
       return {
@@ -155,25 +147,12 @@ export const applyDraftUpdate = (
       return { identical: update.include, decisions, pairs };
     case 'keepSide': {
       const { keep, remove } = update;
-      if (keep === remove) throw invalid('Choose two different folders.');
+      if (keep === remove) throw coded('folderPair.sameFolder');
       const pair = pairOf(keep, remove);
-      if (!pair)
-        throw {
-          code: 'notFound',
-          message: `${keep} and ${remove} do not hold the same fonts any more.`,
-          detail: null,
-        } satisfies ApiError;
+      if (!pair) throw coded('folderPair.gone', { keep, remove });
       const removed = pair.a.path === remove ? pair.a : pair.b.path === remove ? pair.b : undefined;
-      if (!removed)
-        throw {
-          code: 'notFound',
-          message: `${remove} is not a side of this folder pair.`,
-          detail: null,
-        } satisfies ApiError;
-      if (removed.protected)
-        throw invalid(
-          `${remove} is ${DESCRIBE[removed.protected]}: it can be the side that is kept, never the side that is removed.`,
-        );
+      if (!removed) throw coded('folderPair.notASide', { folder: remove });
+      if (removed.protected) throw coded(KEPT[removed.protected], { folder: remove });
       return {
         identical,
         decisions,

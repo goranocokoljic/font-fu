@@ -34,22 +34,22 @@ pub fn save(path: &Path, export: &SetExport) -> FmResult<PathBuf> {
         .map_err(|e| FmError::internal(format!("set export JSON: {e}")))?;
     json.push('\n');
     std::fs::write(&path, json)
-        .map_err(|e| FmError::io("The set could not be saved there.", &path, &e))?;
+        .map_err(|e| FmError::uncoded_io("The set could not be saved there.", &path, &e))?;
     Ok(path)
 }
 
 /// Reads the set file at `path`. A missing file is `NotFound`, one that is
 /// too large or not a set export is `InvalidRequest`.
 pub fn load(path: &Path) -> FmResult<SetExport> {
-    let not_a_set = || FmError::invalid("This file is not a Font Fu set file.");
+    let not_a_set = || FmError::uncoded_invalid("This file is not a Font Fu set file.");
     let len = std::fs::metadata(path)
-        .map_err(|e| FmError::io("The set file could not be opened.", path, &e))?
+        .map_err(|e| FmError::uncoded_io("The set file could not be opened.", path, &e))?
         .len();
     if len > MAX_SET_FILE {
         return Err(not_a_set().with_detail(format!("{}: {len} bytes", path.display())));
     }
     let bytes = std::fs::read(path)
-        .map_err(|e| FmError::io("The set file could not be opened.", path, &e))?;
+        .map_err(|e| FmError::uncoded_io("The set file could not be opened.", path, &e))?;
     let text = std::str::from_utf8(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes))
         .map_err(|e| not_a_set().with_detail(format!("{}: {e}", path.display())))?;
     serde_json::from_str(text)

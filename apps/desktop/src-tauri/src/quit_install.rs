@@ -28,7 +28,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use fm_api::update::{AvailableUpdate, UpdateNotice};
-use fm_api::{ApiError, ApiResult, Event};
+use fm_api::{ApiError, ApiResult, ErrorKey, Event};
 use fm_core::update::on_quit::{ExitStep, FoundStep, QuitInstall, exit_step, found_step};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
@@ -199,10 +199,7 @@ pub fn install_kept(
     install: impl FnOnce(&[u8]) -> ApiResult<()>,
 ) -> ApiResult<()> {
     let Some(bytes) = store.staged(version) else {
-        return Err(ApiError::new(
-            fm_api::ErrorCode::NotFound,
-            "The downloaded update is gone.",
-        ));
+        return Err(ApiError::of(ErrorKey::UpdateDownloadGone));
     };
     if let Err(e) = verify(&bytes) {
         refuse(store, version, &e);

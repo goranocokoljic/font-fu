@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use fm_api::settings::Language;
-use fm_api::{ApiError, ApiResult};
+use fm_api::{ApiError, ApiResult, ErrorKey};
 use serde_json::Value;
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -226,7 +226,7 @@ pub fn current<R: Runtime>(app: &AppHandle<R>) -> String {
 /// app has no catalog for.
 pub fn apply<R: Runtime>(app: &AppHandle<R>, tag: &str) -> ApiResult<()> {
     let Some(found) = resolve(tag) else {
-        return Err(ApiError::invalid("This language is not available.")
+        return Err(ApiError::of(ErrorKey::AppLanguageNotAvailable)
             .with_detail(format!("no catalog for locale {tag:?}")));
     };
     let tag = found.as_str();

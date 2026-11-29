@@ -16,7 +16,7 @@ use fm_api::settings::{
     download_folder_is_chosen, unknown_language, unknown_theme,
 };
 use fm_api::setup::{SetupAnswer, SetupStep};
-use fm_api::{ApiError, ApiResult, ErrorCode, SettingsService};
+use fm_api::{ApiError, ApiResult, ErrorCode, ErrorKey, SettingsService};
 use fm_platform::{AppPaths, Autostart};
 
 use crate::config::Config;
@@ -91,17 +91,18 @@ impl SettingsStore {
             autostart.disable().map(|_| ())
         };
         result.map_err(|e| {
-            let message = if on {
-                "Start at login could not be turned on: the system refused the login entry."
+            let key = if on {
+                ErrorKey::StartAtLoginNotTurnedOn
             } else {
-                "Start at login could not be turned off: the system refused to remove the login entry."
+                ErrorKey::StartAtLoginNotTurnedOff
             };
-            let code = match e.kind() {
+            let mut error = ApiError::of(key).with_detail(e.to_string());
+            error.code = match e.kind() {
                 std::io::ErrorKind::PermissionDenied => ErrorCode::PermissionDenied,
                 std::io::ErrorKind::Unsupported => ErrorCode::Unsupported,
                 _ => ErrorCode::Io,
             };
-            ApiError::new(code, message).with_detail(e.to_string())
+            error
         })
     }
 }

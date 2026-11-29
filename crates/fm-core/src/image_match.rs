@@ -152,21 +152,21 @@ impl Coverage {
 }
 
 fn no_text() -> FmError {
-    FmError::invalid("No text was found in this image.")
+    FmError::uncoded_invalid("No text was found in this image.")
 }
 
 /// The fingerprint of the text in the PNG file at `path`; the file is only
 /// read.
 pub fn fingerprint_file(path: &Path) -> FmResult<ImageFingerprint> {
     let unreadable = "This image could not be read.";
-    let file = fs::File::open(path).map_err(|e| FmError::io(unreadable, path, &e))?;
+    let file = fs::File::open(path).map_err(|e| FmError::uncoded_io(unreadable, path, &e))?;
     let mut data = Vec::new();
     file.take(MAX_FILE_BYTES + 1)
         .read_to_end(&mut data)
-        .map_err(|e| FmError::io(unreadable, path, &e))?;
+        .map_err(|e| FmError::uncoded_io(unreadable, path, &e))?;
     if data.len() as u64 > MAX_FILE_BYTES {
         return Err(
-            FmError::invalid("The image file is too large; crop it to the text.")
+            FmError::uncoded_invalid("The image file is too large; crop it to the text.")
                 .with_detail(path.display().to_string()),
         );
     }
@@ -433,7 +433,7 @@ fn measure(coverage: &Coverage, line: &[GlyphBox], params: Params) -> FmResult<I
         None => x_band(coverage, line),
     };
     if x_height.is_nan() || x_height < MIN_X_HEIGHT_PX {
-        return Err(FmError::invalid(
+        return Err(FmError::uncoded_invalid(
             "The text in this image is too small; use a larger screenshot.",
         )
         .with_detail(format!("x-height {x_height} px")));

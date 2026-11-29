@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::activation::{ActivationMode, ConflictPolicy, Target};
 use crate::library::KeeperPolicy;
 use crate::setup::{AnswerSetupStepRequest, SetupStatus};
-use crate::{ApiError, ApiResult, ErrorCode};
+use crate::{ApiError, ApiResult, ErrorKey};
 
 /// The smallest preview cache, in megabytes.
 pub const CACHE_LIMIT_MB_MIN: u32 = 64;
@@ -372,32 +372,29 @@ impl Settings {
         if let Some(mb) = update.cache_limit_mb
             && !(CACHE_LIMIT_MB_MIN..=CACHE_LIMIT_MB_MAX).contains(&mb)
         {
-            return Err(ApiError::invalid(format!(
-                "The cache size must be between {CACHE_LIMIT_MB_MIN} and {CACHE_LIMIT_MB_MAX} MB."
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::SettingsCacheSizeOutOfRange,
+                [("min", CACHE_LIMIT_MB_MIN), ("max", CACHE_LIMIT_MB_MAX)],
+            ));
         }
         if let Some(minutes) = update.rescan_interval_minutes
             && minutes > RESCAN_INTERVAL_MAX_MINUTES
         {
-            return Err(ApiError::invalid(format!(
-                "The rescan interval must be between 0 (off) and {RESCAN_INTERVAL_MAX_MINUTES} minutes."
-            )));
+            return Err(ApiError::coded(
+                ErrorKey::SettingsRescanIntervalOutOfRange,
+                [("max", RESCAN_INTERVAL_MAX_MINUTES)],
+            ));
         }
         let download_folder = match update.download_folder.as_deref().map(str::trim) {
             None => self.download_folder.clone(),
             Some("") => None,
             Some(folder) if !std::path::Path::new(folder).has_root() => {
-                return Err(ApiError::invalid(
-                    "Choose the folder for installed fonts with its full path.",
-                ));
+                return Err(ApiError::of(ErrorKey::DownloadFolderNotAbsolute));
             }
             Some(folder) => Some(folder.to_owned()),
         };
         if update.start_at_login.is_some() && self.start_at_login.is_none() {
-            return Err(ApiError::new(
-                ErrorCode::Unsupported,
-                "Start at login is not available on this system.",
-            ));
+            return Err(ApiError::of(ErrorKey::StartAtLoginUnavailable));
         }
         if let Some(policy) = &update.keeper_policy {
             policy.check()?;
@@ -478,8 +475,7 @@ fn without_repeats(ids: &[String]) -> Vec<String> {
 /// does not have, in [`SettingsUpdate::my_languages`]. Implementations of
 /// [`SettingsService::update_settings`] use it, so the answer is one.
 pub fn unknown_language(id: &str) -> ApiError {
-    ApiError::invalid("This language is not in the list of languages.")
-        .with_detail(format!("myLanguages {id:?}"))
+    ApiError::of(ErrorKey::LanguageUnknown).with_detail(format!("myLanguages {id:?}"))
 }
 
 /// One token set of a theme: a color for each `--fm-*` token of the same
@@ -519,7 +515,7 @@ pub struct ThemeDefinition {
 /// have. Implementations of [`SettingsService::update_settings`] use it, so
 /// the answer is one.
 pub fn unknown_theme(id: &str) -> ApiError {
-    ApiError::invalid("This theme does not exist.").with_detail(format!("themeId {id:?}"))
+    ApiError::of(ErrorKey::ThemeUnknown).with_detail(format!("themeId {id:?}"))
 }
 
 /// The per-user folders the app keeps its own files in (ADR 0007).
@@ -739,37 +735,27 @@ pub trait SettingsService {
 }
 
 fn setup_unsupported() -> ApiError {
-    ApiError::new(
-        ErrorCode::Unsupported,
-        "The first-run setup is not available here.",
-    )
+    ApiError::of(ErrorKey::SetupUnavailable)
 }
 
 /// The refusal of an answer to [`crate::setup::SetupStep::DownloadFolder`]; every
 /// implementation of [`SettingsService::answer_setup_step`] uses it.
 pub fn download_folder_is_chosen() -> ApiError {
-    ApiError::invalid(
-        "The folder for installed fonts is answered by choosing it, not by skipping it.",
-    )
+    ApiError::of(ErrorKey::SetupDownloadFolderChosen)
 }
 
 fn mcp_unsupported() -> ApiError {
-    ApiError::new(
-        ErrorCode::Unsupported,
-        "The MCP server is not available here.",
-    )
+    ApiError::of(ErrorKey::McpUnavailable)
 }
 
 fn endpoint_unsupported() -> ApiError {
-    ApiError::new(
-        ErrorCode::Unsupported,
-        "The local API is not available here.",
-    )
+    ApiError::of(ErrorKey::EndpointUnavailable)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ErrorCode;
 
     #[test]
     fn defaults_are_session_keep_existing_system_comfortable() {

@@ -29,7 +29,7 @@ pub fn check_date(date: &str) -> FmResult<()> {
     if is_date(date) {
         Ok(())
     } else {
-        Err(FmError::invalid(format!(
+        Err(FmError::uncoded_invalid(format!(
             "\"{date}\" is not a date. Write the purchase date as YYYY-MM-DD, for example 2026-03-01."
         )))
     }
@@ -63,13 +63,14 @@ fn is_date(date: &str) -> bool {
 
 /// Checks the seats the user declared: 0 or more.
 pub fn check_seats(seats: i32) -> FmResult<u32> {
-    u32::try_from(seats).map_err(|_| FmError::invalid("The number of seats cannot be below 0."))
+    u32::try_from(seats)
+        .map_err(|_| FmError::uncoded_invalid("The number of seats cannot be below 0."))
 }
 
 /// Checks that the receipt the user picked is a file that is there.
 pub fn check_receipt(path: &Path) -> FmResult<()> {
     if path.as_os_str().is_empty() || !path.is_file() {
-        return Err(FmError::invalid(format!(
+        return Err(FmError::uncoded_invalid(format!(
             "The receipt file \"{}\" is not there. Pick the file again.",
             path.display()
         )));
@@ -82,14 +83,14 @@ pub fn check_receipt(path: &Path) -> FmResult<()> {
 /// taken. Returns the copy's path. `source` is only read.
 pub fn copy_into(source: &Path, dir: &Path) -> FmResult<PathBuf> {
     let not_copied = "The receipt could not be copied.";
-    fs::create_dir_all(dir).map_err(|e| FmError::io(not_copied, dir, &e))?;
+    fs::create_dir_all(dir).map_err(|e| FmError::uncoded_io(not_copied, dir, &e))?;
     let name = source
         .file_name()
         .map(Path::new)
-        .ok_or_else(|| FmError::invalid("The receipt must be a file."))?;
+        .ok_or_else(|| FmError::uncoded_invalid("The receipt must be a file."))?;
     let stem = name.file_stem().unwrap_or(name.as_os_str());
     let ext = name.extension();
-    let mut input = File::open(source).map_err(|e| FmError::io(not_copied, source, &e))?;
+    let mut input = File::open(source).map_err(|e| FmError::uncoded_io(not_copied, source, &e))?;
     for n in 1..=MAX_NAMES {
         let mut file_name = stem.to_owned();
         if n > 1 {
@@ -110,13 +111,13 @@ pub fn copy_into(source: &Path, dir: &Path) -> FmResult<PathBuf> {
             Ok(mut output) => {
                 return io::copy(&mut input, &mut output)
                     .map(|_| target.clone())
-                    .map_err(|e| FmError::io(not_copied, &target, &e));
+                    .map_err(|e| FmError::uncoded_io(not_copied, &target, &e));
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(FmError::io(not_copied, &target, &e)),
+            Err(e) => return Err(FmError::uncoded_io(not_copied, &target, &e)),
         }
     }
-    Err(FmError::invalid(format!(
+    Err(FmError::uncoded_invalid(format!(
         "The folder \"{}\" already holds too many receipts named like this one.",
         dir.display()
     )))

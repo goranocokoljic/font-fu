@@ -9,8 +9,8 @@ use crate::common::{
 };
 use crate::search::{DetectedTrait, WeightRange};
 use crate::{
-    ApiError, ApiResult, ApiVersion, CollectionId, ErrorCode, FaceId, FamilyId, JobId,
-    ResolutionId, SidecarConflictId, SourceId,
+    ApiError, ApiResult, ApiVersion, CollectionId, ErrorKey, FaceId, FamilyId, JobId, ResolutionId,
+    SidecarConflictId, SourceId,
 };
 
 /// The operating system the app runs on.
@@ -1523,10 +1523,8 @@ impl KeeperPolicy {
             .map(|f| f.trim())
             .find(|f| !f.is_empty() && !std::path::Path::new(f).has_root())
         {
-            return Err(
-                ApiError::invalid("Choose each preferred folder with its full path.")
-                    .with_detail(format!("preferredFolders {folder:?}")),
-            );
+            return Err(ApiError::of(ErrorKey::PreferredFolderNotAbsolute)
+                .with_detail(format!("preferredFolders {folder:?}")));
         }
         Ok(())
     }
@@ -1897,20 +1895,22 @@ impl KeepCopyRequest {
     /// that stays can ever be moved. Every implementation of
     /// [`LibraryService::keep_copy`] uses this, so the rule is one.
     pub fn check(&self, groups: &[DuplicateGroup]) -> ApiResult<()> {
-        let invalid = |m: String| Err(ApiError::new(ErrorCode::InvalidRequest, m));
+        let invalid = |key: ErrorKey, path: Option<&str>| {
+            Err(ApiError::coded(key, path.map(|p| ("path", p))))
+        };
         if self.keep.trim().is_empty() {
-            return invalid("Choose the copy to keep.".to_owned());
+            return invalid(ErrorKey::KeepCopyNoKeep, None);
         }
         if self.trash.is_empty() {
-            return invalid("Choose at least one copy to move to the trash.".to_owned());
+            return invalid(ErrorKey::KeepCopyNoTrash, None);
         }
         let mut seen = std::collections::HashSet::new();
         for path in &self.trash {
             if *path == self.keep {
-                return invalid("The copy to keep cannot also move to the trash.".to_owned());
+                return invalid(ErrorKey::KeepCopyKeepIsTrashed, None);
             }
             if !seen.insert(path) {
-                return invalid(format!("{path} is listed twice."));
+                return invalid(ErrorKey::KeepCopyListedTwice, Some(path));
             }
         }
         let with_keep: Vec<&DuplicateGroup> = groups
@@ -1918,14 +1918,14 @@ impl KeepCopyRequest {
             .filter(|g| g.copies.iter().any(|c| c.path == self.keep))
             .collect();
         if with_keep.is_empty() {
-            return invalid(format!("{} is not a duplicate any more.", self.keep));
+            return invalid(ErrorKey::KeepCopyNotADuplicate, Some(&self.keep));
         }
         for path in &self.trash {
             if !with_keep
                 .iter()
                 .any(|g| g.copies.iter().any(|c| c.path == *path))
             {
-                return invalid(format!("{path} is not a copy of the font you keep."));
+                return invalid(ErrorKey::KeepCopyNotOfKept, Some(path));
             }
         }
         Ok(())
@@ -2201,10 +2201,7 @@ impl ResolveFontRequest {
     pub fn resolve(&self, faces: impl IntoIterator<Item = FontNames>) -> ApiResult<FontMatches> {
         let font = self.font.trim();
         if font.is_empty() {
-            return Err(ApiError::new(
-                ErrorCode::InvalidRequest,
-                "Name a font: a face id or a font name.",
-            ));
+            return Err(ApiError::of(ErrorKey::FontUnnamed));
         }
         let faces: Vec<FontNames> = faces.into_iter().collect();
         let wanted = font.to_lowercase();
@@ -2248,10 +2245,7 @@ impl ResolveFontRequest {
 
 /// No face in the library is called `font`.
 fn not_called(font: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::NotFound,
-        format!("No font in the library is called \"{font}\"."),
-    )
+    ApiError::coded(ErrorKey::FontNotCalled, [("font", font)])
 }
 
 impl FontMatches {
@@ -2273,9 +2267,9 @@ impl FontMatches {
                         )
                     })
                     .collect();
-                Err(ApiError::new(
-                    ErrorCode::InvalidRequest,
-                    format!("\"{font}\" matches {count} fonts. Use one of their ids instead."),
+                Err(ApiError::coded(
+                    ErrorKey::FontAmbiguous,
+                    [("font", font.to_owned()), ("count", count.to_string())],
                 )
                 .with_detail(lines.join(
                     "
@@ -2538,6 +2532,7 @@ pub trait LibraryService {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ErrorCode;
 
     fn row(id: u32, name: &str, version: Option<&str>) -> FamilySummary {
         FamilySummary {

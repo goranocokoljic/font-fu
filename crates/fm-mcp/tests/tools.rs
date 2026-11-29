@@ -22,7 +22,7 @@ use fm_api::search::{PairingRequest, SimilarRequest};
 use fm_api::settings::{McpConfirmationAnswer, McpGrantUpdate};
 use fm_api::workflows::BriefRequest;
 use fm_api::{
-    ActivationService as _, Api, ApiError, ErrorCode, Event, EventSource as _, FaceId,
+    ActivationService as _, Api, ApiError, ErrorCode, ErrorKey, Event, EventSource as _, FaceId,
     LibraryService as _, OrganizationService as _, SearchService as _, SettingsService as _,
     WorkflowService as _,
 };
@@ -493,6 +493,28 @@ fn an_unsupported_api_error_round_trips_as_tool_error_data() {
     assert_eq!(result.is_error, Some(true));
     let back: ApiError = serde_json::from_value(result.structured_content.expect("data")).unwrap();
     assert_eq!(back.code, ErrorCode::Unsupported);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tool_error_carries_its_key_and_values_beside_its_message() {
+    let (_api, client) = mock(Arc::new(AllowAll)).await;
+    let inter = face_of(&client, "inter").await;
+    let (text, e) = client
+        .err_text("compare_copies", json!({ "a": inter, "b": inter }))
+        .await;
+    assert_eq!(text, "Choose two different copies to compare.");
+    assert_eq!(e.message, text, "the message stays English");
+    assert_eq!(e.code, ErrorCode::InvalidRequest);
+    assert_eq!(e.key.as_deref(), Some("compare.sameCopy"));
+    assert!(e.params.is_empty());
+
+    let coded = ApiError::coded(ErrorKey::FolderNotFound, [("path", "D:\\Fonts")]);
+    let result = fm_mcp::tools::api_error(&coded);
+    let data = result.structured_content.expect("data");
+    assert_eq!(data["key"], "folder.notFound");
+    assert_eq!(data["params"], json!({ "path": "D:\\Fonts" }));
+    assert_eq!(data["message"], "The folder D:\\Fonts was not found.");
+    client.close().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

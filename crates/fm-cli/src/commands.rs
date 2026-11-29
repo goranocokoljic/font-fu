@@ -26,7 +26,7 @@ use fm_api::search::{
     CoverageReport, CoverageRequest, FamilyHit, Filters, SearchRequest, SimilarAnswer,
     SimilarRequest, Supports, TraitFilter,
 };
-use fm_api::{Api, ApiError, CollectionId, ErrorCode, Event, FaceId, FamilyId};
+use fm_api::{Api, ApiError, CollectionId, ErrorCode, ErrorKey, Event, FaceId, FamilyId};
 use serde::Serialize;
 
 use crate::output::Failure;
@@ -310,7 +310,10 @@ pub fn target(api: &dyn Api, kind: TargetKind, arg: &str) -> Result<Target, Fail
             let candidates = matches.faces.clone();
             let face = matches
                 .single(arg)
-                .map_err(|error| Failure::Ambiguous { error, candidates })?
+                .map_err(|error| Failure::Ambiguous {
+                    error: Box::new(error),
+                    candidates,
+                })?
                 .face;
             Ok(Target::Faces { faces: vec![face] })
         }
@@ -580,13 +583,13 @@ fn one_family(api: &dyn Api, font: &str) -> Result<FamilyId, Failure> {
                 .resolve_font(ResolveFontRequest { font: font.into() })?
                 .faces;
             Err(Failure::Ambiguous {
-                error: ApiError::new(
-                    ErrorCode::InvalidRequest,
-                    format!(
-                        "\"{font}\" matches {} families. Name one family.",
-                        families.len()
-                    ),
-                ),
+                error: Box::new(ApiError::coded(
+                    ErrorKey::FontAmbiguousFamily,
+                    [
+                        ("font", font.to_owned()),
+                        ("count", families.len().to_string()),
+                    ],
+                )),
                 candidates,
             })
         }

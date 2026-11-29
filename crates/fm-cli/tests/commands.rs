@@ -93,12 +93,23 @@ fn an_ambiguous_name_exits_2_and_lists_the_candidates() {
 }
 
 #[test]
-fn an_unknown_font_exits_3_with_the_message_on_stderr() {
+fn an_unknown_font_exits_3_with_the_message_and_its_code_on_stderr() {
     let (exit, out, err) = fm(&["resolve", "No Such Font"]);
     assert_eq!((exit, out.as_str()), (Exit::NotFound, ""));
     assert_eq!(
         err,
-        "fm: No font in the library is called \"No Such Font\".\n"
+        "fm: No font in the library is called \"No Such Font\". [font.notCalled]\n"
+    );
+
+    let (exit, out, err) = fm(&["--json", "resolve", "No Such Font"]);
+    assert_eq!((exit, out.as_str()), (Exit::NotFound, ""));
+    let e = json(&err);
+    assert_eq!(e["code"], "notFound");
+    assert_eq!(e["key"], "font.notCalled");
+    assert_eq!(e["params"], serde_json::json!({ "font": "No Such Font" }));
+    assert_eq!(
+        e["message"],
+        "No font in the library is called \"No Such Font\"."
     );
 }
 
