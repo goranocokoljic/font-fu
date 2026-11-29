@@ -640,3 +640,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.14 #748] scripts/harness/ci-scope.mjs:156 — the push-to-main label lookup (`commits/{sha}/pulls`) in `main()` has no test; it now carries ci:defer as well as ci:full.
 - [E59.14 #748] scripts/harness/merge-check.mjs:114 — `commits/{sha}/check-runs?per_page=100` is not paginated; a main commit with more than 100 check runs could miss the `linux` row the deferred stand-in needs.
 - [E59.14 #748] scripts/harness/lib.mjs:71 — `HARNESS_LABELS` repeats `'ci:full'` and `'ci:defer'` as strings instead of `FULL_LABEL` / `DEFER_LABEL` from ci-scope.mjs.
+- [E59.1 #735] apps/desktop/src-tauri/src/lib.rs:1780 — `set_shell_locale` hands the raw tag (e.g. `de_AT`) to `set_system_language` while the shell stores the resolved catalog tag; the UI only sends catalog tags today.
+- [E59.1 #735] apps/desktop/src/preview/sampleText.ts:97 — `pickLanguage` is a third OS-tag parser (case-sensitive) beside `matchLocale` and `textDirection`; different targets, not a duplicate.
