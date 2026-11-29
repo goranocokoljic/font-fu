@@ -1280,6 +1280,24 @@ fn set_shell_locale_relabels_the_help_menu_and_refuses_unknown_locales() {
         "an unknown locale changes nothing"
     );
 
+    // An OS tag finds its catalog (E59.1, ADR 0030): `de-AT` reads German.
+    send(
+        &webview,
+        "set_shell_locale",
+        serde_json::json!({ "locale": "en" }),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(labels()[0], "Getting started");
+    send(
+        &webview,
+        "set_shell_locale",
+        serde_json::json!({ "locale": "de_AT" }),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(labels()[0], "Erste Schritte", "de_AT finds de");
+
     send(
         &webview,
         "set_shell_locale",

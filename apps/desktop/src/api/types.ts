@@ -3376,9 +3376,10 @@ export type KeptCopy = {
 };
 
 /**
- *  The language of the UI. Each value but `System` names a message catalog the
- *  desktop app ships (`apps/desktop/src/locales/<tag>.json`); a new catalog adds
- *  a value here.
+ *  The language of the UI. Each value but `System` names a message catalog of
+ *  the desktop app (`apps/desktop/src/locales/<tag>.json`) by its wire name; a
+ *  value whose catalog is not there yet is not offered and reads as English
+ *  (E59.1, ADR 0030).
  */
 export type Language = 
 /**  Follow the OS language; English when the app has no catalog for it. */
@@ -3386,7 +3387,21 @@ export type Language =
 /**  English. */
 "en" | 
 /**  German. */
-"de";
+"de" | 
+/**  Spanish. */
+"es" | 
+/**  French. */
+"fr" | 
+/**  Croatian. */
+"hr" | 
+/**  Italian. */
+"it" | 
+/**  Portuguese of Brazil. */
+"pt-br" | 
+/**  Portuguese of Portugal. */
+"pt-pt" | 
+/**  Serbian in Latin script. */
+"sr-latn";
 
 /**  Coverage of one language preset. */
 export type LanguageCoverage = {

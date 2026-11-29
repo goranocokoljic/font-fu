@@ -1,0 +1,33 @@
+{
+  "description": "The catalog a system language finds for 'System' (E59.1, ADR 0030). resolveLocale (src/i18n/index.ts) and the shell's shell_text::resolve each run every case: tag is the OS's language tag, catalogs the catalogs that ship, expected the catalog it finds (null: none, so English).",
+  "cases": [
+    { "tag": "de-AT", "catalogs": ["en", "de"], "expected": "de" },
+    { "tag": "DE", "catalogs": ["en", "de"], "expected": "de" },
+    { "tag": "fr-FR", "catalogs": ["en", "de"], "expected": null },
+    { "tag": "fr-CA", "catalogs": ["en", "fr"], "expected": "fr" },
+    { "tag": "sr-Latn-RS", "catalogs": ["en", "sr-latn"], "expected": "sr-latn" },
+    { "tag": "sr_Latn_RS", "catalogs": ["en", "sr-latn"], "expected": "sr-latn" },
+    { "tag": "sr-Latn", "catalogs": ["en", "sr-latn"], "expected": "sr-latn" },
+    { "tag": "sr", "catalogs": ["en", "sr-latn"], "expected": "sr-latn" },
+    { "tag": "sr-RS", "catalogs": ["en", "sr-latn"], "expected": "sr-latn" },
+    { "tag": "sr-Cyrl-RS", "catalogs": ["en", "sr-latn"], "expected": "sr-latn" },
+    { "tag": "sr-Cyrl-RS", "catalogs": ["en", "sr-cyrl", "sr-latn"], "expected": "sr-cyrl" },
+    { "tag": "sr", "catalogs": ["en", "sr-cyrl", "sr-latn"], "expected": "sr-cyrl" },
+    { "tag": "sr-Latn-RS", "catalogs": ["en", "sr-cyrl", "sr-latn"], "expected": "sr-latn" },
+    { "tag": "sr-Latn-RS", "catalogs": ["en", "de"], "expected": null },
+    { "tag": "hr-HR", "catalogs": ["en", "hr"], "expected": "hr" },
+    { "tag": "hr-HR", "catalogs": ["en", "sr-latn"], "expected": null },
+    { "tag": "pt", "catalogs": ["en", "pt-br", "pt-pt"], "expected": "pt-br" },
+    { "tag": "pt-BR", "catalogs": ["en", "pt-br", "pt-pt"], "expected": "pt-br" },
+    { "tag": "pt-PT", "catalogs": ["en", "pt-br", "pt-pt"], "expected": "pt-pt" },
+    { "tag": "pt-AO", "catalogs": ["en", "pt-br", "pt-pt"], "expected": "pt-pt" },
+    { "tag": "pt-MZ", "catalogs": ["en", "pt-br", "pt-pt"], "expected": "pt-pt" },
+    { "tag": "pt-AO", "catalogs": ["en", "pt-br"], "expected": "pt-br" },
+    { "tag": "pt", "catalogs": ["en", "pt-pt"], "expected": "pt-pt" },
+    { "tag": "pt-BR", "catalogs": ["en", "de"], "expected": null },
+    { "tag": "es-419", "catalogs": ["en", "es"], "expected": "es" },
+    { "tag": "it-CH", "catalogs": ["en", "it"], "expected": "it" },
+    { "tag": "en-GB", "catalogs": ["en", "de"], "expected": "en" },
+    { "tag": "", "catalogs": ["en", "de"], "expected": null }
+  ]
+}

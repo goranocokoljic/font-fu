@@ -40,9 +40,10 @@ pub enum Density {
     Compact,
 }
 
-/// The language of the UI. Each value but `System` names a message catalog the
-/// desktop app ships (`apps/desktop/src/locales/<tag>.json`); a new catalog adds
-/// a value here.
+/// The language of the UI. Each value but `System` names a message catalog of
+/// the desktop app (`apps/desktop/src/locales/<tag>.json`) by its wire name; a
+/// value whose catalog is not there yet is not offered and reads as English
+/// (E59.1, ADR 0030).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Language {
@@ -53,6 +54,23 @@ pub enum Language {
     En,
     /// German.
     De,
+    /// Spanish.
+    Es,
+    /// French.
+    Fr,
+    /// Croatian.
+    Hr,
+    /// Italian.
+    It,
+    /// Portuguese of Brazil.
+    #[serde(rename = "pt-br")]
+    PtBr,
+    /// Portuguese of Portugal.
+    #[serde(rename = "pt-pt")]
+    PtPt,
+    /// Serbian in Latin script.
+    #[serde(rename = "sr-latn")]
+    SrLatn,
 }
 
 /// The size of the interface (E58.5): everything in the app but the fonts the
@@ -966,6 +984,21 @@ mod tests {
         assert_eq!(unchanged.language, Language::De);
         let bad: Result<SettingsUpdate, _> = serde_json::from_str(r#"{"language":"xx"}"#);
         assert!(bad.is_err(), "an unknown language is refused");
+        // E59.1: the languages of the epic, by their catalog tags.
+        for (tag, language) in [
+            ("es", Language::Es),
+            ("fr", Language::Fr),
+            ("hr", Language::Hr),
+            ("it", Language::It),
+            ("pt-br", Language::PtBr),
+            ("pt-pt", Language::PtPt),
+            ("sr-latn", Language::SrLatn),
+        ] {
+            assert_eq!(serde_json::to_value(language).expect("json"), tag);
+            let update: SettingsUpdate =
+                serde_json::from_str(&format!(r#"{{"language":"{tag}"}}"#)).expect(tag);
+            assert_eq!(update.language, Some(language), "{tag}");
+        }
     }
 
     #[test]
