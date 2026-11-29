@@ -192,3 +192,5 @@ fn render_fills_values_and_keeps_a_missing_one_visible() {
     assert_eq!(render("half {open", &params), "half {open");
     assert_eq!(placeholders("{a} and {b} and {a}"), vec!["a", "b", "a"]);
 }
+
+mod source;

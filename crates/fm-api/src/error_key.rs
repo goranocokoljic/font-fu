@@ -564,6 +564,14 @@ error_keys! {
         "{path} is not a file of this session." { path: "D:\\Fonts\\Inter-Regular.ttf" };
     CleanupSessionNotHidden = "cleanupSession.notHidden", InvalidRequest,
         "{path} is not a hidden copy." { path: "D:\\Fonts\\Inter-Regular.ttf" };
+    // --- E59.3 A: fm-core: the index, search, collections, rules, tags, sets, sources, duplicates and cleanup ---
+
+    // --- E59.3 B: fm-core: export, web export, subsets, previews, the Studio, specimens and print, receipts, documents ---
+
+    // --- E59.3 C: fm-core: catalogs and installs, updates, the scanner, the endpoint, logging, startup ---
+
+    // --- E59.3 D: the CLI, the client, the endpoint, the MCP server and the shell ---
+
 }
 
 #[cfg(test)]

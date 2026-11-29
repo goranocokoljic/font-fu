@@ -184,3 +184,7 @@ duplicateSet.notACopy invalidRequest
 cleanupPlan.choiceNotAConflict invalidRequest
 cleanupSession.notAFile invalidRequest
 cleanupSession.notHidden invalidRequest
+# E59.3 A
+# E59.3 B
+# E59.3 C
+# E59.3 D
