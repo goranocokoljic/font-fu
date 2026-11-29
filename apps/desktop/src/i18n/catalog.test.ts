@@ -64,6 +64,33 @@ function compare(catalog: Catalog) {
   };
 }
 
+/**
+ * The counted messages of `catalog` (for locale `tag`) whose forms are not the ones
+ * `Intl.PluralRules` names for the language (`zero` may be added): `missing` and
+ * `needless`, as `key: form`.
+ */
+function pluralForms(tag: string, catalog: Catalog) {
+  const wanted = new Set<string>(new Intl.PluralRules(tag).resolvedOptions().pluralCategories);
+  const missing: string[] = [];
+  const needless: string[] = [];
+  const walk = (node: Catalog, prefix: string) => {
+    for (const [k, v] of Object.entries(node)) {
+      if (typeof v === 'string') continue;
+      const key = `${prefix}${k}`;
+      if (!isPlural(v)) {
+        walk(v as Catalog, `${key}.`);
+        continue;
+      }
+      const given = Object.keys(v);
+      for (const form of wanted) if (!given.includes(form)) missing.push(`${key}: ${form}`);
+      for (const form of given)
+        if (form !== 'zero' && !wanted.has(form)) needless.push(`${key}: ${form}`);
+    }
+  };
+  walk(catalog, '');
+  return { missing, needless };
+}
+
 afterEach(() => setLocale('en'));
 
 describe('locale catalogs', () => {
@@ -83,6 +110,28 @@ describe('locale catalogs', () => {
     expect(report.extra).toEqual(['app.nope']);
     expect(report.shape).toEqual(['shell.tray.active']);
   });
+
+  it('the plural check reports a missing and a needless form by key', () => {
+    const catalog = {
+      a: { one: '{count} x', other: '{count} x' },
+      b: { group: { zero: 'none', one: '{count}', few: '{count}', other: '{count}' } },
+      c: { one: '{count}', few: '{count}', many: '{count}', other: '{count}' },
+    };
+    expect(pluralForms('hr', catalog)).toEqual({ missing: ['a: few'], needless: ['c: many'] });
+    expect(pluralForms('en', catalog)).toEqual({
+      missing: [],
+      needless: ['b.group: few', 'c: few', 'c: many'],
+    });
+    expect(pluralForms('es', { a: { one: '{count}', other: '{count}' } }).missing).toEqual([
+      'a: many',
+    ]);
+  });
+
+  for (const tag of Object.keys(CATALOGS)) {
+    it(`${tag} gives every counted message exactly the forms its language's plural rule names`, () => {
+      expect(pluralForms(tag, CATALOGS[tag])).toEqual({ missing: [], needless: [] });
+    });
+  }
 
   for (const tag of Object.keys(CATALOGS).filter((l) => l !== FALLBACK_LOCALE)) {
     it(`${tag} has every key of en.json, with the same plurals and placeholders`, () => {
@@ -155,6 +204,29 @@ describe('resolveLocale', () => {
   it('takes an explicit choice over the OS', () => {
     expect(resolveLocale('en', ['de-DE'])).toBe('en');
     expect(resolveLocale('de', ['en-US'])).toBe('de');
+  });
+
+  it('reads a language whose catalog is not there yet as English (E59.1)', () => {
+    for (const language of ['es', 'fr', 'hr', 'it', 'pt-br', 'pt-pt', 'sr-latn'] as const) {
+      const expected = language in CATALOGS ? language : 'en';
+      expect(resolveLocale(language, ['de-DE']), language).toBe(expected);
+      expect(LOCALES.includes(language), language).toBe(language in CATALOGS);
+    }
+  });
+
+  it('matches a system tag with a script or a region through matchLocale', () => {
+    const serbian = 'sr-latn' in CATALOGS ? 'sr-latn' : 'de';
+    expect(resolveLocale('system', ['sr-Latn-RS', 'de'])).toBe(serbian);
+    expect(resolveLocale('system', ['sr-Cyrl-RS', 'de'])).toBe(serbian);
+    expect(resolveLocale('system', ['sr', 'de'])).toBe(serbian);
+    // Each Portuguese stands in for the other while one catalog is missing.
+    const either = (first: string, second: string) =>
+      first in CATALOGS ? first : second in CATALOGS ? second : 'de';
+    const brazil = either('pt-br', 'pt-pt');
+    expect(resolveLocale('system', ['pt', 'de'])).toBe(brazil);
+    expect(resolveLocale('system', ['pt-BR', 'de'])).toBe(brazil);
+    const portugal = either('pt-pt', 'pt-br');
+    expect(resolveLocale('system', ['pt-PT', 'de'])).toBe(portugal);
   });
 });
 

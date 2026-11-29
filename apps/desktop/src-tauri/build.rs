@@ -1,5 +1,6 @@
-fn main() {
+fn main() -> std::io::Result<()> {
     tauri_build::build();
+    embed_catalogs()?;
 
     // tauri-build embeds the Common Controls v6 manifest in the app binary
     // only. Without it a Windows test binary that links Tauri aborts at load
@@ -16,4 +17,52 @@ fn main() {
             manifest.display()
         );
     }
+    Ok(())
+}
+
+/// Writes `$OUT_DIR/catalogs.rs`: every `<tag>.json` of `src/locales` as a
+/// `(tag, include_str!(...))` pair, sorted by tag, for `shell_text` (E59.1,
+/// ADR 0030). A catalog added later needs no change in Rust.
+fn embed_catalogs() -> std::io::Result<()> {
+    use std::fmt::Write as _;
+    let dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
+    let locales = std::path::Path::new(&dir).join("../src/locales");
+    println!("cargo:rerun-if-changed={}", locales.display());
+    let mut catalogs = Vec::new();
+    for entry in std::fs::read_dir(&locales)? {
+        let path = entry?.path();
+        if path.extension().is_none_or(|e| e != "json") {
+            continue;
+        }
+        let tag = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_owned();
+        let valid = !tag.is_empty()
+            && tag
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+        if !valid {
+            println!(
+                "cargo:warning=skipped a catalog whose name is not a lower-case tag: {}",
+                path.display()
+            );
+            continue;
+        }
+        catalogs.push((tag, path));
+    }
+    catalogs.sort();
+    let mut out = String::from("&[\n");
+    for (tag, path) in &catalogs {
+        let _ = writeln!(
+            out,
+            "    ({tag:?}, include_str!({:?})),",
+            path.display().to_string()
+        );
+    }
+    out.push(']');
+    let target =
+        std::path::Path::new(&std::env::var("OUT_DIR").unwrap_or_default()).join("catalogs.rs");
+    std::fs::write(target, out)
 }

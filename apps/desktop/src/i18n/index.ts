@@ -109,9 +109,36 @@ export function inlineKey(key: string): string {
 }
 
 /**
- * The locale for the Language setting: an explicit choice when a catalog has it;
- * for "system" (or nothing), the first of the OS's preferred languages that has a
- * catalog (`de-AT` finds `de`), else English.
+ * The catalog an OS language tag finds among `catalogs`: the tag itself (`de`,
+ * `sr-latn`, case and `_` aside), its language and script (`sr-Latn-RS` finds
+ * `sr-latn`), its language and region, its language, then another catalog of the
+ * same language: Serbian without a Cyrillic catalog reads Latin; Portuguese reads
+ * `pt-br` with no region or Brazil's, `pt-pt` with any other, each the other's
+ * stand-in. `undefined` when nothing matches. The shell's `shell_text::resolve`
+ * runs the same rule; `fixtures/locale-match/cases.json` holds both to it.
+ */
+export function matchLocale(tag: string, catalogs: readonly string[]): string | undefined {
+  const lower = tag.trim().toLowerCase().replace(/_/g, '-');
+  const [language, ...rest] = lower.split('-').filter((p) => p !== '');
+  if (!language) return undefined;
+  const script = rest.find((p) => /^[a-z]{4}$/.test(p));
+  const region = rest.find((p) => /^([a-z]{2}|\d{3})$/.test(p));
+  const candidates = [lower];
+  if (script) candidates.push(`${language}-${script}`);
+  if (region) candidates.push(`${language}-${region}`);
+  candidates.push(language);
+  if (language === 'sr')
+    candidates.push(...(script === 'latn' ? ['sr-latn', 'sr-cyrl'] : ['sr-cyrl', 'sr-latn']));
+  if (language === 'pt')
+    candidates.push(...(region && region !== 'br' ? ['pt-pt', 'pt-br'] : ['pt-br', 'pt-pt']));
+  return candidates.find((c) => catalogs.includes(c));
+}
+
+/**
+ * The locale for the Language setting: an explicit choice when a catalog has it
+ * (a language whose catalog is not there yet reads as English); for "system" (or
+ * nothing), the first of the OS's preferred languages that finds a catalog
+ * (`matchLocale`: `de-AT` finds `de`, `sr-Latn-RS` finds `sr-latn`), else English.
  */
 export function resolveLocale(
   language: Language | null | undefined,
@@ -122,10 +149,8 @@ export function resolveLocale(
   }
   for (const tag of preferred) {
     if (tag.toLowerCase() === PSEUDO_RTL.toLowerCase()) return PSEUDO_RTL;
-    const lower = tag.toLowerCase();
-    if (lower in CATALOGS) return lower;
-    const primary = lower.split('-')[0];
-    if (primary in CATALOGS) return primary;
+    const found = matchLocale(tag, LOCALES);
+    if (found) return found;
   }
   return FALLBACK_LOCALE;
 }
