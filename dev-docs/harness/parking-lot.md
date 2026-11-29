@@ -642,3 +642,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.14 #748] scripts/harness/lib.mjs:71 — `HARNESS_LABELS` repeats `'ci:full'` and `'ci:defer'` as strings instead of `FULL_LABEL` / `DEFER_LABEL` from ci-scope.mjs.
 - [E59.1 #735] apps/desktop/src-tauri/src/lib.rs:1780 — `set_shell_locale` hands the raw tag (e.g. `de_AT`) to `set_system_language` while the shell stores the resolved catalog tag; the UI only sends catalog tags today.
 - [E59.1 #735] apps/desktop/src/preview/sampleText.ts:97 — `pickLanguage` is a third OS-tag parser (case-sensitive) beside `matchLocale` and `textDirection`; different targets, not a duplicate.
+- [E59.2 #736] crates/fm-core/src/index/search/foundries.rs — the core says `The foundry "X" was not found.` while MockApi's `foundry.notFound` says `foundry X was not found.`; E59.3 should settle on one sentence.
+- [E59.2 #736] crates/fm-core/src/receipt.rs — the core's uncoded "The number of seats cannot be below 0." equals `license.seatsNegative`, which only the mock codes until E59.3.
+- [E59.2 #736] crates/fm-core/src/catalog.rs:751 — the uncoded "The folder {path} was not found." says the same as `folder.notFound`; E59.3 should reuse that key.
+- [E59.2 #736] crates/fm-cli/src/link.rs:40 — the CLI's direct link reports a missing system activator as uncoded Io "Font activation is not available." while the shell uses `activation.notAvailable` (Unsupported).
+- [E59.2 #736] crates/fm-core/src/document_fonts.rs:39 — `UNREADABLE` repeats `ErrorKey::DocumentUnreadable`'s sentence; it could alias its `message()` like `PDF_NEEDS_APP`.
