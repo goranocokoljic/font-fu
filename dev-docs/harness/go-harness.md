@@ -246,7 +246,7 @@ story instead.
 ## Stop conditions → `harness:blocked` + a comment with why and what was tried
 
 CI red 3 times; a `must` finding open after 2 fix rounds; a change to an existing
-`fm-api` type outside E1/E25; a dependency not in the spec's library table or
+`fm-api` type outside E1/E25/E59; a dependency not in the spec's library table or
 rejected by cargo-deny; contradictory or unverifiable criteria; a conflict with
 an ADR; with `-Budget` only: the story over budget (S = 1×, M = 2.5×, L = 5×
 `budget_base_usd`) before an agent stage (waiting for CI and the merge gate go on).
