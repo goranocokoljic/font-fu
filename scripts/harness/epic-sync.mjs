@@ -7,8 +7,10 @@
 // now CLOSED (a human merged its PR, or merge: auto-sm did), post one summary
 // comment on the parent epic — once (.harness/epic-posted.json remembers).
 // With `close_epics: true` in go-harness.config.json, an epic whose sub-issues
-// are all closed is closed too. Run by go-harness at lane start and lane end;
-// safe to run by hand.
+// are all closed is closed too: every open epic is looked at, not only the
+// ones a summary was posted on in this run, because the last story of an epic
+// can be one a person closed by hand (no record in stories.jsonl). Run by
+// go-harness at lane start and lane end; safe to run by hand.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -26,6 +28,17 @@ export function summaryLine(r) {
     `claim→green ${dur}`,
     bench && `bench: ${bench}`,
   ].filter(Boolean).join(' · ');
+}
+
+/**
+ * The numbers of the open epics that are done: at least one sub-issue, and all
+ * of them closed. `subsOf(number)` answers an epic's sub-issues.
+ */
+export function epicsToClose(epics, subsOf) {
+  return epics
+    .filter((e) => String(e.state).toUpperCase() === 'OPEN')
+    .map((e) => ({ number: e.number, subs: subsOf(e.number) ?? [] }))
+    .filter((e) => e.subs.length && e.subs.every((s) => String(s.state).toLowerCase() === 'closed'));
 }
 
 function main() {
@@ -59,16 +72,15 @@ function main() {
   }
   if (!args['dry-run']) writeFileSync(postedFile, JSON.stringify([...posted]) + '\n', 'utf8');
 
+  let closed = 0;
   if (cfg.close_epics) {
-    for (const n of touched) {
-      const subs = subIssues(n);
-      if (subs.length && subs.every((s) => s.state === 'closed')) {
-        if (args['dry-run']) console.log(`[dry] would close epic #${n}`);
-        else gh(['issue', 'close', String(n), '--comment', `All ${subs.length} stories are closed. Closed by go-harness.`]);
-      }
+    for (const { number: n, subs } of epicsToClose(epics, subIssues)) {
+      if (args['dry-run']) console.log(`[dry] would close epic #${n}`);
+      else gh(['issue', 'close', String(n), '--comment', `All ${subs.length} stories are closed. Closed by go-harness.`]);
+      closed++;
     }
   }
-  console.log(`epic-sync: ${touched.size} epic(s) updated`);
+  console.log(`epic-sync: ${touched.size} epic(s) updated, ${closed} closed`);
 }
 
 if (isMain(import.meta.url)) {

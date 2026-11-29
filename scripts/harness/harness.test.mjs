@@ -17,7 +17,7 @@ import { editCriterion } from './issue.mjs';
 import { countFindings, markerLine } from './review-counts.mjs';
 import { applyItems, matchesPaths, retrieveDigest, rulesMarkdown, readStore } from './kb.mjs';
 import { matchCheck, osOf, excerpt, infraReason, latestRuns } from './ci-wait.mjs';
-import { summaryLine } from './epic-sync.mjs';
+import { summaryLine, epicsToClose } from './epic-sync.mjs';
 import { contractRemovals, commitCi, decide, latestPerName } from './merge-check.mjs';
 import { classifyJobs, prVerdict } from './main-check.mjs';
 
@@ -412,6 +412,24 @@ describe('auto merge', () => {
 test('epic summary line names cost, CI and review', () => {
   const line = summaryLine({ id: 'E1.6', issue: 42, pr: 57, billed_usd: 12.4, budget_usd: 15, ci_attempts: 2, ci_failed_platforms: ['macos'], review_rounds: 2, must_fixed: 1, should_total: 2, claim_to_green_sec: 4320 });
   assert.equal(line, '**E1.6 #42** closed — PR #57 · $12.40 of $15 budget · CI attempts 2 (failed: macos) · review rounds 2, must fixed 1, advisory 2 · claim→green 1h12m');
+});
+
+test('epic close: every open epic whose stories are all closed, also one no summary was posted on', () => {
+  const epics = [
+    { number: 1, state: 'OPEN' },   // all stories closed, the last one by hand: no summary in this run
+    { number: 2, state: 'OPEN' },   // one story still open
+    { number: 3, state: 'OPEN' },   // no stories yet
+    { number: 4, state: 'CLOSED' }, // closed already: not asked about again
+  ];
+  const subs = {
+    1: [{ state: 'closed' }, { state: 'closed' }],
+    2: [{ state: 'closed' }, { state: 'open' }],
+    3: [],
+  };
+  const asked = [];
+  const done = epicsToClose(epics, (n) => { asked.push(n); return subs[n]; });
+  assert.deepEqual(done.map((e) => [e.number, e.subs.length]), [[1, 2]]);
+  assert.deepEqual(asked, [1, 2, 3]);
 });
 
 describe('loop-check budget signal (opt-in, #275)', async () => {
