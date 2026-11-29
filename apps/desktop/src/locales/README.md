@@ -10,7 +10,9 @@ every other `<tag>.json` translates it. The UI reads them through `t()` in
 1. Copy `en.json` to `<tag>.json`, where `<tag>` is a BCP 47 language tag in
    lower case (`fr`, `pt-br`). Set `meta.name` to the language's own name
    (`Français`); the Language setting lists it so.
-2. Translate every value. Keep the keys, and keep every `{placeholder}` as it
+2. Translate every value. Use the words, the tone and the button form of
+   [the glossary](../../../../dev-docs/i18n/glossary.md); it also lists what
+   is never translated. Keep the keys, and keep every `{placeholder}` as it
    is. A counted message is an object of plural forms:
    `{ "one": "{count} font", "other": "{count} fonts" }`. Give the forms your
    language's plural rules use (`Intl.PluralRules`: `zero`, `one`, `two`,
