@@ -80,3 +80,25 @@ test('the width and the closed sidebar are restored after a relaunch', async ({ 
   await expect(list(page)).toBeVisible();
   await expect(sidebar(page)).toBeHidden();
 });
+
+test('a sidebar longer than the window scrolls by itself; the page does not', async ({ page }) => {
+  // The Foundries group opens ten rows: in a low window the groups after it go below the
+  // fold. Their hidden status text once made the page taller than the window, which gave
+  // the window a second scrollbar and let the whole app scroll away.
+  await page.setViewportSize({ width: 1270, height: 620 });
+  await page.goto('/?mockLibrary=wall#/');
+  await sidebar(page).getByRole('button', { name: 'Foundries', exact: true }).click();
+  await expect(page.locator('#fm-foundries-list')).toBeVisible();
+  const sizes = await page.evaluate(() => {
+    const win = document.querySelector('.window')!;
+    const nav = document.querySelector('#fm-sidebar')!;
+    return {
+      page: document.scrollingElement!.scrollHeight - window.innerHeight,
+      window: win.scrollHeight - win.clientHeight,
+      sidebar: nav.scrollHeight - nav.clientHeight,
+    };
+  });
+  expect(sizes.sidebar).toBeGreaterThan(0); // the case is real: the sidebar has to scroll
+  expect(sizes.window).toBe(0); // nothing reaches out of the window (the cause)
+  expect(sizes.page).toBe(0); // and the page has nothing to scroll (the symptom)
+});

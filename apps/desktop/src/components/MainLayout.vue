@@ -115,18 +115,25 @@ useActions([
 </template>
 
 <style scoped>
+/* The window is the page: it never scrolls as a document. `clip`, not `hidden`: a hidden
+   box still scrolls when something inside it takes the focus. */
 .window {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
+  overflow: clip;
 }
 .columns {
   display: flex;
   flex: 1;
   min-height: 0;
 }
-/* A column, so the sidebar's foot can sit at its end. */
+/* A column, so the sidebar's foot can sit at its end. Positioned, so that what is placed out
+   of the flow inside it (an `.sr-only` text) scrolls and is clipped with it; without this such
+   a text below the fold made the whole page taller than the window. */
 .sidebar {
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
