@@ -664,3 +664,7 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.7 #741] apps/desktop/src/views/DuplicatesView.vue:312 — `one` forms like `allPairs` read right only because the caller guards against 0; any locale whose `one` covers 0 (fr, pt-br) depends on that guard.
 - [E59.7 #741] apps/desktop/src/i18n/catalog.test.ts:150 — "names itself" checks only that `meta.name` is a string, not its value.
 - [E59.7 #741] apps/desktop/e2e/compare-icon.spec.ts:180 — the @screens test times out at hover in English too, so its screenshots are never taken.
+- [E59.8 #742] apps/desktop/e2e/screens.spec.ts — the `/family/1?face=1` screenshot route shows family.notFound in every language, so the family inspector cannot be judged from story screenshots.
+- [E59.8 #742] apps/desktop/src/api/mock.ts — the problems screen shows English fixture/core text (broken-file reasons, "4 stars") inside a translated UI.
+- [E59.8 #742] apps/desktop/src/i18n/catalog.test.ts:203 — the French glossary ban list misses family, typeface, character, ligature, axis, pangram, catalog and activate.
+- [E59.8 #742] apps/desktop/src/components/WallCountLine.vue:192 — `home.rendersText.tail` picks its plural form from the total (`coverBase`), not from `covered`.
