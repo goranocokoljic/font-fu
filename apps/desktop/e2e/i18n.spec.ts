@@ -106,13 +106,14 @@ async function expectNoEnglish(page: Page, tag: string, where: string) {
   expect(english, `${where} shows English catalog strings`).toEqual([]);
 }
 
-// E59.6–E59.9: every shipped language passes the same checks; a new catalog adds its row.
+// E59.6–E59.10: every shipped language passes the same checks; a new catalog adds its row.
 const LANGUAGES = [
   { tag: 'de', name: 'Deutsch', os: 'de-DE' },
   { tag: 'es', name: 'Español', os: 'es-MX' },
   { tag: 'fr', name: 'Français', os: 'fr-FR' },
   { tag: 'it', name: 'Italiano', os: 'it-IT' },
   { tag: 'pt-br', name: 'Português (Brasil)', os: 'pt-BR' },
+  { tag: 'sr-latn', name: 'Srpski (latinica)', os: 'sr-Latn-RS' },
 ];
 
 for (const { tag, name, os } of LANGUAGES) {
@@ -190,3 +191,19 @@ test.describe('with a Portuguese OS with no region (pt)', () => {
     await expectNoEnglish(page, 'pt-br', 'the main window');
   });
 });
+
+// E59.10: Serbian in either script, or with no script, reads Serbian (Latin) (`matchLocale`).
+for (const os of ['sr-Cyrl-RS', 'sr']) {
+  test.describe(`with a Serbian OS (${os})`, () => {
+    test.use({ locale: os });
+
+    test('"System" shows Srpski (latinica)', async ({ page }) => {
+      await page.goto('/');
+      await expect(
+        page.getByRole('heading', { name: msg('sr-latn', 'home.allFonts') }),
+      ).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'sr-latn');
+      await expectNoEnglish(page, 'sr-latn', 'the main window');
+    });
+  });
+}

@@ -322,6 +322,7 @@ describe('Settings window', () => {
       'fr',
       'it',
       'pt-br',
+      'sr-latn',
     ]);
     expect(options.map(([, label]) => label)).toEqual([
       'System (English)',
@@ -331,6 +332,7 @@ describe('Settings window', () => {
       'Français',
       'Italiano',
       'Português (Brasil)',
+      'Srpski (latinica)',
     ]);
     expect(wrapper.get('h2').text()).toBe('Appearance');
     expect(shellLocale.value, 'the native shell is told the locale at start').toBe('en');
@@ -486,6 +488,40 @@ describe('Settings window', () => {
         expect((await client.getSettings()).language).toBe('system');
         expect(shellLocale.value).toBe('pt-br');
         expect(wrapper.get('h2').text()).toBe('Aparência');
+      } finally {
+        wrapper.unmount();
+        languages.mockRestore();
+        setLocale('en');
+      }
+    });
+  }
+
+  it('relabels the window and the native shell in Serbian when Srpski (latinica) is chosen (E59.10)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    try {
+      await pickOption(wrapper.get('[role="combobox"][name="language"]'), 'sr-latn');
+      await flushPromises();
+      expect((await client.getSettings()).language).toBe('sr-latn');
+      expect(wrapper.get('h2').text()).toBe('Izgled');
+      expect(labelOf(wrapper.get('[role="combobox"][name="language"]'))).toBe('Jezik aplikacije');
+      expect(shellLocale.value, 'the Help menu and tray follow the choice').toBe('sr-latn');
+    } finally {
+      wrapper.unmount();
+      await client.updateSettings({ language: 'system' });
+      setLocale('en');
+    }
+  });
+
+  // A Serbian system, in Latin or Cyrillic script or with none named, starts in Serbian (Latin).
+  for (const os of ['sr-Latn-RS', 'sr-Cyrl-RS', 'sr']) {
+    it(`starts in Serbian (Latin) on a ${os} system (E59.10)`, async () => {
+      const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue([os, 'en-US']);
+      shellLocale.value = '';
+      const { wrapper } = await mountAt('/settings?section=appearance');
+      try {
+        expect((await client.getSettings()).language).toBe('system');
+        expect(shellLocale.value).toBe('sr-latn');
+        expect(wrapper.get('h2').text()).toBe('Izgled');
       } finally {
         wrapper.unmount();
         languages.mockRestore();
@@ -677,6 +713,9 @@ describe('Settings window', () => {
     expect(document.documentElement.style.getPropertyValue('--fm-interface-factor')).toBe('1.25');
     expect(document.activeElement).toBe(large.element);
     // The keyboard: an arrow moves the choice, saves it and keeps the focus on the card.
+    // Watch the resize listener and the one-second timer this choice starts.
+    const addListener = vi.spyOn(window, 'addEventListener');
+    const startTimer = vi.spyOn(window, 'setTimeout');
     await large.trigger('keydown', { key: 'ArrowRight' });
     await flushPromises();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -684,7 +723,26 @@ describe('Settings window', () => {
     expect((await client.getSettings()).interfaceSize).toBe('extraLarge');
     expect(document.activeElement).toBe(extra.element);
     expect(document.documentElement.style.getPropertyValue('--fm-interface-factor')).toBe('1.5');
-    wrapper.unmount();
+    // Closing the section within the second it waits for the resize stops the wait: that
+    // listener and that timer do not outlive the window (a late timer ran after the test
+    // environment was gone on the Linux runner).
+    const settle = addListener.mock.calls.find(([type]) => type === 'resize')?.[1];
+    const timerAt = startTimer.mock.calls.findIndex(([, ms]) => ms === 1000);
+    const timer = startTimer.mock.results[timerAt]?.value as unknown;
+    addListener.mockRestore();
+    startTimer.mockRestore();
+    expect(settle, 'the choice waits for the resize').toBeTypeOf('function');
+    expect(timerAt, 'and stops waiting after a second').toBeGreaterThanOrEqual(0);
+    const clearTimer = vi.spyOn(window, 'clearTimeout');
+    const removeListener = vi.spyOn(window, 'removeEventListener');
+    try {
+      wrapper.unmount();
+      expect(removeListener).toHaveBeenCalledWith('resize', settle);
+      expect(clearTimer).toHaveBeenCalledWith(timer);
+    } finally {
+      clearTimer.mockRestore();
+      removeListener.mockRestore();
+    }
     document.documentElement.style.removeProperty('--fm-interface-factor');
     document.documentElement.style.zoom = '';
   });

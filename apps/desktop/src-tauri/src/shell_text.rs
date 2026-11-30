@@ -360,6 +360,34 @@ mod tests {
     }
 
     #[test]
+    fn serbian_labels_the_menu_and_the_tray_with_its_plural_forms() {
+        // E59.10: sr-latn.json is embedded like every catalog; Serbian counts
+        // 1, 21, 31 … as `one`, 2–4, 22–24 … as `few`, the rest (11–14 too) as
+        // `other`, and the words around the number agree with it. A Serbian
+        // system in either script, or with none named, reads it.
+        assert!(is_known("sr-latn"));
+        assert_eq!(text("sr-latn", "shell.tray.open"), "Otvori Font Fu");
+        assert_eq!(text("sr-latn", "shell.settings"), "Podešavanja…");
+        assert_eq!(text("sr-latn", "shell.duplicates"), "Duplikati");
+        assert_eq!(
+            text("sr-latn", "shell.helpPages.keyboard-shortcuts"),
+            "Prečice na tastaturi"
+        );
+        let key = "shell.tray.active";
+        assert_eq!(count("sr-latn", key, 0), "Nema aktivnih fontova");
+        assert_eq!(count("sr-latn", key, 1), "1 aktivan font");
+        assert_eq!(count("sr-latn", key, 2), "2 aktivna fonta");
+        assert_eq!(count("sr-latn", key, 5), "5 aktivnih fontova");
+        assert_eq!(count("sr-latn", key, 11), "11 aktivnih fontova");
+        assert_eq!(count("sr-latn", key, 21), "21 aktivan font");
+        assert_eq!(count("sr-latn", key, 22), "22 aktivna fonta");
+        assert_eq!(initial_locale(Language::SrLatn), "sr-latn");
+        for os in ["sr-Latn-RS", "sr-Cyrl-RS", "sr", "sr_RS"] {
+            assert_eq!(resolve(os).as_deref(), Some("sr-latn"), "{os}");
+        }
+    }
+
+    #[test]
     fn english_labels_match_the_core_and_the_help_pages() {
         use fm_core::lifecycle;
         assert_eq!(text("en", "shell.tray.open"), lifecycle::MENU_OPEN);

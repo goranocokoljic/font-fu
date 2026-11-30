@@ -6,16 +6,17 @@
   "rationale": "E59.7 (#741): fr.json said 'Face dans le fichier' and '(face {face})' in three messages where the glossary gives fr 'style'; the glossary test only checked font/weight/duplicate/tag, and the e2e English check let it pass because the French messages held other words.",
   "severity": "must",
   "status": "active",
-  "occurrences": 3,
+  "occurrences": 4,
   "source_issues": [
     741,
     742,
-    743
+    743,
+    744
   ],
   "file_globs": [
     "apps/desktop/src/locales/*.json",
     "apps/desktop/src/i18n/catalog.test.ts"
   ],
   "first_seen": "2026-11-30T04:07:07.190Z",
-  "last_seen": "2026-11-30T08:48:02.503Z"
+  "last_seen": "2026-11-30T10:57:48.592Z"
 }

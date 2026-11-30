@@ -9,6 +9,7 @@ import es from '../locales/es.json';
 import fr from '../locales/fr.json';
 import it from '../locales/it.json';
 import ptBr from '../locales/pt-br.json';
+import srLatn from '../locales/sr-latn.json';
 
 /** The forms of a counted message, chosen by `Intl.PluralRules`; `zero` wins for 0. */
 export interface PluralForms {
@@ -47,6 +48,7 @@ export const CATALOGS: Readonly<Record<string, Catalog>> = {
   fr,
   it,
   'pt-br': ptBr,
+  'sr-latn': srLatn,
 };
 
 /** The locale every missing message falls back to. */
