@@ -1,0 +1,18 @@
+{
+  "id": "an-overflow-check-must-look-inside-the-panes-that-scroll-on-",
+  "title": "An overflow check must look inside the panes that scroll on their own",
+  "category": "testing",
+  "rule": "When a test asserts 'no horizontal overflow', do not compare only document.documentElement.scrollWidth with the window: a view whose content sits in a pane with overflow-y: auto (Settings, Duplicates, Problems `.main`) also scrolls sideways inside that pane, so the page never widens. Also report every shown box whose computed overflowX is auto or scroll, and every view's main pane that clips, when scrollWidth > clientWidth + 1; exclude only boxes that scroll sideways on purpose in every case (library data, a printed-size page) and name why. Add a self-test that plants a too-wide line in such a pane and asserts the check reports it while the page itself did not widen.",
+  "rationale": "E59.12 (#746): the language layout sweep checked only the page's scrollWidth, so an overflow in any Settings section, Duplicates or Problems could not fail it.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    746
+  ],
+  "file_globs": [
+    "apps/desktop/e2e/**/*.ts"
+  ],
+  "first_seen": "2026-11-30T18:29:33.214Z",
+  "last_seen": "2026-11-30T18:29:33.214Z"
+}
