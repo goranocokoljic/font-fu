@@ -655,3 +655,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 
 - [E59.4 #738] apps/desktop/src/stores/problems.ts:385 — a failed undo builds `{ code: 'io', message }` with no `key`, so a German window shows the general io line plus the English sentence and no code.
 - [E59.4 #738] apps/desktop/src/components/ToastMessage.vue:173 — the selectable error code in a toast has no pointer hold, so the toast can time out while its code is being selected.
+- [E59.6 #740] apps/desktop/src/i18n/catalog.test.ts:403 — the check that every error code is said in full without a placeholder left runs only for `de`, not for every locale in CATALOGS.
+- [E59.6 #740] apps/desktop/e2e/screens.spec.ts — most @screens states ignore FM_SCREENS_LOCALE, so a translation's overflow in the inspector, dialogs, setup and drawers is not captured.
+- [E59.6 #740] apps/desktop/src/locales/es.json:2013 — the sidebar heading "CONJUNTOS DE PROYECTO" wraps to two lines and is indented unlike its sibling headings.
+- [E59.6 #740] apps/desktop/src-tauri/src/shell_text.rs:115 — `count` fills `{count}` without number formatting, so the tray says "1000000" where the window says "1.000.000".
+- [E59.6 #740] apps/desktop/src/locales/en.json:912 — `home.selected` is not a counted message, so a language whose words agree with the count (Spanish) reads "1 seleccionadas".
