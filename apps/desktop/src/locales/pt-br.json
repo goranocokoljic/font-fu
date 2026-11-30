@@ -1,0 +1,3682 @@
+{
+  "meta": {
+    "name": "Português (Brasil)"
+  },
+  "app": {
+    "name": "Font Fu",
+    "openSettings": "Abrir configurações",
+    "showConflicts": "Mostrar conflitos de fontes",
+    "helpAction": "Ajuda: {page}",
+    "themeAction": "Tema: {name}",
+    "groups": {
+      "app": "Aplicativo",
+      "help": "Ajuda"
+    }
+  },
+  "common": {
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "undo": "Desfazer",
+    "reset": "Redefinir",
+    "rename": "Renomear",
+    "delete": "Excluir",
+    "remove": "Remover",
+    "errorCode": "Código do erro",
+    "copyError": "Copiar",
+    "copiedError": "Mensagem e código copiados"
+  },
+  "language": {
+    "label": "Idioma do aplicativo",
+    "system": "Sistema ({name})",
+    "hint": "Sistema segue o idioma do seu computador; inglês quando o aplicativo não o oferece."
+  },
+  "languagePicker": {
+    "add": "Adicionar um idioma"
+  },
+  "errors": {
+    "notFound": "O que você procurou não foi encontrado.",
+    "invalidRequest": "Esta entrada não é válida.",
+    "conflict": "Isto entra em conflito com algo que já existe (um nome já em uso, por exemplo).",
+    "permissionDenied": "Isto não é permitido.",
+    "unsupported": "Isto não é compatível com este sistema ou com esta fonte.",
+    "busy": "Outra tarefa está em andamento. Tente novamente em instantes.",
+    "io": "Não foi possível ler ou gravar um arquivo.",
+    "cancelled": "Cancelado.",
+    "internal": "Algo deu errado. O arquivo de log tem os detalhes.",
+    "settings": {
+      "cacheSizeOutOfRange": "O tamanho do cache deve estar entre {min} e {max} MB.",
+      "rescanIntervalOutOfRange": "O intervalo entre verificações deve estar entre 0 (desativado) e {max} minutos.",
+      "notRead": "Não foi possível ler o arquivo de configurações.",
+      "notValid": "O arquivo de configurações não é válido. Corrija-o ou remova-o para usar os padrões.",
+      "notSaved": "Não foi possível salvar as configurações."
+    },
+    "downloadFolder": {
+      "notAbsolute": "Escolha a pasta das fontes instaladas com o caminho completo."
+    },
+    "startAtLogin": {
+      "unavailable": "Abrir ao iniciar a sessão não está disponível neste sistema.",
+      "notTurnedOn": "Não foi possível ativar a abertura ao iniciar a sessão: o sistema recusou a entrada de inicialização.",
+      "notTurnedOff": "Não foi possível desativar a abertura ao iniciar a sessão: o sistema se recusou a remover a entrada de inicialização."
+    },
+    "language": {
+      "unknown": "Este idioma não está na lista de idiomas."
+    },
+    "theme": {
+      "unknown": "Este tema não existe."
+    },
+    "setup": {
+      "unavailable": "A configuração inicial não está disponível aqui.",
+      "downloadFolderChosen": "A pasta das fontes instaladas se responde escolhendo-a, não pulando a etapa."
+    },
+    "mcp": {
+      "unavailable": "O servidor MCP não está disponível aqui.",
+      "noGrantNeeded": "{tool} não precisa de permissão: só as ferramentas que alteram algo precisam.",
+      "toolNotAllowed": "Os assistentes de IA ainda não podem usar {tool}. Ative “{label}” em Configurações → Assistentes de IA para permitir.",
+      "userRefused": "O usuário não permitiu {tool}. Nada foi alterado.",
+      "requestGone": "Esta solicitação de um assistente de IA já foi respondida ou expirou.",
+      "mutationsRefused": "O Font Fu não permite que assistentes de IA alterem fontes aqui.",
+      "badArguments": "Os argumentos de {tool} não são válidos: {reason}.",
+      "toolNotFound": "A ferramenta {tool} não foi encontrada.",
+      "sourceAndFolder": "Informe source_id ou folder, não os dois.",
+      "halfFolderPair": "Um par de pastas precisa de keep_folder e remove_folder.",
+      "manyScopes": "Informe um só escopo: source_id, folder, set_ids ou keep_folder com remove_folder.",
+      "languagesAndText": "Informe languages ou text, não os dois.",
+      "noLanguagesOrText": "Informe languages ou text para verificar.",
+      "manyTargets": "Informe só um entre face_ids, family_id, collection_id ou set_id.",
+      "noTarget": "Informe face_ids, family_id, collection_id ou set_id para ativar.",
+      "previewTextTooLong": "O texto de visualização deve ter no máximo {max} caracteres.",
+      "presetsAndText": "Informe subset_presets ou subset_text, não os dois.",
+      "noSpecimenFolder": "Escolha uma pasta para o espécime.",
+      "specimenExists": "{path} já existe. Passe overwrite para substituí-lo."
+    },
+    "endpoint": {
+      "unavailable": "A API local não está disponível aqui.",
+      "fileNotRemoved": "Não foi possível remover o arquivo da API local.",
+      "tokenNotSaved": "Não foi possível salvar o token da API local.",
+      "fileNotWritten": "Não foi possível gravar o arquivo da API local.",
+      "mcpOff": "O servidor MCP está desativado. Ative-o em Configurações > Assistentes de IA.",
+      "tokenRequired": "É necessário um token válido (Authorization: Bearer <token>).",
+      "badVersionHeader": "O cabeçalho {header} deve ser uma versão como {version}.",
+      "versionTakesGet": "A rota de versão aceita GET.",
+      "eventsTakeGet": "O fluxo de eventos aceita GET.",
+      "routesTakePost": "Todas as rotas aceitam POST.",
+      "routeNotFound": "A rota {route} não foi encontrada.",
+      "bodyTooLarge": "O corpo da solicitação é grande demais.",
+      "bodyUnreadable": "Não foi possível ler o corpo da solicitação.",
+      "fromWebPage": "Solicitações de uma página da web não são permitidas.",
+      "badHost": "O cabeçalho Host deve ser 127.0.0.1 ou localhost com esta porta.",
+      "notJsonForMethod": "A solicitação não é um JSON válido para este método.",
+      "noRequestTaken": "Este método não aceita solicitação.",
+      "windowOnly": "Só a janela do Font Fu pode alterar o que os assistentes de IA podem fazer."
+    },
+    "update": {
+      "quitInstallRefused": "O Font Fu não pode instalar atualizações ao sair aqui. {reason}",
+      "noLongerOffered": "A versão {version} não é mais a atualização oferecida. Verifique se há atualizações novamente.",
+      "confirmMajor": "A versão {version} é uma atualização principal. Confirme uma segunda vez para instalá-la.",
+      "badVersion": "“{version}” não é um número de versão.",
+      "downloadGone": "A atualização baixada não está mais disponível.",
+      "notSigned": "A atualização não foi instalada: ela não está assinada com a chave de lançamento do Font Fu. Baixe o Font Fu da página de lançamentos.",
+      "notInstalled": "Não foi possível baixar ou instalar a atualização. Tente novamente mais tarde.",
+      "serverUnreachable": "O Font Fu não conseguiu acessar o servidor de lançamentos. Verifique sua conexão e tente novamente.",
+      "notOffered": "{reason}",
+      "noneOnOffer": "Nenhuma atualização disponível. Verifique se há atualizações primeiro.",
+      "notSaved": "Não foi possível salvar a atualização baixada.",
+      "notPrepared": "Não foi possível preparar a atualização."
+    },
+    "cleanupPlan": {
+      "otherVersion": "Este plano foi feito por outra versão do Font Fu. Planeje a limpeza novamente.",
+      "fileTwice": "{path} aparece duas vezes no plano.",
+      "choiceNotAConflict": "Uma escolha indica um valor que não é um conflito deste plano.",
+      "notWritten": "Não foi possível gravar o plano em {path}.",
+      "notAPlan": "{path} não é um plano de limpeza feito pelo Font Fu."
+    },
+    "cleanupDraft": {
+      "notACopy": "{path} não é uma cópia desta fonte.",
+      "namedTwice": "{path} foi indicado duas vezes.",
+      "systemCopyStays": "Uma cópia em uma pasta de fontes do sistema sempre fica. O Font Fu nunca move fontes do sistema.",
+      "keepOneCopy": "Mantenha pelo menos uma cópia da fonte."
+    },
+    "duplicateSet": {
+      "gone": "{set} não é mais um grupo de duplicatas.",
+      "notFound": "O grupo de duplicatas {id} não foi encontrado.",
+      "notACopy": "{path} não é uma cópia de {set}."
+    },
+    "folderPair": {
+      "sameFolder": "Escolha duas pastas diferentes.",
+      "gone": "{keep} e {remove} não contêm mais as mesmas fontes.",
+      "notASide": "{folder} não é um dos lados deste par de pastas.",
+      "sourceRootKept": "{folder} é uma pasta que você adicionou à biblioteca: pode ser o lado mantido, nunca o lado removido.",
+      "systemFolderKept": "{folder} é uma pasta de fontes do sistema: pode ser o lado mantido, nunca o lado removido.",
+      "libraryFolderKept": "{folder} é a pasta da biblioteca: pode ser o lado mantido, nunca o lado removido.",
+      "noLibraryFont": "A pasta não contém nenhuma fonte da biblioteca."
+    },
+    "preferredFolder": {
+      "notAbsolute": "Escolha cada pasta preferida com o caminho completo."
+    },
+    "keepCopy": {
+      "noKeep": "Escolha a cópia a manter.",
+      "noTrash": "Escolha pelo menos uma cópia para mover para a lixeira.",
+      "keepIsTrashed": "A cópia a manter não pode também ir para a lixeira.",
+      "listedTwice": "{path} aparece duas vezes na lista.",
+      "notADuplicate": "{path} não é mais uma duplicata.",
+      "notOfKept": "{path} não é uma cópia da fonte que você mantém.",
+      "keepGone": "A cópia a manter não existe mais, então nada foi movido: {path}."
+    },
+    "api": {
+      "serverTooOld": "O cliente usa a API {client}, mas o Font Fu oferece a API {served}: atualize o Font Fu para uma versão que ofereça a API {major}.x.",
+      "clientTooOld": "O cliente usa a API {client}, mas o Font Fu oferece a API {served}: atualize o cliente para uma versão feita para a API {major}.x."
+    },
+    "font": {
+      "unnamed": "Indique uma fonte: um id de estilo ou um nome de fonte.",
+      "notCalled": "Nenhuma fonte da biblioteca se chama “{font}”.",
+      "ambiguous": "“{font}” corresponde a {count} fontes. Use um dos ids delas.",
+      "ambiguousFamily": "“{font}” corresponde a {count} famílias. Indique uma família."
+    },
+    "source": {
+      "notFound": "A origem {id} não foi encontrada.",
+      "noFolder": "Escolha uma pasta para adicionar.",
+      "noCopyFolder": "Escolha uma pasta da biblioteca para onde copiar as fontes.",
+      "alreadyAdded": "Esta pasta já está na biblioteca.",
+      "systemNotRemovable": "As fontes do sistema não podem ser removidas.",
+      "fontsActive": "Desative as fontes desta pasta antes de removê-la.",
+      "notAFolder": "A origem não é uma pasta."
+    },
+    "folder": {
+      "notFound": "A pasta {path} não foi encontrada.",
+      "insideSource": "Esta pasta está dentro de {folder}, que já está na biblioteca.",
+      "unreadable": "Não foi possível ler uma pasta.",
+      "unreadableToEnd": "Não foi possível ler uma pasta até o fim."
+    },
+    "import": {
+      "copyNotAvailable": "Copiar fontes para uma pasta ainda não está disponível nesta versão."
+    },
+    "catalogs": {
+      "notAvailable": "Os catálogos online ainda não estão disponíveis nesta versão."
+    },
+    "layouts": {
+      "notAvailable": "Salvar layouts ainda não está disponível nesta versão.",
+      "folderNotRead": "Não foi possível ler a pasta de layouts."
+    },
+    "layoutExport": {
+      "notAvailable": "Exportar layouts ainda não está disponível nesta versão.",
+      "badScale": "Um layout é exportado em 1x ou 2x.",
+      "unknownBlock": "Foi indicada uma fonte para um bloco que não existe."
+    },
+    "trash": {
+      "notAvailable": "Mover arquivos para a lixeira ainda não está disponível nesta versão."
+    },
+    "receipt": {
+      "appDataNotAvailable": "Manter comprovantes na pasta de dados do app ainda não está disponível nesta versão.",
+      "notTrashed": "Não foi possível mover o comprovante antigo para a lixeira: {reason}",
+      "notNextToFont": "O comprovante não pode ficar ao lado desta fonte: a pasta dela é uma pasta do sistema, está pausada ou não existe. Mantenha-o na pasta de dados do app.",
+      "fileMissing": "O arquivo do comprovante não existe. Escolha o arquivo novamente.",
+      "notCopied": "Não foi possível copiar o comprovante.",
+      "notAFile": "O comprovante deve ser um arquivo.",
+      "tooManyNamed": "A pasta “{folder}” já contém comprovantes demais com um nome como este."
+    },
+    "setFile": {
+      "notAbsolute": "Escolha onde está o arquivo do conjunto.",
+      "notFound": "O arquivo de conjunto {path} não foi encontrado.",
+      "notSaved": "Não foi possível salvar o conjunto ali.",
+      "notASetFile": "Este arquivo não é um arquivo de conjunto do Font Fu.",
+      "notOpened": "Não foi possível abrir o arquivo do conjunto.",
+      "notWritten": "Não foi possível gravar o conjunto em {path}."
+    },
+    "compare": {
+      "sameCopy": "Escolha duas cópias diferentes para comparar.",
+      "fontCount": "Compare de 2 a 4 fontes.",
+      "textTooLong": "O texto da comparação deve ter no máximo 500 caracteres."
+    },
+    "export": {
+      "nothingPicked": "Escolha pelo menos uma fonte e um formato.",
+      "noOutputFolder": "Escolha uma pasta de saída.",
+      "familyEmpty": "A família não tem fontes para exportar.",
+      "licenseForbids": "{reasons}. Declare uma licença web para a família para exportá-la.",
+      "fileExists": "{name} já existe na pasta de saída. Escolha outra pasta ou mova o arquivo primeiro.",
+      "nameClash": "Duas das fontes seriam gravadas como {name}. Exporte-as separadamente."
+    },
+    "snippet": {
+      "noFontPicked": "Escolha pelo menos uma fonte."
+    },
+    "specimen": {
+      "noFile": "Escolha um arquivo onde salvar o espécime.",
+      "pdfNeedsApp": "A exportação em PDF precisa do app Font Fu em execução.",
+      "collectionEmpty": "A coleção {name} está vazia. Adicione fontes a ela para exportar um espécime.",
+      "embeddingRestricted": "{fonts}: incorporação restrita e nenhuma licença declarada, então a fonte não pode ser incorporada em um espécime. Declare uma licença para a família para exportá-la.",
+      "notSaved": "Não foi possível salvar o espécime.",
+      "notPrepared": "Não foi possível preparar o espécime.",
+      "pdfNotPrinted": "Não foi possível imprimir o espécime em PDF."
+    },
+    "brief": {
+      "limitOutOfRange": "Peça de 1 a {max} fontes."
+    },
+    "download": {
+      "notAddedFolder": "As fontes só podem ser baixadas para uma pasta que você adicionou."
+    },
+    "decision": {
+      "notFound": "A decisão {id} não foi encontrada."
+    },
+    "install": {
+      "noDownloadFolder": "Escolha primeiro a pasta das fontes instaladas, em Configurações → Catálogos online.",
+      "relativeDownloadFolder": "Escolha a pasta das fontes instaladas com o caminho completo, em Configurações → Catálogos online.",
+      "systemFolder": "Não é possível instalar fontes em uma pasta de fontes do sistema. Escolha outra pasta em Configurações → Catálogos online.",
+      "systemFolderChosen": "Não é possível instalar fontes em uma pasta de fontes do sistema. Escolha outra pasta.",
+      "notSaved": "Não foi possível salvar as fontes baixadas.",
+      "folderNotMade": "Não foi possível criar a pasta das fontes instaladas."
+    },
+    "activation": {
+      "fileNotFound": "O arquivo da fonte não foi encontrado.",
+      "accessDenied": "O sistema não permitiu acesso ao arquivo da fonte ou às configurações de fontes.",
+      "unsupported": "Esta fonte não pode ser ativada neste sistema.",
+      "systemFailed": "O sistema não conseguiu alterar a ativação da fonte.",
+      "notAvailable": "A ativação de fontes não está disponível neste sistema.",
+      "needsTheApp": "O Font Fu precisa estar em execução para ativar fontes; abra-o e tente novamente."
+    },
+    "file": {
+      "notLocal": "Escolha um arquivo neste computador.",
+      "unreadable": "Não foi possível ler um arquivo.",
+      "notRead": "Não foi possível ler {path}.",
+      "alreadyExists": "{path} já existe. Use --force para substituí-lo."
+    },
+    "url": {
+      "notHttps": "Só é possível abrir endereços https."
+    },
+    "browser": {
+      "notOpened": "Não foi possível abrir o navegador."
+    },
+    "fileManager": {
+      "notOpened": "Não foi possível abrir o gerenciador de arquivos."
+    },
+    "printDialog": {
+      "notOpened": "Não foi possível abrir a caixa de diálogo de impressão."
+    },
+    "appLanguage": {
+      "notAvailable": "Este idioma não está disponível."
+    },
+    "helpPage": {
+      "notFound": "Esta página de ajuda não existe."
+    },
+    "face": {
+      "notFound": "O estilo {id} não foi encontrado.",
+      "malformed": "Não é possível renderizar este estilo: os dados da fonte estão corrompidos."
+    },
+    "family": {
+      "notFound": "A família {id} não foi encontrada."
+    },
+    "collection": {
+      "notFound": "A coleção {id} não foi encontrada.",
+      "colorUnknown": "Escolha uma das oito cores de coleção.",
+      "selfReference": "As regras de “{name}” incluem a própria coleção.",
+      "nameTaken": "Já existe aqui uma coleção chamada “{name}”.",
+      "unnamed": "Dê um nome à coleção.",
+      "insideItself": "Uma coleção não pode ficar dentro de si mesma nem de uma de suas subcoleções.",
+      "notNamed": "Indique uma coleção: o id ou o nome dela.",
+      "notCalled": "Nenhuma coleção da biblioteca se chama “{name}”.",
+      "ambiguous": "“{name}” corresponde a {count} coleções. Use um dos ids delas."
+    },
+    "set": {
+      "notFound": "O conjunto {id} não foi encontrado.",
+      "unnamed": "Dê um nome ao conjunto.",
+      "nameTaken": "Já existe um conjunto chamado “{name}”.",
+      "faceNotRead": "“{family} {style}” ainda não foi lido. Verifique a biblioteca e exporte o conjunto novamente.",
+      "notNamed": "Indique um conjunto: o id ou o nome dele.",
+      "notCalled": "Nenhum conjunto da biblioteca se chama “{name}”.",
+      "ambiguous": "“{name}” corresponde a {count} conjuntos. Use um dos ids deles."
+    },
+    "character": {
+      "notFound": "O caractere U+{codePoint} não foi encontrado.",
+      "notACharacter": "U+{codePoint} não é um caractere."
+    },
+    "action": {
+      "notFound": "A ação {id} não foi encontrada."
+    },
+    "cleanup": {
+      "notFound": "A limpeza {id} não foi encontrada.",
+      "stillApplyingUndo": "Esta limpeza ainda está sendo aplicada. Cancele-a ou aguarde e depois desfaça.",
+      "stillApplyingShow": "Esta limpeza ainda está sendo aplicada. Cancele-a ou aguarde e depois mostre a cópia."
+    },
+    "sidecarConflict": {
+      "notFound": "O conflito de arquivo auxiliar {id} não foi encontrado."
+    },
+    "foundry": {
+      "notFound": "A fundidora “{name}” não foi encontrada.",
+      "unknownNotMerged": "A fundidora desconhecida não pode ser mesclada.",
+      "mergedIntoItself": "Uma fundidora não pode ser mesclada consigo mesma."
+    },
+    "foundryMerge": {
+      "notFound": "Não foi encontrada uma mesclagem da fundidora “{name}”."
+    },
+    "virtualStyle": {
+      "notFound": "O estilo virtual {id} não foi encontrado.",
+      "inSmartCollection": "Um estilo virtual vai em uma coleção manual ou em um conjunto, não em uma coleção inteligente.",
+      "noHolder": "Escolha uma coleção ou um conjunto para o estilo virtual.",
+      "unnamed": "Dê um nome ao estilo.",
+      "notVariable": "“{font}” não é uma fonte variável, então não tem instâncias para fixar.",
+      "noAxis": "“{font}” não tem o eixo “{axis}”. Os eixos dela são {axes}.",
+      "axisOutOfRange": "{axis} ({tag}) vai de {min} a {max}; {value} está fora desse intervalo.",
+      "nameTaken": "“{font}” já tem aqui um estilo chamado “{name}”.",
+      "axisTwice": "O eixo “{axis}” foi informado duas vezes."
+    },
+    "comparison": {
+      "notFound": "A comparação {id} não foi encontrada.",
+      "unnamed": "Uma comparação precisa de um nome.",
+      "fontCount": "Uma comparação contém de {min} a {max} fontes, não {count}.",
+      "fontTwice": "Uma comparação indica cada fonte uma só vez."
+    },
+    "cleanupSession": {
+      "notFound": "A sessão {id} não foi encontrada.",
+      "notAFile": "{path} não é um arquivo desta sessão.",
+      "notHidden": "{path} não é uma cópia oculta."
+    },
+    "ruleGroup": {
+      "empty": "Cada grupo de regras de uma coleção inteligente precisa de pelo menos uma regra."
+    },
+    "rule": {
+      "weightReversed": "O peso mínimo de uma regra está acima do máximo.",
+      "widthReversed": "A largura mínima de uma regra está acima da máxima."
+    },
+    "smartCollection": {
+      "includesItself": "As regras de uma coleção inteligente não podem incluir a própria coleção.",
+      "rulesAndGroup": "Dê a uma coleção inteligente regras ou um grupo de regras, não os dois.",
+      "fillsItself": "Uma coleção inteligente se preenche sozinha a partir das suas regras.",
+      "notActivatable": "Ativar uma coleção inteligente ainda não está disponível."
+    },
+    "subset": {
+      "noPreset": "Escolha pelo menos um conjunto de caracteres a manter.",
+      "unknownPreset": "Não existe um conjunto de caracteres chamado “{name}”. Escolha um entre: {presets}.",
+      "noRange": "Insira pelo menos um intervalo Unicode a manter.",
+      "badRange": "“{value}” não é um intervalo Unicode. Escreva-o como U+0000-00FF, U+0131 ou U+4??.",
+      "noText": "Digite ou cole o texto cujos caracteres devem ser mantidos.",
+      "noCharacters": "{font}: a fonte não tem nenhum dos caracteres a manter. Escolha outros caracteres ou exporte-a sem subconjunto.",
+      "fontDamaged": "A fonte está danificada e não é possível criar um subconjunto.",
+      "cffUnsupported": "Ainda não é possível criar subconjuntos de fontes com contornos PostScript (CFF). Exporte-as sem subconjunto.",
+      "licenseForbids": "A licença da fonte não permite criar subconjuntos. Exporte-a sem subconjunto.",
+      "failed": "Não foi possível criar um subconjunto da fonte."
+    },
+    "languagePreset": {
+      "unknown": "Predefinição de idioma desconhecida “{code}”. Use um código de predefinição como “en” ou “sr-Cyrl”.",
+      "didYouMean": "Predefinição de idioma desconhecida “{code}”. Você quis dizer {suggestions}?"
+    },
+    "manualCollection": {
+      "noRules": "Uma coleção manual não tem regras; crie uma coleção inteligente."
+    },
+    "glyphTrait": {
+      "unknown": "Não existe a característica de glifo {id}. As características são {traits}.",
+      "noValue": "{traitId} não tem o valor {value}. Os valores são {values}.",
+      "noNumber": "{traitId} não mede um número; peça um dos seus valores.",
+      "noSuchMeasure": "{traitId} não tem a medida {measure}. As medidas são {measures}.",
+      "noMeasure": "{traitId} não tem medida.",
+      "rangeUnbounded": "Um intervalo em {traitId} precisa de um limite inferior ou superior.",
+      "boundNotANumber": "Um limite em {traitId} não é um número.",
+      "rangeEmpty": "O intervalo em {traitId} está vazio: {min} está acima de {max}.",
+      "badFilter": "Não é possível ler este filtro de característica de glifo: {reason}.",
+      "valueAndRange": "Uma característica de glifo aceita um valor ou um intervalo, não os dois."
+    },
+    "image": {
+      "unreadable": "Não foi possível ler esta imagem.",
+      "noText": "Nenhum texto foi encontrado nesta imagem.",
+      "tooLarge": "O arquivo de imagem é grande demais; recorte-o até o texto.",
+      "textTooSmall": "O texto desta imagem é pequeno demais; use uma captura de tela maior.",
+      "sideTooLarge": "A imagem tem mais de {max} px em um dos lados; recorte-a até o texto.",
+      "notPng": "Só é possível ler imagens PNG.",
+      "pngKindUnsupported": "Não é possível ler este tipo de PNG; salve-o como PNG de 8 bits em tons de cinza ou em cores, sem entrelaçamento.",
+      "notSaved": "Não foi possível salvar a imagem."
+    },
+    "preview": {
+      "sizeOutOfRange": "O tamanho da visualização deve estar entre 8 e 300 px.",
+      "noText": "Digite algum texto para visualizar.",
+      "textTooLong": "O texto de visualização deve ter no máximo 10.000 caracteres.",
+      "notCached": "Não foi possível armazenar uma visualização no cache.",
+      "notWritten": "Não foi possível gravar a visualização em {path}.",
+      "stdoutWithJson": "--out - grava o PNG em stdout e não pode ser usado com --json. Indique um arquivo."
+    },
+    "tag": {
+      "unnamed": "Dê um nome à tag.",
+      "noFonts": "Escolha as fontes às quais adicionar a tag.",
+      "notFound": "A tag {id} não foi encontrada.",
+      "invalid": "Uma tag de eixo ou de recurso deve ter quatro caracteres, como wght."
+    },
+    "rating": {
+      "outOfRange": "Uma avaliação vai de 1 a 5 estrelas, ou 0 para limpá-la."
+    },
+    "license": {
+      "seatsNegative": "O número de licenças de uso não pode ser menor que 0.",
+      "badDate": "“{date}” não é uma data. Escreva a data da compra como AAAA-MM-DD, por exemplo 2026-03-01."
+    },
+    "axis": {
+      "valueNotANumber": "O valor de um eixo deve ser um número."
+    },
+    "document": {
+      "unreadable": "Não foi possível ler as fontes deste documento.",
+      "typeUnsupported": "O Font Fu só lê as fontes de documentos .indd, .ai, .psd, .sketch, .fig, .docx e .pptx."
+    },
+    "layout": {
+      "nameTaken": "Já existe um layout chamado “{name}”.",
+      "notFromPreset": "Só um layout criado a partir de uma predefinição pode voltar ao original.",
+      "gone": "Esse layout não existe mais.",
+      "fileUnreadable": "Não é possível ler este arquivo de layout. Corrija-o manualmente ou salve por cima dele.",
+      "badName": "Esse não é um nome de layout que o app possa usar.",
+      "unnamed": "Um layout precisa de um nome.",
+      "notSaved": "Não foi possível salvar o layout.",
+      "fileNotRead": "Não foi possível ler o arquivo de layout."
+    },
+    "layoutVersion": {
+      "gone": "Essa versão não é mais mantida.",
+      "invalid": "Não é possível restaurar esta versão: ela não é um layout válido.",
+      "notKept": "Não foi possível manter a versão anterior do layout.",
+      "notRead": "Não foi possível ler a versão."
+    },
+    "catalog": {
+      "offRefresh": "Ative {catalog} antes de atualizá-lo.",
+      "off": "{catalog} está desativado. Ative-o para buscar as fontes dele.",
+      "familyNotListed": "{family} não está na lista de {catalog}. Atualize o catálogo.",
+      "notRefreshed": "Não foi possível atualizar {catalog}. {reason}",
+      "previewsUnavailable": "As visualizações do catálogo não estão disponíveis aqui.",
+      "previewNotFetched": "Não foi possível buscar a visualização de {family}. {reason}",
+      "familyNotDownloaded": "Não foi possível baixar {family}. {reason}",
+      "notAvailable": "{catalog} não está disponível nesta versão.",
+      "cacheUnreadable": "Não é possível ler o cache de {catalog}. Atualize o catálogo.",
+      "tooSlow": "O catálogo demorou demais para responder. Tente novamente mais tarde.",
+      "unreachable": "Não foi possível acessar o catálogo. Verifique a conexão e tente novamente.",
+      "answeredError": "O catálogo respondeu com um erro ({status}). Tente novamente mais tarde.",
+      "tooMuchData": "O catálogo enviou mais dados do que o Font Fu aceita.",
+      "badIndex": "O catálogo enviou um índice que o Font Fu não consegue ler.",
+      "incompleteIndex": "O catálogo enviou um índice incompleto que o Font Fu não consegue ler.",
+      "badFileList": "O catálogo enviou uma lista de arquivos que o Font Fu não consegue ler.",
+      "badFile": "O catálogo enviou um arquivo que o Font Fu não consegue ler.",
+      "cacheNotSaved": "Não foi possível salvar o cache do catálogo.",
+      "familyNotFound": "A família “{family}” de {catalog} não foi encontrada."
+    },
+    "fontFile": {
+      "notRead": "Não foi possível ler o arquivo da fonte.",
+      "notPreviewable": "Este arquivo não é uma fonte que a visualização possa mostrar.",
+      "noSuchFace": "O estilo {index} do arquivo da fonte não foi encontrado."
+    },
+    "metadataMerge": {
+      "noConflict": "O estilo {kept} não tem conflito nesse campo com o estilo {take}."
+    },
+    "index": {
+      "folderNotMade": "Não foi possível criar a pasta do índice da biblioteca.",
+      "madeByNewer": "O índice da biblioteca foi criado por uma versão mais nova do Font Fu. Atualize o app para abri-lo.",
+      "notReadOrWritten": "Não foi possível ler ou gravar o índice da biblioteca."
+    },
+    "glyph": {
+      "notFound": "O glifo “{glyph}” (U+{codePoint}) do estilo {face} não foi encontrado.",
+      "malformed": "Não é possível exportar este glifo: os dados da fonte estão corrompidos.",
+      "noOutlines": "Esta fonte não tem contornos para exportar."
+    },
+    "sidecar": {
+      "notRead": "Não foi possível ler um arquivo auxiliar de metadados.",
+      "notWritten": "Não foi possível gravar um arquivo auxiliar de metadados."
+    },
+    "sourceList": {
+      "notSaved": "Não foi possível salvar a lista de pastas da biblioteca."
+    },
+    "inventory": {
+      "notSaved": "Não foi possível salvar o inventário de licenças ali."
+    },
+    "palettes": {
+      "malformed": "Não é possível ler as paletas da fonte: os dados da fonte estão corrompidos."
+    },
+    "color": {
+      "notHex": "Uma cor deve estar em hexadecimal CSS, como #1a1a1a."
+    },
+    "previewCache": {
+      "notOpened": "Não foi possível abrir o cache de visualizações."
+    },
+    "layoutBlock": {
+      "noFont": "Um bloco não tem fonte para ser composto."
+    },
+    "layoutHistory": {
+      "notRead": "Não foi possível ler o histórico do layout."
+    },
+    "outputFolder": {
+      "notOpened": "Não foi possível abrir a pasta de saída.",
+      "notMade": "Não foi possível criar a pasta de saída.",
+      "isAFile": "A pasta de saída é um arquivo. Escolha uma pasta."
+    },
+    "exportFace": {
+      "failed": "{font}: {reason}"
+    },
+    "webFont": {
+      "notWritten": "Não foi possível gravar a fonte web.",
+      "type1": "Esta é uma fonte Type 1. Só fontes TrueType e OpenType podem ser convertidas em fontes web.",
+      "notSfnt": "Este arquivo não é uma fonte TrueType ou OpenType.",
+      "damaged": "A fonte está danificada e não pode ser convertida.",
+      "tooLarge": "A fonte é grande demais para uma fonte web.",
+      "tooManyTables": "A fonte tem tabelas demais para uma fonte web."
+    },
+    "logging": {
+      "alreadySetUp": "O registro de log já está configurado."
+    },
+    "logFile": {
+      "notOpened": "Não foi possível abrir o arquivo de log."
+    },
+    "sourceFolder": {
+      "notOpened": "Não foi possível abrir a pasta de origem.",
+      "notWatched": "Não foi possível monitorar a pasta de origem."
+    },
+    "link": {
+      "broken": "Um link não aponta para nada.",
+      "notFollowed": "Não foi possível seguir um link."
+    },
+    "watch": {
+      "notStarted": "Não é possível monitorar as alterações de arquivos."
+    },
+    "appFolder": {
+      "notCreated": "Não foi possível criar uma pasta do app."
+    },
+    "updateCheck": {
+      "notSaved": "Não foi possível salvar a hora da última verificação de atualizações."
+    },
+    "updateNotice": {
+      "notSaved": "Não foi possível salvar o aviso de atualização."
+    },
+    "setExport": {
+      "notAnExport": "{path} não é um conjunto exportado pelo Font Fu."
+    },
+    "path": {
+      "notFound": "O caminho não foi encontrado.",
+      "notUnicode": "O caminho não é Unicode válido. Escolha outro caminho."
+    },
+    "cleanupApply": {
+      "needsYes": "Com --json, fm duplicates apply não pode perguntar. Adicione --yes para aplicar o plano."
+    },
+    "manPages": {
+      "notWritten": "Não foi possível gravar as páginas man em {path}."
+    },
+    "commandLine": {
+      "notValid": "A linha de comando não é válida. Consulte fm --help."
+    },
+    "appFolders": {
+      "notFound": "Não foi possível encontrar as pastas do app."
+    },
+    "localApi": {
+      "tokenRefused": "O Font Fu não aceitou o token da API local. Verifique o token no Font Fu em Configurações > API local ou reinicie o Font Fu.",
+      "notRunning": "O Font Fu não está em execução, ou a API local dele não responde.",
+      "connectionLost": "A conexão com o Font Fu foi perdida."
+    },
+    "ipc": {
+      "messageTooLong": "A mensagem tem mais de 1 MiB.",
+      "notJson": "A mensagem não é um JSON válido.",
+      "otherVersion": "O cliente enviou a versão de mensagem {client}, mas o Font Fu usa a versão {served}.",
+      "noMethod": "O Font Fu não tem o método `{method}`.",
+      "notARequest": "A mensagem não é uma solicitação."
+    }
+  },
+  "shell": {
+    "helpWindowTitle": "Ajuda do Font Fu",
+    "helpMenu": "Ajuda",
+    "about": "Sobre o Font Fu",
+    "settings": "Configurações…",
+    "duplicates": "Duplicatas",
+    "fileMenu": "Arquivo",
+    "helpPages": {
+      "getting-started": "Primeiros passos",
+      "sources": "Origens",
+      "activation": "Ativação",
+      "keyboard-shortcuts": "Atalhos de teclado",
+      "shared-libraries": "Bibliotecas compartilhadas",
+      "mcp": "Assistentes de IA"
+    },
+    "tray": {
+      "tooltip": "Font Fu",
+      "update": "Atualizar para {version}…",
+      "open": "Abrir o Font Fu",
+      "deactivateSession": "Desativar fontes da sessão",
+      "quit": "Sair do Font Fu",
+      "active": {
+        "zero": "Nenhuma fonte ativa",
+        "one": "{count} fonte ativa",
+        "many": "{count} de fontes ativas",
+        "other": "{count} fontes ativas"
+      }
+    }
+  },
+  "textLayout": {
+    "groupView": "Exibição",
+    "actionWidthLock": "Travar ou destravar a largura do layout",
+    "region": "Layout",
+    "regionNamed": "Layout {name}",
+    "loadFailed": "Não foi possível carregar esta fonte.",
+    "lockWidth": "Travar largura",
+    "help": "Como editar a página",
+    "lockedTitle": "O texto mantém a largura; pressione para acompanhar a janela",
+    "unlockedTitle": "O texto acompanha a janela; pressione para manter a largura",
+    "badgeLabel": "Propriedades do bloco {n}, {size}",
+    "hint": "Arraste um bloco para os lados ou pressione Esquerda e Direita para alterar o tamanho; arraste-o para cima e para baixo ou pressione Cima e Baixo para alterar a entrelinha (Shift para passos maiores).",
+    "hintEdit": "Clique duas vezes nele ou pressione Enter para editar o texto.",
+    "empty": "Selecione uma fonte para vê-la em um layout.",
+    "file": {
+      "toolbar": "Arquivo do layout",
+      "saveTitle": "Salvar o texto editado no arquivo do layout",
+      "revert": "Reverter",
+      "revertTitle": "Descartar as alterações não salvas",
+      "duplicate": "Duplicar",
+      "duplicateTitle": "Copiar este layout, como foi salvo, para um novo layout",
+      "resetOriginal": "Redefinir para o original",
+      "resetTitle": "Restaurar a predefinição da qual este layout partiu",
+      "history": "Histórico",
+      "unsaved": "Alterações não salvas",
+      "historyRegion": "Histórico do layout",
+      "noHistory": "Ainda não há versões anteriores.",
+      "version": "Versão {number}",
+      "unreadable": "Ilegível",
+      "restore": "Restaurar",
+      "restoreTitle": "Tornar esta versão a atual; a atual é mantida",
+      "restoreLabel": "Restaurar a versão {number}",
+      "saved": "Salvo.",
+      "reverted": "Alterações não salvas descartadas.",
+      "duplicated": "Duplicado como “{name}”.",
+      "wasReset": "Redefinido para a predefinição original.",
+      "restored": "Versão {number} restaurada."
+    }
+  },
+  "blocks": {
+    "block": "Bloco",
+    "label": "Bloco {n}",
+    "close": "Fechar propriedades do bloco",
+    "properties": "Propriedades de {label}",
+    "sizePt": "{size} pt",
+    "badge": "{size} pt · {lineHeight}",
+    "ariaResizable": "{label}, {size} pontos, entrelinha {lineHeight}",
+    "roleDescription": "bloco de texto redimensionável",
+    "editTitle": "Clique duas vezes ou pressione Enter para editar o texto",
+    "textLabel": "Texto de {label}",
+    "fields": {
+      "size": "Tamanho",
+      "lineHeight": "Entrelinha",
+      "tracking": "Tracking",
+      "paragraphSpacing": "Espaço entre parágrafos",
+      "firstLineIndent": "Recuo da primeira linha",
+      "columns": "Colunas",
+      "alignment": "Alinhamento",
+      "overflow": "Excesso"
+    },
+    "aligns": {
+      "start": "Início",
+      "center": "Centro",
+      "end": "Fim",
+      "justify": "Justificar"
+    },
+    "overflows": {
+      "wrap": "Quebrar",
+      "clip": "Cortar"
+    }
+  },
+  "compare": {
+    "title": "Comparar",
+    "setCount": "{count} de {max}",
+    "setCountBase": "{count} de {max} · base {name}",
+    "resizeLabel": "Altura da comparação",
+    "resizeTitle": "Arraste para redimensionar; clique duas vezes para a altura total",
+    "maximize": "Altura total",
+    "restore": "Restaurar a altura",
+    "savedButton": "Comparações salvas",
+    "savedEmpty": "Nenhuma comparação salva ainda.",
+    "mode": "Modo",
+    "sizeLabel": "Tamanho",
+    "sizeAuto": "Automático",
+    "modes": {
+      "sideBySide": "Grade",
+      "stacked": "Empilhado",
+      "overlay": "Sobreposição"
+    },
+    "closeLabel": "Fechar a comparação",
+    "closeTitle": "Fechar (Esc)",
+    "nameLabel": "Nome da comparação",
+    "namePlaceholder": "Nome",
+    "save": "Salvar comparação",
+    "saved": "Salva",
+    "openLabel": "Abrir a comparação {name}",
+    "missing": "Fora da biblioteca agora: {names}.",
+    "pinTwo": "Adicione uma fonte para comparar com esta: use o ícone de comparação em um cartão ou em uma linha, ou uma sugestão abaixo.",
+    "overlay": "Sobreposição",
+    "firstFont": "Primeira fonte",
+    "secondFont": "Segunda fonte",
+    "overlayLabel": "Sobreposição de {names}, {size} px",
+    "legend": "Legenda",
+    "addLabel": "Adicionar {name} à comparação",
+    "removeLabel": "Remover {name} da comparação",
+    "baseTag": "base",
+    "onlyThis": "Só esta",
+    "onlyThisLabel": "Manter só {name} na comparação",
+    "similar": {
+      "title": "Parecidas com {name}",
+      "hint": "Alternativas da sua biblioteca, no mesmo texto · o ícone traz uma para o conjunto",
+      "list": "Fontes parecidas com a base",
+      "otherReason": "Forma próxima",
+      "full": "A comparação comporta {max} fontes. Remova uma para adicionar {name}.",
+      "loading": "Procurando fontes parecidas…",
+      "none": "Nenhuma outra fonte da biblioteca se parece com {name}.",
+      "error": "O Font Fu não encontrou fontes parecidas. {message}"
+    },
+    "toasts": {
+      "already": "{name} já está fixada na comparação.",
+      "full": "A comparação comporta {max} fontes. Remova uma para fixar {name}.",
+      "pinned": "{name} fixada na comparação ({count} de {max}).",
+      "saved": "Comparação “{name}” salva.",
+      "noneLeft": "Nenhuma das fontes de “{name}” está na biblioteca agora: {names}.",
+      "openedMissing": "“{name}” aberta. Fora da biblioteca agora: {names}.",
+      "opened": "“{name}” aberta.",
+      "addedMany": {
+        "one": "{count} fonte adicionada à comparação ({total} de {max}).",
+        "many": "{count} de fontes adicionadas à comparação ({total} de {max}).",
+        "other": "{count} fontes adicionadas à comparação ({total} de {max})."
+      },
+      "skipped": {
+        "one": "{count} ignorada: a comparação comporta {max} fontes.",
+        "many": "{count} de ignoradas: a comparação comporta {max} fontes.",
+        "other": "{count} ignoradas: a comparação comporta {max} fontes."
+      },
+      "allAlready": "Estas fontes já estão na comparação.",
+      "removed": "{name} removida da comparação.",
+      "fresh": "Nova comparação com {name} como base.",
+      "onlyThis": "Só {name} ficou na comparação. {undo} desfaz."
+    }
+  },
+  "quickLook": {
+    "title": "Visualização rápida: {name}",
+    "hint": "← → passa entre as fontes · Espaço ou Esc fecha"
+  },
+  "preview": {
+    "settings": "Configurações da visualização",
+    "sample": "Amostra",
+    "language": "Idioma",
+    "customText": "Digite para visualizar",
+    "heroPlaceholder": "Digite para visualizar",
+    "options": "Opções de visualização",
+    "groups": {
+      "text": "Texto",
+      "sizeSpacing": "Tamanho e espaçamento",
+      "guides": "Guias"
+    },
+    "customPlaceholder": "Digite uma amostra",
+    "size": "Tamanho",
+    "sizeGlyph": "A",
+    "sizeSlider": "Controle de tamanho",
+    "textSizeSlider": "Controle do tamanho do texto",
+    "sizeInPixels": "Tamanho em pixels",
+    "autoSize": "Tamanho automático",
+    "autoSizeHint": "Ajusta cada linha para que a altura x ou a altura das maiúsculas de cada fonte coincida neste tamanho",
+    "autoSizes": {
+      "off": "Desligado",
+      "xHeight": "Altura x",
+      "capHeight": "Altura das maiúsculas"
+    },
+    "lineHeight": "Entrelinha",
+    "lineHeightSlider": "Controle da entrelinha",
+    "tracking": "Tracking",
+    "trackingSlider": "Controle de tracking",
+    "trackingInEm": "Tracking em em",
+    "metrics": "Linhas de métrica",
+    "metricsHint": "Linha de base, altura x e altura das maiúsculas",
+    "outline": "Contornos",
+    "outlineHint": "Desenhar os glifos como contornos",
+    "align": "Alinhar",
+    "aligns": {
+      "start": "Início",
+      "center": "Centro",
+      "end": "Fim"
+    },
+    "units": {
+      "px": "px",
+      "em": "em"
+    },
+    "strip": {
+      "region": "Faixa de visualização",
+      "size": "Tamanho da faixa",
+      "px": "{size} px",
+      "useToolbar": "Usar o tamanho da barra de ferramentas",
+      "empty": "Selecione uma família para visualizá-la aqui."
+    },
+    "focusField": "Focar o campo de visualização",
+    "addLetter": "Adicionar {letter}",
+    "preset": "Predefinição",
+    "noPangram": "Ainda não há pangrama para este idioma",
+    "inactive": {
+      "sizeTable": "Na tabela, o tamanho é definido pela faixa — use o controle de tamanho da faixa",
+      "sizeWaterfall": "Na cascata, o tamanho é fixo — mude para lista ou grade para alterá-lo",
+      "sizeLayout": "O tamanho não se aplica ao layout — altere-o no layout",
+      "sizeParagraph": "O parágrafo usa o tamanho do corpo — altere-o nas opções de visualização",
+      "language": "O idioma se aplica à predefinição Pangrama — mude para Pangrama",
+      "languageLayout": "O idioma não se aplica ao layout",
+      "lineHeightSingle": "Sem efeito enquanto a visualização tem uma só linha."
+    },
+    "presets": {
+      "word": "Palavra",
+      "pangram": "Pangrama",
+      "alphabet": "Alfabeto",
+      "numerals": "Algarismos",
+      "paragraph": "Parágrafo",
+      "letters": "Letras"
+    },
+    "hints": {
+      "custom": {
+        "one": "renderiza em {count} fonte",
+        "many": "renderiza em {count} de fontes",
+        "other": "renderiza em {count} fontes"
+      },
+      "pangram": "um pangrama · cada letra uma vez",
+      "alphabet": "o conjunto de caracteres num relance",
+      "numerals": "algarismos · tabulares quando a fonte os tem",
+      "paragraph": "texto corrido em {size} px",
+      "letters": "Digite as letras que importam — {letters} distinguem os estilos",
+      "detected": "{language} detectado · mostrando as fontes que renderizam todos os glifos"
+    }
+  },
+  "samples": {
+    "kinds": {
+      "pangram": "Pangrama",
+      "custom": "Texto personalizado",
+      "lorem": "Lorem ipsum",
+      "alphabet": "Alfabeto",
+      "numerals": "Algarismos",
+      "fontName": "Nome da fonte",
+      "paragraph": "Parágrafo",
+      "letters": "Letras"
+    }
+  },
+  "home": {
+    "sort": {
+      "by": "Ordenado por {key}",
+      "byDescending": "Ordenado por {key}, decrescente",
+      "change": "alterar",
+      "changeLabel": "alterar a ordem",
+      "menu": "Ordem",
+      "bestMatch": "Melhor correspondência",
+      "descending": "Decrescente",
+      "keys": {
+        "bestMatch": "melhor correspondência",
+        "activation": "ativação",
+        "name": "nome",
+        "styleCount": "estilos",
+        "weightLine": "peso",
+        "weightRange": "peso",
+        "format": "formato",
+        "version": "versão",
+        "manufacturer": "fabricante",
+        "location": "local",
+        "license": "licença",
+        "added": "data de inclusão",
+        "tags": "tags"
+      },
+      "byLike": "Ordenado por",
+      "like": "{glyph} parecido com {family}",
+      "likeTail": "parecido com {family}",
+      "likeHint": "Ordenado pela semelhança da letra de cada fonte com esta",
+      "removeLike": "Remover a ordem {name}"
+    },
+    "allFonts": "Todas as fontes",
+    "selected": "{count} selecionadas",
+    "selectHint": "Shift-clique ou arraste uma caixa para selecionar · Esc limpa",
+    "families": {
+      "one": "{count} família",
+      "many": "{count} de famílias",
+      "other": "{count} famílias"
+    },
+    "rendersText": {
+      "count": {
+        "one": "{covered} de {count} família",
+        "many": "{covered} de {count} de famílias",
+        "other": "{covered} de {count} famílias"
+      },
+      "tail": {
+        "one": "renderiza seu texto por completo",
+        "many": "renderizam seu texto por completo",
+        "other": "renderizam seu texto por completo"
+      },
+      "hide": {
+        "one": "Ocultar {count} com glifos ausentes",
+        "many": "Ocultar {count} com glifos ausentes",
+        "other": "Ocultar as {count} com glifos ausentes"
+      }
+    },
+    "bodySize": "Tamanho do corpo {size} px · entrelinha {lineHeight}",
+    "viewMode": "Modo de exibição",
+    "modes": {
+      "list": "Lista",
+      "table": "Tabela",
+      "grid": "Grade",
+      "waterfall": "Cascata",
+      "layout": "Layout"
+    },
+    "preset": "Predefinição",
+    "openStudio": "Abrir no Studio",
+    "openStudioTitle": "Abrir este layout com a fonte exibida em um painel próprio",
+    "split": {
+      "list": "Fontes ao lado do layout",
+      "resize": "Redimensionar a lista de fontes",
+      "pane": "Painel do layout",
+      "fonts": "Fontes",
+      "fontsTitle": "Mostrar a lista de fontes sobre o layout",
+      "prev": "Fonte anterior",
+      "next": "Próxima fonte",
+      "width": "Largura",
+      "widthPx": "{width} px",
+      "widthAuto": "Janela"
+    },
+    "unreadable": "{name} (não pode ser lida)",
+    "compareTitle": "Abrir a comparação; {chord} inicia uma nova comparação com a fonte selecionada",
+    "compareButton": "Comparar {pinned}/{max}",
+    "sidebar": "Barra lateral",
+    "sidebarTitle": "Mostrar ou ocultar a barra lateral ([)",
+    "fontList": "Lista de fontes",
+    "noMatches": "Tente uma pesquisa mais curta ou menos filtros.",
+    "commands": "Comandos",
+    "settings": "Configurações",
+    "settingsTitle": "Abrir as configurações ({chord})",
+    "conflicts": "Conflitos",
+    "problems": {
+      "one": "{count} problema",
+      "many": "{count} de problemas",
+      "other": "{count} problemas"
+    },
+    "fontsActive": {
+      "one": "{count} fonte ativa",
+      "many": "{count} de fontes ativas",
+      "other": "{count} fontes ativas"
+    },
+    "info": {
+      "app": "Aplicativo",
+      "api": "API",
+      "platform": "Plataforma"
+    },
+    "sidebarGroups": {
+      "online": "Catálogos"
+    },
+    "actions": {
+      "quickToggle": "Adicionar as fontes selecionadas à Coleção rápida ou removê-las",
+      "quickOpen": "Abrir a Coleção rápida",
+      "tag": "Adicionar tag às fontes selecionadas…",
+      "pin": "Comparar a fonte selecionada (uma nova comparação)",
+      "openCompare": "Abrir a comparação",
+      "activateSession": "Ativar ou desativar nesta sessão",
+      "activatePermanent": "Ativar ou desativar permanentemente",
+      "deactivateAll": "Desativar todas",
+      "deactivateOutsideSet": "Desativar tudo o que não está no conjunto atual",
+      "showAs": {
+        "list": "Mostrar as fontes em lista",
+        "table": "Mostrar as fontes em tabela",
+        "grid": "Mostrar as fontes em grade",
+        "waterfall": "Mostrar as fontes em cascata",
+        "layout": "Mostrar as fontes em layout"
+      },
+      "showPreset": "Mostrar o layout {preset}",
+      "reopenComparison": "Abrir comparação: {name}",
+      "findSimilar": "Encontrar fontes parecidas",
+      "openStudio": "Abrir o layout no Pairing Studio",
+      "quickLook": "Visualização rápida da fonte selecionada",
+      "openFamily": "Abrir a página da família"
+    },
+    "noMatchesTitle": "Nenhuma fonte corresponde",
+    "noMatchesAction": "Limpar pesquisa e filtros",
+    "emptyCollection": {
+      "title": "Esta coleção está vazia",
+      "body": "Selecione fontes na lista e adicione-as aqui pelo menu delas.",
+      "action": "Mostrar todas as fontes"
+    },
+    "emptyLibrary": {
+      "title": "Sua biblioteca está vazia",
+      "body": "Adicione uma pasta de fontes. Os arquivos ficam onde estão.",
+      "action": "Adicionar pasta…"
+    }
+  },
+  "views": {
+    "presets": {
+      "book": "Livro",
+      "columns": "Colunas",
+      "magazine": "Revista",
+      "quote": "Citação",
+      "characters": "Caracteres",
+      "waterfall": "Cascata"
+    }
+  },
+  "layout": {
+    "library": "Biblioteca",
+    "fonts": "Fontes",
+    "resizeSidebar": "Redimensionar barra lateral",
+    "actions": {
+      "toggleSidebar": "Mostrar ou ocultar a barra lateral",
+      "goSidebar": "Ir para a barra lateral",
+      "goList": "Ir para a lista de fontes"
+    }
+  },
+  "developer": {
+    "noFace": "Selecione um estilo para ver o CSS dele.",
+    "hint": "O CSS dos eixos e recursos definidos nesta página.",
+    "copyLabel": "Copiar o trecho de CSS"
+  },
+  "fontSwitch": {
+    "copy": "Copiar para o Font Switch",
+    "copyLabel": "Copiar para o Font Switch: {name}",
+    "activationFailed": "Não foi possível ativar {name} para soltar: {reason}"
+  },
+  "search": {
+    "label": "Pesquisar fontes",
+    "placeholder": "Pesquisar  /"
+  },
+  "chips": {
+    "options": "Opções de filtro",
+    "rendersText": "Renderiza seu texto",
+    "more": {
+      "one": "+{count} filtro",
+      "many": "+{count} de filtros",
+      "other": "+{count} filtros"
+    },
+    "remove": "Remover o filtro {name}",
+    "filters": "Filtros",
+    "chipLabel": "{name}, {families}",
+    "families": {
+      "one": "{count} família",
+      "many": "{count} de famílias",
+      "other": "{count} famílias"
+    },
+    "languages": "Idiomas",
+    "language": "Idioma",
+    "moreLanguages": "Mais {count}…",
+    "fewerLanguages": "Menos",
+    "clear": "Limpar filtros",
+    "saveAsSmart": "Salvar como coleção inteligente",
+    "smartName": "Nome da coleção inteligente",
+    "namePlaceholder": "Nome",
+    "saveHint": "Escolha um filtro para salvá-lo como coleção inteligente",
+    "saved": "“{name}” salva como coleção inteligente.",
+    "source": "Origem {id}",
+    "tag": "Tag {id}",
+    "groups": {
+      "active": "Ativação",
+      "classification": "Classe",
+      "slant": "Inclinação",
+      "variable": "Variável",
+      "color": "Cor",
+      "formats": "Formato",
+      "features": "Recursos",
+      "license": "Licença",
+      "webOk": "Uso",
+      "openLicense": "Licença aberta",
+      "embedding": "Incorporação",
+      "sources": "Origem",
+      "problems": "Integridade",
+      "favorite": "Favorita",
+      "minRating": "Avaliação",
+      "tags": "Tag"
+    },
+    "values": {
+      "active": "Ativa",
+      "inactive": "Inativa",
+      "variable": "Variável",
+      "static": "Estática",
+      "color": "Colorida",
+      "notColor": "Não colorida",
+      "webOk": "Liberada para web",
+      "notWeb": "Não liberada para web",
+      "openLicense": "Licença aberta",
+      "notOpen": "Não aberta",
+      "hasProblems": "Com problemas",
+      "healthy": "Sem problemas",
+      "favorites": "Favoritas",
+      "notFavorites": "Não favoritas",
+      "stars": "{count} estrelas",
+      "starsOrMore": "{count}+ estrelas"
+    },
+    "classes": {
+      "serif": "Serifada",
+      "sans": "Sem serifa",
+      "slab": "Serifa grossa",
+      "script": "Manuscrita",
+      "display": "Display",
+      "mono": "Monoespaçada",
+      "symbol": "Símbolos"
+    },
+    "slants": {
+      "upright": "Vertical",
+      "italic": "Itálico",
+      "oblique": "Oblíquo"
+    },
+    "licenses": {
+      "desktop": "Desktop",
+      "web": "Web",
+      "app": "Aplicativo",
+      "trial": "Avaliação",
+      "personalOnly": "Uso pessoal",
+      "unknown": "Licença desconhecida"
+    },
+    "embeddings": {
+      "installable": "Instalável",
+      "editable": "Editável",
+      "previewAndPrint": "Visualizar e imprimir",
+      "restricted": "Restrita"
+    },
+    "featureNames": {
+      "liga": "Ligaduras padrão",
+      "dlig": "Ligaduras opcionais",
+      "clig": "Ligaduras contextuais",
+      "calt": "Alternativas contextuais",
+      "kern": "Kerning",
+      "smcp": "Versaletes",
+      "c2sc": "Maiúsculas para versaletes",
+      "onum": "Algarismos de estilo antigo",
+      "lnum": "Algarismos alinhados",
+      "pnum": "Algarismos proporcionais",
+      "tnum": "Algarismos tabulares",
+      "frac": "Frações",
+      "zero": "Zero cortado",
+      "case": "Formas sensíveis a maiúsculas",
+      "swsh": "Floreios",
+      "salt": "Alternativas estilísticas",
+      "sups": "Sobrescrito",
+      "subs": "Subscrito",
+      "sinf": "Inferiores científicos",
+      "ordn": "Ordinais",
+      "ccmp": "Composição de glifos",
+      "locl": "Formas localizadas",
+      "mark": "Posicionamento de diacríticos",
+      "mkmk": "Posicionamento de diacrítico sobre diacrítico",
+      "init": "Formas iniciais",
+      "medi": "Formas mediais",
+      "fina": "Formas finais",
+      "isol": "Formas isoladas"
+    },
+    "styleSet": "Conjunto estilístico {n}",
+    "charVariant": "Variante de caractere {n}",
+    "moreFeatures": "Conjuntos estilísticos e variantes",
+    "foundry": "Fundidora · {name}"
+  },
+  "shortcuts": {
+    "label": "Atalhos de teclado",
+    "close": "Fechar",
+    "hint": "Pressione ? ou Esc para fechar",
+    "toggle": "Mostrar os atalhos de teclado",
+    "groups": {
+      "go": "Mover",
+      "fonts": "Fontes",
+      "view": "Visualização"
+    },
+    "rows": {
+      "move": "Para cima e para baixo",
+      "extend": "Estender a seleção",
+      "family": "Abrir ou fechar uma família",
+      "search": "Pesquisar",
+      "palette": "Paleta de comandos",
+      "quickLook": "Visualização rápida",
+      "activate": "Ativar nesta sessão",
+      "activatePermanent": "Ativar permanentemente",
+      "compare": "Adicionar à comparação",
+      "quick": "Adicionar à Coleção rápida",
+      "tag": "Adicionar tag",
+      "similar": "Encontrar semelhantes",
+      "sidebar": "Barra lateral",
+      "settings": "Configurações",
+      "openFamily": "Abrir a página da família",
+      "previewField": "Focar o campo de visualização"
+    }
+  },
+  "palette": {
+    "label": "Paleta de comandos",
+    "searchLabel": "Pesquisar comandos",
+    "placeholder": "Digite um comando",
+    "list": "Comandos",
+    "none": "Nenhum comando corresponde",
+    "showAll": "Mostrar todos os comandos",
+    "groups": {
+      "general": "Geral",
+      "view": "Visualização",
+      "go": "Ir",
+      "search": "Pesquisa",
+      "quickCollection": "Coleção rápida",
+      "tags": "Tags",
+      "compare": "Comparar",
+      "activation": "Ativação"
+    }
+  },
+  "health": {
+    "ok": "OK",
+    "broken": "Danificada",
+    "unsupported": "Não compatível"
+  },
+  "activation": {
+    "failed": "A ativação falhou.",
+    "undone": "Desfeito.",
+    "noneDeactivated": "Nenhuma fonte foi desativada.",
+    "noneActivated": "Nenhuma fonte foi ativada.",
+    "deactivated": {
+      "one": "{count} fonte desativada.",
+      "many": "{count} de fontes desativadas.",
+      "other": "{count} fontes desativadas."
+    },
+    "activatedPermanent": {
+      "one": "{count} fonte ativada permanentemente.",
+      "many": "{count} de fontes ativadas permanentemente.",
+      "other": "{count} fontes ativadas permanentemente."
+    },
+    "activatedSession": {
+      "one": "{count} fonte ativada nesta sessão.",
+      "many": "{count} de fontes ativadas nesta sessão.",
+      "other": "{count} fontes ativadas nesta sessão."
+    },
+    "notDeactivated": {
+      "one": "{count} fonte não desativada.",
+      "many": "{count} de fontes não desativadas.",
+      "other": "{count} fontes não desativadas."
+    },
+    "notActivated": {
+      "one": "{count} fonte não ativada.",
+      "many": "{count} de fontes não ativadas.",
+      "other": "{count} fontes não ativadas."
+    },
+    "dot": {
+      "offLabel": "{name}: inativa. Clique para ativá-la nesta sessão.",
+      "sessionLabel": "{name}: ativa nesta sessão. Clique para desativá-la.",
+      "permanentLabel": "{name}: ativa permanentemente. Clique para ver o menu de ativação.",
+      "catalogLabel": "{name}: fora da biblioteca. Clique para instalá-la e ativá-la.",
+      "menu": "Ativação de {name}",
+      "deactivate": "Desativar"
+    }
+  },
+  "info": {
+    "loading": "Carregando…",
+    "nothingSelected": "Nada selecionado",
+    "activate": "Ativar",
+    "deactivate": "Desativar",
+    "state": {
+      "permanent": "Ativa (permanente)",
+      "session": "Ativa nesta sessão",
+      "inactive": "Inativa"
+    },
+    "outcome": {
+      "system": "Não ativada: uma fonte do sistema tem o mesmo nome PostScript ({path}).",
+      "active": "Não ativada: outra fonte ativa tem o mesmo nome PostScript (estilo {face})."
+    },
+    "clash": {
+      "title": "Nome de fonte já em uso",
+      "system": "Uma fonte do sistema já usa o nome PostScript {name} ({path}).",
+      "active": "Outra fonte ativa já usa o nome PostScript {name} (estilo {face}).",
+      "keep": "Manter a existente",
+      "replace": "Substituir nesta sessão"
+    },
+    "about": {
+      "title": "Sobre"
+    },
+    "technical": {
+      "title": "Detalhes técnicos"
+    },
+    "names": {
+      "title": "Nomes",
+      "family": "Família",
+      "style": "Estilo",
+      "legacyFamily": "Família (name ID 1)",
+      "legacyStyle": "Estilo (name ID 2)",
+      "postscript": "Nome PostScript",
+      "version": "Versão",
+      "foundry": "Fundidora",
+      "vendorId": "ID do fornecedor",
+      "designer": "Designer",
+      "copyright": "Copyright"
+    },
+    "copyLabels": {
+      "family": "família",
+      "style": "estilo",
+      "legacyFamily": "família (name ID 1)",
+      "legacyStyle": "estilo (name ID 2)",
+      "postscript": "nome PostScript",
+      "path": "caminho",
+      "licenseUrl": "URL da licença"
+    },
+    "file": {
+      "title": "Arquivo",
+      "path": "Caminho",
+      "format": "Formato",
+      "faceInFile": "Estilo no arquivo",
+      "size": "Tamanho",
+      "bytes": "{size} bytes",
+      "hash": "Hash"
+    },
+    "formats": {
+      "ttf": "TrueType (TTF)",
+      "otf": "OpenType CFF (OTF)",
+      "ttc": "Coleção TrueType (TTC)",
+      "otc": "Coleção OpenType (OTC)",
+      "woff": "WOFF",
+      "woff2": "WOFF2",
+      "type1": "PostScript Type 1",
+      "dfont": "Mac dfont",
+      "bitmap": "Bitmap"
+    },
+    "style": {
+      "title": "Estilo",
+      "weight": "Peso",
+      "width": "Largura",
+      "slant": "Inclinação",
+      "italicAngle": "Ângulo do itálico",
+      "variable": "Variável",
+      "yes": "Sim",
+      "no": "Não",
+      "axes": "Eixos",
+      "axis": "{name}: {min}–{max} (padrão {default})",
+      "namedInstances": "Instâncias nomeadas"
+    },
+    "slants": {
+      "upright": "vertical",
+      "italic": "itálico",
+      "oblique": "oblíquo"
+    },
+    "metrics": {
+      "title": "Métricas",
+      "unitsPerEm": "Unidades por em",
+      "ascender": "Ascendente",
+      "descender": "Descendente",
+      "xHeight": "Altura x",
+      "capHeight": "Altura das maiúsculas"
+    },
+    "layout": {
+      "title": "Caracteres e recursos",
+      "codePoints": "Pontos de código",
+      "scripts": "Sistemas de escrita",
+      "features": "Recursos"
+    },
+    "license": {
+      "title": "Licença",
+      "license": "Licença",
+      "url": "URL da licença",
+      "recognized": "Reconhecida como",
+      "embedding": "Incorporação (fsType)",
+      "webUse": "Uso na web"
+    },
+    "openLicenses": {
+      "ofl": "SIL Open Font License",
+      "apache": "Apache License 2.0",
+      "ufl": "Ubuntu Font Licence",
+      "mit": "MIT"
+    },
+    "embeddings": {
+      "installable": "Instalável",
+      "editable": "Editável",
+      "previewAndPrint": "Visualizar e imprimir",
+      "restricted": "Restrita"
+    },
+    "user": {
+      "title": "Suas notas",
+      "tags": "Tags",
+      "removeTag": "Remover a tag {tag}",
+      "addTag": "Adicionar uma tag",
+      "addTagPlaceholder": "Adicionar uma tag…",
+      "favorite": "Favorita",
+      "rating": "Avaliação",
+      "stars": {
+        "one": "{count} estrela",
+        "many": "{count} de estrelas",
+        "other": "{count} estrelas"
+      },
+      "clearRating": "Limpar a avaliação",
+      "ratingOf": "{rating} de 5",
+      "notRated": "Sem avaliação",
+      "notes": "Notas",
+      "notesPlaceholder": "Notas sobre este estilo…",
+      "familyNotes": "Notas da família",
+      "familyNotesPlaceholder": "Notas sobre {family}…"
+    },
+    "findSimilar": "Encontrar parecidas",
+    "findSimilarTitle": "Encontrar as fontes parecidas com esta"
+  },
+  "license": {
+    "title": "Sua licença para esta família",
+    "type": "Tipo de licença",
+    "notDeclared": "Não declarado",
+    "types": {
+      "desktop": "Desktop",
+      "web": "Web",
+      "app": "Aplicativo",
+      "trial": "Avaliação",
+      "personalOnly": "Somente uso pessoal",
+      "unknown": "Desconhecido"
+    },
+    "seats": "Postos",
+    "purchaseDate": "Data da compra",
+    "datePlaceholder": "AAAA-MM-DD",
+    "receipt": "Recibo",
+    "receiptLabel": "recibo",
+    "none": "Nenhum",
+    "keepCopy": "Manter a cópia",
+    "nextToFont": "Junto à fonte (sincronizada com a pasta)",
+    "appData": "Na pasta de dados do aplicativo",
+    "replaceReceipt": "Substituir recibo…",
+    "attachReceipt": "Anexar recibo…",
+    "removeReceipt": "Remover recibo",
+    "save": "Salvar licença",
+    "clear": "Limpar licença"
+  },
+  "axes": {
+    "noFace": "Selecione um estilo para ver os eixos dele.",
+    "none": "Esta fonte não tem eixos de variação",
+    "cssLabel": "eixos",
+    "list": "Eixos de variação",
+    "default": "Padrão",
+    "valueLabel": "Valor de {name} ({tag})",
+    "range": "{min} a {max}, padrão",
+    "typeNumber": "digite um número",
+    "instances": "Instâncias nomeadas",
+    "noHolder": "Crie uma coleção manual ou um conjunto de projeto para fixar instâncias nele.",
+    "styleName": "Nome do estilo",
+    "styleNamePlaceholder": "Condensed Semibold",
+    "saveIn": "Salvar em",
+    "setHolder": "Conjunto: {name}",
+    "pinned": "“{name}” fixada em {holder}.",
+    "pinFailed": "Não foi possível fixar a instância.",
+    "atInstance": "= {name}",
+    "betweenInstances": "entre instâncias",
+    "pinValue": "Fixar {value} como minha instância",
+    "pinPlain": "Fixar como minha instância",
+    "pinDefaultName": "Peso {value}",
+    "scrubHint": "Arraste o espécime para os lados para ajustar o peso"
+  },
+  "features": {
+    "noFace": "Selecione um estilo para ver os recursos dele.",
+    "none": "Este estilo não tem recursos OpenType.",
+    "list": "Recursos",
+    "automatic": "Aplicados automaticamente",
+    "pageHint": "Os recursos ligados se aplicam a todas as visualizações desta página.",
+    "copySwitched": {
+      "one": "Copiar CSS de {count} ligado",
+      "many": "Copiar CSS de {count} de ligados",
+      "other": "Copiar CSS de {count} ligados"
+    },
+    "more": {
+      "one": "Mais {count}",
+      "many": "Mais {count}",
+      "other": "Mais {count}"
+    },
+    "rare": "Recursos raros"
+  },
+  "palettes": {
+    "title": "Paleta de cores",
+    "numbered": "Paleta {number}"
+  },
+  "textMenu": {
+    "label": "Editar texto",
+    "cut": "Recortar",
+    "copy": "Copiar",
+    "paste": "Colar",
+    "selectAll": "Selecionar tudo"
+  },
+  "glyphs": {
+    "noFace": "Selecione um estilo para ver os glifos dele.",
+    "search": "Pesquisar glifos",
+    "searchPlaceholder": "Ž, U+017D, zcaron…",
+    "block": "Bloco",
+    "blocks": "Blocos",
+    "broken": "Os glifos deste estilo não podem ser lidos: {reason}",
+    "noMatch": "Nenhum glifo corresponde à pesquisa.",
+    "empty": "Este estilo não mapeia nenhum caractere.",
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "grid": "Glifos",
+    "cellLoading": "Caractere {number}, carregando",
+    "noGlyphName": "(sem nome de glifo)",
+    "selected": "Glifo selecionado",
+    "traits": "Formas das letras",
+    "findWithTrait": "encontrar fontes com isto",
+    "findWithTraitLabel": "Encontrar fontes com {trait}",
+    "inStyles": "Nos estilos",
+    "inAllStyles": "todos os {count}",
+    "inSomeStyles": "{have} de {total}",
+    "alternates": "Alternativas",
+    "copyGlyph": "Copiar glifo",
+    "moreDetails": "Mais detalhes",
+    "glyphId": "ID do glifo",
+    "advanceUnknown": "desconhecido",
+    "advanceLoading": "carregando…",
+    "none": "nenhum",
+    "compareHint": "Sobrepor este caractere ao mesmo caractere em outra fonte",
+    "compareWith": "Comparar com…",
+    "detailBroken": "Os detalhes deste glifo não podem ser lidos: {reason}",
+    "unregisteredFeature": "Recurso não registrado",
+    "featureTag": "tag do recurso",
+    "unicodeVersion": "Blocos do Unicode {version}.",
+    "cellSize": "Tamanho da célula",
+    "gridLines": "Grade",
+    "specimen": "Hamburgefonstiv gjpqy",
+    "specimenLabel": "Texto de amostra com as métricas verticais do estilo",
+    "rulers": {
+      "ascender": "ascendente",
+      "xHeight": "altura x",
+      "baseline": "linha de base",
+      "descender": "descendente"
+    },
+    "detailsOnClick": "Detalhes ao clicar",
+    "closeDetails": "Fechar os detalhes do glifo",
+    "glyphNamed": "glifo {name}",
+    "features": "Recursos",
+    "compareOn": "Comparar com {family}",
+    "compareChange": "Comparar com {family}: trocar a fonte",
+    "compareStop": "Parar de comparar com {family}",
+    "compareInvite": "outra fonte para ver as métricas lado a lado",
+    "comparing": "Comparando com",
+    "change": "trocar",
+    "stop": "parar",
+    "metricsTitle": "Métricas · por 1000 em",
+    "metricValues": "{first}: {mine}, {second}: {theirs}",
+    "metricNone": "—",
+    "metric": {
+      "advance": "avanço",
+      "leftBearing": "margem esquerda",
+      "rightBearing": "margem direita",
+      "xHeight": "altura x"
+    },
+    "menu": "Ações para {codePoint}",
+    "menuDetails": "Detalhes do glifo"
+  },
+  "coverage": {
+    "title": "Cobertura",
+    "counting": "Calculando a cobertura…",
+    "blocks": "Blocos Unicode",
+    "noBlocks": "Este estilo não mapeia nenhum caractere de um bloco Unicode.",
+    "blockLabel": {
+      "one": "{name}: {covered} de {count} caractere. Mostrar no mapa de glifos.",
+      "many": "{name}: {covered} de {count} de caracteres. Mostrar no mapa de glifos.",
+      "other": "{name}: {covered} de {count} caracteres. Mostrar no mapa de glifos."
+    },
+    "showInMap": "Mostrar {name} no mapa de glifos",
+    "languages": "Idiomas",
+    "noLanguages": "Este estilo não cobre nenhuma predefinição de idioma.",
+    "complete": "completo",
+    "ofCharacters": {
+      "one": "{covered} de {count} caractere",
+      "many": "{covered} de {count} de caracteres",
+      "other": "{covered} de {count} caracteres"
+    },
+    "ofCount": "{covered} de {count}",
+    "languageLabel": "{name}: {amount}",
+    "languageLabelLocl": "{name}: {amount}, locl (tem formas localizadas)",
+    "hasLocl": "Tem formas localizadas (locl)",
+    "locl": "locl",
+    "allCovered": {
+      "one": "Seu {count} caractere está coberto.",
+      "many": "Todos os seus {count} de caracteres estão cobertos.",
+      "other": "Todos os seus {count} caracteres estão cobertos."
+    },
+    "listing": "Listando caracteres ausentes…",
+    "missingFrom": "Ausentes em {name}"
+  },
+  "glyphCompare": {
+    "title": "Comparar {codePoint}",
+    "close": "Fechar comparação",
+    "closeEsc": "Fechar (Esc)",
+    "withFont": "Comparar com a fonte",
+    "searchPlaceholder": "Pesquisar fontes por nome",
+    "fonts": "Fontes",
+    "styles": {
+      "one": "{count} estilo",
+      "many": "{count} de estilos",
+      "other": "{count} estilos"
+    },
+    "noMatch": "Nenhuma fonte corresponde à pesquisa.",
+    "style": "Estilo",
+    "size": "Tamanho",
+    "sizePixels": "Tamanho em pixels",
+    "px": "px",
+    "pick": "Escolha uma fonte para comparar com {codePoint}.",
+    "lacks": "{face} não tem glifo para {codePoint}.",
+    "drawingOne": "{codePoint} em {face}, {size} px",
+    "drawingTwo": "{codePoint} em {first} e {second}, {size} px",
+    "lines": {
+      "xHeight": "altura-x {units}",
+      "capHeight": "altura das maiúsculas {units}"
+    },
+    "noLines": "nenhuma altura-x ou altura das maiúsculas declarada",
+    "legend": "Legenda",
+    "solid": "— linhas contínuas: {lines}",
+    "notDrawn": "— não desenhadas",
+    "dashed": "— linhas tracejadas: {lines}",
+    "baseline": "Linha de base comum"
+  },
+  "copy": {
+    "value": "Copiar {label}: {value}",
+    "clickToCopy": "Clique para copiar",
+    "failed": "Não foi possível copiar",
+    "css": "Copiar CSS",
+    "cssFor": "Copiar CSS de {label}"
+  },
+  "selection": {
+    "chooseReceipt": "Escolher o recibo",
+    "bar": {
+      "label": "Seleção",
+      "families": {
+        "one": "{count} família",
+        "many": "{count} de famílias",
+        "other": "{count} famílias"
+      },
+      "fonts": {
+        "one": "{count} fonte",
+        "many": "{count} de fontes",
+        "other": "{count} fontes"
+      },
+      "activate": "Ativar",
+      "deactivate": "Desativar",
+      "collection": "Coleção",
+      "tag": "Adicionar tag",
+      "compare": "Comparar {count}",
+      "studio": "Estúdio",
+      "files": "Arquivos",
+      "filesHint": "Mantenha pressionado e arraste além da borda da janela para soltar os arquivos de fonte em outro aplicativo",
+      "filesUnavailable": "Não é possível arrastar arquivos de fonte para fora aqui.",
+      "filesNone": "Nenhum destes arquivos de fonte está mais no disco.",
+      "filesMissing": {
+        "one": "{count} arquivo de fonte não está mais no disco e foi deixado de fora.",
+        "many": "{count} de arquivos de fonte não estão mais no disco e foram deixados de fora.",
+        "other": "{count} arquivos de fonte não estão mais no disco e foram deixados de fora."
+      },
+      "filesFailed": "Não foi possível arrastar os arquivos de fonte para fora: {reason}",
+      "filesFailedReason": "o sistema recusou o arraste",
+      "clear": "Limpar a seleção"
+    }
+  },
+  "table": {
+    "label": "Tabela de fontes",
+    "sortBy": "Ordenar por {column}",
+    "columnsMenu": {
+      "button": "Colunas",
+      "label": "Colunas da tabela",
+      "moveUp": "Mover {column} para cima",
+      "moveDown": "Mover {column} para baixo",
+      "reset": "Redefinir colunas"
+    }
+  },
+  "columns": {
+    "activation": "Ativação",
+    "name": "Nome",
+    "styleCount": "Estilos",
+    "weightLine": "Estilo",
+    "weightRange": "Peso",
+    "format": "Formato",
+    "version": "Versão",
+    "manufacturer": "Fabricante",
+    "location": "Local",
+    "license": "Licença",
+    "added": "Data de adição",
+    "tags": "Tags",
+    "notes": "Notas",
+    "badge": {
+      "variable": "Variável",
+      "color": "Cor",
+      "openLicense": "Licença aberta"
+    },
+    "declared": {
+      "desktop": "Desktop",
+      "web": "Web",
+      "app": "Aplicativo",
+      "trial": "Avaliação",
+      "personalOnly": "Pessoal",
+      "unknown": "Desconhecida"
+    },
+    "state": {
+      "inactive": "Inativa",
+      "partial": "Parcialmente ativa",
+      "active": "Ativa"
+    }
+  },
+  "tofu": {
+    "glyph": "glifo ausente {char}",
+    "missing": {
+      "one": "{count} glifo ausente · {chars}",
+      "many": "{count} de glifos ausentes · {chars}",
+      "other": "{count} glifos ausentes · {chars}"
+    }
+  },
+  "list": {
+    "label": "Lista de fontes",
+    "inQuickCollection": ", na Coleção rápida",
+    "inQuickCollectionTitle": "Na Coleção rápida",
+    "pinned": "Fixada",
+    "stylesUnavailable": "Estilos indisponíveis",
+    "previewUnavailable": "Visualização indisponível",
+    "variable": "Variável",
+    "variableAxes": {
+      "one": "Variável · {count} eixo",
+      "many": "Variável · {count} de eixos",
+      "other": "Variável · {count} eixos"
+    },
+    "fallback": "Substituta",
+    "fallbackTitle": {
+      "missingLetters": "Esta fonte não tem {missing}, então mostra as próprias letras.",
+      "missingCharacters": "Esta fonte não tem {missing}, então mostra os próprios caracteres.",
+      "letters": "Esta fonte não tem caracteres do texto de exemplo, então mostra as próprias letras.",
+      "characters": "Esta fonte não tem caracteres do texto de exemplo, então mostra os próprios caracteres."
+    },
+    "styleCount": {
+      "one": "{count} estilo",
+      "many": "{count} de estilos",
+      "other": "{count} estilos"
+    },
+    "row": {
+      "family": "{name}, {styles}, {state}",
+      "face": "{family} {style}, {state}",
+      "pinnedInstance": "{name}, instância fixada",
+      "notActive": "inativa",
+      "partlyActive": "parcialmente ativa",
+      "active": "ativa",
+      "activePermanently": "ativa permanentemente",
+      "activeSession": "ativa nesta sessão"
+    },
+    "activateLabel": "Ligar ou desligar {name} nesta sessão",
+    "findSimilar": "Semelhantes",
+    "findSimilarLabel": "Encontrar as fontes semelhantes a {name}"
+  },
+  "grid": {
+    "label": "Grade de fontes",
+    "inCompare": ", na comparação",
+    "likeThis": "Fontes com um {glyph} como este",
+    "likeThisAn": "Fontes com um {glyph} como este"
+  },
+  "waterfall": {
+    "label": "Cascata de fontes",
+    "size": "{size} px"
+  },
+  "libraryViews": {
+    "heading": "Visualizações da biblioteca",
+    "all": "Todas as fontes",
+    "recent": "Adicionadas recentemente",
+    "activated": "Ativadas",
+    "favorites": "Favoritas"
+  },
+  "collections": {
+    "heading": "Coleções",
+    "empty": "Nenhuma coleção ainda",
+    "new": "Nova coleção",
+    "newTitle": "Criar uma coleção",
+    "newSmart": "Nova inteligente",
+    "newSmartLabel": "Nova coleção inteligente",
+    "newSmartTitle": "Criar uma coleção que se preenche sozinha a partir de regras",
+    "allFonts": "Todas as fontes",
+    "newName": "Nome da nova coleção",
+    "newNameInside": "Nome da nova coleção dentro de {name}",
+    "renameLabel": "Novo nome para {name}",
+    "smart": "Inteligente",
+    "fontCount": {
+      "one": "{count} fonte",
+      "many": "{count} de fontes",
+      "other": "{count} fontes"
+    },
+    "newInside": "Nova dentro",
+    "newInsideLabel": "Nova coleção dentro de {name}",
+    "moreLabel": "Mais ações para {name}",
+    "editRules": "Editar regras",
+    "editRulesLabel": "Editar as regras de {name}",
+    "renameActionLabel": "Renomear {name}",
+    "up": "Subir",
+    "upLabel": "Mover {name} para cima",
+    "down": "Descer",
+    "downLabel": "Mover {name} para baixo",
+    "in": "Dentro",
+    "inLabel": "Mover {name} para a coleção acima",
+    "inTitle": "Aninhar na coleção acima",
+    "out": "Fora",
+    "outLabel": "Tirar {name} da coleção superior",
+    "exportLicenseInventory": "Exportar inventário de licenças…",
+    "exportLabel": "Exportar o inventário de licenças de {name}",
+    "exportTitle": "Salvar um CSV com as licenças das famílias",
+    "deleteLabel": "Excluir {name}",
+    "deleteTitle": "Excluir a coleção e as que estão dentro dela. As fontes continuam na biblioteca.",
+    "inventoryFile": "Inventário de licenças de {name}",
+    "inventoryFileAll": "Inventário de licenças",
+    "inventorySaved": {
+      "one": "Inventário de licenças salvo: {count} família.",
+      "many": "Inventário de licenças salvo: {count} de famílias.",
+      "other": "Inventário de licenças salvo: {count} famílias."
+    },
+    "commands": {
+      "group": "Coleções",
+      "new": "Nova coleção",
+      "newSmart": "Nova coleção inteligente",
+      "exportLicenseInventory": "Exportar inventário de licenças…",
+      "addSelected": "Adicionar as fontes selecionadas a “{name}”"
+    },
+    "specimens": "Fontes em {name}",
+    "colorLabel": "Cor de {name}",
+    "color": {
+      "coral": "Coral",
+      "amber": "Âmbar",
+      "green": "Verde",
+      "teal": "Verde-azulado",
+      "blue": "Azul",
+      "violet": "Violeta",
+      "orchid": "Orquídea",
+      "slate": "Ardósia"
+    }
+  },
+  "rules": {
+    "newTitle": "Nova coleção inteligente",
+    "editTitle": "Editar as regras de “{name}”",
+    "name": "Nome",
+    "fontsMatch": "As fontes atendem a",
+    "opLabel": "As fontes atendem a todas ou a qualquer uma das regras",
+    "theseRules": "estas regras",
+    "allOf": "todas",
+    "anyOf": "qualquer uma",
+    "rules": "Regras",
+    "rule": "Regra",
+    "ruleLower": "regra",
+    "ruleLabel": "Regra {n}",
+    "ruleInline": "regra {n}",
+    "groupLabel": "Grupo {n}",
+    "groupInline": "grupo {n}",
+    "groupRuleLabel": "Grupo {group}, regra {n}",
+    "groupRuleInline": "grupo {group}, regra {n}",
+    "groupFontsMatch": "{label}: as fontes atendem a",
+    "groupOpLabel": "{label}: as fontes atendem a todas ou a qualquer uma das regras",
+    "groupRules": "Regras de {label}",
+    "addRule": "Adicionar regra",
+    "addRuleTo": "Adicionar uma regra a {label}",
+    "removeGroup": "Remover grupo",
+    "removeLabel": "Remover {label}",
+    "addGroup": "Adicionar grupo",
+    "matches": {
+      "one": "{count} família corresponde",
+      "many": "{count} de famílias correspondem",
+      "other": "{count} famílias correspondem"
+    },
+    "incomplete": {
+      "one": "{count} regra ainda não tem valor e fica de fora.",
+      "many": "{count} de regras ainda não têm valor e ficam de fora.",
+      "other": "{count} regras ainda não têm valor e ficam de fora."
+    },
+    "nestedGroup": "um grupo aninhado",
+    "keptAsSaved": "Mantido como salvo: {what}",
+    "whatItTests": "{label}: o que ela testa",
+    "fromLabel": "{label}: de",
+    "to": "a",
+    "toLabel": "{label}: a",
+    "textPlaceholder": "Cole o texto que ela deve cobrir",
+    "textLabel": "{label}: texto",
+    "within": "nos últimos",
+    "daysLabel": "{label}: número de dias desde a inclusão",
+    "days": "dias",
+    "valueLabel": "{label}: valor",
+    "choose": "Escolher…",
+    "stars": {
+      "one": "{count} estrela ou mais",
+      "many": "{count} de estrelas ou mais",
+      "other": "{count} estrelas ou mais"
+    },
+    "dimensions": {
+      "classification": "Classe",
+      "weight": "Peso",
+      "width": "Largura",
+      "slant": "Inclinação",
+      "feature": "Recurso OpenType",
+      "language": "Suporta o idioma",
+      "text": "Suporta o texto",
+      "license": "Tipo de licença",
+      "foundry": "Fundidora",
+      "format": "Formato",
+      "added": "Data de inclusão",
+      "tag": "Tag",
+      "rating": "Avaliação",
+      "source": "Pasta de origem"
+    }
+  },
+  "tagging": {
+    "fonts": {
+      "one": "{count} fonte",
+      "many": "{count} de fontes",
+      "other": "{count} fontes"
+    },
+    "tagCount": {
+      "one": "{count} tag",
+      "many": "{count} de tags",
+      "other": "{count} tags"
+    },
+    "title": "Tags de {fonts}",
+    "hint": "Espaço alterna · Enter aplica · Esc cancela",
+    "queryLabel": "Filtrar tags ou nomear uma nova",
+    "queryPlaceholder": "Filtre tags ou digite o nome de uma nova tag",
+    "tags": "Tags",
+    "state": {
+      "all": "em todas",
+      "some": "em algumas",
+      "none": "em nenhuma"
+    },
+    "someOf": "{state} ({carried} de {total})",
+    "changed": "{state}, alterada",
+    "makeNew": "Enter cria a tag “{name}” em {fonts}",
+    "noTags": "Nenhuma tag ainda",
+    "apply": "Aplicar",
+    "applyCount": "Aplicar {count}",
+    "added": "{tags} adicionadas em {fonts}.",
+    "removed": "{tags} removidas de {fonts}.",
+    "addedRemoved": "{added} adicionadas e {removed} removidas em {fonts}.",
+    "dropped": "Tag “{name}” adicionada ({fonts})."
+  },
+  "foundries": {
+    "heading": "Fundidoras",
+    "count": {
+      "one": "{count} fundidora",
+      "many": "{count} de fundidoras",
+      "other": "{count} fundidoras"
+    },
+    "empty": "Nenhuma fundidora ainda",
+    "all": {
+      "one": "Ver {count} fundidora…",
+      "many": "Ver todas as {count} de fundidoras…",
+      "other": "Ver todas as {count} fundidoras…"
+    },
+    "searchLabel": "Encontrar uma fundidora",
+    "searchPlaceholder": "Encontrar uma fundidora",
+    "noMatch": "Nenhuma fundidora corresponde",
+    "menuLabel": "Fundidora {name}",
+    "merge": "Mesclar em…",
+    "mergeLabel": "Mesclar {name} em…",
+    "merged": "“{from}” mesclada em “{into}”.",
+    "unmerged": "“{name}” voltou a ser uma fundidora separada."
+  },
+  "tags": {
+    "heading": "Tags",
+    "fontCount": {
+      "one": "{count} fonte",
+      "many": "{count} de fontes",
+      "other": "{count} fontes"
+    },
+    "empty": "Nenhuma tag ainda",
+    "fallbackName": "Tag {id}"
+  },
+  "quickCollection": {
+    "title": "Coleção rápida",
+    "fonts": {
+      "one": "{count} fonte",
+      "many": "{count} de fontes",
+      "other": "{count} fontes"
+    },
+    "added": "{fonts} adicionadas à Coleção rápida ({total}).",
+    "removed": "{fonts} removidas da Coleção rápida ({total}).",
+    "saved": "{fonts} salvas como a coleção “{name}”.",
+    "tagged": "Tag “{name}” adicionada a {fonts}.",
+    "clear": "Limpar",
+    "back": "Voltar às fontes",
+    "collectionName": "Nome da coleção",
+    "saveAsCollection": "Salvar como coleção",
+    "tag": "Adicionar tag",
+    "tagAll": "Adicionar tag a todas",
+    "listLabel": "Fontes na Coleção rápida",
+    "dropLabel": "Retirar {name} da Coleção rápida",
+    "dropTitle": "Retirar da Coleção rápida (Delete)",
+    "drop": "Retirar",
+    "empty": "A Coleção rápida está vazia. Selecione fontes e pressione B para adicioná-las.",
+    "entryTitle": "Revise a Coleção rápida; {chord} adiciona ou remove as fontes selecionadas"
+  },
+  "sets": {
+    "heading": "Conjuntos de projeto",
+    "currentTitle": "O conjunto atual (pressione para limpar)",
+    "makeCurrentTitle": "Tornar o conjunto atual",
+    "empty": "Nenhum conjunto ainda.",
+    "import": "Importar conjunto…",
+    "importTitle": "Adicionar um conjunto de um arquivo de conjunto; as fontes dele são encontradas nesta biblioteca pelo conteúdo do arquivo",
+    "exportLabel": "Exportar o conjunto {name}",
+    "exportTitle": "Salvar um arquivo de conjunto para compartilhar; ele identifica cada fonte pelo conteúdo do arquivo",
+    "saved": {
+      "one": "Conjunto salvo: {count} fonte.",
+      "many": "Conjunto salvo: {count} de fontes.",
+      "other": "Conjunto salvo: {count} fontes."
+    },
+    "imported": "Conjunto “{name}” importado.",
+    "importedAll": "Conjunto “{name}” importado. Todas as fontes estão nesta biblioteca.",
+    "missing": {
+      "one": "{count} fonte fora desta biblioteca",
+      "many": "{count} de fontes fora desta biblioteca",
+      "other": "{count} fontes fora desta biblioteca"
+    },
+    "dismissLabel": "Fechar a nota de importação"
+  },
+  "settings": {
+    "title": "Configurações",
+    "close": "Fechar configurações",
+    "sections": {
+      "sources": "Origens",
+      "activation": "Ativação",
+      "appearance": "Aparência",
+      "languages": "Idiomas",
+      "catalogs": "Catálogos online",
+      "advanced": "Avançado",
+      "localApi": "API local",
+      "mcp": "Assistentes de IA",
+      "about": "Sobre"
+    },
+    "catalogs": {
+      "note": "Catálogos de fontes na web. Nada é contatado até você ativar um catálogo.",
+      "connectsHint": "Ativar {name} conecta à internet para buscar a lista de fontes. As prévias são buscadas enquanto você navega.",
+      "downloadFolder": "Pasta para fontes instaladas",
+      "downloadFolderNone": "Ainda não escolhida. A primeira instalação pede essa pasta.",
+      "downloadFolderHint": "Instalar coloca as fontes baixadas nesta pasta. O Font Fu não grava em nenhuma outra pasta sem perguntar.",
+      "pathsLabel": "Onde cada catálogo instala",
+      "fetchMissing": "Baixar fontes de que um documento precisa",
+      "fetchMissingHint": "Quando um app de design abre um documento com uma fonte que sua biblioteca não tem, o Font Fu a procura nas listas de fontes que já tem e instala a família na pasta acima. Só baixa de catálogos que você ativou.",
+      "fetchMissingNeeds": "Escolha primeiro a pasta para fontes instaladas e ative um catálogo.",
+      "change": "Alterar…",
+      "catalogsHeading": "Catálogos",
+      "installedHeading": "Fontes instaladas",
+      "lineOn": "Conectado. As prévias são buscadas enquanto você navega.",
+      "lineOff": "Ativar conecta à internet para buscar a lista de fontes.",
+      "connecting": "Conectando…",
+      "families": {
+        "one": "{count} família",
+        "many": "{count} de famílias",
+        "other": "{count} famílias"
+      },
+      "off": "desativado",
+      "adobeLine": "Ativadas pelo Creative Cloud. O Font Fu mostra estas fontes e não pode baixá-las.",
+      "howItWorks": "Como funciona"
+    },
+    "sources": {
+      "note": "Pastas que a biblioteca indexa no lugar. Nada é copiado ou movido; uma pasta monitorada é verificada de novo quando seus arquivos mudam.",
+      "fonts": {
+        "one": "{count} fonte",
+        "many": "{count} de fontes",
+        "other": "{count} fontes"
+      },
+      "addFolder": "Adicionar pasta",
+      "listLabel": "Pastas",
+      "scanningCount": "{done} de {total} fontes",
+      "scanningNow": "verificando…",
+      "scanned": "verificada {when}",
+      "scannedJustNow": "verificada agora mesmo",
+      "neverScanned": "ainda não verificada",
+      "notFound": "pasta não encontrada",
+      "scanningBadge": "Verificando",
+      "missingBadge": "Ausente",
+      "scanningLabel": "Verificando {name}",
+      "watching": "Monitorando",
+      "paused": "Pausada",
+      "watchLabel": "Monitorar {name}",
+      "rescanLabel": "Verificar {name} de novo",
+      "showLabel": "Mostrar {name} no gerenciador de arquivos",
+      "removeLabel": "Remover {name} da biblioteca",
+      "confirmRemove": "Remover {name} da biblioteca? As fontes dela saem da biblioteca; os arquivos ficam onde estão.",
+      "drop": "Escolha uma pasta para adicionar",
+      "empty": "Nenhuma pasta ainda. Escolha uma pasta para adicionar.",
+      "problemsIn": "nestas pastas — {detail}",
+      "problemCounts": {
+        "duplicates": {
+          "one": "{count} duplicata",
+          "many": "{count} de duplicatas",
+          "other": "{count} duplicatas"
+        },
+        "broken": {
+          "one": "{count} arquivo danificado",
+          "many": "{count} de arquivos danificados",
+          "other": "{count} arquivos danificados"
+        },
+        "legacy": {
+          "one": "{count} arquivo legado",
+          "many": "{count} de arquivos legados",
+          "other": "{count} arquivos legados"
+        },
+        "sidecar": {
+          "one": "{count} conflito de arquivo auxiliar",
+          "many": "{count} de conflitos de arquivo auxiliar",
+          "other": "{count} conflitos de arquivo auxiliar"
+        },
+        "activation": {
+          "one": "{count} conflito de ativação",
+          "many": "{count} de conflitos de ativação",
+          "other": "{count} conflitos de ativação"
+        },
+        "library": {
+          "one": "{count} problema de pasta ou índice",
+          "many": "{count} de problemas de pasta ou índice",
+          "other": "{count} problemas de pasta ou índice"
+        }
+      },
+      "openProblems": "Abrir Problemas",
+      "systemTitle": "Fontes do sistema",
+      "systemNote": "Mostradas na biblioteca, somente leitura — o app nunca grava em pastas do sistema.",
+      "show": "Mostrar",
+      "showSystemLabel": "Mostrar fontes do sistema na biblioteca",
+      "duplicates": {
+        "one": "{count} fonte tem mais de uma cópia",
+        "many": "{count} de fontes têm mais de uma cópia",
+        "other": "{count} fontes têm mais de uma cópia"
+      },
+      "openDuplicates": "Abrir Duplicatas"
+    },
+    "activation": {
+      "modeLegend": "O botão Ativar ativa as fontes",
+      "modeSession": "Nesta sessão",
+      "modeSessionLine": "Até o Font Fu ser encerrado.",
+      "modePermanent": "Permanentemente",
+      "modePermanentLine": "Também após reiniciar, até você desativá-las.",
+      "conflictLegend": "Quando uma fonte tem o mesmo nome que uma fonte do sistema ou uma fonte ativa",
+      "conflictAsk": "Perguntar",
+      "conflictAskLine": "Manter a outra fonte, substituí-la nesta sessão ou cancelar.",
+      "conflictReplace": "Substituir sem perguntar",
+      "conflictReplaceLine": "A outra fonte é substituída nesta sessão.",
+      "reactivateOnLaunch": "Reativar ao iniciar",
+      "reactivateOnLaunchLine": "Ativar de novo as fontes da última sessão quando o app inicia.",
+      "whileRunning": "Enquanto o app está aberto",
+      "keepInTray": "Continuar na bandeja quando a janela é fechada",
+      "keepInTrayHint": "As fontes da sessão continuam ativas enquanto o app roda na bandeja. Se desativado, fechar a janela encerra o Font Fu e termina as ativações da sessão.",
+      "startAtLogin": "Iniciar com o login",
+      "startAtLoginHint": "O Font Fu inicia na bandeja quando você faz login, sem abrir a janela.",
+      "startAtLoginFailed": "Não foi possível alterar “Iniciar com o login”."
+    },
+    "appearance": {
+      "colorTheme": "Tema",
+      "theme": "Claro ou escuro",
+      "themes": {
+        "system": "Igual ao sistema",
+        "light": "Claro",
+        "dark": "Escuro"
+      },
+      "interfaceSize": "Tamanho da interface",
+      "interfaceSizeNote": "Aumenta tudo no app, exceto as fontes que você vê: prévias, espécimes e glifos mantêm o tamanho que você definiu para eles.",
+      "sizes": {
+        "default": "Padrão",
+        "large": "Grande",
+        "extraLarge": "Extragrande"
+      },
+      "sizeLine": "{percent}%. Texto em {px} px.",
+      "sizeLineDefault": "Texto em {px} px."
+    },
+    "advanced": {
+      "cacheSize": "Tamanho do cache de prévias (MB)",
+      "rescanInterval": "Verificar origens de novo a cada (minutos)",
+      "rescanHint": "0 desativa as verificações automáticas.",
+      "logsFolder": "Pasta de logs",
+      "logsFolderLabel": "caminho da pasta de logs",
+      "setup": "Configuração inicial",
+      "runSetup": "Executar a configuração de novo",
+      "runSetupHint": "Abre cada etapa com suas escolhas atuais. Uma etapa que você deixa como está não muda nada.",
+      "performance": "Desempenho",
+      "troubleshooting": "Solução de problemas",
+      "cacheSizeTitle": "Tamanho do cache de prévias",
+      "cacheSizeLine": "Miniaturas e prévias guardadas no disco.",
+      "rescanTitle": "Verificar origens de novo a cada",
+      "unitMb": "MB",
+      "unitMinutes": "minutos",
+      "copyPath": "Copiar caminho"
+    },
+    "localApi": {
+      "note": "Outros programas neste computador, como o comando fm e os plug-ins de apps de design, acessam o Font Fu por este endereço enquanto o app está aberto. Cada solicitação precisa do token.",
+      "connection": "Conexão",
+      "address": "Endereço",
+      "addressLabel": "endereço da API local",
+      "notRunning": "Não está em execução.",
+      "token": "Token",
+      "tokenHint": "Mantenha o token em segredo: um programa que o tem pode fazer tudo neste app.",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "copy": "Copiar",
+      "copyToken": "Copiar token",
+      "regenerate": "Gerar de novo",
+      "regenerateTitle": "Gerar um novo token",
+      "regenerateHint": "Um novo token substitui o antigo na hora. Os programas que usam o token antigo param de funcionar até receberem o novo.",
+      "regenerated": "Um novo token foi gerado. O antigo não funciona mais."
+    },
+    "mcp": {
+      "note": "Assistentes de IA como o Claude Code podem usar o Font Fu pelo Model Context Protocol (MCP). Eles o acessam só neste computador, enquanto o app está aberto.",
+      "enable": "Permitir assistentes de IA (servidor MCP)",
+      "enableHint": "Desativado por padrão. Quando desativado, o Font Fu não responde a solicitações MCP.",
+      "address": "Endereço",
+      "addressLabel": "endereço do servidor MCP",
+      "notRunning": "A API local não está em execução, então o servidor MCP ainda não tem endereço.",
+      "connectTitle": "Conectar um assistente",
+      "clientsLabel": "Assistente",
+      "clients": {
+        "claudeCode": "Claude Code",
+        "claudeDesktop": "Claude Desktop",
+        "http": "Outros clientes HTTP"
+      },
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "copy": "Copiar",
+      "copyClaudeCode": "Copiar o comando do Claude Code",
+      "copyHttp": "Copiar a configuração do cliente HTTP",
+      "copyClaudeDesktop": "Copiar a configuração do Claude Desktop",
+      "tokenHint": "O trecho contém o token da API local. Mantenha-o em segredo. O endereço muda cada vez que o app inicia.",
+      "grantsTitle": "O que os assistentes de IA podem alterar",
+      "grantsNote": "Pesquisar, ler detalhes de fontes e prévias é sempre permitido. Cada ferramenta que altera algo precisa da sua própria chave.",
+      "tools": {
+        "activate_fonts": "Ativar fontes",
+        "deactivate_fonts": "Desativar fontes",
+        "tag_fonts": "Adicionar tags a fontes",
+        "export_web": "Exportar fontes para a web"
+      },
+      "asksEachTime": "Pergunta toda vez (Permitir / Negar)",
+      "help": "Como conectar"
+    },
+    "about": {
+      "platformNotes": "Notas da plataforma",
+      "noPlatformNotes": "Tudo funciona da mesma forma neste sistema.",
+      "tagline": "Um gerenciador de fontes gratuito e de código aberto para Windows, macOS e Linux.",
+      "api": "API {version}"
+    },
+    "lead": {
+      "activation": "Como o botão Ativar se comporta e o que acontece com as fontes ativas quando a janela é fechada.",
+      "appearance": "Cores, o tamanho da interface e o idioma do app. Os espécimes sempre são desenhados na cor de texto do tema, sobre o papel dele.",
+      "languages": "Os idiomas em que você trabalha vêm primeiro onde quer que haja idiomas listados: nos filtros, no menu de texto de exemplo e em Duplicatas.",
+      "advanced": "Limites e manutenção. Os padrões servem para a maioria das bibliotecas."
+    },
+    "languages": {
+      "mineHeading": "Idiomas em que trabalho",
+      "mineNote": "Arraste para colocar no topo os que você mais usa.",
+      "remove": "Remover {name}",
+      "emptySystem": "Nenhum ainda. Até você adicionar um, o idioma do seu sistema vem primeiro: {names}.",
+      "emptyNone": "Nenhum ainda. O idioma do seu sistema não está na lista, então os idiomas mais usados vêm primeiro.",
+      "restHeading": "Depois, os demais",
+      "restNote": "Os idiomas que você não escolheu vêm em seguida: os mais usados primeiro, depois todos os outros de A a Z. Os dez primeiros da lista toda aparecem nos filtros; os outros ficam em “Mostrar mais”.",
+      "firstLabel": "O restante dos dez primeiros",
+      "behind": "Em “Mostrar mais”",
+      "others": {
+        "one": "depois mais {count}: {names}",
+        "many": "depois mais {count} de idiomas, de A a Z: {names}",
+        "other": "depois mais {count}, de A a Z: {names}"
+      },
+      "othersMore": "depois mais {count}, de A a Z: {names} …",
+      "duplicatesTitle": "Duplicatas também usa esta lista",
+      "duplicatesLine": "Uma cópia que seja a única a cobrir um dos seus idiomas nunca é recomendada para remoção.",
+      "openRules": "Abrir as regras"
+    }
+  },
+  "updates": {
+    "title": "Atualizações",
+    "check": "Verificar atualizações",
+    "showVersion": "Mostrar a versão {version}",
+    "checking": "Verificando atualizações…",
+    "upToDate": "O Font Fu está atualizado.",
+    "available": "A versão {version} está disponível.",
+    "lastCheckFailed": "A última verificação falhou.",
+    "notCheckedSinceStart": "O Font Fu não verificou atualizações desde que foi iniciado.",
+    "notice": {
+      "label": "Atualização disponível",
+      "message": "O Font Fu {version} está disponível.",
+      "seeWhatsNew": "Ver novidades",
+      "dismiss": "Dispensar",
+      "updated": "Atualizado para {version}.",
+      "whatsNew": "Novidades",
+      "retry": "Atualizar…"
+    },
+    "dot": "O Font Fu {version} está disponível: veja as novidades",
+    "dialog": {
+      "title": "O Font Fu {version} está disponível",
+      "currentVersion": "Você tem a versão {version}.",
+      "released": "Lançada em {date}.",
+      "installQuits": "A instalação fecha o Font Fu, o que encerra as ativações da sessão, e inicia a nova versão.",
+      "releaseNotes": "Notas da versão",
+      "noNotes": "Esta versão não tem notas.",
+      "majorTitle": "Instalar uma atualização principal?",
+      "majorLead": "A versão {version} é uma atualização principal em relação à {current}. Ela pode mudar como o Font Fu funciona e o que suas configurações significam. Instale-a só se você estiver pronto para isso.",
+      "installing": "Instalando… O Font Fu reinicia quando terminar.",
+      "later": "Mais tarde",
+      "installVersion": "Instalar a versão {version}",
+      "installAndRestart": "Instalar e reiniciar"
+    },
+    "level": {
+      "legend": "Atualizações automáticas",
+      "off": "Desligadas",
+      "notify": "Avisar quando houver uma atualização",
+      "installOnQuit": "Baixar atualizações e instalá-las quando eu sair",
+      "majorAsks": "Uma versão principal sempre pergunta a você antes.",
+      "sessionEnds": "As fontes ativadas para a sessão são desativadas quando você sai, como sempre.",
+      "offLine": "O Font Fu só verifica quando você pede.",
+      "notifyLine": "Verifica ao iniciar e uma vez por dia. Nada é instalado até você confirmar."
+    },
+    "lastCheck": {
+      "never": "O Font Fu ainda não verificou atualizações.",
+      "upToDate": "Última verificação {when}: o Font Fu estava atualizado.",
+      "found": "Última verificação {when}: a versão {version} estava disponível.",
+      "failed": "Última verificação {when}: a verificação falhou. {message}"
+    },
+    "waiting": "A versão {version} será instalada quando você sair.",
+    "installNow": "Instalar agora"
+  },
+  "family": {
+    "library": "Biblioteca",
+    "position": "{position} de {total}",
+    "previous": "Família anterior",
+    "next": "Próxima família",
+    "nextHint": "próxima família",
+    "favorite": "Favorita",
+    "addToCollection": "Adicionar à coleção",
+    "addedToCollection": "Adicionada a {name}",
+    "noCollections": "Nenhuma coleção para adicionar",
+    "tag": "Adicionar tag",
+    "findSimilar": "Encontrar semelhantes",
+    "activate": "Ativar família",
+    "deactivate": "Desativar família",
+    "backAction": "Voltar à biblioteca",
+    "notFound": "Família não encontrada",
+    "notFoundBody": "O link não aponta para nenhuma família da sua biblioteca.",
+    "hero": "Espécime",
+    "axes": "Eixos",
+    "axesStatic": "Sem eixos variáveis",
+    "sectionSwitch": "Seção",
+    "sections": {
+      "styles": "Estilos",
+      "text": "Texto",
+      "characters": "Caracteres",
+      "waterfall": "Cascata",
+      "features": "Recursos",
+      "pairings": "Combinações",
+      "info": "Informações"
+    },
+    "pairingRole": "Esta família",
+    "pairingRoles": {
+      "headline": "para títulos",
+      "body": "para o corpo"
+    },
+    "pairingHints": {
+      "headline": "Esta família compõe o título · fontes da sua biblioteca para o corpo",
+      "body": "Esta família compõe o corpo · fontes da sua biblioteca para o título"
+    },
+    "pairingsList": "Combinações sugeridas",
+    "pairingsLoading": "Procurando combinações…",
+    "pairingsNone": "Nenhuma fonte da sua biblioteca combina com esta família ainda.",
+    "pairingsError": "O Font Fu não conseguiu sugerir combinações. {message}",
+    "browseCatalogs": "Explorar catálogos",
+    "sectionLater": "Esta seção chega em uma atualização futura.",
+    "textHint": "Teste de leitura · três tamanhos, sua largura de linha",
+    "waterfallHint": "O texto e o estilo do espécime, {from} → {to} px",
+    "waterfallLines": "O texto de {from} a {to} px",
+    "textMeasure": "Largura da linha",
+    "textMeasureValue": "{value} ch",
+    "textLeading": "Entrelinha",
+    "textGround": "Fundo",
+    "textPaper": "Papel",
+    "textInk": "Tinta",
+    "textColumns": "O trecho em três tamanhos",
+    "textSize": "{size} px",
+    "textRoles": {
+      "captions": "legendas",
+      "body": "corpo",
+      "lead": "abertura"
+    },
+    "textInverted": "O outro fundo · o mesmo texto no tamanho do corpo",
+    "stylesList": "Estilos desta família",
+    "stylesView": "Mostrar os estilos como",
+    "namedStyles": "Estilos nomeados · {count}",
+    "weightRamp": "Escala de pesos",
+    "namedHint": "Todos os estilos da família · mude para uma escala para ver um eixo inteiro",
+    "weightRampHint": "A cada 100 no eixo de peso · o anel acompanha o espécime",
+    "axisRampHint": "Nove passos em {axis} · os outros eixos mantêm os valores do espécime",
+    "yours": "seus",
+    "styleActive": "Ativo: {name}",
+    "styleCss": "Estilo {name}",
+    "pinMenu": "Mais para {name}",
+    "deletePin": "Excluir {name}",
+    "pinDeleted": "“{name}” excluído.",
+    "rail": "Sobre esta família",
+    "railLanguages": {
+      "one": "Suporta {count} idioma",
+      "many": "Suporta {count} de idiomas",
+      "other": "Suporta {count} idiomas"
+    },
+    "railLanguagesHint": "Clique em um para ver a página nele",
+    "railMore": "+ {count} mais",
+    "railPreviewing": "Todos os espécimes desta página agora mostram {language}.",
+    "railMyText": "voltar ao meu texto",
+    "railFilterWall": "Mostrar só fontes compatíveis com {language}",
+    "railPairs": "Combina bem com",
+    "railOpenStudio": "Abrir no Pairing Studio",
+    "railFacts": {
+      "licence": "Licença",
+      "format": "Formato",
+      "usedIn": "Uso",
+      "web": "web",
+      "embed": "incorporação",
+      "yes": "{what} ✓",
+      "no": "{what} ✗",
+      "allowed": "{what}: permitido",
+      "notAllowed": "{what}: não permitido",
+      "files": {
+        "one": "{count} arquivo",
+        "many": "{count} de arquivos",
+        "other": "{count} arquivos"
+      },
+      "separator": ", "
+    },
+    "designer": "Designer",
+    "foundry": "Fundidora",
+    "stylesFact": "Estilos",
+    "variableCounts": "Variável, {axes} · {styles}",
+    "axisCount": {
+      "one": "{count} eixo",
+      "many": "{count} de eixos",
+      "other": "{count} eixos"
+    },
+    "namedStyleCount": {
+      "one": "{count} estilo nomeado",
+      "many": "{count} de estilos nomeados",
+      "other": "{count} estilos nomeados"
+    },
+    "styleCount": {
+      "one": "{count} estilo",
+      "many": "{count} de estilos",
+      "other": "{count} estilos"
+    },
+    "technical": "Detalhes técnicos",
+    "technicalHash": "hash",
+    "technicalTables": {
+      "one": "Tabela",
+      "many": "Tabelas ({count})",
+      "other": "Tabelas ({count})"
+    },
+    "info": {
+      "design": "Design",
+      "designer": "Designer",
+      "foundry": "Fundidora",
+      "classification": "Classificação",
+      "axes": "Eixos",
+      "namedStyles": "Estilos nomeados",
+      "description": "Descrição",
+      "licence": "Licença",
+      "licenceName": "Licença",
+      "youMay": "Você pode",
+      "youMayNot": "Você não pode",
+      "record": "Seu registro",
+      "addRecord": "Adicionar sua compra ou nota de licença",
+      "editRecord": "Editar seu registro",
+      "seats": {
+        "one": "{count} licença de uso",
+        "many": "{count} de licenças de uso",
+        "other": "{count} licenças de uso"
+      },
+      "purchased": "comprada em {date}",
+      "files": "Arquivos",
+      "format": "Formato",
+      "variable": "variável",
+      "location": "Local",
+      "added": "Adicionada",
+      "health": "Integridade",
+      "metrics": "Métricas",
+      "unitsPerEm": "Unidades/em",
+      "capHeight": "Altura das maiúsculas",
+      "xHeight": "Altura x",
+      "xHeightRatio": "{value} ({ratio})",
+      "ascender": "Ascendente",
+      "descender": "Descendente",
+      "axisRange": "{name} {min}–{max}",
+      "copies": "Cópias",
+      "decide": "Decidir qual manter"
+    }
+  },
+  "studio": {
+    "title": "Pairing Studio",
+    "region": "Pairing Studio: {name}",
+    "noFont": "Nenhuma fonte",
+    "layout": "Layout",
+    "closeTitle": "Voltar à biblioteca (Esc)",
+    "blockFont": "Fonte para {label}",
+    "panelFont": "Fonte do painel",
+    "fonts": "Fontes",
+    "noMatch": "Nenhuma fonte correspondente",
+    "usePanelFont": "Usar fonte do painel",
+    "usePanelFontFor": "Usar fonte do painel para {label}",
+    "panel": "Painel {number}: {name}",
+    "noLayout": "Nenhum layout",
+    "closePanelFor": "Fechar painel {number}",
+    "printPanelFor": "Imprimir painel {number}",
+    "printTitle": "Imprimir só este painel ou salvá-lo como PDF na caixa de impressão",
+    "back": "Voltar",
+    "pairing": "{headline} + {body}",
+    "pairingCompare": "{first} × {second}",
+    "unsaved": "não salvo",
+    "toolbar": "Studio",
+    "contexts": "Contexto",
+    "context": {
+      "magazine": "Revista",
+      "webHero": "Destaque web",
+      "mobileUi": "Interface móvel",
+      "videoTitle": "Título de vídeo",
+      "poster": "Pôster"
+    },
+    "compare": "Comparar 2 combinações",
+    "compareTitle": "Mostrar uma segunda combinação ao lado desta",
+    "shuffle": "Embaralhar desbloqueados",
+    "shuffleTitle": "Dar a cada papel desbloqueado a próxima fonte da sua biblioteca que combina com os bloqueados ({undo} desfaz)",
+    "shuffled": {
+      "one": "{count} papel embaralhado. {undo} desfaz.",
+      "many": "{count} de papéis embaralhados. {undo} desfaz.",
+      "other": "{count} papéis embaralhados. {undo} desfaz."
+    },
+    "shuffleNone": {
+      "allLocked": "Todos os papéis estão bloqueados: desbloqueie um para embaralhá-lo.",
+      "noFace": "Escolha uma fonte primeiro: Embaralhar combina com ela.",
+      "noCandidates": "Nada mais na sua biblioteca combina com os papéis bloqueados."
+    },
+    "undone": "Desfeito.",
+    "tryFor": "Experimentar para {role}",
+    "tryNone": "Nada na sua biblioteca combina com isto para {role} ainda.",
+    "tryApply": "Compor {role} em {family}: {reasons}",
+    "tryApplied": "{role} composto em {family}.",
+    "save": "Salvar",
+    "saveTitle": "Salvar a combinação como o layout “{name}”",
+    "saveNoFont": "Escolha uma fonte primeiro: o layout leva o nome da combinação",
+    "savedAs": "Salvo como “{name}”.",
+    "saved": "Salvo.",
+    "export": "Exportar",
+    "exportMenu": "Exportar como",
+    "exportPng1x": "PNG 1×",
+    "exportPng2x": "PNG 2×",
+    "exportPdf": "PDF…",
+    "exportTitle": "Salvar a página como PNG na pasta de exportação ou como PDF",
+    "exportSaveFirst": "Salve primeiro: a exportação é feita a partir do layout salvo",
+    "exported": "Exportado para {path}",
+    "printPage": "Imprimir a página do Studio",
+    "pageScale": "{page} · {scale} %",
+    "hint": "Passe o mouse sobre um bloco para ver o papel · clique para selecioná-lo e editar no painel lateral · arraste para os lados para o tamanho, para cima e para baixo para a entrelinha · Enter edita o texto",
+    "roles": "Papéis",
+    "rolesNote": "bloqueie o que gostar, embaralhe o resto",
+    "role": {
+      "headline": "Título",
+      "deck": "Linha fina",
+      "body": "Corpo",
+      "caption": "Legenda",
+      "eyebrow": "Chapéu",
+      "action": "Botão",
+      "title": "Título",
+      "footnote": "Nota de rodapé",
+      "subtitle": "Subtítulo",
+      "details": "Detalhes"
+    },
+    "roleFont": "Fonte para {role}",
+    "roleBlock": "{role}, {label}",
+    "lockRole": "Bloquear {role}",
+    "lockedTitle": "Bloqueado: Embaralhar mantém este papel como está",
+    "unlockedTitle": "Bloquear este papel para que Embaralhar o mantenha como está"
+  },
+  "conflicts": {
+    "close": "Fechar conflitos de fontes",
+    "title": "Conflitos de fontes",
+    "intro": "Duas fontes ativas com o mesmo nome PostScript são um conflito: os aplicativos pedem as fontes por esse nome. A vencedora é a fonte que o app coloca primeiro: uma fonte que você escolheu para substituir a outra nesta sessão, ou a mais recente de duas fontes que o app ativou.",
+    "none": "Nenhum conflito.",
+    "columns": {
+      "postscriptName": "Nome PostScript",
+      "activeFont": "Fonte ativa",
+      "conflictsWith": "Em conflito com",
+      "winner": "Vencedora"
+    },
+    "installedFont": "Fonte instalada: {path}",
+    "face": "Estilo {id}"
+  },
+  "problems": {
+    "close": "Fechar problemas",
+    "title": "Problemas",
+    "noneShort": "Nenhum problema",
+    "all": "Todos",
+    "groups": {
+      "duplicates": "Duplicatas",
+      "broken": "Arquivos danificados",
+      "legacy": "Formatos antigos",
+      "sidecar": "Conflitos de sincronização",
+      "activation": "Conflitos de ativação",
+      "library": "Pastas e índice"
+    },
+    "copies": {
+      "one": "{count} cópia",
+      "many": "{count} de cópias",
+      "other": "{count} cópias"
+    },
+    "summary": {
+      "moved": {
+        "one": "{count} cópia movida para a lixeira.",
+        "many": "{count} de cópias movidas para a lixeira.",
+        "other": "{count} cópias movidas para a lixeira."
+      },
+      "putBack": {
+        "one": "{count} cópia restaurada.",
+        "many": "{count} de cópias restauradas.",
+        "other": "{count} cópias restauradas."
+      },
+      "stayed": {
+        "one": "{count} cópia ficou onde estava.",
+        "many": "{count} de cópias ficaram onde estavam.",
+        "other": "{count} cópias ficaram onde estavam."
+      }
+    },
+    "undoFailed": "Algumas cópias não puderam ser restauradas.",
+    "duplicates": {
+      "title": "Resolver duplicatas",
+      "note": "Mantenha uma cópia de cada fonte. As outras cópias vão para a lixeira, e você pode desfazer isso.",
+      "identicalFiles": "Arquivos idênticos",
+      "exact": "arquivos idênticos",
+      "similar": "mesma fonte, arquivos diferentes",
+      "recommended": "Recomendada",
+      "keep": "Manter esta",
+      "keepLabel": "Manter esta: {path}"
+    },
+    "history": {
+      "title": "Histórico",
+      "when": "Quando",
+      "kept": "Mantida",
+      "what": "O que aconteceu",
+      "undoLabel": "Desfazer: {summary}"
+    },
+    "plan": {
+      "title": {
+        "one": "Mover {count} cópia para a lixeira?",
+        "many": "Mover {count} de cópias para a lixeira?",
+        "other": "Mover {count} cópias para a lixeira?"
+      },
+      "keeping": "Mantendo",
+      "willMove": "Irá para a lixeira",
+      "willStay": "Ficará",
+      "confirm": "Mover para a lixeira"
+    },
+    "sidecar": {
+      "mine": "Este computador",
+      "theirs": "Outro computador",
+      "keepMine": "Manter o meu",
+      "useTheirs": "Usar o outro",
+      "keepMineLabel": "Manter o meu: {field} de {family} neste computador, {value}",
+      "useTheirsLabel": "Usar o outro: {field} de {family} no outro computador, {value}",
+      "fields": {
+        "favorite": "Favorita",
+        "rating": "Avaliação",
+        "notes": "Notas",
+        "familyNotes": "Notas da família",
+        "familyLicense": "Licença"
+      }
+    },
+    "duplicatesLine": {
+      "one": "{count} fonte tem mais de uma cópia.",
+      "many": "{count} de fontes têm mais de uma cópia.",
+      "other": "{count} fontes têm mais de uma cópia."
+    },
+    "openDuplicates": "Abrir Duplicatas",
+    "heading": {
+      "zero": "Nenhum problema",
+      "one": "{count} item precisa de atenção",
+      "many": "{count} de itens precisam de atenção",
+      "other": "{count} itens precisam de atenção"
+    },
+    "headingLine": "Nenhum deles impede o resto da sua biblioteca de funcionar. Cada um diz o que está errado e o que você pode fazer.",
+    "emptyLine": "Sua biblioteca está em boa forma.",
+    "allGood": "Tudo certo.",
+    "allGoodLine": "Todos os arquivos das suas pastas foram lidos, nada entra em conflito com uma fonte do sistema e suas pastas estão onde deveriam. O Font Fu verifica de novo após cada varredura.",
+    "groupNone": "Nada deste tipo no momento.",
+    "groupLabel": "{group}, {count}",
+    "more": {
+      "one": "mais {count}",
+      "many": "mais {count}",
+      "other": "mais {count}"
+    },
+    "moreLabel": {
+      "one": "mais {count} em {group}",
+      "many": "mais {count} em {group}",
+      "other": "mais {count} em {group}"
+    },
+    "groupLines": {
+      "broken": "Arquivos que não puderam ser lidos. Eles ficam onde estão e fora da biblioteca.",
+      "legacy": "Formatos que o Font Fu não lê. A maioria das fundidoras oferece a mesma fonte em OpenType.",
+      "sidecar": "Outro computador que sincroniza a mesma pasta definiu um valor diferente. Escolha um; o outro computador o adota na próxima sincronização.",
+      "activation": "Uma fonte que você ativou tem o mesmo nome de outra fonte ativa, então os aplicativos veem só uma delas.",
+      "library": "Pastas que não estão onde estavam e um índice que o Font Fu teve de reconstruir."
+    },
+    "kinds": {
+      "broken": "arquivo danificado",
+      "noUnicodeCmap": "sem mapa de caracteres",
+      "unsupported": "formato antigo",
+      "sidecarConflict": "arquivo de sincronização",
+      "systemConflict": "mesmo nome de uma fonte do sistema",
+      "activeConflict": "mesmo nome de uma fonte ativa",
+      "missingSource": "pasta não encontrada",
+      "indexRebuilt": "índice reconstruído"
+    },
+    "actions": {
+      "copyPath": "Copiar caminho",
+      "openSources": "Abrir Origens",
+      "decide": "Decidir…",
+      "copyPathLabel": "Copiar caminho: {name}",
+      "openSourcesLabel": "Abrir Origens: {name}",
+      "decideLabel": "Decidir: {name}"
+    },
+    "copied": "Caminho copiado.",
+    "copyFailed": "Não foi possível copiar o caminho.",
+    "duplicatesStrong": {
+      "one": "{count} fonte tem mais de uma cópia.",
+      "many": "{count} de fontes têm mais de uma cópia.",
+      "other": "{count} fontes têm mais de uma cópia."
+    },
+    "duplicatesQuiet": "Cópias não são problemas; elas são resolvidas em Duplicatas."
+  },
+  "sources": {
+    "title": "Origens",
+    "empty": "Nenhuma pasta ainda",
+    "addFolder": "Adicionar pasta",
+    "addFolderTitle": "Adicionar uma pasta à biblioteca",
+    "scanningLibrary": "Varrendo a biblioteca",
+    "scanning": "Varrendo {progress}",
+    "scanningSource": "Varrendo {name}",
+    "scanningSourceProgress": "Varrendo {name}: {progress}",
+    "progress": "{done} de {total}",
+    "systemFonts": "Fontes do sistema",
+    "readOnly": "Somente leitura",
+    "paused": "Pausada",
+    "fonts": {
+      "one": "{count} fonte",
+      "many": "{count} de fontes",
+      "other": "{count} fontes"
+    },
+    "rescan": "Varrer novamente",
+    "rescanLabel": "Varrer {name} novamente",
+    "pause": "Pausar",
+    "pauseLabel": "Pausar {name}",
+    "resume": "Retomar",
+    "resumeLabel": "Retomar {name}",
+    "removeLabel": "Remover {name} da biblioteca",
+    "removeTitle": "Remover da biblioteca. Os arquivos ficam onde estão."
+  },
+  "catalogs": {
+    "offShort": "desligado",
+    "adobeFonts": {
+      "name": "Adobe Fonts",
+      "note": "As Adobe Fonts são entregues criptografadas pelo Creative Cloud, então nenhum aplicativo de terceiros pode gerenciá-las. Ative-as no aplicativo Creative Cloud.",
+      "open": "Abrir Adobe Fonts",
+      "openTitle": "Abre fonts.adobe.com no seu navegador"
+    },
+    "turnOn": "Ligar",
+    "turnOnLabel": "Ligar {name}",
+    "connects": "Conecta-se à internet",
+    "off": "{name} está desligado. Ligue-o para explorar as fontes dele.",
+    "searchLabel": "Pesquisar em {name}",
+    "searchPlaceholder": "Pesquisar famílias",
+    "listLabel": "Famílias de {name}",
+    "refresh": "Atualizar",
+    "refreshing": "Atualizando…",
+    "refreshTitle": "Buscar a lista de {name} novamente na internet",
+    "refreshedAt": "Atualizado em {date}",
+    "neverRefreshed": "Ainda não atualizado",
+    "modeOff": {
+      "table": "Tabela mostra as fontes da sua biblioteca — um catálogo tem Lista, Grade e Cascata",
+      "layout": "Layout compõe as fontes da sua biblioteca — um catálogo tem Lista, Grade e Cascata"
+    },
+    "offline": "Offline - mostrando a lista de {date}",
+    "noMatches": "Nenhuma família corresponde à pesquisa.",
+    "empty": "A lista está vazia. Atualize para buscá-la.",
+    "sizePx": "{size} px",
+    "download": {
+      "action": "Baixar…",
+      "actionLabel": "Baixar {name}…",
+      "title": "Baixar {name}",
+      "into": "Baixar em",
+      "noFolder": "Adicione uma pasta à biblioteca primeiro. Os downloads vão para uma pasta que você adicionou.",
+      "files": "Arquivos",
+      "static": "Um arquivo por estilo",
+      "variable": "Fonte variável",
+      "where": "Os arquivos vão para uma pasta chamada {folder} dentro dela. Um arquivo que já está lá é mantido, nunca substituído.",
+      "start": "Baixar",
+      "cancel": "Cancelar",
+      "close": "Fechar",
+      "downloading": "Baixando {name}…",
+      "scanning": "Adicionando {name} à biblioteca…",
+      "scanProgress": "Adicionando {name} à biblioteca: {done} de {total} arquivos lidos",
+      "done": {
+        "one": "{name}: {count} arquivo baixado em {folder}.",
+        "many": "{name}: {count} de arquivos baixados em {folder}.",
+        "other": "{name}: {count} arquivos baixados em {folder}."
+      },
+      "skipped": {
+        "one": "{count} arquivo já estava lá e foi mantido.",
+        "many": "{count} de arquivos já estavam lá e foram mantidos.",
+        "other": "{count} arquivos já estavam lá e foram mantidos."
+      },
+      "nothingNew": "{name}: todos os arquivos já estavam em {folder}. Nada foi substituído.",
+      "failed": "{message} Nenhum arquivo foi gravado.",
+      "scanFailed": "Os arquivos foram baixados, mas não foi possível ler a pasta novamente: {message}",
+      "retry": "Tentar novamente",
+      "stopped": "O download parou antes do fim: {message} Só os arquivos contados acima foram gravados, e eles são mantidos."
+    },
+    "install": {
+      "action": "Instalar",
+      "actionLabel": "Instalar {name}",
+      "proposeTitle": "Onde as fontes instaladas devem ficar?",
+      "propose": "O Font Fu coloca as fontes que você instala em uma pasta: {folder}. Ele cria a pasta quando você seleciona Usar esta pasta.",
+      "useFolder": "Usar esta pasta",
+      "choose": "Escolher…",
+      "folderTitle": "Escolher a pasta para as fontes instaladas",
+      "downloading": "Baixando {name}…",
+      "scanning": "Adicionando {name} à biblioteca…",
+      "done": {
+        "one": "{name} instalada: {count} estilo ativo",
+        "many": "{name} instalada: {count} de estilos ativos",
+        "other": "{name} instalada: {count} estilos ativos"
+      },
+      "already": {
+        "one": "{name} já está na sua biblioteca, então nada foi baixado: {count} estilo ativo",
+        "many": "{name} já está na sua biblioteca, então nada foi baixado: {count} de estilos ativos",
+        "other": "{name} já está na sua biblioteca, então nada foi baixado: {count} estilos ativos"
+      },
+      "stopped": "O download parou antes do fim: {message} Os arquivos gravados são mantidos.",
+      "failed": "{name} não foi instalada. {message}",
+      "retry": "Tentar novamente",
+      "close": "Fechar"
+    },
+    "updates": {
+      "check": "Verificar atualizações",
+      "checking": "Verificando…",
+      "checkTitle": "Comparar as famílias que você baixou com os catálogos, buscados novamente na internet",
+      "badge": "Atualização disponível",
+      "badgeTitle": "{catalog} tem uma versão mais recente: {version}",
+      "found": {
+        "zero": "Todas as famílias baixadas estão atualizadas.",
+        "one": "{count} família baixada tem uma atualização.",
+        "many": "{count} de famílias baixadas têm uma atualização.",
+        "other": "{count} famílias baixadas têm uma atualização."
+      },
+      "noLongerListed": "Não está mais no catálogo: {names}"
+    }
+  },
+  "similar": {
+    "title": "Semelhantes a {name}",
+    "close": "Fechar as fontes semelhantes",
+    "results": "Fontes semelhantes",
+    "loading": "Procurando fontes semelhantes…",
+    "none": "Nenhuma outra fonte da biblioteca se parece com {name}.",
+    "error": "O Font Fu não conseguiu encontrar fontes semelhantes. {message}",
+    "score": "{percent}% semelhante",
+    "noScore": "Sem pontuação",
+    "resultLabel": "{name}, {score}",
+    "moreStyles": {
+      "one": "+{count} estilo",
+      "many": "+{count} de estilos",
+      "other": "+{count} estilos"
+    },
+    "reasons": "Por quê: {reasons}",
+    "notInList": "A lista não mostra {name} agora: uma pesquisa ou um filtro a oculta.",
+    "count": {
+      "one": "{count} fonte",
+      "many": "{count} de fontes",
+      "other": "{count} fontes"
+    },
+    "back": "Voltar à biblioteca",
+    "backKey": "Esc",
+    "backTitle": "Fechar as fontes semelhantes e voltar à biblioteca",
+    "reference": "Referência",
+    "bar": "Semelhança: {percent}%",
+    "noneTitle": "Nada é parecido o suficiente",
+    "notMeasuredTitle": "Esta fonte não pode ser comparada"
+  },
+  "documentFonts": {
+    "action": "Verificar as fontes de um documento…",
+    "pickTitle": "Verificar as fontes de um documento",
+    "filter": "Documentos de design",
+    "title": "Fontes do documento",
+    "document": "Documento: {name}",
+    "close": "Fechar as fontes do documento",
+    "fonts": "Fontes que o documento usa",
+    "hint": "Seta para cima e para baixo movem entre as fontes. Esc fecha.",
+    "status": {
+      "active": "Ativa",
+      "inLibrary": "Na biblioteca",
+      "missing": "Ausente"
+    },
+    "rowLabel": "{name}: {status}",
+    "activate": {
+      "one": "Ativar {count} fonte",
+      "many": "Ativar {count} de fontes",
+      "other": "Ativar {count} fontes"
+    },
+    "allActive": "Todas as fontes deste documento que estão na biblioteca estão ativas.",
+    "missingNote": "As fontes ausentes não estão na biblioteca. O Font Fu não as baixa.",
+    "empty": "Este documento não cita nenhuma fonte."
+  },
+  "mcpConfirm": {
+    "label": "Solicitação de um assistente de IA",
+    "deactivate": {
+      "one": "Um assistente de IA quer desativar {count} fonte.",
+      "many": "Um assistente de IA quer desativar {count} de fontes.",
+      "other": "Um assistente de IA quer desativar {count} fontes."
+    },
+    "deactivateUnknown": "Um assistente de IA quer desativar fontes.",
+    "generic": "Um assistente de IA quer usar {tool}.",
+    "timeout": "Sem resposta em {seconds} segundos conta como Negar.",
+    "allow": "Permitir",
+    "deny": "Negar",
+    "allowed": "Permitido. A solicitação do assistente de IA é executada agora.",
+    "denied": "Negado. Nada foi alterado."
+  },
+  "ui": {
+    "decrease": "Diminuir",
+    "increase": "Aumentar",
+    "select": {
+      "search": "Digite para filtrar",
+      "noMatches": "Nenhum resultado"
+    }
+  },
+  "drag": {
+    "more": {
+      "one": "+ {count} mais",
+      "many": "+ {count} mais",
+      "other": "+ {count} mais"
+    },
+    "count": "{before} → {after}",
+    "countLabel": "{before}, {after} depois de soltar",
+    "smartRefused": "Uma coleção inteligente se preenche pelas próprias regras, então não é possível soltar fontes nela."
+  },
+  "letters": {
+    "row": "Letras",
+    "shape": "forma",
+    "letterShape": "{letter}, escolha a forma",
+    "letterChosen": "{letter}, forma {value}",
+    "pickerLabel": "Forma de {name}",
+    "any": "Qualquer",
+    "matchByLetters": "Combinar por letras…",
+    "hintPick": "clique em uma letra sublinhada para escolher a forma",
+    "hintNarrowed": "{letters} definidas · clique em uma letra para mudar"
+  },
+  "watcher": {
+    "added": {
+      "one": "{count} fonte adicionada de {source}",
+      "many": "{count} de fontes adicionadas de {source}",
+      "other": "{count} fontes adicionadas de {source}"
+    },
+    "show": "Mostrar",
+    "chip": "Novas em {source} · {count}",
+    "unknownSource": "uma pasta monitorada"
+  },
+  "setup": {
+    "label": "Configuração inicial",
+    "sizeLetter": "A",
+    "stepsLabel": "Etapas da configuração",
+    "steps": {
+      "fontFolders": "Pastas de fontes",
+      "catalogs": "Catálogos online",
+      "updates": "Atualizações"
+    },
+    "goToStep": "Ir para {name}",
+    "close": "Fechar a configuração",
+    "continue": "Continuar",
+    "finish": "Concluir",
+    "back": "Voltar",
+    "skip": "Pular por enquanto",
+    "folders": {
+      "heading": "Onde estão suas fontes?",
+      "lead": "Adicione as pastas onde você guarda fontes. O Font Fu as lê onde estão: nada é copiado, movido ou renomeado.",
+      "system": "As fontes instaladas no sistema já estão incluídas.",
+      "pickerTitle": "Escolher uma pasta com fontes",
+      "emptyTitle": "Nenhuma pasta ainda",
+      "emptyNote": "Você pode adicionar quantas quiser.",
+      "add": "Adicionar pasta…",
+      "addAnother": "Adicionar outra pasta…",
+      "listLabel": "Suas pastas de fontes",
+      "fonts": {
+        "one": "{count} fonte",
+        "many": "{count} de fontes",
+        "other": "{count} fontes"
+      },
+      "scanningCount": "{done} de {total} fontes",
+      "soFar": "até agora",
+      "readJustNow": "Lida agora mesmo",
+      "read": "Lida {when}",
+      "notRead": "Ainda não lida",
+      "scanningBadge": "Varrendo",
+      "scanningLabel": "Lendo {name}",
+      "refusedBadge": "Não adicionada",
+      "removeLabel": "Remover {name} da biblioteca",
+      "dismissLabel": "Dispensar {name}"
+    },
+    "catalogs": {
+      "heading": "Usar os catálogos online?",
+      "lead": "O Font Fu pode explorar fontes gratuitas nestes catálogos e instalá-las com um clique. Cada um fica desligado até você ligá-lo.",
+      "listLabel": "Catálogos online",
+      "placeLegend": "Onde as fontes baixadas devem ficar?",
+      "inside": "Dentro da minha pasta de fontes",
+      "insideSelect": "Pasta de fontes para as fontes baixadas",
+      "another": "Outra pasta",
+      "choose": "Escolher…",
+      "noFolder": "Escolha primeiro uma pasta para as fontes baixadas.",
+      "landingTitle": "Uma instalação vai para cá:",
+      "familyPlaceholder": "<Família>",
+      "cloud": "Esta pasta é sincronizada: os arquivos dela vão para todos que a compartilham. A licença de cada catálogo decide se as fontes dele podem ser compartilhadas.",
+      "license": "Ler a licença de {name}",
+      "paneTitle": "Para onde vão as instalações",
+      "paneEmptyTitle": "Nada é baixado",
+      "paneEmptyNote": "Ligue um catálogo para ver para onde vão as fontes dele. Você pode ligar catálogos depois na barra lateral.",
+      "treeLabel": "Pastas que uma instalação cria",
+      "paneFooter": "Cada família ganha sua própria pasta. As fontes que você instalou antes ficam onde estão."
+    },
+    "library": {
+      "title": "Sua biblioteca",
+      "titleSoFar": "Sua biblioteca até agora",
+      "emptyTitle": "Sua biblioteca está vazia",
+      "emptyNote": "As fontes aparecem aqui enquanto o Font Fu lê suas pastas. Você pode seguir para a próxima etapa enquanto ele trabalha.",
+      "found": {
+        "one": "{count} família encontrada",
+        "many": "{count} de famílias encontradas",
+        "other": "{count} famílias encontradas"
+      },
+      "inFolders": {
+        "one": "Em {count} pasta.",
+        "many": "Em {count} de pastas.",
+        "other": "Em {count} pastas."
+      },
+      "stillReading": "Ainda lendo {name}.",
+      "footer": "As fontes aparecem à medida que cada pasta é lida. Você pode continuar enquanto o Font Fu trabalha.",
+      "styles": {
+        "one": "{count} estilo",
+        "many": "{count} de estilos",
+        "other": "{count} estilos"
+      },
+      "variable": "Variável",
+      "listLabel": "Famílias encontradas até agora"
+    },
+    "updates": {
+      "heading": "Manter o Font Fu atualizado?",
+      "lead": "O Font Fu pode procurar uma nova versão sozinho e avisar você quando houver uma. Nada é instalado sem perguntar.",
+      "check": "Verificar atualizações automaticamente",
+      "checkHint": "Quando o Font Fu inicia e uma vez por dia enquanto está aberto",
+      "later": "Você pode mudar isso a qualquer momento em Configurações › Sobre.",
+      "paneTitle": "O que uma verificação faz",
+      "asks": "Pergunta a {host} qual é a versão mais recente",
+      "asksServer": "Pergunta ao servidor de versões qual é a versão mais recente",
+      "asksNote": "Uma solicitação ao servidor de versões quando o Font Fu inicia e uma por dia enquanto está aberto.",
+      "sendsNothing": "Não envia nada sobre você ou suas fontes",
+      "sendsNothingNote": "Nenhuma conta e nada sobre sua biblioteca vão com a solicitação.",
+      "installsNothing": "Não instala nada sozinho",
+      "installsNothingNote": "Quando há uma nova versão, você vê o que mudou e decide. Uma versão principal pergunta duas vezes."
+    }
+  },
+  "duplicatesModule": {
+    "title": "Duplicatas",
+    "back": "Biblioteca",
+    "backTitle": "Voltar à biblioteca (Esc)",
+    "navLabel": "Duplicatas",
+    "nav": {
+      "overview": "Visão geral",
+      "folders": "Pastas",
+      "sets": "Grupos",
+      "plan": "Plano",
+      "history": "Histórico",
+      "hidden": "Cópias ocultas",
+      "rules": "Idiomas e regras",
+      "decisions": "Decisões lembradas"
+    },
+    "languages": {
+      "heading": "Idiomas em que trabalho",
+      "none": "Nenhum definido",
+      "link": "Alterar idiomas",
+      "rules": "Regras para a cópia a manter"
+    },
+    "trash": {
+      "windows": "Lixeira",
+      "unix": "Lixeira"
+    },
+    "overview": {
+      "heading": {
+        "one": "{count} fonte tem mais de uma cópia",
+        "many": "{count} de fontes têm mais de uma cópia",
+        "other": "{count} fontes têm mais de uma cópia"
+      },
+      "files": {
+        "one": "{count} arquivo extra",
+        "many": "{count} de arquivos extras",
+        "other": "{count} arquivos extras"
+      },
+      "inFolders": {
+        "one": "em {count} pasta",
+        "many": "em {count} de pastas",
+        "other": "em {count} pastas"
+      },
+      "rest": "até {size}. Nada é removido até você aplicar um plano, e o que você remove vai para a {trash}.",
+      "none": "Nenhuma fonte tem mais de uma cópia.",
+      "noneBody": "Quando uma verificação encontra uma segunda cópia de uma fonte, ela aparece aqui.",
+      "noLanguages": "Defina os idiomas em que você trabalha, para que nenhuma cópia que seja a única a cobrir um deles seja recomendada para remoção.",
+      "setLanguages": "Definir idiomas",
+      "identical": {
+        "one": "{count} cópia idêntica",
+        "many": "{count} de cópias idênticas",
+        "other": "{count} cópias idênticas"
+      },
+      "identicalBody": "O mesmo arquivo em mais de um lugar. Uma cópia de cada fica, e seus favoritos, avaliações, tags e coleções passam para ela.",
+      "review": "Revisar o plano",
+      "inPlan": "No plano",
+      "frees": "libera {size}",
+      "toDecide": "A decidir",
+      "otherVersion": "Outra versão",
+      "otherVersionBody": "Comparadas pelos idiomas em que você trabalha e depois pela versão. Cada grupo mostra o que o arquivo mais novo ganha ou perde.",
+      "sameVersion": "Mesma versão, outro arquivo",
+      "sameVersionBody": "Quase sempre a mesma fonte em OpenType e TrueType. A ordem de formatos das suas regras decide.",
+      "keepBoth": "Manter ambas",
+      "keepBothBody": "Nenhuma cópia cobre tudo o que as outras cobrem nos seus idiomas. Nada é recomendado para remoção.",
+      "protected": "protegida",
+      "fonts": {
+        "one": "{count} fonte",
+        "many": "{count} de fontes",
+        "other": "{count} fontes"
+      },
+      "fileCount": {
+        "one": "{count} arquivo",
+        "many": "{count} de arquivos",
+        "other": "{count} arquivos"
+      },
+      "pairs": "Pastas que contêm as mesmas fontes",
+      "allPairs": {
+        "one": "Todos os {count} par",
+        "many": "Todos os {count} de pares",
+        "other": "Todos os {count} pares"
+      },
+      "contained": "está contida em",
+      "shares": "compartilha a maioria dos arquivos com",
+      "shared": "{shared} de {count} arquivos"
+    },
+    "queue": {
+      "heading": {
+        "one": "{count} grupo a decidir",
+        "many": "{count} de grupos a decidir",
+        "other": "{count} grupos a decidir"
+      },
+      "label": "Grupos a decidir",
+      "levels": "Nível",
+      "all": "Todos",
+      "chip": "{name} · {count}",
+      "filters": "Filtros",
+      "source": "Origem",
+      "anySource": "Todas as origens",
+      "folder": "Pasta",
+      "folderPlaceholder": "Caminho completo de uma pasta",
+      "format": "Formato",
+      "anyFormat": "Todos os formatos",
+      "recommended": "Tem uma recomendação",
+      "sort": "Ordem",
+      "byName": "por nome",
+      "byFrees": "por espaço liberado",
+      "byCopies": "por cópias",
+      "copies": {
+        "one": "{count} cópia",
+        "many": "{count} de cópias",
+        "other": "{count} cópias"
+      },
+      "empty": "Não resta nenhum grupo a decidir.",
+      "emptyBody": "Todos os grupos estão no plano, ou não há nenhum neste nível.",
+      "emptyFiltered": "Nenhum grupo corresponde a estes filtros.",
+      "loading": "Carregando…",
+      "level": {
+        "identical": "Idênticas",
+        "sameVersion": "Mesma versão",
+        "otherVersion": "Outra versão",
+        "formatsDiffer": "Mesma versão · {formats}"
+      },
+      "family": {
+        "one": "As cópias de uma família: {count} grupo",
+        "many": "As cópias de uma família: {count} de grupos",
+        "other": "As cópias de uma família: {count} grupos"
+      },
+      "allSets": "Mostrar todos os grupos"
+    },
+    "set": {
+      "region": "Grupo de duplicatas {name}",
+      "copies": {
+        "one": "{count} cópia",
+        "many": "{count} de cópias",
+        "other": "{count} cópias"
+      },
+      "position": "grupo {n} de {total}",
+      "compare": "Comparar duas cópias",
+      "recommended": "Manter",
+      "recommendedTitle": "A cópia que as regras recomendam",
+      "outcome": "O que acontece com {name}",
+      "keep": "Manter",
+      "hide": "Ocultar",
+      "stays": "Fica",
+      "noVersion": "Sem versão",
+      "glyphs": {
+        "one": "{count} glifo",
+        "many": "{count} de glifos",
+        "other": "{count} glifos"
+      },
+      "missing": "Falta {name}",
+      "covered": "{name}",
+      "favorite": "Favorita",
+      "tags": {
+        "one": "{count} tag",
+        "many": "{count} de tags",
+        "other": "{count} tags"
+      },
+      "collections": {
+        "one": "{count} coleção",
+        "many": "{count} de coleções",
+        "other": "{count} coleções"
+      },
+      "notDuplicates": "Não são duplicatas",
+      "keepAll": "Manter todas",
+      "add": "Adicionar ao plano e continuar",
+      "leaving": {
+        "one": "{count} arquivo para a {trash}",
+        "many": "{count} de arquivos para a {trash}",
+        "other": "{count} arquivos para a {trash}"
+      },
+      "hiding": {
+        "one": "{count} oculto",
+        "many": "{count} de ocultos",
+        "other": "{count} ocultos"
+      },
+      "noKeeper": "Mantenha pelo menos uma cópia.",
+      "keys": "Teclas: ↑ ↓ grupo · 1–9 manter uma cópia · T, H, K destino da cópia em foco · B manter todas · N não são duplicatas · C comparar · Enter adicionar",
+      "compareKey": "C",
+      "notDuplicatesKey": "N",
+      "keepAllKey": "B",
+      "addKey": "Enter"
+    },
+    "compare": {
+      "title": "Comparar {a} com {b}",
+      "close": "Fechar a comparação",
+      "same": "As cópias contêm os mesmos dados.",
+      "first": "Primeira cópia",
+      "second": "Segunda cópia",
+      "copyOption": "{n}. {name} · {version}",
+      "sampleLabel": "Texto de exemplo",
+      "yourSample": "Seu exemplo",
+      "unreadable": "Não foi possível ler esta cópia.",
+      "notCompared": "As cópias não são comparadas, porque não foi possível ler uma delas.",
+      "locl": "locl",
+      "loclTitle": "Tem formas localizadas (locl) para este idioma",
+      "inDraft": "No plano: {choice}",
+      "choice": {
+        "keep": "manter",
+        "hide": "ocultar"
+      },
+      "keepThis": "Manter esta",
+      "keepThisName": "Manter esta: {name}",
+      "hideName": "Ocultar: {name}",
+      "keepBoth": "Manter ambas",
+      "containerOnly": "Só o contêiner difere: o arquivo {a} e o {b} contêm a mesma fonte.",
+      "languages": "Idiomas",
+      "onlyCovers": "Só {name} cobre {languages} por completo.",
+      "onlyLocl": "Só {name} tem formas localizadas (locl) para {languages}.",
+      "glyphs": "Glifos",
+      "glyphsOnly": {
+        "one": "{count} glifo só em {name}:",
+        "many": "{count} de glifos só em {name}:",
+        "other": "{count} glifos só em {name}:"
+      },
+      "more": {
+        "one": "+{count} a mais",
+        "many": "+{count} a mais",
+        "other": "+{count} a mais"
+      },
+      "featuresAxes": "Recursos e eixos",
+      "featuresOnly": "Recursos só em {name}",
+      "axesOnly": "Eixos só em {name}",
+      "metrics": "Métricas",
+      "verticalMetrics": "As métricas verticais diferem: o espaçamento entre linhas muda.",
+      "unitsPerEm": "As unidades por em diferem.",
+      "advanceWidths": {
+        "one": "{count} glifo tem outra largura.",
+        "many": "{count} de glifos têm outra largura.",
+        "other": "{count} glifos têm outra largura."
+      },
+      "mayReflow": "Um texto composto em uma cópia pode se redistribuir na outra.",
+      "otherData": "Glifos, métricas, recursos, eixos e idiomas são iguais. Outros dados da fonte diferem: {tables}."
+    },
+    "plan": {
+      "heading": "O plano",
+      "note": "Nada é movido até você aplicar o plano.",
+      "identicalIn": {
+        "one": "{count} cópia idêntica está no plano.",
+        "many": "{count} de cópias idênticas estão no plano.",
+        "other": "{count} cópias idênticas estão no plano."
+      },
+      "identicalOut": "As cópias idênticas não estão no plano.",
+      "addIdentical": "Adicionar cópias idênticas",
+      "removeIdentical": "Tirar as cópias idênticas",
+      "decisions": "Suas decisões",
+      "empty": "Ainda não há nada no plano.",
+      "takeBack": "Desfazer",
+      "takeBackName": "Desfazer {name}",
+      "clear": "Recomeçar",
+      "kind": {
+        "copies": {
+          "one": "{count} cópia sai",
+          "many": "{count} de cópias saem",
+          "other": "{count} cópias saem"
+        },
+        "keepAll": "Manter todas",
+        "notDuplicates": "Não são duplicatas"
+      },
+      "pairs": "Pastas",
+      "pairLine": {
+        "one": "Manter {keep}: {count} cópia idêntica em {remove} sai",
+        "many": "Manter {keep}: {count} de cópias idênticas em {remove} saem",
+        "other": "Manter {keep}: {count} cópias idênticas em {remove} saem"
+      },
+      "review": "O que o plano faz",
+      "planning": "Planejando…",
+      "trashGroup": {
+        "one": "{count} arquivo vai para a {trash}",
+        "many": "{count} de arquivos vão para a {trash}",
+        "other": "{count} arquivos vão para a {trash}"
+      },
+      "hideGroup": {
+        "one": "{count} arquivo é ocultado",
+        "many": "{count} de arquivos são ocultados",
+        "other": "{count} arquivos são ocultados"
+      },
+      "hideNote": "Um arquivo oculto fica onde está.",
+      "stayGroup": {
+        "one": "{count} arquivo fica",
+        "many": "{count} de arquivos ficam",
+        "other": "{count} arquivos ficam"
+      },
+      "stays": {
+        "keeper": "As cópias que você mantém",
+        "myLanguages": "A única cópia de um dos seus idiomas",
+        "keepBoth": "Todas as cópias são mantidas",
+        "lastCopy": "A última cópia de uma fonte",
+        "active": "Cópias ativas",
+        "system": "Em uma pasta de fontes do sistema",
+        "keptByOtherSet": "Mantida por outra fonte no mesmo arquivo",
+        "notThere": "Não está mais lá",
+        "outsideScope": "Fora da pasta que você está limpando",
+        "onlyHere": "Nenhuma cópia na pasta mantida",
+        "otherLevel": "Outra versão na pasta mantida"
+      },
+      "answers": {
+        "one": "{count} grupo respondido, nenhum arquivo é movido",
+        "many": "{count} de grupos respondidos, nenhum arquivo é movido",
+        "other": "{count} grupos respondidos, nenhum arquivo é movido"
+      },
+      "answersNote": "Lembrados, para não aparecerem de novo.",
+      "conflicts": "Valores diferentes",
+      "conflictsNote": "Uma cópia que sai tem outro valor que a cópia que você mantém. O valor da cópia mantida fica, a menos que você escolha o outro.",
+      "field": {
+        "rating": "Avaliação",
+        "license": "Licença",
+        "notes": "Notas"
+      },
+      "stars": {
+        "one": "{count} estrela",
+        "many": "{count} de estrelas",
+        "other": "{count} estrelas"
+      },
+      "seats": {
+        "one": "{count} licença de uso",
+        "many": "{count} de licenças de uso",
+        "other": "{count} licenças de uso"
+      },
+      "noLicense": "Sem licença",
+      "keepValue": "Manter {value}",
+      "takeValue": "Usar {value} de {file}",
+      "frees": "Libera {size}",
+      "applyTrash": {
+        "one": "Mover {count} arquivo para a {trash}",
+        "many": "Mover {count} de arquivos para a {trash}",
+        "other": "Mover {count} arquivos para a {trash}"
+      },
+      "applyBoth": "Mover {trashed} para a {trash} e ocultar {hidden}",
+      "applyHide": "Ocultar {hidden}",
+      "applyAnswers": {
+        "one": "Lembrar {count} resposta",
+        "many": "Lembrar {count} de respostas",
+        "other": "Lembrar {count} respostas"
+      },
+      "progressLabel": "Aplicando o plano",
+      "progress": "{done} de {total} arquivos",
+      "cancel": "Cancelar",
+      "cancelling": "Parando após este arquivo…",
+      "resultLabel": "O que a limpeza fez",
+      "doneTitle": "Concluído.",
+      "cancelledTitle": "Cancelado.",
+      "cancelledNote": "Os arquivos depois do último concluído ficam onde estão.",
+      "moved": {
+        "one": "{count} arquivo movido para a {trash}",
+        "many": "{count} de arquivos movidos para a {trash}",
+        "other": "{count} arquivos movidos para a {trash}"
+      },
+      "hiddenCount": {
+        "one": "{count} arquivo oculto",
+        "many": "{count} de arquivos ocultos",
+        "other": "{count} arquivos ocultos"
+      },
+      "skipped": {
+        "one": "{count} arquivo não movido",
+        "many": "{count} de arquivos não movidos",
+        "other": "{count} arquivos não movidos"
+      },
+      "undo": "Desfazer",
+      "undoLabel": "Desfazer {name}",
+      "seeHistory": "Ver no Histórico"
+    },
+    "history": {
+      "empty": "Nenhuma limpeza ainda.",
+      "files": {
+        "one": "{count} arquivo",
+        "many": "{count} de arquivos",
+        "other": "{count} arquivos"
+      },
+      "sets": {
+        "one": "{count} fonte",
+        "many": "{count} de fontes",
+        "other": "{count} fontes"
+      },
+      "trashed": {
+        "one": "{count} na {trash}",
+        "many": "{count} na {trash}",
+        "other": "{count} na {trash}"
+      },
+      "hidden": {
+        "one": "{count} oculto",
+        "many": "{count} de ocultos",
+        "other": "{count} ocultos"
+      },
+      "running": "Em andamento",
+      "undone": "Desfeita",
+      "cancelled": "Cancelada",
+      "status": {
+        "planned": "Planejado",
+        "trashed": "Na {trash}",
+        "restored": "Restaurado",
+        "skipped": "Não movido",
+        "failed": "Não pode ser restaurado"
+      },
+      "hiddenStatus": {
+        "trashed": "Oculto",
+        "restored": "Mostrado de novo"
+      },
+      "undoSession": "Desfazer tudo",
+      "undoSessionLabel": "Desfazer tudo de {name}",
+      "undoFile": "Restaurar",
+      "undoFileLabel": "Restaurar {file}",
+      "retry": "Tentar de novo"
+    },
+    "hidden": {
+      "empty": "Nenhuma cópia oculta.",
+      "body": "Uma cópia que você oculta fica onde está e sai da biblioteca.",
+      "at": "Oculta em {date}",
+      "kept": "{file} é mantido",
+      "otherFile": "Agora há outro arquivo neste caminho.",
+      "show": "Mostrar de novo",
+      "showLabel": "Mostrar {file} de novo"
+    },
+    "folders": {
+      "heading": "Pastas que contêm as mesmas fontes",
+      "lead": "Decida uma pasta inteira de uma vez. “Manter este lado” planeja a remoção das cópias idênticas do outro lado, e nada mais.",
+      "listLabel": "Pares de pastas, maior economia primeiro",
+      "containedIn": "{a} está contida em {b}",
+      "and": "{a} e {b} compartilham fontes",
+      "contained": "Contida",
+      "share": "{share} em comum",
+      "frees": "Até {size} a liberar",
+      "open": "Mostrar arquivos",
+      "openName": "Mostrar arquivos de {name}",
+      "fullPath": "Mostrar o caminho completo",
+      "shortPath": "Encurtar o caminho",
+      "show": "Mostrar no gerenciador de arquivos",
+      "inOther": {
+        "one": "{shared} de {count} arquivo está na outra pasta",
+        "many": "{shared} de {count} de arquivos estão na outra pasta",
+        "other": "{shared} de {count} arquivos estão na outra pasta"
+      },
+      "onlyHere": {
+        "one": "{count} só aqui",
+        "many": "{count} só aqui",
+        "other": "{count} só aqui"
+      },
+      "keep": "Manter este lado",
+      "keepName": "Manter este lado: {name}",
+      "protected": {
+        "sourceRoot": "Uma pasta que você adicionou nunca é removida por inteiro",
+        "systemFolder": "Nada é removido de uma pasta de fontes do sistema",
+        "libraryFolder": "A pasta da biblioteca nunca é removida por inteiro"
+      },
+      "covers": {
+        "one": "No plano: a {count} cópia idêntica em {folder} ({size}) vai para a {trash}. Nada mais.",
+        "many": "No plano: as {count} de cópias idênticas em {folder} ({size}) vão para a {trash}. Nada mais.",
+        "other": "No plano: as {count} cópias idênticas em {folder} ({size}) vão para a {trash}. Nada mais."
+      },
+      "takeBackName": "Desfazer {name}",
+      "otherLevels": {
+        "one": "Mais {count} fonte está nas duas pastas em outro arquivo. Ela fica na fila de grupos.",
+        "many": "Mais {count} de fontes estão nas duas pastas em outro arquivo. Elas ficam na fila de grupos.",
+        "other": "Mais {count} fontes estão nas duas pastas em outro arquivo. Elas ficam na fila de grupos."
+      },
+      "backToPairs": "Todos os pares de pastas",
+      "files": {
+        "both": {
+          "one": "Nas duas pastas: {count} arquivo",
+          "many": "Nas duas pastas: {count} de arquivos",
+          "other": "Nas duas pastas: {count} arquivos"
+        },
+        "differ": {
+          "one": "Nas duas, não idênticos: {count} arquivo",
+          "many": "Nas duas, não idênticos: {count} de arquivos",
+          "other": "Nas duas, não idênticos: {count} arquivos"
+        },
+        "onlyA": {
+          "one": "Só em {a}: {count} arquivo",
+          "many": "Só em {a}: {count} de arquivos",
+          "other": "Só em {a}: {count} arquivos"
+        },
+        "onlyB": {
+          "one": "Só em {b}: {count} arquivo",
+          "many": "Só em {b}: {count} de arquivos",
+          "other": "Só em {b}: {count} arquivos"
+        },
+        "none": "Nenhum arquivo.",
+        "more": "Mostrar mais"
+      },
+      "empty": "Nenhuma pasta contém as mesmas fontes."
+    },
+    "rules": {
+      "heading": "Idiomas em que trabalho",
+      "body": "Uma cópia que seja a única a cobrir um destes idiomas nunca é recomendada para remoção.",
+      "none": "Nenhum idioma definido.",
+      "change": "Altere-os em Configurações › Idiomas"
+    },
+    "policy": {
+      "heading": "Qual cópia manter",
+      "body": "As regras escolhem a cópia de um grupo a manter. A cópia que vence uma regra vence o grupo; um empate passa para a regra seguinte.",
+      "rulesLabel": "Regras, da mais importante para a menos",
+      "guard": {
+        "title": "Proteção de idiomas",
+        "on": "Sempre ativa",
+        "body": "Uma cópia que seja a única a cobrir um dos seus idiomas nunca é recomendada para remoção.",
+        "notSet": "Defina seus idiomas em Configurações › Idiomas, para que a proteção possa resguardá-los."
+      },
+      "rule": {
+        "myLanguages": "Cobre mais dos meus idiomas",
+        "myLanguagesLocl": "Tem formas locais (locl) para mais dos meus idiomas",
+        "newestVersion": "Versão mais nova",
+        "format": "Formato, na minha ordem",
+        "variable": "Variável antes de estática",
+        "mostGlyphs": "Mais glifos",
+        "preferredFolder": "Em uma pasta que prefiro",
+        "libraryFolder": "Na pasta da biblioteca",
+        "userMetadata": "Tem mais dos meus favoritos, avaliações, tags, notas, coleções e conjuntos",
+        "activeOrRequested": "Ativa, ou pedida por um documento",
+        "path": "Por último: o caminho, de A a Z. Esta regra sempre fecha a lista, para que o resultado nunca dependa do acaso."
+      },
+      "use": "Usar a regra “{name}”",
+      "formats": {
+        "open": {
+          "one": "{count} formato",
+          "many": "{count} de formatos",
+          "other": "{count} formatos"
+        },
+        "label": "Formatos, o melhor primeiro",
+        "remove": "Remover {name}",
+        "add": "Adicionar um formato",
+        "rest": "Um formato que não está nesta lista vem depois de todos os que estão nela."
+      },
+      "folders": {
+        "open": {
+          "one": "{count} pasta",
+          "many": "{count} de pastas",
+          "other": "{count} pastas"
+        },
+        "label": "Pastas preferidas, a melhor primeiro",
+        "remove": "Remover {name}",
+        "add": "Adicionar uma pasta…",
+        "pick": "Escolher uma pasta preferida",
+        "none": "Nenhuma pasta definida."
+      },
+      "preview": {
+        "keeper": {
+          "one": "Com estas regras, {count} grupo tem uma cópia mantida,",
+          "many": "Com estas regras, {count} de grupos têm uma cópia mantida,",
+          "other": "Com estas regras, {count} grupos têm uma cópia mantida,"
+        },
+        "keepBoth": {
+          "one": "{count} grupo fica como “manter ambas”,",
+          "many": "{count} de grupos ficam como “manter ambas”,",
+          "other": "{count} grupos ficam como “manter ambas”,"
+        },
+        "changed": {
+          "one": "e {count} recomendação muda.",
+          "many": "e {count} de recomendações mudam.",
+          "other": "e {count} recomendações mudam."
+        }
+      },
+      "save": "Salvar",
+      "default": "Voltar ao padrão",
+      "unsaved": "Ainda não salvo",
+      "saved": "As regras foram salvas.",
+      "defaultLoaded": "As regras padrão foram carregadas. Salve para mantê-las."
+    },
+    "commands": {
+      "find": "Encontrar duplicatas",
+      "showCopies": "Mostrar as cópias de {name}"
+    },
+    "mark": {
+      "copies": {
+        "one": "{count} cópia",
+        "many": "{count} de cópias",
+        "other": "{count} cópias"
+      },
+      "title": "Mostrar as cópias de {name}"
+    },
+    "decisions": {
+      "answer": {
+        "keepBoth": "Manter ambas",
+        "notDuplicates": "Não são duplicatas"
+      },
+      "outdated": "Uma cópia mudou desde então: o grupo aparece de novo.",
+      "takeBackLabel": "Desfazer a resposta sobre {name}",
+      "empty": "Nenhuma decisão lembrada.",
+      "body": "Um grupo que você responde com “manter ambas” ou “não são duplicatas” não aparece de novo."
+    }
+  },
+  "reorder": {
+    "move": "Mover {name}",
+    "hint": "Arraste ou pressione as setas para cima e para baixo para mover",
+    "moved": "{name} movido para a posição {position} de {count}."
+  },
+  "duplicatesNotice": {
+    "label": "Cópias encontradas",
+    "added": {
+      "one": "{folder} adicionada · {count} fonte",
+      "many": "{folder} adicionada · {count} de fontes",
+      "other": "{folder} adicionada · {count} fontes"
+    },
+    "copies": {
+      "one": "{count} arquivo é cópia de uma fonte que você tem",
+      "many": "{count} de arquivos são cópias de fontes que você tem",
+      "other": "{count} arquivos são cópias de fontes que você tem"
+    },
+    "review": "Revisar",
+    "dismiss": "Dispensar"
+  }
+}

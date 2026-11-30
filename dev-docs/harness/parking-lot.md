@@ -668,3 +668,4 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.8 #742] apps/desktop/src/api/mock.ts — the problems screen shows English fixture/core text (broken-file reasons, "4 stars") inside a translated UI.
 - [E59.8 #742] apps/desktop/src/i18n/catalog.test.ts:203 — the French glossary ban list misses family, typeface, character, ligature, axis, pangram, catalog and activate.
 - [E59.8 #742] apps/desktop/src/components/WallCountLine.vue:192 — `home.rendersText.tail` picks its plural form from the total (`coverBase`), not from `covered`.
+- [E59.9 #743] apps/desktop/e2e/screens.spec.ts — no story screenshot opens the inspector, so the inspector below 1,100 px cannot be judged in a new language (seen again).
