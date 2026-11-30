@@ -1,0 +1,19 @@
+{
+  "id": "a-message-that-inserts-an-already-counted-phrase-must-not-ma",
+  "title": "A message that inserts an already-counted phrase must not make the phrase agree with a verb or take a case",
+  "category": "correctness",
+  "rule": "When you translate a message whose placeholder receives a phrase another counted message already built (\"{fonts}\" = \"1 font\" / \"2 fonta\", \"{hidden}\" = \"1 datoteka\"; find them by the caller that fills the placeholder with t(...)), do not write the phrase as the subject of a verb or as an object in a language where the verb agrees with the number or the object takes a case (hr, sr, pl, cs, ru …): \"{fonts} dodano\" reads \"1 font dodano\", \"sakrij {hidden}\" reads \"sakrij 1 datoteka\". Put the phrase after a colon or in another slot that keeps the nominative (\"U Brzu zbirku dodano: {fonts}\"). Add a catalog test that fills the message as its caller does for 1, 2, 5, 11, 21 and 22 and asserts the exact text.",
+  "rationale": "E59.11 (#745): the Croatian Quick Collection toasts (\"{fonts} dodano u Brzu zbirku\") and the duplicate plan's apply buttons (\"Premjesti {trashed} u {trash} i sakrij {hidden}\") read wrong for 1, 2–4, 21 and 22–24 because the inserted counted phrase was made the verb's subject or the object.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    745
+  ],
+  "file_globs": [
+    "apps/desktop/src/locales/*.json",
+    "apps/desktop/src/i18n/catalog.test.ts"
+  ],
+  "first_seen": "2026-11-30T14:37:09.017Z",
+  "last_seen": "2026-11-30T14:37:09.017Z"
+}

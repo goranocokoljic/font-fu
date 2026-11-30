@@ -388,6 +388,35 @@ mod tests {
     }
 
     #[test]
+    fn croatian_labels_the_menu_and_the_tray_with_its_plural_forms() {
+        // E59.11: hr.json is embedded like every catalog; Croatian counts like
+        // Serbian (1, 21 … `one`; 2–4, 22–24 … `few`; the rest, 11–14 too,
+        // `other`), in its own words. A Croatian system starts in it, and
+        // Croatian and Serbian never stand in for each other.
+        assert!(is_known("hr"));
+        assert_eq!(text("hr", "shell.tray.open"), "Otvori Font Fu");
+        assert_eq!(text("hr", "shell.settings"), "Postavke…");
+        assert_eq!(text("hr", "shell.fileMenu"), "Datoteka");
+        assert_eq!(
+            text("hr", "shell.helpPages.keyboard-shortcuts"),
+            "Prečaci tipkovnice"
+        );
+        let key = "shell.tray.active";
+        assert_eq!(count("hr", key, 0), "Nema aktivnih fontova");
+        assert_eq!(count("hr", key, 1), "1 aktivan font");
+        assert_eq!(count("hr", key, 2), "2 aktivna fonta");
+        assert_eq!(count("hr", key, 5), "5 aktivnih fontova");
+        assert_eq!(count("hr", key, 11), "11 aktivnih fontova");
+        assert_eq!(count("hr", key, 21), "21 aktivan font");
+        assert_eq!(count("hr", key, 22), "22 aktivna fonta");
+        assert_eq!(initial_locale(Language::Hr), "hr");
+        for os in ["hr-HR", "hr", "hr_HR", "hr-BA"] {
+            assert_eq!(resolve(os).as_deref(), Some("hr"), "{os}");
+        }
+        assert_eq!(resolve("sr-Latn-RS").as_deref(), Some("sr-latn"));
+    }
+
+    #[test]
     fn english_labels_match_the_core_and_the_help_pages() {
         use fm_core::lifecycle;
         assert_eq!(text("en", "shell.tray.open"), lifecycle::MENU_OPEN);
