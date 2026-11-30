@@ -106,12 +106,13 @@ async function expectNoEnglish(page: Page, tag: string, where: string) {
   expect(english, `${where} shows English catalog strings`).toEqual([]);
 }
 
-// E59.6, E59.7, E59.8: every shipped language passes the same checks; a new catalog adds its row.
+// E59.6–E59.9: every shipped language passes the same checks; a new catalog adds its row.
 const LANGUAGES = [
   { tag: 'de', name: 'Deutsch', os: 'de-DE' },
   { tag: 'es', name: 'Español', os: 'es-MX' },
   { tag: 'fr', name: 'Français', os: 'fr-FR' },
   { tag: 'it', name: 'Italiano', os: 'it-IT' },
+  { tag: 'pt-br', name: 'Português (Brasil)', os: 'pt-BR' },
 ];
 
 for (const { tag, name, os } of LANGUAGES) {
@@ -177,3 +178,15 @@ for (const { tag, name, os } of LANGUAGES) {
     });
   });
 }
+
+// E59.9: Portuguese with no region reads Brazilian Portuguese (`matchLocale`).
+test.describe('with a Portuguese OS with no region (pt)', () => {
+  test.use({ locale: 'pt' });
+
+  test('"System" shows Português (Brasil)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: msg('pt-br', 'home.allFonts') })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-br');
+    await expectNoEnglish(page, 'pt-br', 'the main window');
+  });
+});

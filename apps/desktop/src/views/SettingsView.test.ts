@@ -314,7 +314,15 @@ describe('Settings window', () => {
       'System follows the language of your computer; English when the app does not have it.',
     );
     const options = await selectOptions(select);
-    expect(options.map(([value]) => value)).toEqual(['system', 'en', 'de', 'es', 'fr', 'it']);
+    expect(options.map(([value]) => value)).toEqual([
+      'system',
+      'en',
+      'de',
+      'es',
+      'fr',
+      'it',
+      'pt-br',
+    ]);
     expect(options.map(([, label]) => label)).toEqual([
       'System (English)',
       'English',
@@ -322,6 +330,7 @@ describe('Settings window', () => {
       'Español',
       'Français',
       'Italiano',
+      'Português (Brasil)',
     ]);
     expect(wrapper.get('h2').text()).toBe('Appearance');
     expect(shellLocale.value, 'the native shell is told the locale at start').toBe('en');
@@ -449,6 +458,41 @@ describe('Settings window', () => {
       setLocale('en');
     }
   });
+
+  it('relabels the window and the native shell in Portuguese when Português (Brasil) is chosen (E59.9)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    try {
+      await pickOption(wrapper.get('[role="combobox"][name="language"]'), 'pt-br');
+      await flushPromises();
+      expect((await client.getSettings()).language).toBe('pt-br');
+      expect(wrapper.get('h2').text()).toBe('Aparência');
+      expect(labelOf(wrapper.get('[role="combobox"][name="language"]'))).toBe(
+        'Idioma do aplicativo',
+      );
+      expect(shellLocale.value, 'the Help menu and tray follow the choice').toBe('pt-br');
+    } finally {
+      wrapper.unmount();
+      await client.updateSettings({ language: 'system' });
+      setLocale('en');
+    }
+  });
+
+  for (const os of ['pt-BR', 'pt']) {
+    it(`starts in Brazilian Portuguese on a ${os} system (E59.9)`, async () => {
+      const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue([os, 'en-US']);
+      shellLocale.value = '';
+      const { wrapper } = await mountAt('/settings?section=appearance');
+      try {
+        expect((await client.getSettings()).language).toBe('system');
+        expect(shellLocale.value).toBe('pt-br');
+        expect(wrapper.get('h2').text()).toBe('Aparência');
+      } finally {
+        wrapper.unmount();
+        languages.mockRestore();
+        setLocale('en');
+      }
+    });
+  }
 
   it('saves the activation choices, drawn as choice cards with their figures (E57.4)', async () => {
     const { wrapper } = await mountAt('/settings?section=activation');

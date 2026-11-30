@@ -337,6 +337,29 @@ mod tests {
     }
 
     #[test]
+    fn brazilian_portuguese_labels_the_menu_and_the_tray_with_its_plural_forms() {
+        // E59.9: pt-br.json is embedded like every catalog; Brazilian Portuguese
+        // counts 0 and 1 as `one`, a whole million as `many`, and the zero form
+        // wins for 0. Portuguese with no region, or Brazil's, reads it.
+        assert!(is_known("pt-br"));
+        assert_eq!(text("pt-br", "shell.tray.open"), "Abrir o Font Fu");
+        assert_eq!(text("pt-br", "shell.settings"), "Configurações…");
+        assert_eq!(text("pt-br", "shell.duplicates"), "Duplicatas");
+        assert_eq!(
+            text("pt-br", "shell.helpPages.keyboard-shortcuts"),
+            "Atalhos de teclado"
+        );
+        let key = "shell.tray.active";
+        assert_eq!(count("pt-br", key, 0), "Nenhuma fonte ativa");
+        assert_eq!(count("pt-br", key, 1), "1 fonte ativa");
+        assert_eq!(count("pt-br", key, 3), "3 fontes ativas");
+        assert_eq!(count("pt-br", key, 1_000_000), "1000000 de fontes ativas");
+        assert_eq!(initial_locale(Language::PtBr), "pt-br");
+        assert_eq!(resolve("pt-BR").as_deref(), Some("pt-br"));
+        assert_eq!(resolve("pt").as_deref(), Some("pt-br"));
+    }
+
+    #[test]
     fn english_labels_match_the_core_and_the_help_pages() {
         use fm_core::lifecycle;
         assert_eq!(text("en", "shell.tray.open"), lifecycle::MENU_OPEN);

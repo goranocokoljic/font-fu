@@ -312,6 +312,130 @@ describe('Italian (E59.8)', () => {
   });
 });
 
+describe('Portuguese (Brazil) (E59.9)', () => {
+  const ptTexts = texts(CATALOGS['pt-br']!);
+  afterEach(() => setLocale('en'));
+  const names =
+    /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|Google Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|Apache License|`[^`]*`|fm duplicates|source_id|\w+_folder|\bfolder\b/g;
+  const all = ptTexts.map(([, text]) => text.replace(names, '')).join('\n');
+
+  it('names itself Português (Brasil)', () => {
+    expect(CATALOGS['pt-br']!.meta).toEqual({ name: 'Português (Brasil)' });
+  });
+
+  it('writes quotes with “ ” and the apostrophe ’, never straight quotes, and no !', () => {
+    expect(ptTexts.filter(([, text]) => /['"‘]/.test(text))).toEqual([]);
+    expect(ptTexts.filter(([, text]) => text.includes('!'))).toEqual([]);
+    expect(ptTexts.some(([, text]) => text.includes('“'))).toBe(true);
+  });
+
+  it('is Brazilian: você, the gerund, arquivo, tela, salvar, fonte — never the words of Portugal', () => {
+    for (const european of [
+      /\bficheiros?\b/i,
+      /\becrãs?\b/i,
+      /\bguardar\b/i,
+      /\bdefinições\b/i,
+      /\butilizador/i,
+      /\btipos? de letra\b/i,
+      /\bfundição\b/i,
+      /\betiquetas?\b/i,
+      /\beliminar\b/i,
+      /\btransferir\b/i,
+      // "tu" and its verbs and possessives; Brazil says "você".
+      /\btu\b/i,
+      /\b(teu|tua|teus|tuas)\b/i,
+      /\b(podes|queres|tens|estás|deves)\b/i,
+      // Portugal's "a" + infinitive for the -ing form; Brazil says the gerund.
+      /\ba (carregar|verificar|ativar|procurar|instalar|ler|baixar)\b/i,
+    ])
+      expect(all, String(european)).not.toMatch(european);
+    for (const word of ['você', 'arquivo', 'tela', 'salvar', 'fonte', 'configurações', 'baixar'])
+      expect(all.toLowerCase(), word).toContain(word);
+    // The gerund: "Carregando…", "Verificando…".
+    expect(all).toMatch(/\p{L}+ndo…/u);
+  });
+
+  it('says the glossary words (fonte, estilo, peso, duplicata, pasta, fundidora …), not the English ones', () => {
+    // "tag", "kerning", "tracking", "tofu" are the glossary's pt-br (†); one face of a family is an
+    // "estilo", never "face".
+    for (const english of [
+      /\bfonts?\b/i,
+      /\bfaces?\b/i,
+      /\bweights?\b/i,
+      /\bwidths?\b/i,
+      /\bduplicates?\b/i,
+      /\bfolders?\b/i,
+      /\blibrary\b/i,
+      /\bcollections?\b/i,
+      /\bglyphs?\b/i,
+      /\bfoundr(y|ies)\b/i,
+      /\blicen[cs]es?\b/i,
+      /\bline height\b/i,
+      /\bwaterfall\b/i,
+      /\bfamil(y|ies)\b/i,
+      /\bstyles?\b/i,
+      /\btypefaces?\b/i,
+      /\bcharacters?\b/i,
+      /\bligatures?\b/i,
+      /\b(axis|axes)\b/i,
+      /\bpangrams?\b/i,
+      /\bcatalogs?\b/i,
+      /\b(de)?activat(e|es|ed|ing|ion)\b/i,
+      /\bkeepers?\b/i,
+      /\bspecimens?\b/i,
+      /\bsets?\b/i,
+      /\bfiles?\b/i,
+      /\bsettings\b/i,
+      // Portugal's and Spain's words for the glossary's terms.
+      /\bduplicados\b/i,
+      /\bfuentes?\b/i,
+      /\bcarpetas?\b/i,
+    ])
+      expect(all, String(english)).not.toMatch(english);
+    for (const word of [
+      'fonte',
+      'família',
+      'estilo',
+      'peso',
+      'largura',
+      'ativar',
+      'desativar',
+      'coleção',
+      'coleção rápida',
+      'tag',
+      'conjunto',
+      'glifo',
+      'caractere',
+      'ligadura',
+      'entrelinha',
+      'eixo',
+      'cascata',
+      'espécime',
+      'pangrama',
+      'fundidora',
+      'licença',
+      'duplicata',
+      'cópia mantida',
+      'biblioteca',
+      'pasta',
+      'catálogo',
+    ])
+      expect(all.toLowerCase(), word).toContain(word);
+  });
+
+  it('counts 0 and 1 as one, a whole million as many, the rest as other', () => {
+    setLocale('pt-br');
+    expect(t('sources.fonts', { count: 0 })).toBe('0 fonte');
+    expect(t('sources.fonts', { count: 1 })).toBe('1 fonte');
+    expect(t('sources.fonts', { count: 2 })).toBe('2 fontes');
+    expect(t('sources.fonts', { count: 1_000_000 })).toBe('1.000.000 de fontes');
+    // Where English gives a zero form, Portuguese gives one too, and it wins for 0.
+    expect(t('shell.tray.active', { count: 0 })).toBe('Nenhuma fonte ativa');
+    expect(t('shell.tray.active', { count: 1 })).toBe('1 fonte ativa');
+    expect(t('shell.tray.active', { count: 3 })).toBe('3 fontes ativas');
+  });
+});
+
 describe('t', () => {
   it('reads a message in the locale, fills placeholders and falls back to English', () => {
     expect(t('common.close')).toBe('Close');
@@ -380,6 +504,12 @@ describe('resolveLocale', () => {
     for (const os of ['it', 'it-IT', 'it-CH', 'it-SM'])
       expect(resolveLocale('system', [os, 'en-US']), os).toBe('it');
     expect(resolveLocale('it', ['de-DE'])).toBe('it');
+  });
+
+  it('finds Brazilian Portuguese for a system set to pt-BR or to Portuguese with no region (E59.9)', () => {
+    for (const os of ['pt', 'pt-BR', 'pt_BR', 'PT-br'])
+      expect(resolveLocale('system', [os, 'en-US']), os).toBe('pt-br');
+    expect(resolveLocale('pt-br', ['de-DE'])).toBe('pt-br');
   });
 
   it('reads a language whose catalog is not there yet as English (E59.1)', () => {
@@ -590,11 +720,14 @@ describe("the Compare button's title (E48.8)", () => {
       es: /inicia una nueva comparación con la fuente seleccionada/,
       fr: /lance une nouvelle comparaison avec la police sélectionnée/,
       it: /avvia un nuovo confronto con il font selezionato/,
+      'pt-br': /inicia uma nova comparação com a fonte selecionada/,
     };
     for (const tag of Object.keys(CATALOGS)) {
       setLocale(tag as Parameters<typeof setLocale>[0]);
       const title = t('home.compareTitle', { chord: 'C' });
-      expect(title, tag).not.toMatch(/\bpin|anheft|heftet|\bfija|\bancla|épingl|\bfiss|appunt/i);
+      expect(title, tag).not.toMatch(
+        /\bpin|anheft|heftet|\bfija|\bancla|épingl|\bfiss|appunt|\bfixa|alfinet/i,
+      );
       expect(newComparison[tag], `${tag}: a check for this locale`).toBeDefined();
       expect(title, tag).toMatch(newComparison[tag]!);
       expect(title, tag).toContain('C');

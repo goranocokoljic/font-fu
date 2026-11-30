@@ -8,6 +8,7 @@ import en from '../locales/en.json';
 import es from '../locales/es.json';
 import fr from '../locales/fr.json';
 import it from '../locales/it.json';
+import ptBr from '../locales/pt-br.json';
 
 /** The forms of a counted message, chosen by `Intl.PluralRules`; `zero` wins for 0. */
 export interface PluralForms {
@@ -39,7 +40,14 @@ export type MessageKey = Keys<typeof en>;
 export type MessageParams = Record<string, string | number>;
 
 /** The catalogs that ship, by locale tag. English is complete by definition. */
-export const CATALOGS: Readonly<Record<string, Catalog>> = { en, de, es, fr, it };
+export const CATALOGS: Readonly<Record<string, Catalog>> = {
+  en,
+  de,
+  es,
+  fr,
+  it,
+  'pt-br': ptBr,
+};
 
 /** The locale every missing message falls back to. */
 export const FALLBACK_LOCALE = 'en';
