@@ -1,0 +1,19 @@
+{
+  "id": "a-word-ban-in-a-test-must-see-word-boundaries-after-accented",
+  "title": "A word ban in a test must see word boundaries after accented letters",
+  "category": "testing",
+  "rule": "When a test bans or requires a word that can start or end with a non-ASCII letter (ecrã, definições, você, é), do not use the regex word boundary \\b: without the u flag JavaScript treats ã, ç, é as non-word characters, so a ban on 'ecrã' written with \\b never matches 'ao ecrã'. Build the pattern with the u flag and a lookbehind and a lookahead that refuse a Unicode letter, digit or underscore (\\p{L}, \\p{N}, _), and give each banned pattern a sample sentence it must match, so a pattern that can never fire fails the test.",
+  "rationale": "E59.9 (#743): the pt-br catalog test banned Portugal's 'ecrã' with \\becrãs?\\b, which only matched the plural 'ecrãs'; 'Ajustar ao ecrã' would have passed.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    743
+  ],
+  "file_globs": [
+    "apps/desktop/src/i18n/*.test.ts",
+    "apps/desktop/src/**/*.test.ts"
+  ],
+  "first_seen": "2026-11-30T08:48:02.503Z",
+  "last_seen": "2026-11-30T08:48:02.503Z"
+}
