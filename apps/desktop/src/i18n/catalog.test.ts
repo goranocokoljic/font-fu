@@ -207,6 +207,12 @@ describe('resolveLocale', () => {
     expect(resolveLocale('de', ['en-US'])).toBe('de');
   });
 
+  it('finds Spanish for a Spanish system, from Spain or Latin America (E59.6)', () => {
+    for (const os of ['es', 'es-ES', 'es-MX', 'es-419', 'es-AR'])
+      expect(resolveLocale('system', [os, 'en-US']), os).toBe('es');
+    expect(resolveLocale('es', ['de-DE'])).toBe('es');
+  });
+
   it('reads a language whose catalog is not there yet as English (E59.1)', () => {
     for (const language of ['es', 'fr', 'hr', 'it', 'pt-br', 'pt-pt', 'sr-latn'] as const) {
       const expected = language in CATALOGS ? language : 'en';
@@ -410,11 +416,12 @@ describe("the Compare button's title (E48.8)", () => {
     const newComparison: Record<string, RegExp> = {
       en: /starts a new comparison with the selected font/,
       de: /beginnt einen neuen Vergleich mit der ausgewählten Schrift/,
+      es: /inicia una nueva comparación con la fuente seleccionada/,
     };
     for (const tag of Object.keys(CATALOGS)) {
       setLocale(tag as Parameters<typeof setLocale>[0]);
       const title = t('home.compareTitle', { chord: 'C' });
-      expect(title, tag).not.toMatch(/\bpin|anheft|heftet/i);
+      expect(title, tag).not.toMatch(/\bpin|anheft|heftet|\bfija|\bancla/i);
       expect(newComparison[tag], `${tag}: a check for this locale`).toBeDefined();
       expect(title, tag).toMatch(newComparison[tag]!);
       expect(title, tag).toContain('C');
