@@ -360,6 +360,36 @@ mod tests {
     }
 
     #[test]
+    fn european_portuguese_labels_the_menu_and_the_tray_with_its_plural_forms() {
+        // E59.15: pt-pt.json is embedded like every catalog; European Portuguese
+        // counts only 1 as `one` (0 is `other`), a whole million as `many`, and
+        // the zero form wins for 0. Portugal's Portuguese, or any region but
+        // Brazil's, reads it; Portuguese with no region stays Brazilian.
+        assert!(is_known("pt-pt"));
+        assert_eq!(text("pt-pt", "shell.tray.open"), "Abrir o Font Fu");
+        assert_eq!(text("pt-pt", "shell.settings"), "Definições…");
+        assert_eq!(text("pt-pt", "shell.duplicates"), "Duplicados");
+        assert_eq!(
+            text("pt-pt", "shell.helpPages.keyboard-shortcuts"),
+            "Atalhos de teclado"
+        );
+        let key = "shell.tray.active";
+        assert_eq!(count("pt-pt", key, 0), "Nenhum tipo de letra ativo");
+        assert_eq!(count("pt-pt", key, 1), "1 tipo de letra ativo");
+        assert_eq!(count("pt-pt", key, 3), "3 tipos de letra ativos");
+        assert_eq!(
+            count("pt-pt", key, 1_000_000),
+            "1000000 de tipos de letra ativos"
+        );
+        assert_eq!(initial_locale(Language::PtPt), "pt-pt");
+        for os in ["pt-PT", "pt_PT", "pt-AO", "pt-MZ", "pt-CV"] {
+            assert_eq!(resolve(os).as_deref(), Some("pt-pt"), "{os}");
+        }
+        assert_eq!(resolve("pt").as_deref(), Some("pt-br"));
+        assert_eq!(resolve("pt-BR").as_deref(), Some("pt-br"));
+    }
+
+    #[test]
     fn serbian_labels_the_menu_and_the_tray_with_its_plural_forms() {
         // E59.10: sr-latn.json is embedded like every catalog; Serbian counts
         // 1, 21, 31 … as `one`, 2–4, 22–24 … as `few`, the rest (11–14 too) as

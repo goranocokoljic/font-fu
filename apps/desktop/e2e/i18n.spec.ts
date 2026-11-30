@@ -263,6 +263,22 @@ test.describe('with a Portuguese OS with no region (pt)', () => {
   });
 });
 
+// E59.15: Portuguese of any region but Brazil reads European Portuguese (`matchLocale`).
+for (const os of ['pt-AO', 'pt-MZ']) {
+  test.describe(`with a Portuguese OS outside Brazil (${os})`, () => {
+    test.use({ locale: os });
+
+    test('"System" shows Português (Portugal)', async ({ page }) => {
+      await page.goto('/');
+      await expect(
+        page.getByRole('heading', { name: msg('pt-pt', 'home.allFonts') }),
+      ).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'pt-pt');
+      await expectNoEnglish(page, 'pt-pt', 'the main window');
+    });
+  });
+}
+
 // E59.10: Serbian in either script, or with no script, reads Serbian (Latin) (`matchLocale`).
 for (const os of ['sr-Cyrl-RS', 'sr']) {
   test.describe(`with a Serbian OS (${os})`, () => {

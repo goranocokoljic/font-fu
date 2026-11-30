@@ -10,6 +10,7 @@ import fr from '../locales/fr.json';
 import hr from '../locales/hr.json';
 import it from '../locales/it.json';
 import ptBr from '../locales/pt-br.json';
+import ptPt from '../locales/pt-pt.json';
 import srLatn from '../locales/sr-latn.json';
 
 /** The forms of a counted message, chosen by `Intl.PluralRules`; `zero` wins for 0. */
@@ -50,6 +51,7 @@ export const CATALOGS: Readonly<Record<string, Catalog>> = {
   hr,
   it,
   'pt-br': ptBr,
+  'pt-pt': ptPt,
   'sr-latn': srLatn,
 };
 

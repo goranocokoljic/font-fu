@@ -25,6 +25,7 @@ describe('languageChoices', () => {
       'hr', // Hrvatski
       'it', // Italiano
       'pt-br', // Português (Brasil)
+      'pt-pt', // Português (Portugal)
       'sr-latn', // Srpski (latinica)
     ]);
   });
