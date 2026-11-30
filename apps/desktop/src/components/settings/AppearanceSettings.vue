@@ -3,8 +3,17 @@
 // as three choice cards with small figures, the interface size (E58.8) as three choice cards,
 // and the language as a setting row. Every choice saves and applies at once.
 import { computed, onBeforeUnmount, ref } from 'vue';
+import { useClient } from '../../api/client';
 import type { InterfaceSize, Language, SettingsUpdate, Theme } from '../../api/types';
-import { CATALOGS, LOCALES, resolveLocale, t, type Catalog } from '../../i18n';
+import {
+  isTranslated,
+  languageChoices,
+  localeName,
+  resolveLocale,
+  t,
+  TRANSLATIONS_URL,
+} from '../../i18n';
+import ErrorText from '../ErrorText.vue';
 import { useSettingsStore } from '../../stores/settings';
 import { useThemesStore } from '../../stores/themes';
 import ThemeCard from '../ThemeCard.vue';
@@ -23,12 +32,6 @@ function choose(patch: SettingsUpdate): void {
   void store.update(patch);
 }
 
-/** A locale's own name for itself (`Deutsch`), from its catalog. */
-function localeName(tag: string): string {
-  const name = (CATALOGS[tag]?.meta as Catalog | undefined)?.name;
-  return typeof name === 'string' ? name : tag;
-}
-
 /** The locale "System" resolves to on this computer, by its own name. */
 const systemLocaleName = computed(() => {
   const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
@@ -37,8 +40,21 @@ const systemLocaleName = computed(() => {
 
 const languageOptions = computed(() => [
   { value: 'system', label: t('language.system', { name: systemLocaleName.value }) },
-  ...LOCALES.map((tag) => ({ value: tag, label: localeName(tag) })),
+  ...languageChoices().map((tag) => ({ value: tag, label: localeName(tag) })),
 ]);
+
+/** A failed opening of the translations' folder, said under its line. */
+const helpError = ref<unknown>(null);
+
+/** Opens the catalogs' folder of the repository in the browser (E59.12): a user action. */
+async function openTranslations(): Promise<void> {
+  helpError.value = null;
+  try {
+    await useClient().openUrl(TRANSLATIONS_URL);
+  } catch (e) {
+    helpError.value = e;
+  }
+}
 const schemes = computed<ChoiceCard<Theme>[]>(() =>
   (['system', 'light', 'dark'] as const).map((value) => ({
     value,
@@ -200,6 +216,18 @@ function chooseLanguage(value: string): void {
           />
         </UiSettingRow>
       </UiSettingGroup>
+      <!-- E59.12: one quiet line, in the language shown, for a reader who found a mistake. -->
+      <p v-if="isTranslated()" class="translate-help" data-testid="translation-help">
+        {{ t('language.mistake') }}
+        <a
+          class="link"
+          :href="TRANSLATIONS_URL"
+          @click.prevent="openTranslations"
+          @auxclick.prevent="openTranslations"
+          >{{ t('language.improve') }}</a
+        >
+      </p>
+      <p v-if="helpError" role="alert" class="translate-error"><ErrorText :error="helpError" /></p>
     </template>
   </SettingsSection>
 </template>
@@ -225,6 +253,27 @@ function chooseLanguage(value: string): void {
   max-width: 64ch;
   margin: 0 0 var(--fm-space-3);
   color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
+}
+/* The line under the Language setting: quiet, the link underlined in the text colour. */
+.translate-help {
+  margin: calc(-1 * var(--fm-space-3)) 0 var(--fm-space-5);
+  padding: 0 var(--fm-space-4);
+  color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
+}
+.translate-help .link {
+  color: var(--fm-fg);
+  text-decoration: underline;
+}
+.translate-help .link:focus-visible {
+  outline: 2px solid var(--fm-accent);
+  outline-offset: 2px;
+}
+.translate-error {
+  margin: 0 0 var(--fm-space-5);
+  padding: 0 var(--fm-space-4);
+  color: var(--fm-danger);
   font-size: var(--fm-text-sm);
 }
 /* The themes in one row, however many there are. */

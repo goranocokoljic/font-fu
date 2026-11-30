@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { optionLabels, selectOption } from './select';
 
-// E19.2: the Language setting relabels the UI without a reload, and "System"
-// follows the OS (here the browser's) language.
+// E19.2, E59.12: the Language setting relabels the UI without a reload, and "System"
+// follows the OS (here the browser's) language, for every catalog in src/locales: a
+// catalog added later is covered by being there.
 
 type Entry = string | { [key: string]: Entry };
 const catalog = (tag: string): Entry =>
@@ -106,15 +107,56 @@ async function expectNoEnglish(page: Page, tag: string, where: string) {
   expect(english, `${where} shows English catalog strings`).toEqual([]);
 }
 
-// E59.6–E59.10: every shipped language passes the same checks; a new catalog adds its row.
-const LANGUAGES = [
-  { tag: 'de', name: 'Deutsch', os: 'de-DE' },
-  { tag: 'es', name: 'Español', os: 'es-MX' },
-  { tag: 'fr', name: 'Français', os: 'fr-FR' },
-  { tag: 'it', name: 'Italiano', os: 'it-IT' },
-  { tag: 'pt-br', name: 'Português (Brasil)', os: 'pt-BR' },
-  { tag: 'sr-latn', name: 'Srpski (latinica)', os: 'sr-Latn-RS' },
-];
+/**
+ * The OS tag of a catalog tag as an OS writes it: `de` → `de`, `pt-br` → `pt-BR`,
+ * `sr-latn` → `sr-Latn` (a script in title case, a region in upper case).
+ */
+function osTag(tag: string): string {
+  const [language, ...rest] = tag.split('-');
+  return [
+    language,
+    ...rest.map((p) => (p.length === 4 ? p[0]!.toUpperCase() + p.slice(1) : p.toUpperCase())),
+  ].join('-');
+}
+
+const LOCALES_DIR = fileURLToPath(new URL('../src/locales/', import.meta.url));
+
+/** Every catalog but English, read from the folder: its tag, its own name, an OS tag. */
+const LANGUAGES = readdirSync(LOCALES_DIR)
+  .filter((f) => f.endsWith('.json') && f !== 'en.json')
+  .map((f) => f.slice(0, -'.json'.length))
+  .sort()
+  .map((tag) => ({ tag, name: msg(tag, 'meta.name'), os: osTag(tag) }));
+
+/** The window.open calls of the page from now on (the mock's `openUrl` opens a tab). */
+async function recordOpenedUrls(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const w = window as Window & { __opened?: string[] };
+    w.__opened = [];
+    window.open = (url?: string | URL) => {
+      w.__opened!.push(String(url));
+      return null;
+    };
+  });
+  return () => page.evaluate(() => (window as Window & { __opened?: string[] }).__opened ?? []);
+}
+
+const TRANSLATIONS =
+  /^https:\/\/github\.com\/[^/]+\/font-manager\/tree\/main\/apps\/desktop\/src\/locales$/;
+
+// E59.12: English first, then every catalog by its own name from A to Z; no help line in English.
+test('the Language select lists English first, then the others by their own names', async ({
+  page,
+}) => {
+  await page.goto('/#/settings?section=appearance');
+  const language = page.getByRole('combobox', { name: 'Language of the app' });
+  const names = LANGUAGES.map((l) => l.name).sort((a, b) =>
+    a.localeCompare(b, 'und', { sensitivity: 'base' }),
+  );
+  expect(names.length).toBeGreaterThanOrEqual(1);
+  expect(await optionLabels(language)).toEqual(['System (English)', 'English', ...names]);
+  await expect(page.getByTestId('translation-help')).toHaveCount(0);
+});
 
 for (const { tag, name, os } of LANGUAGES) {
   test(`choosing ${name} relabels the main window, Settings and the palette at once`, async ({
@@ -130,6 +172,16 @@ for (const { tag, name, os } of LANGUAGES) {
     ).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', tag);
     await expectNoEnglish(page, tag, 'Settings');
+
+    // E59.12: one line under the select, in the language chosen; its link opens the
+    // catalogs' folder of the repository, on the click only.
+    const help = page.getByTestId('translation-help');
+    await expect(help).toContainText(msg(tag, 'language.mistake'));
+    const opened = await recordOpenedUrls(page);
+    expect(await opened()).toEqual([]);
+    await help.getByRole('link', { name: msg(tag, 'language.improve') }).click();
+    await expect.poll(opened).toHaveLength(1);
+    expect((await opened())[0]).toMatch(TRANSLATIONS);
 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('heading', { name: msg(tag, 'home.allFonts') })).toBeVisible();
@@ -158,6 +210,7 @@ for (const { tag, name, os } of LANGUAGES) {
     await page.goto('/#/settings?section=appearance');
     await selectOption(page.getByRole('combobox', { name: msg(tag, 'language.label') }), 'en');
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+    await expect(page.getByTestId('translation-help')).toHaveCount(0);
   });
 
   test.describe(`with a ${name} OS (${os})`, () => {
@@ -176,6 +229,24 @@ for (const { tag, name, os } of LANGUAGES) {
       );
       await selectOption(language, 'en');
       await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+    });
+
+    // E59.12: the first-run setup has no language step; it starts in the system's language.
+    test(`the first-run setup starts in ${name}`, async ({ page }) => {
+      await page.goto('/?mockSetup=first#/');
+      const setup = page.getByRole('main', { name: msg(tag, 'setup.label') });
+      await expect(setup).toBeVisible();
+      await expect(
+        setup.getByRole('heading', { name: msg(tag, 'setup.folders.heading') }),
+      ).toBeVisible();
+      const steps = await setup
+        .locator('[data-step]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('data-step')));
+      expect(steps.length).toBeGreaterThan(0);
+      expect(
+        steps.filter((s) => !['fontFolders', 'catalogs', 'updates'].includes(s ?? '')),
+      ).toEqual([]);
+      await expectNoEnglish(page, tag, 'the first-run setup');
     });
   });
 }

@@ -31,7 +31,9 @@
   "language": {
     "label": "Sprache der App",
     "system": "System ({name})",
-    "hint": "System folgt der Sprache deines Computers; Englisch, wenn die App sie nicht hat."
+    "hint": "System folgt der Sprache deines Computers; Englisch, wenn die App sie nicht hat.",
+    "mistake": "Einen Fehler in dieser Übersetzung gefunden?",
+    "improve": "Hilf mit, sie zu verbessern."
   },
   "languagePicker": {
     "add": "Sprache hinzufügen"
