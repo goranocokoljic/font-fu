@@ -643,6 +643,241 @@ describe('Serbian (Latin) (E59.10)', () => {
   });
 });
 
+describe('Croatian (E59.11)', () => {
+  const hrTexts = texts(CATALOGS.hr!);
+  afterEach(() => setLocale('en'));
+  // Names stay English (the glossary's "Never translated"): the app, services, licenses, code in
+  // backticks, the CLI and the MCP argument names an error message quotes.
+  const names =
+    /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|Google Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|Apache License|`[^`]*`|fm duplicates|source_id ili folder|source_id, folder|source_id|face_ids|family_id|collection_id|set_ids?|\w+_folder/g;
+  const all = hrTexts.map(([, text]) => text.replace(names, '')).join('\n');
+  // A whole word, also when it ends in a letter with a mark ("izbriši").
+  const whole = (source: string) =>
+    new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:${source})(?![\p{L}\p{N}_])`, 'iu');
+
+  it('names itself Hrvatski', () => {
+    expect(CATALOGS.hr!.meta).toEqual({ name: 'Hrvatski' });
+  });
+
+  it('writes quotes with „ “, never straight quotes, and no !', () => {
+    expect(hrTexts.filter(([, text]) => /['"]/.test(text))).toEqual([]);
+    expect(hrTexts.filter(([, text]) => text.includes('!'))).toEqual([]);
+    expect(hrTexts.some(([, text]) => text.includes('„'))).toBe(true);
+  });
+
+  it('is Latin script with č ć đ š ž written as letters, never Cyrillic or the marks dropped', () => {
+    expect(hrTexts.filter(([, text]) => /[Ѐ-ӿ]/u.test(text))).toEqual([]);
+    for (const letter of ['č', 'ć', 'đ', 'š', 'ž']) expect(all, letter).toContain(letter);
+    for (const ascii of ['izbrisi', 'ispisi', 'sirina', 'vise', 'sto', 'ce', 'tocka', 'racunalo'])
+      expect(all, ascii).not.toMatch(whole(ascii));
+  });
+
+  it('is ijekavian and Croatian: never the ekavian forms or the words of Serbian', () => {
+    // Each word, with a sentence it must catch.
+    const foreign: [RegExp, string][] = [
+      [whole(String.raw`primer\p{L}*`), 'Na primer'],
+      [whole(String.raw`mest[aouie]|mestim\p{L}*`), 'Na mestu'],
+      [whole(String.raw`mesec\p{L}*`), 'Prošlog meseca'],
+      [whole(String.raw`vreme\p{L}*|vremen\p{L}*`), 'Vreme'],
+      [whole('pre|uvek|ovde|gde|dole|levo'), 'Pre skeniranja'],
+      [whole(String.raw`deo|ceo|cel[aeiou]\p{L}*`), 'Ceo font'],
+      [whole(String.raw`promen\p{L}*|zamen\p{L}*`), 'Promeni'],
+      [whole(String.raw`rešen\p{L}*|sledeć\p{L}*|uspešn\p{L}*`), 'Sledeći korak'],
+      [whole(String.raw`svetl\p{L}*|bel[aeiou]`), 'Svetla tema'],
+      [whole(String.raw`fajl\p{L}*`), 'Fajl'],
+      [whole(String.raw`fascikl\p{L}*`), 'Fascikla'],
+      [whole(String.raw`sačuvaj|štampa\p{L}*`), 'Sačuvaj'],
+      [whole(String.raw`podešavanj\p{L}*`), 'Podešavanja'],
+      [whole(String.raw`ekran\p{L}*`), 'Ekran'],
+      [whole('lista|liste|listu|listi'), 'Lista fontova'],
+      [whole(String.raw`sistem\p{L}*`), 'Sistem'],
+      [whole(String.raw`bibliotek\p{L}*`), 'Biblioteka'],
+      [whole(String.raw`kolekcij\p{L}*`), 'Kolekcija'],
+      [whole(String.raw`obriši|korp\p{L}*`), 'Obriši'],
+      [whole(String.raw`livnic\p{L}*`), 'Livnica'],
+      [whole('osa|ose|osu|osom'), 'Osa debljine'],
+      [whole('šta|ko'), 'Šta je ovo'],
+      [whole(String.raw`hiljad\p{L}*|tačk\p{L}*|tastatur\p{L}*|računar\p{L}*`), 'Tastatura'],
+      [whole(String.raw`dugm\p{L}*|interfejs\p{L}*|podrazumevan\p{L}*`), 'Podrazumevano'],
+      [whole(String.raw`obaveštenj\p{L}*|uslov\p{L}*|takođe|tokom|ponovo`), 'Pokušaj ponovo'],
+      [whole(String.raw`grešk\p{L}*|greška`), 'Kôd greške'],
+      [whole(String.raw`istorij\p{L}*|bezbedn\p{L}*|dozvol\p{L}*`), 'Istorija'],
+      // Formal "Vi"; the glossary's tone is the informal "ti".
+      [whole(String.raw`vaš\p{L}*|vam`), 'Vaši fontovi'],
+      [whole('odaberite|kliknite|pokušajte|dodajte|možete|želite|imate'), 'Odaberite font'],
+    ];
+    for (const [pattern, sample] of foreign) {
+      expect(sample, `${pattern} catches its own example`).toMatch(pattern);
+      expect(all, String(pattern)).not.toMatch(pattern);
+    }
+  });
+
+  it('says the infinitive, never "da" with the present', () => {
+    const daPresent = whole(
+      String.raw`da li|(?:mo(?:že|žeš|žemo|gu|glo|gao|gla|gle|gli)|mora\p{L}*|treba\p{L}*|želi\p{L}*|pokušaj\p{L}*|uspe\p{L}*|počn\p{L}*|prestan\p{L}*) da`,
+    );
+    for (const sample of ['Da li želiš', 'Možeš da dodaš', 'Nije moglo da se pročita'])
+      expect(sample).toMatch(daPresent);
+    expect(hrTexts.filter(([, text]) => daPresent.test(text))).toEqual([]);
+  });
+
+  it("says the glossary words (datoteka, mapa, spremi, ispis, popis, sustav …), not Serbian's or English", () => {
+    // "font", "set", "kerning", "tracking", "tofu" are the glossary's hr (†).
+    for (const english of [
+      /\bfaces?\b/i,
+      /\bweights?\b/i,
+      /\bwidths?\b/i,
+      /\bduplicates?\b/i,
+      /\bfolders?\b/i,
+      /\blibrary\b/i,
+      /\bcollections?\b/i,
+      /\bglyphs?\b/i,
+      /\bfoundr(y|ies)\b/i,
+      /\blicenses?\b/i,
+      /\bline height\b/i,
+      /\bwaterfall\b/i,
+      /\bfamil(y|ies)\b/i,
+      /\bstyles?\b/i,
+      /\btypefaces?\b/i,
+      /\bcharacters?\b/i,
+      /\bligatures\b/i,
+      /\b(axis|axes)\b/i,
+      /\bpangrams\b/i,
+      /\bcatalogs?\b/i,
+      /\b(de)?activat(e|es|ed|ing|ion)\b/i,
+      /\bkeepers?\b/i,
+      /\bspecimens?\b/i,
+      /\btags?\b/i,
+      /\bfiles?\b/i,
+      /\bsettings\b/i,
+      /\bsmart\b/i,
+      /\bvariable\b/i,
+      /\bstylistic\b/i,
+    ])
+      expect(all, String(english)).not.toMatch(english);
+    for (const word of [
+      'font',
+      'obitelj',
+      'stil',
+      'debljin',
+      'širin',
+      'aktivira',
+      'deaktivira',
+      'zbirk',
+      'pametn',
+      'brza zbirka',
+      'oznak',
+      'set',
+      'skupin',
+      'glif',
+      'znak',
+      'ligatur',
+      'kerning',
+      'prored',
+      'varijabilni font',
+      'kaskad',
+      'uzor',
+      'pangram',
+      'ljevaonic',
+      'licencij',
+      'duplikat',
+      'kopija koja ostaje',
+      'knjižnic',
+      'mapa',
+      'katalog',
+      'datotek',
+      'spremi',
+      'ispis',
+      'popis',
+      'sustav',
+      'zaslon',
+      'postavke',
+      'izbriši',
+      'koš za smeće',
+      'primjer',
+    ])
+      expect(all.toLowerCase(), word).toContain(word);
+    expect(all).toMatch(whole('os|osi|osima'));
+  });
+
+  it('is ijekavian where the two languages part (mjesto, vrijeme, prije, uvijek, cijeli …)', () => {
+    for (const word of ['mjest', 'vrijem', 'prije', 'uvijek', 'cijel', 'promijen', 'sljedeć', 'ovdje'])
+      expect(all.toLowerCase(), word).toContain(word);
+  });
+
+  it('names the months in Croatian, as Intl writes them for a date', () => {
+    setLocale('hr');
+    const months = Array.from({ length: 12 }, (_, m) =>
+      formatDate(Date.UTC(2026, m, 15, 12), { month: 'long', timeZone: 'UTC' }),
+    );
+    expect(months).toEqual([
+      'siječanj',
+      'veljača',
+      'ožujak',
+      'travanj',
+      'svibanj',
+      'lipanj',
+      'srpanj',
+      'kolovoz',
+      'rujan',
+      'listopad',
+      'studeni',
+      'prosinac',
+    ]);
+    expect(formatDate(Date.UTC(2026, 9, 21, 12), { dateStyle: 'long', timeZone: 'UTC' })).toBe(
+      '21. listopada 2026.',
+    );
+  });
+
+  it('is its own catalog: most of its messages are not the Serbian ones', () => {
+    // Short words the two languages share ("Zatvori", "{count} fonta") are the same in both;
+    // the rest is written in Croatian. E59.11 counted 1,012 of 2,740 the same (108 of them as
+    // in English too); a copy of the Serbian catalog would be far above half.
+    const sr = new Map(texts(CATALOGS['sr-latn']!));
+    const same = hrTexts.filter(([key, text]) => sr.get(key) === text);
+    expect(same.length / hrTexts.length).toBeLessThan(0.4);
+  });
+
+  it('counts 1, 21 … as one, 2–4, 22–24 … as few, the rest (11–14 too) as other', () => {
+    setLocale('hr');
+    expect(t('sources.fonts', { count: 0 })).toBe('0 fontova');
+    expect(t('sources.fonts', { count: 1 })).toBe('1 font');
+    expect(t('sources.fonts', { count: 2 })).toBe('2 fonta');
+    expect(t('sources.fonts', { count: 5 })).toBe('5 fontova');
+    expect(t('sources.fonts', { count: 11 })).toBe('11 fontova');
+    expect(t('sources.fonts', { count: 21 })).toBe('21 font');
+    expect(t('sources.fonts', { count: 22 })).toBe('22 fonta');
+    // The words around the number agree with it; where English gives a zero form, Croatian does too.
+    expect(t('shell.tray.active', { count: 0 })).toBe('Nema aktivnih fontova');
+    expect(t('shell.tray.active', { count: 1 })).toBe('1 aktivan font');
+    expect(t('shell.tray.active', { count: 2 })).toBe('2 aktivna fonta');
+    expect(t('shell.tray.active', { count: 5 })).toBe('5 aktivnih fontova');
+    expect(t('shell.tray.active', { count: 11 })).toBe('11 aktivnih fontova');
+    expect(t('shell.tray.active', { count: 21 })).toBe('21 aktivan font');
+    expect(t('shell.tray.active', { count: 22 })).toBe('22 aktivna fonta');
+  });
+
+  it('says the number in every form of a counted message, as one also counts 21, 31 …', () => {
+    const missing: string[] = [];
+    const walk = (hr: Catalog, en: Catalog, prefix: string) => {
+      for (const [k, v] of Object.entries(en)) {
+        const mine = hr[k];
+        if (typeof v === 'string' || mine === undefined || typeof mine === 'string') continue;
+        if (!isPlural(v)) {
+          walk(mine as Catalog, v as Catalog, `${prefix}${k}.`);
+          continue;
+        }
+        if (!v.other.includes('{count}')) continue;
+        for (const form of ['one', 'few', 'other'] as const)
+          if (!(mine as PluralForms)[form]?.includes('{count}'))
+            missing.push(`${prefix}${k}: ${form}`);
+      }
+    };
+    walk(CATALOGS.hr!, CATALOGS[FALLBACK_LOCALE]!, '');
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('t', () => {
   it('reads a message in the locale, fills placeholders and falls back to English', () => {
     expect(t('common.close')).toBe('Close');
@@ -731,6 +966,15 @@ describe('resolveLocale', () => {
     ])
       expect(resolveLocale('system', [os, 'en-US']), os).toBe('sr-latn');
     expect(resolveLocale('sr-latn', ['de-DE'])).toBe('sr-latn');
+  });
+
+  it('finds Croatian for a Croatian system, from Croatia or Bosnia and Herzegovina (E59.11)', () => {
+    for (const os of ['hr', 'hr-HR', 'hr_HR', 'HR-hr', 'hr-BA'])
+      expect(resolveLocale('system', [os, 'en-US']), os).toBe('hr');
+    expect(resolveLocale('hr', ['de-DE'])).toBe('hr');
+    // Croatian and Serbian are two catalogs: neither stands in for the other.
+    expect(resolveLocale('system', ['hr-HR', 'sr-Latn-RS'])).toBe('hr');
+    expect(resolveLocale('system', ['sr-Latn-RS', 'hr-HR'])).toBe('sr-latn');
   });
 
   it('reads a language whose catalog is not there yet as English (E59.1)', () => {
@@ -943,6 +1187,7 @@ describe("the Compare button's title (E48.8)", () => {
       it: /avvia un nuovo confronto con il font selezionato/,
       'pt-br': /inicia uma nova comparação com a fonte selecionada/,
       'sr-latn': /započinje novo poređenje sa izabranim fontom/,
+      hr: /započinje novu usporedbu s odabranim fontom/,
     };
     for (const tag of Object.keys(CATALOGS)) {
       setLocale(tag as Parameters<typeof setLocale>[0]);

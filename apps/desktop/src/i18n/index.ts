@@ -7,6 +7,7 @@ import de from '../locales/de.json';
 import en from '../locales/en.json';
 import es from '../locales/es.json';
 import fr from '../locales/fr.json';
+import hr from '../locales/hr.json';
 import it from '../locales/it.json';
 import ptBr from '../locales/pt-br.json';
 import srLatn from '../locales/sr-latn.json';
@@ -46,6 +47,7 @@ export const CATALOGS: Readonly<Record<string, Catalog>> = {
   de,
   es,
   fr,
+  hr,
   it,
   'pt-br': ptBr,
   'sr-latn': srLatn,

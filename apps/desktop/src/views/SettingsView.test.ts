@@ -320,6 +320,7 @@ describe('Settings window', () => {
       'de',
       'es',
       'fr',
+      'hr',
       'it',
       'pt-br',
       'sr-latn',
@@ -330,6 +331,7 @@ describe('Settings window', () => {
       'Deutsch',
       'Español',
       'Français',
+      'Hrvatski',
       'Italiano',
       'Português (Brasil)',
       'Srpski (latinica)',
@@ -522,6 +524,43 @@ describe('Settings window', () => {
         expect((await client.getSettings()).language).toBe('system');
         expect(shellLocale.value).toBe('sr-latn');
         expect(wrapper.get('h2').text()).toBe('Izgled');
+      } finally {
+        wrapper.unmount();
+        languages.mockRestore();
+        setLocale('en');
+      }
+    });
+  }
+
+  it('relabels the window and the native shell in Croatian when Hrvatski is chosen (E59.11)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    try {
+      await pickOption(wrapper.get('[role="combobox"][name="language"]'), 'hr');
+      await flushPromises();
+      expect((await client.getSettings()).language).toBe('hr');
+      expect(wrapper.get('h2').text()).toBe('Izgled');
+      expect(labelOf(wrapper.get('[role="combobox"][name="language"]'))).toBe('Jezik aplikacije');
+      expect(shellLocale.value, 'the Help menu and tray follow the choice').toBe('hr');
+    } finally {
+      wrapper.unmount();
+      await client.updateSettings({ language: 'system' });
+      setLocale('en');
+    }
+  });
+
+  // A Croatian system, with or without a region, starts in Croatian.
+  for (const os of ['hr-HR', 'hr']) {
+    it(`starts in Croatian on a ${os} system (E59.11)`, async () => {
+      const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue([os, 'en-US']);
+      shellLocale.value = '';
+      const { wrapper } = await mountAt('/settings?section=appearance');
+      try {
+        expect((await client.getSettings()).language).toBe('system');
+        expect(shellLocale.value).toBe('hr');
+        expect(wrapper.get('h2').text()).toBe('Izgled');
+        expect(
+          (await selectOptions(wrapper.get('[role="combobox"][name="language"]')))[0]?.[1],
+        ).toBe('Sustav (Hrvatski)');
       } finally {
         wrapper.unmount();
         languages.mockRestore();

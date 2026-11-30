@@ -1,0 +1,3682 @@
+{
+  "meta": {
+    "name": "Hrvatski"
+  },
+  "app": {
+    "name": "Font Fu",
+    "openSettings": "Otvori postavke",
+    "showConflicts": "Prikaži sukobe fontova",
+    "helpAction": "Pomoć: {page}",
+    "themeAction": "Tema: {name}",
+    "groups": {
+      "app": "Aplikacija",
+      "help": "Pomoć"
+    }
+  },
+  "common": {
+    "close": "Zatvori",
+    "cancel": "Odustani",
+    "save": "Spremi",
+    "copy": "Kopiraj",
+    "copied": "Kopirano",
+    "undo": "Poništi",
+    "reset": "Vrati na početno",
+    "rename": "Preimenuj",
+    "delete": "Izbriši",
+    "remove": "Ukloni",
+    "errorCode": "Kôd pogreške",
+    "copyError": "Kopiraj",
+    "copiedError": "Poruka i kôd su kopirani"
+  },
+  "language": {
+    "label": "Jezik aplikacije",
+    "system": "Sustav ({name})",
+    "hint": "„Sustav“ prati jezik tvojeg računala; engleski kad ga aplikacija nema."
+  },
+  "languagePicker": {
+    "add": "Dodaj jezik"
+  },
+  "errors": {
+    "notFound": "Ono što tražiš nije pronađeno.",
+    "invalidRequest": "Ovaj unos nije valjan.",
+    "conflict": "Ovo se sukobljava s nečim što već postoji (primjerice s imenom koje se već koristi).",
+    "permissionDenied": "Ovo nije dopušteno.",
+    "unsupported": "Ovo nije podržano na ovom sustavu ili za ovaj font.",
+    "busy": "U tijeku je drugi zadatak. Pokušaj ponovno za trenutak.",
+    "io": "Datoteku nije bilo moguće pročitati ni zapisati.",
+    "cancelled": "Otkazano.",
+    "internal": "Nešto je pošlo po zlu. Pojedinosti su u datoteci zapisnika.",
+    "settings": {
+      "cacheSizeOutOfRange": "Veličina predmemorije mora biti između {min} i {max} MB.",
+      "rescanIntervalOutOfRange": "Razmak ponovnog skeniranja mora biti između 0 (isključeno) i {max} minuta.",
+      "notRead": "Datoteku postavki nije bilo moguće pročitati.",
+      "notValid": "Datoteka postavki nije valjana. Popravi je ili ukloni kako bi se koristile zadane postavke.",
+      "notSaved": "Postavke nije bilo moguće spremiti."
+    },
+    "downloadFolder": {
+      "notAbsolute": "Odaberi mapu za instalirane fontove s njezinom punom putanjom."
+    },
+    "startAtLogin": {
+      "unavailable": "Pokretanje pri prijavi nije dostupno na ovom sustavu.",
+      "notTurnedOn": "Pokretanje pri prijavi nije se moglo uključiti: sustav je odbio stavku za prijavu.",
+      "notTurnedOff": "Pokretanje pri prijavi nije se moglo isključiti: sustav je odbio ukloniti stavku za prijavu."
+    },
+    "language": {
+      "unknown": "Ovaj jezik nije na popisu jezika."
+    },
+    "theme": {
+      "unknown": "Ova tema ne postoji."
+    },
+    "setup": {
+      "unavailable": "Postavljanje pri prvom pokretanju ovdje nije dostupno.",
+      "downloadFolderChosen": "Na pitanje o mapi za instalirane fontove odgovara se njezinim odabirom, a ne preskakanjem."
+    },
+    "mcp": {
+      "unavailable": "MCP poslužitelj ovdje nije dostupan.",
+      "noGrantNeeded": "{tool} ne treba dopuštenje: trebaju ga samo alati koji nešto mijenjaju.",
+      "toolNotAllowed": "AI asistenti još ne smiju koristiti {tool}. Uključi „{label}“ u Postavke → AI asistenti kako bi to dopustio.",
+      "userRefused": "Korisnik nije dopustio {tool}. Ništa nije promijenjeno.",
+      "requestGone": "Na ovaj zahtjev AI asistenta već je odgovoreno ili mu je isteklo vrijeme.",
+      "mutationsRefused": "Font Fu ovdje ne dopušta AI asistentima mijenjati fontove.",
+      "badArguments": "Argumenti za {tool} nisu valjani: {reason}.",
+      "toolNotFound": "Alat {tool} nije pronađen.",
+      "sourceAndFolder": "Navedi source_id ili folder, ne oboje.",
+      "halfFolderPair": "Par mapa treba keep_folder i remove_folder.",
+      "manyScopes": "Navedi jedan opseg: source_id, folder, set_ids ili keep_folder s remove_folder.",
+      "languagesAndText": "Navedi languages ili text, ne oboje.",
+      "noLanguagesOrText": "Navedi languages ili text za provjeru.",
+      "manyTargets": "Navedi samo jedno od face_ids, family_id, collection_id ili set_id.",
+      "noTarget": "Navedi face_ids, family_id, collection_id ili set_id za aktiviranje.",
+      "previewTextTooLong": "Tekst pregleda smije imati najviše {max} znakova.",
+      "presetsAndText": "Navedi subset_presets ili subset_text, ne oboje.",
+      "noSpecimenFolder": "Odaberi mapu za uzorak.",
+      "specimenExists": "{path} već postoji. Dodaj overwrite kako bi ga zamijenio."
+    },
+    "endpoint": {
+      "unavailable": "Lokalni API ovdje nije dostupan.",
+      "fileNotRemoved": "Datoteku lokalnog API-ja nije bilo moguće ukloniti.",
+      "tokenNotSaved": "Token lokalnog API-ja nije bilo moguće spremiti.",
+      "fileNotWritten": "Datoteku lokalnog API-ja nije bilo moguće zapisati.",
+      "mcpOff": "MCP poslužitelj je isključen. Uključi ga u Postavke > AI asistenti.",
+      "tokenRequired": "Potreban je valjan token (Authorization: Bearer <token>).",
+      "badVersionHeader": "Zaglavlje {header} mora biti verzija poput {version}.",
+      "versionTakesGet": "Ruta verzije prima GET.",
+      "eventsTakeGet": "Tok događaja prima GET.",
+      "routesTakePost": "Svaka ruta prima POST.",
+      "routeNotFound": "Ruta {route} nije pronađena.",
+      "bodyTooLarge": "Tijelo zahtjeva je preveliko.",
+      "bodyUnreadable": "Tijelo zahtjeva nije bilo moguće pročitati.",
+      "fromWebPage": "Zahtjevi s web-stranice nisu dopušteni.",
+      "badHost": "Zaglavlje Host mora biti 127.0.0.1 ili localhost s ovim priključkom.",
+      "notJsonForMethod": "Zahtjev nije valjan JSON za ovu metodu.",
+      "noRequestTaken": "Ova metoda ne prima zahtjev.",
+      "windowOnly": "Samo prozor aplikacije Font Fu može mijenjati što AI asistenti smiju raditi."
+    },
+    "update": {
+      "quitInstallRefused": "Font Fu ovdje ne može instalirati ažuriranja kad izađeš. {reason}",
+      "noLongerOffered": "Verzija {version} više nije ponuđeno ažuriranje. Ponovno provjeri ažuriranja.",
+      "confirmMajor": "Verzija {version} je veliko ažuriranje. Potvrdi ga još jednom kako bi ga instalirao.",
+      "badVersion": "„{version}“ nije broj verzije.",
+      "downloadGone": "Preuzetog ažuriranja više nema.",
+      "notSigned": "Ažuriranje nije instalirano: nije potpisano ključem izdanja aplikacije Font Fu. Umjesto toga preuzmi Font Fu s njegove stranice izdanja.",
+      "notInstalled": "Ažuriranje nije bilo moguće preuzeti ni instalirati. Pokušaj ponovno kasnije.",
+      "serverUnreachable": "Font Fu nije mogao dosegnuti svoj poslužitelj izdanja. Provjeri vezu i pokušaj ponovno.",
+      "notOffered": "{reason}",
+      "noneOnOffer": "Nema ponuđenog ažuriranja. Najprije provjeri ažuriranja.",
+      "notSaved": "Preuzeto ažuriranje nije bilo moguće spremiti.",
+      "notPrepared": "Ažuriranje nije bilo moguće pripremiti."
+    },
+    "cleanupPlan": {
+      "otherVersion": "Ovaj je plan izradila druga verzija aplikacije Font Fu. Ponovno isplaniraj čišćenje.",
+      "fileTwice": "{path} je u planu dvaput.",
+      "choiceNotAConflict": "Jedan odabir navodi vrijednost koja nije sukob ovog plana.",
+      "notWritten": "Plan nije bilo moguće zapisati u {path}.",
+      "notAPlan": "{path} nije plan čišćenja koji je izradio Font Fu."
+    },
+    "cleanupDraft": {
+      "notACopy": "{path} nije kopija ovog fonta.",
+      "namedTwice": "{path} je naveden dvaput.",
+      "systemCopyStays": "Kopija u mapi fontova sustava uvijek ostaje. Font Fu nikad ne premješta fontove sustava.",
+      "keepOneCopy": "Zadrži barem jednu kopiju fonta."
+    },
+    "duplicateSet": {
+      "gone": "{set} više nije skupina duplikata.",
+      "notFound": "Skupina duplikata {id} nije pronađena.",
+      "notACopy": "{path} nije kopija iz skupine {set}."
+    },
+    "folderPair": {
+      "sameFolder": "Odaberi dvije različite mape.",
+      "gone": "{keep} i {remove} više ne sadrže iste fontove.",
+      "notASide": "{folder} nije strana ovog para mapa.",
+      "sourceRootKept": "{folder} je mapa koju si dodao u knjižnicu: može biti strana koja se zadržava, nikad strana koja se uklanja.",
+      "systemFolderKept": "{folder} je mapa fontova sustava: može biti strana koja se zadržava, nikad strana koja se uklanja.",
+      "libraryFolderKept": "{folder} je mapa knjižnice: može biti strana koja se zadržava, nikad strana koja se uklanja.",
+      "noLibraryFont": "Mapa ne sadrži nijedan font iz knjižnice."
+    },
+    "preferredFolder": {
+      "notAbsolute": "Odaberi svaku željenu mapu s njezinom punom putanjom."
+    },
+    "keepCopy": {
+      "noKeep": "Odaberi kopiju koju zadržavaš.",
+      "noTrash": "Odaberi barem jednu kopiju za premještanje u koš za smeće.",
+      "keepIsTrashed": "Kopija koja ostaje ne može ujedno otići u koš za smeće.",
+      "listedTwice": "{path} je naveden dvaput.",
+      "notADuplicate": "{path} više nije duplikat.",
+      "notOfKept": "{path} nije kopija fonta koji zadržavaš.",
+      "keepGone": "Kopija koja ostaje više ne postoji, pa ništa nije premješteno: {path}."
+    },
+    "api": {
+      "serverTooOld": "Klijent govori API {client}, a Font Fu poslužuje API {served}: ažuriraj Font Fu na verziju koja poslužuje API {major}.x.",
+      "clientTooOld": "Klijent govori API {client}, a Font Fu poslužuje API {served}: ažuriraj klijent na verziju izrađenu za API {major}.x."
+    },
+    "font": {
+      "unnamed": "Navedi font: ID stila ili ime fonta.",
+      "notCalled": "Nijedan font u knjižnici ne zove se „{font}“.",
+      "ambiguous": "„{font}“ odgovara više fontova (broj: {count}). Umjesto toga upotrijebi jedan od njihovih ID-ova.",
+      "ambiguousFamily": "„{font}“ odgovara više obitelji (broj: {count}). Navedi jednu obitelj."
+    },
+    "source": {
+      "notFound": "Izvor {id} nije pronađen.",
+      "noFolder": "Odaberi mapu koju želiš dodati.",
+      "noCopyFolder": "Odaberi mapu knjižnice u koju će se kopirati fontovi.",
+      "alreadyAdded": "Ova je mapa već u knjižnici.",
+      "systemNotRemovable": "Fontovi sustava ne mogu se ukloniti.",
+      "fontsActive": "Deaktiviraj fontove ove mape prije nego što je ukloniš.",
+      "notAFolder": "Izvor nije mapa."
+    },
+    "folder": {
+      "notFound": "Mapa {path} nije pronađena.",
+      "insideSource": "Ova je mapa unutar mape {folder}, koja je već u knjižnici.",
+      "unreadable": "Jednu mapu nije bilo moguće pročitati.",
+      "unreadableToEnd": "Jednu mapu nije bilo moguće pročitati do kraja."
+    },
+    "import": {
+      "copyNotAvailable": "Kopiranje fontova u mapu u ovoj verziji još nije dostupno."
+    },
+    "catalogs": {
+      "notAvailable": "Mrežni katalozi u ovoj verziji još nisu dostupni."
+    },
+    "layouts": {
+      "notAvailable": "Spremanje rasporeda u ovoj verziji još nije dostupno.",
+      "folderNotRead": "Mapu rasporeda nije bilo moguće pročitati."
+    },
+    "layoutExport": {
+      "notAvailable": "Izvoz rasporeda u ovoj verziji još nije dostupan.",
+      "badScale": "Raspored se izvozi u mjerilu 1x ili 2x.",
+      "unknownBlock": "Font je zadan za blok koji ne postoji."
+    },
+    "trash": {
+      "notAvailable": "Premještanje datoteka u koš za smeće u ovoj verziji još nije dostupno."
+    },
+    "receipt": {
+      "appDataNotAvailable": "Čuvanje računa u podatkovnoj mapi aplikacije u ovoj verziji još nije dostupno.",
+      "notTrashed": "Stari račun nije bilo moguće premjestiti u koš za smeće: {reason}",
+      "notNextToFont": "Račun se ne može čuvati uz ovaj font: njegova je mapa ujedno mapa sustava, pauzirana je ili je nema. Umjesto toga čuvaj ga u podatkovnoj mapi aplikacije.",
+      "fileMissing": "Datoteke računa nema. Ponovno odaberi datoteku.",
+      "notCopied": "Račun nije bilo moguće kopirati.",
+      "notAFile": "Račun mora biti datoteka.",
+      "tooManyNamed": "Mapa „{folder}“ već sadrži previše računa s imenom poput ovoga."
+    },
+    "setFile": {
+      "notAbsolute": "Odaberi gdje se nalazi datoteka seta.",
+      "notFound": "Datoteka seta {path} nije pronađena.",
+      "notSaved": "Set ondje nije bilo moguće spremiti.",
+      "notASetFile": "Ova datoteka nije datoteka seta aplikacije Font Fu.",
+      "notOpened": "Datoteku seta nije bilo moguće otvoriti.",
+      "notWritten": "Set nije bilo moguće zapisati u {path}."
+    },
+    "compare": {
+      "sameCopy": "Za usporedbu odaberi dvije različite kopije.",
+      "fontCount": "Usporedi od 2 do 4 fonta.",
+      "textTooLong": "Tekst usporedbe smije imati najviše 500 znakova."
+    },
+    "export": {
+      "nothingPicked": "Odaberi barem jedan font i jedan format.",
+      "noOutputFolder": "Odaberi izlaznu mapu.",
+      "familyEmpty": "Obitelj nema fontova za izvoz.",
+      "licenseForbids": "{reasons}. Navedi web-licenciju za obitelj kako bi je izvezao.",
+      "fileExists": "{name} već postoji u izlaznoj mapi. Odaberi drugu mapu ili najprije premjesti datoteku.",
+      "nameClash": "Dva bi se fonta zapisala kao {name}. Izvezi ih zasebno."
+    },
+    "snippet": {
+      "noFontPicked": "Odaberi barem jedan font."
+    },
+    "specimen": {
+      "noFile": "Odaberi datoteku u koju će se spremiti uzorak.",
+      "pdfNeedsApp": "Za izvoz u PDF aplikacija Font Fu mora biti pokrenuta.",
+      "collectionEmpty": "Zbirka {name} je prazna. Dodaj joj fontove kako bi izvezao uzorak.",
+      "embeddingRestricted": "{fonts}: ugrađivanje je ograničeno, a licencija nije navedena, pa se font ne smije ugraditi u uzorak. Navedi licenciju za obitelj kako bi je izvezao.",
+      "notSaved": "Uzorak nije bilo moguće spremiti.",
+      "notPrepared": "Uzorak nije bilo moguće pripremiti.",
+      "pdfNotPrinted": "PDF uzorak nije bilo moguće ispisati."
+    },
+    "brief": {
+      "limitOutOfRange": "Zatraži od 1 do {max} fontova."
+    },
+    "download": {
+      "notAddedFolder": "Fontovi se mogu preuzimati samo u mapu koju si dodao."
+    },
+    "decision": {
+      "notFound": "Odluka {id} nije pronađena."
+    },
+    "install": {
+      "noDownloadFolder": "Najprije odaberi mapu za instalirane fontove, u Postavke → Mrežni katalozi.",
+      "relativeDownloadFolder": "Odaberi mapu za instalirane fontove s njezinom punom putanjom, u Postavke → Mrežni katalozi.",
+      "systemFolder": "Fontovi se ne mogu instalirati u mapu fontova sustava. Odaberi drugu mapu u Postavke → Mrežni katalozi.",
+      "systemFolderChosen": "Fontovi se ne mogu instalirati u mapu fontova sustava. Odaberi drugu mapu.",
+      "notSaved": "Preuzete fontove nije bilo moguće spremiti.",
+      "folderNotMade": "Mapu za instalirane fontove nije bilo moguće izraditi."
+    },
+    "activation": {
+      "fileNotFound": "Datoteka fonta nije pronađena.",
+      "accessDenied": "Sustav nije dopustio pristup datoteci fonta ili postavkama fontova.",
+      "unsupported": "Ovaj se font ne može aktivirati na ovom sustavu.",
+      "systemFailed": "Sustav nije mogao promijeniti aktivaciju fonta.",
+      "notAvailable": "Aktivacija fontova nije dostupna na ovom sustavu.",
+      "needsTheApp": "Za aktiviranje fontova Font Fu mora biti pokrenut; pokreni ga i pokušaj ponovno."
+    },
+    "file": {
+      "notLocal": "Odaberi datoteku na ovom računalu.",
+      "unreadable": "Jednu datoteku nije bilo moguće pročitati.",
+      "notRead": "{path} nije bilo moguće pročitati.",
+      "alreadyExists": "{path} već postoji. Upotrijebi --force kako bi ga zamijenio."
+    },
+    "url": {
+      "notHttps": "Mogu se otvarati samo https adrese."
+    },
+    "browser": {
+      "notOpened": "Preglednik nije bilo moguće otvoriti."
+    },
+    "fileManager": {
+      "notOpened": "Upravitelja datoteka nije bilo moguće otvoriti."
+    },
+    "printDialog": {
+      "notOpened": "Dijaloški okvir za ispis nije bilo moguće otvoriti."
+    },
+    "appLanguage": {
+      "notAvailable": "Ovaj jezik nije dostupan."
+    },
+    "helpPage": {
+      "notFound": "Ova stranica pomoći ne postoji."
+    },
+    "face": {
+      "notFound": "Stil {id} nije pronađen.",
+      "malformed": "Ovaj se stil ne može iscrtati: podaci fonta su neispravni."
+    },
+    "family": {
+      "notFound": "Obitelj {id} nije pronađena."
+    },
+    "collection": {
+      "notFound": "Zbirka {id} nije pronađena.",
+      "colorUnknown": "Odaberi jednu od osam boja zbirke.",
+      "selfReference": "Pravila zbirke „{name}“ uključuju samu zbirku.",
+      "nameTaken": "Zbirka s imenom „{name}“ ovdje već postoji.",
+      "unnamed": "Daj zbirci ime.",
+      "insideItself": "Zbirka ne može ići unutar same sebe ili neke od svojih podzbirki.",
+      "notNamed": "Navedi zbirku: njezin ID ili ime.",
+      "notCalled": "Nijedna zbirka u knjižnici ne zove se „{name}“.",
+      "ambiguous": "„{name}“ odgovara više zbirki (broj: {count}). Umjesto toga upotrijebi jedan od njihovih ID-ova."
+    },
+    "set": {
+      "notFound": "Set {id} nije pronađen.",
+      "unnamed": "Daj setu ime.",
+      "nameTaken": "Set s imenom „{name}“ već postoji.",
+      "faceNotRead": "„{family} {style}“ još nije pročitan. Skeniraj knjižnicu, a zatim ponovno izvezi set.",
+      "notNamed": "Navedi set: njegov ID ili ime.",
+      "notCalled": "Nijedan set u knjižnici ne zove se „{name}“.",
+      "ambiguous": "„{name}“ odgovara više setova (broj: {count}). Umjesto toga upotrijebi jedan od njihovih ID-ova."
+    },
+    "character": {
+      "notFound": "Znak U+{codePoint} nije pronađen.",
+      "notACharacter": "U+{codePoint} nije znak."
+    },
+    "action": {
+      "notFound": "Radnja {id} nije pronađena."
+    },
+    "cleanup": {
+      "notFound": "Čišćenje {id} nije pronađeno.",
+      "stillApplyingUndo": "Ovo se čišćenje još provodi. Otkaži ga ili pričekaj, a zatim ga poništi.",
+      "stillApplyingShow": "Ovo se čišćenje još provodi. Otkaži ga ili pričekaj, a zatim prikaži kopiju."
+    },
+    "sidecarConflict": {
+      "notFound": "Sukob prateće datoteke {id} nije pronađen."
+    },
+    "foundry": {
+      "notFound": "Ljevaonica „{name}“ nije pronađena.",
+      "unknownNotMerged": "Nepoznata ljevaonica ne može se spojiti.",
+      "mergedIntoItself": "Ljevaonica se ne može spojiti sama sa sobom."
+    },
+    "foundryMerge": {
+      "notFound": "Spajanje ljevaonice „{name}“ nije pronađeno."
+    },
+    "virtualStyle": {
+      "notFound": "Virtualni stil {id} nije pronađen.",
+      "inSmartCollection": "Virtualni stil ide u ručnu zbirku ili set, ne u pametnu zbirku.",
+      "noHolder": "Odaberi jednu zbirku ili jedan set za virtualni stil.",
+      "unnamed": "Daj stilu ime.",
+      "notVariable": "„{font}“ nije varijabilni font, pa nema instanci koje bi se mogle fiksirati.",
+      "noAxis": "„{font}“ nema os „{axis}“. Njegove su osi {axes}.",
+      "axisOutOfRange": "{axis} ({tag}) ide od {min} do {max}; {value} je izvan toga raspona.",
+      "nameTaken": "„{font}“ ovdje već ima stil s imenom „{name}“.",
+      "axisTwice": "Os „{axis}“ zadana je dvaput."
+    },
+    "comparison": {
+      "notFound": "Usporedba {id} nije pronađena.",
+      "unnamed": "Usporedba treba ime.",
+      "fontCount": "Usporedba sadrži od {min} do {max} fontova, a ne {count}.",
+      "fontTwice": "Usporedba navodi svaki font samo jednom."
+    },
+    "cleanupSession": {
+      "notFound": "Sesija {id} nije pronađena.",
+      "notAFile": "{path} nije datoteka ove sesije.",
+      "notHidden": "{path} nije skrivena kopija."
+    },
+    "ruleGroup": {
+      "empty": "Svaka skupina pravila pametne zbirke treba barem jedno pravilo."
+    },
+    "rule": {
+      "weightReversed": "Najmanja debljina pravila veća je od njegove najveće.",
+      "widthReversed": "Najmanja širina pravila veća je od njegove najveće."
+    },
+    "smartCollection": {
+      "includesItself": "Pravila pametne zbirke ne mogu uključivati samu zbirku.",
+      "rulesAndGroup": "Pametnoj zbirci zadaj pravila ili skupinu pravila, ne oboje.",
+      "fillsItself": "Pametna zbirka sama se puni prema svojim pravilima.",
+      "notActivatable": "Aktiviranje pametne zbirke još nije dostupno."
+    },
+    "subset": {
+      "noPreset": "Odaberi barem jedan skup znakova koji zadržavaš.",
+      "unknownPreset": "Ne postoji skup znakova „{name}“. Odaberi jedan od ovih: {presets}.",
+      "noRange": "Unesi barem jedan Unicode raspon koji zadržavaš.",
+      "badRange": "„{value}“ nije Unicode raspon. Napiši ga kao U+0000-00FF, U+0131 ili U+4??.",
+      "noText": "Upiši ili zalijepi tekst čije znakove zadržavaš.",
+      "noCharacters": "{font}: font nema nijedan od znakova koje zadržavaš. Odaberi druge znakove ili ga izvezi bez podskupa.",
+      "fontDamaged": "Font je oštećen i ne može se izraditi njegov podskup.",
+      "cffUnsupported": "Za fontove s PostScript (CFF) obrisima još se ne može izraditi podskup. Izvezi ih bez podskupa.",
+      "licenseForbids": "Licencija fonta ne dopušta izradu podskupa. Izvezi ga bez podskupa.",
+      "failed": "Podskup fonta nije bilo moguće izraditi."
+    },
+    "languagePreset": {
+      "unknown": "Nepoznat jezični predložak „{code}“. Upotrijebi kôd predloška poput „en“ ili „sr-Cyrl“.",
+      "didYouMean": "Nepoznat jezični predložak „{code}“. Jesi li mislio na {suggestions}?"
+    },
+    "manualCollection": {
+      "noRules": "Ručna zbirka nema pravila; umjesto nje izradi pametnu zbirku."
+    },
+    "glyphTrait": {
+      "unknown": "Ne postoji svojstvo glifa {id}. Svojstva su {traits}.",
+      "noValue": "{traitId} nema vrijednost {value}. Njegove su vrijednosti {values}.",
+      "noNumber": "{traitId} ne mjeri broj; zatraži jednu od njegovih vrijednosti.",
+      "noSuchMeasure": "{traitId} nema mjeru {measure}. Njegove su mjere {measures}.",
+      "noMeasure": "{traitId} nema mjeru.",
+      "rangeUnbounded": "Raspon za {traitId} treba donju ili gornju granicu.",
+      "boundNotANumber": "Granica za {traitId} nije broj.",
+      "rangeEmpty": "Raspon za {traitId} je prazan: {min} je veće od {max}.",
+      "badFilter": "Ovaj filtar svojstava glifa ne može se pročitati: {reason}.",
+      "valueAndRange": "Svojstvo glifa prima vrijednost ili raspon, ne oboje."
+    },
+    "image": {
+      "unreadable": "Ovu sliku nije bilo moguće pročitati.",
+      "noText": "Na ovoj slici nije pronađen tekst.",
+      "tooLarge": "Datoteka slike je prevelika; izreži je na tekst.",
+      "textTooSmall": "Tekst na ovoj slici je premalen; upotrijebi veću snimku zaslona.",
+      "sideTooLarge": "Slika je veća od {max} px po stranici; izreži je na tekst.",
+      "notPng": "Mogu se čitati samo PNG slike.",
+      "pngKindUnsupported": "Ova se vrsta PNG-a ne može pročitati; spremi je kao 8-bitni sivi PNG ili PNG u boji bez preplitanja.",
+      "notSaved": "Sliku nije bilo moguće spremiti."
+    },
+    "preview": {
+      "sizeOutOfRange": "Veličina pregleda mora biti između 8 i 300 px.",
+      "noText": "Upiši tekst za pregled.",
+      "textTooLong": "Tekst pregleda smije imati najviše 10.000 znakova.",
+      "notCached": "Pregled nije bilo moguće spremiti u predmemoriju.",
+      "notWritten": "Pregled nije bilo moguće zapisati u {path}.",
+      "stdoutWithJson": "--out - zapisuje PNG na stdout i ne može se koristiti s --json. Navedi datoteku."
+    },
+    "tag": {
+      "unnamed": "Daj oznaci ime.",
+      "noFonts": "Odaberi fontove koje želiš označiti.",
+      "notFound": "Oznaka {id} nije pronađena.",
+      "invalid": "Oznaka osi ili značajke mora imati četiri znaka, poput wght."
+    },
+    "rating": {
+      "outOfRange": "Ocjena je od 1 do 5 zvjezdica ili 0 za brisanje."
+    },
+    "license": {
+      "seatsNegative": "Broj korisničkih mjesta ne može biti manji od 0.",
+      "badDate": "„{date}“ nije datum. Napiši datum kupnje kao GGGG-MM-DD, primjerice 2026-03-01."
+    },
+    "axis": {
+      "valueNotANumber": "Vrijednost osi mora biti broj."
+    },
+    "document": {
+      "unreadable": "Fontove ovog dokumenta nije bilo moguće pročitati.",
+      "typeUnsupported": "Font Fu čita fontove samo iz dokumenata .indd, .ai, .psd, .sketch, .fig, .docx i .pptx."
+    },
+    "layout": {
+      "nameTaken": "Raspored s imenom „{name}“ već postoji.",
+      "notFromPreset": "Samo raspored koji je nastao iz predloška može se vratiti na izvornik.",
+      "gone": "Taj raspored više ne postoji.",
+      "fileUnreadable": "Ova se datoteka rasporeda ne može pročitati. Popravi je ručno ili je prepiši spremanjem.",
+      "badName": "To nije ime rasporeda koje aplikacija može koristiti.",
+      "unnamed": "Raspored treba ime.",
+      "notSaved": "Raspored nije bilo moguće spremiti.",
+      "fileNotRead": "Datoteku rasporeda nije bilo moguće pročitati."
+    },
+    "layoutVersion": {
+      "gone": "Ta se verzija više ne čuva.",
+      "invalid": "Ova se verzija ne može vratiti: nije valjan raspored.",
+      "notKept": "Prethodnu verziju rasporeda nije bilo moguće zadržati.",
+      "notRead": "Verziju nije bilo moguće pročitati."
+    },
+    "catalog": {
+      "offRefresh": "Uključi {catalog} prije nego što ga osvježiš.",
+      "off": "{catalog} je isključen. Uključi ga kako bi dohvatio njegove fontove.",
+      "familyNotListed": "{family} nije na popisu kataloga {catalog}. Osvježi katalog.",
+      "notRefreshed": "{catalog} nije bilo moguće osvježiti. {reason}",
+      "previewsUnavailable": "Pregledi kataloga ovdje nisu dostupni.",
+      "previewNotFetched": "Pregled obitelji {family} nije bilo moguće dohvatiti. {reason}",
+      "familyNotDownloaded": "{family} nije bilo moguće preuzeti. {reason}",
+      "notAvailable": "{catalog} nije dostupan u ovoj verziji.",
+      "cacheUnreadable": "Predmemorija kataloga {catalog} ne može se pročitati. Osvježi katalog.",
+      "tooSlow": "Katalogu je trebalo predugo za odgovor. Pokušaj ponovno kasnije.",
+      "unreachable": "Katalog nije bilo moguće dosegnuti. Provjeri vezu i pokušaj ponovno.",
+      "answeredError": "Katalog je odgovorio pogreškom ({status}). Pokušaj ponovno kasnije.",
+      "tooMuchData": "Katalog je poslao više podataka nego što Font Fu prihvaća.",
+      "badIndex": "Katalog je poslao indeks koji Font Fu ne može pročitati.",
+      "incompleteIndex": "Katalog je poslao nepotpun indeks koji Font Fu ne može pročitati.",
+      "badFileList": "Katalog je poslao popis datoteka koji Font Fu ne može pročitati.",
+      "badFile": "Katalog je poslao datoteku koju Font Fu ne može pročitati.",
+      "cacheNotSaved": "Predmemoriju kataloga nije bilo moguće spremiti.",
+      "familyNotFound": "Obitelj „{family}“ iz kataloga {catalog} nije pronađena."
+    },
+    "fontFile": {
+      "notRead": "Datoteku fonta nije bilo moguće pročitati.",
+      "notPreviewable": "Ova datoteka nije font koji pregled može prikazati.",
+      "noSuchFace": "Stil {index} datoteke fonta nije pronađen."
+    },
+    "metadataMerge": {
+      "noConflict": "Stil {kept} nema sukob u tom polju sa stilom {take}."
+    },
+    "index": {
+      "folderNotMade": "Mapu indeksa knjižnice nije bilo moguće izraditi.",
+      "madeByNewer": "Indeks knjižnice izradila je novija verzija aplikacije Font Fu. Ažuriraj aplikaciju kako bi ga otvorio.",
+      "notReadOrWritten": "Indeks knjižnice nije bilo moguće pročitati ni zapisati."
+    },
+    "glyph": {
+      "notFound": "Glif „{glyph}“ (U+{codePoint}) stila {face} nije pronađen.",
+      "malformed": "Ovaj se glif ne može izvesti: podaci fonta su neispravni.",
+      "noOutlines": "Ovaj font nema obrisa za izvoz."
+    },
+    "sidecar": {
+      "notRead": "Prateću datoteku metapodataka nije bilo moguće pročitati.",
+      "notWritten": "Prateću datoteku metapodataka nije bilo moguće zapisati."
+    },
+    "sourceList": {
+      "notSaved": "Popis mapa knjižnice nije bilo moguće spremiti."
+    },
+    "inventory": {
+      "notSaved": "Popis licencija ondje nije bilo moguće spremiti."
+    },
+    "palettes": {
+      "malformed": "Palete fonta ne mogu se pročitati: podaci fonta su neispravni."
+    },
+    "color": {
+      "notHex": "Boja mora biti CSS hex, poput #1a1a1a."
+    },
+    "previewCache": {
+      "notOpened": "Predmemoriju pregleda nije bilo moguće otvoriti."
+    },
+    "layoutBlock": {
+      "noFont": "Jedan blok nema font kojim bi se složio."
+    },
+    "layoutHistory": {
+      "notRead": "Povijest rasporeda nije bilo moguće pročitati."
+    },
+    "outputFolder": {
+      "notOpened": "Izlaznu mapu nije bilo moguće otvoriti.",
+      "notMade": "Izlaznu mapu nije bilo moguće izraditi.",
+      "isAFile": "Izlazna mapa je datoteka. Odaberi mapu."
+    },
+    "exportFace": {
+      "failed": "{font}: {reason}"
+    },
+    "webFont": {
+      "notWritten": "Web-font nije bilo moguće zapisati.",
+      "type1": "Ovo je font Type 1. Samo se TrueType i OpenType fontovi mogu pretvoriti u web-fontove.",
+      "notSfnt": "Ova datoteka nije TrueType ni OpenType font.",
+      "damaged": "Font je oštećen i ne može se pretvoriti.",
+      "tooLarge": "Font je prevelik za web-font.",
+      "tooManyTables": "Font ima previše tablica za web-font."
+    },
+    "logging": {
+      "alreadySetUp": "Zapisivanje je već postavljeno."
+    },
+    "logFile": {
+      "notOpened": "Datoteku zapisnika nije bilo moguće otvoriti."
+    },
+    "sourceFolder": {
+      "notOpened": "Izvornu mapu nije bilo moguće otvoriti.",
+      "notWatched": "Izvornu mapu nije bilo moguće pratiti."
+    },
+    "link": {
+      "broken": "Jedna poveznica ne pokazuje ni na što.",
+      "notFollowed": "Jednu poveznicu nije bilo moguće slijediti."
+    },
+    "watch": {
+      "notStarted": "Promjene datoteka ne mogu se pratiti."
+    },
+    "appFolder": {
+      "notCreated": "Jednu mapu aplikacije nije bilo moguće izraditi."
+    },
+    "updateCheck": {
+      "notSaved": "Vrijeme posljednje provjere ažuriranja nije bilo moguće spremiti."
+    },
+    "updateNotice": {
+      "notSaved": "Obavijest o ažuriranju nije bilo moguće spremiti."
+    },
+    "setExport": {
+      "notAnExport": "{path} nije set koji je izvezao Font Fu."
+    },
+    "path": {
+      "notFound": "Putanja nije pronađena.",
+      "notUnicode": "Putanja nije valjan Unicode. Odaberi drugu putanju."
+    },
+    "cleanupApply": {
+      "needsYes": "S --json naredba fm duplicates apply ne može pitati. Dodaj --yes kako bi se plan proveo."
+    },
+    "manPages": {
+      "notWritten": "Stranice priručnika (man) nije bilo moguće zapisati u {path}."
+    },
+    "commandLine": {
+      "notValid": "Naredbeni redak nije valjan. Pogledaj fm --help."
+    },
+    "appFolders": {
+      "notFound": "Mape aplikacije nisu pronađene."
+    },
+    "localApi": {
+      "tokenRefused": "Font Fu nije prihvatio token svojeg lokalnog API-ja. Provjeri token u aplikaciji Font Fu u Postavke > Lokalni API ili ponovno pokreni Font Fu.",
+      "notRunning": "Font Fu nije pokrenut ili njegov lokalni API ne odgovara.",
+      "connectionLost": "Veza s aplikacijom Font Fu je prekinuta."
+    },
+    "ipc": {
+      "messageTooLong": "Poruka je dulja od 1 MiB.",
+      "notJson": "Poruka nije valjan JSON.",
+      "otherVersion": "Klijent je poslao poruku verzije {client}, a Font Fu govori verziju {served}.",
+      "noMethod": "Font Fu nema metodu `{method}`.",
+      "notARequest": "Poruka nije zahtjev."
+    }
+  },
+  "shell": {
+    "helpWindowTitle": "Pomoć za Font Fu",
+    "helpMenu": "Pomoć",
+    "about": "O aplikaciji Font Fu",
+    "settings": "Postavke…",
+    "duplicates": "Duplikati",
+    "fileMenu": "Datoteka",
+    "helpPages": {
+      "getting-started": "Prvi koraci",
+      "sources": "Izvori",
+      "activation": "Aktivacija",
+      "keyboard-shortcuts": "Prečaci tipkovnice",
+      "shared-libraries": "Zajedničke knjižnice",
+      "mcp": "AI asistenti"
+    },
+    "tray": {
+      "tooltip": "Font Fu",
+      "update": "Ažuriraj na {version}…",
+      "open": "Otvori Font Fu",
+      "deactivateSession": "Deaktiviraj fontove sesije",
+      "quit": "Zatvori Font Fu",
+      "active": {
+        "zero": "Nema aktivnih fontova",
+        "one": "{count} aktivan font",
+        "few": "{count} aktivna fonta",
+        "other": "{count} aktivnih fontova"
+      }
+    }
+  },
+  "textLayout": {
+    "groupView": "Prikaz",
+    "actionWidthLock": "Zaključaj ili otključaj širinu prijeloma",
+    "region": "Prijelom",
+    "regionNamed": "Prijelom {name}",
+    "loadFailed": "Ovaj font nije se mogao učitati.",
+    "lockWidth": "Zaključaj širinu",
+    "help": "Kako urediti stranicu",
+    "lockedTitle": "Tekst zadržava svoju širinu; pritisni da prati prozor",
+    "unlockedTitle": "Tekst prati prozor; pritisni da zadrži svoju širinu",
+    "badgeLabel": "Svojstva bloka {n}, {size}",
+    "hint": "Povuci blok ulijevo ili udesno ili pritisni Lijevo i Desno za promjenu veličine; povuci ga gore i dolje ili pritisni Gore i Dolje za promjenu proreda (Shift za veće korake).",
+    "hintEdit": "Dvaput klikni ili pritisni Enter za uređivanje teksta.",
+    "empty": "Odaberi font da ga vidiš u prijelomu.",
+    "file": {
+      "toolbar": "Datoteka prijeloma",
+      "saveTitle": "Spremi uređeni tekst u datoteku prijeloma",
+      "revert": "Vrati",
+      "revertTitle": "Odbaci nespremljene promjene",
+      "duplicate": "Dupliciraj",
+      "duplicateTitle": "Kopiraj ovaj prijelom, kako je spremljen, u novi prijelom",
+      "resetOriginal": "Vrati izvornik",
+      "resetTitle": "Vrati predložak od kojeg je ovaj prijelom krenuo",
+      "history": "Povijest",
+      "unsaved": "Nespremljene promjene",
+      "historyRegion": "Povijest prijeloma",
+      "noHistory": "Još nema ranijih verzija.",
+      "version": "Verzija {number}",
+      "unreadable": "Nečitljivo",
+      "restore": "Vrati",
+      "restoreTitle": "Učini ovu verziju trenutačnom; trenutačna se čuva",
+      "restoreLabel": "Vrati verziju {number}",
+      "saved": "Spremljeno.",
+      "reverted": "Nespremljene promjene su odbačene.",
+      "duplicated": "Duplicirano kao „{name}“.",
+      "wasReset": "Vraćen je izvorni predložak.",
+      "restored": "Verzija {number} je vraćena."
+    }
+  },
+  "blocks": {
+    "block": "Blok",
+    "label": "Blok {n}",
+    "close": "Zatvori svojstva bloka",
+    "properties": "Svojstva: {label}",
+    "sizePt": "{size} pt",
+    "badge": "{size} pt · {lineHeight}",
+    "ariaResizable": "{label}, {size} točaka, prored {lineHeight}",
+    "roleDescription": "tekstni blok promjenjive veličine",
+    "editTitle": "Dvaput klikni ili pritisni Enter za uređivanje teksta",
+    "textLabel": "Tekst: {label}",
+    "fields": {
+      "size": "Veličina",
+      "lineHeight": "Prored",
+      "tracking": "Tracking",
+      "paragraphSpacing": "Razmak odlomaka",
+      "firstLineIndent": "Uvlaka prvog retka",
+      "columns": "Stupci",
+      "alignment": "Poravnanje",
+      "overflow": "Višak teksta"
+    },
+    "aligns": {
+      "start": "Početak",
+      "center": "Sredina",
+      "end": "Kraj",
+      "justify": "Obostrano"
+    },
+    "overflows": {
+      "wrap": "Prelomi",
+      "clip": "Odreži"
+    }
+  },
+  "compare": {
+    "title": "Usporedba",
+    "setCount": "{count} od {max}",
+    "setCountBase": "{count} od {max} · osnova {name}",
+    "resizeLabel": "Visina usporedbe",
+    "resizeTitle": "Povuci za promjenu veličine; dvaput klikni za punu visinu",
+    "maximize": "Puna visina",
+    "restore": "Vrati visinu",
+    "savedButton": "Spremljene usporedbe",
+    "savedEmpty": "Još nema spremljenih usporedbi.",
+    "mode": "Način",
+    "sizeLabel": "Veličina",
+    "sizeAuto": "Automatski",
+    "modes": {
+      "sideBySide": "Mreža",
+      "stacked": "Jedan ispod drugog",
+      "overlay": "Preklapanje"
+    },
+    "closeLabel": "Zatvori usporedbu",
+    "closeTitle": "Zatvori (Esc)",
+    "nameLabel": "Naziv usporedbe",
+    "namePlaceholder": "Naziv",
+    "save": "Spremi usporedbu",
+    "saved": "Spremljeno",
+    "openLabel": "Otvori usporedbu {name}",
+    "missing": "Trenutačno nije u knjižnici: {names}.",
+    "pinTwo": "Dodaj font za usporedbu s ovim: upotrijebi ikonu usporedbe na kartici ili retku ili neki od prijedloga ispod.",
+    "overlay": "Preklapanje",
+    "firstFont": "Prvi font",
+    "secondFont": "Drugi font",
+    "overlayLabel": "Preklapanje fontova {names}, {size} px",
+    "legend": "Legenda",
+    "addLabel": "Dodaj {name} u usporedbu",
+    "removeLabel": "Ukloni {name} iz usporedbe",
+    "baseTag": "osnova",
+    "onlyThis": "Samo ovaj",
+    "onlyThisLabel": "U usporedbi zadrži samo {name}",
+    "similar": {
+      "title": "Slično fontu {name}",
+      "hint": "Zamjene iz tvoje knjižnice, u istom tekstu · ikona dovodi font u set",
+      "list": "Fontovi slični osnovi",
+      "otherReason": "Sličnog oblika",
+      "full": "Usporedba prima najviše {max} fontova. Ukloni jedan kako bi dodao {name}.",
+      "loading": "Tražim slične fontove…",
+      "none": "Nijedan drugi font u knjižnici ne sliči fontu {name}.",
+      "error": "Font Fu nije mogao pronaći slične fontove. {message}"
+    },
+    "toasts": {
+      "already": "{name} je već u usporedbi.",
+      "full": "Usporedba prima najviše {max} fontova. Ukloni jedan kako bi dodao {name}.",
+      "pinned": "{name} je dodan u usporedbu ({count} od {max}).",
+      "saved": "Usporedba „{name}“ je spremljena.",
+      "noneLeft": "Nijedan font iz „{name}“ trenutačno nije u knjižnici: {names}.",
+      "openedMissing": "Otvoreno: „{name}“. Trenutačno nije u knjižnici: {names}.",
+      "opened": "Otvoreno: „{name}“.",
+      "addedMany": {
+        "one": "{count} font je dodan u usporedbu ({total} od {max}).",
+        "few": "{count} fonta su dodana u usporedbu ({total} od {max}).",
+        "other": "{count} fontova je dodano u usporedbu ({total} od {max})."
+      },
+      "skipped": {
+        "one": "{count} font je preskočen: usporedba prima najviše {max} fontova.",
+        "few": "{count} fonta su preskočena: usporedba prima najviše {max} fontova.",
+        "other": "{count} fontova je preskočeno: usporedba prima najviše {max} fontova."
+      },
+      "allAlready": "Ovi su fontovi već u usporedbi.",
+      "removed": "{name} je uklonjen iz usporedbe.",
+      "fresh": "Nova usporedba s fontom {name} kao osnovom.",
+      "onlyThis": "U usporedbi je ostao samo {name}. {undo} to poništava."
+    }
+  },
+  "quickLook": {
+    "title": "Brzi pregled: {name}",
+    "hint": "← → kretanje među fontovima · Razmaknica ili Escape zatvara"
+  },
+  "preview": {
+    "settings": "Postavke pretpregleda",
+    "sample": "Uzorak",
+    "language": "Jezik",
+    "customText": "Upiši za pretpregled",
+    "heroPlaceholder": "Upiši za pretpregled",
+    "options": "Mogućnosti pretpregleda",
+    "groups": {
+      "text": "Tekst",
+      "sizeSpacing": "Veličina i razmak",
+      "guides": "Vodilice"
+    },
+    "customPlaceholder": "Upiši uzorak",
+    "size": "Veličina",
+    "sizeGlyph": "A",
+    "sizeSlider": "Klizač veličine",
+    "textSizeSlider": "Klizač veličine teksta",
+    "sizeInPixels": "Veličina u pikselima",
+    "autoSize": "Automatska veličina",
+    "autoSizeHint": "Prilagodi svaki redak tako da se x-visina ili visina verzala svih fontova poklapa pri ovoj veličini",
+    "autoSizes": {
+      "off": "Isključeno",
+      "xHeight": "x-visina",
+      "capHeight": "Visina verzala"
+    },
+    "lineHeight": "Prored",
+    "lineHeightSlider": "Klizač proreda",
+    "tracking": "Tracking",
+    "trackingSlider": "Klizač trackinga",
+    "trackingInEm": "Tracking u em",
+    "metrics": "Metričke linije",
+    "metricsHint": "Osnovna linija, x-visina i visina verzala",
+    "outline": "Obrisi",
+    "outlineHint": "Prikaži glifove kao obrise",
+    "align": "Poravnanje",
+    "aligns": {
+      "start": "Početak",
+      "center": "Sredina",
+      "end": "Kraj"
+    },
+    "units": {
+      "px": "px",
+      "em": "em"
+    },
+    "strip": {
+      "region": "Traka pretpregleda",
+      "size": "Veličina trake",
+      "px": "{size} px",
+      "useToolbar": "Koristi veličinu s alatne trake",
+      "empty": "Odaberi obitelj da je ovdje pregledaš."
+    },
+    "focusField": "Fokusiraj polje pretpregleda",
+    "addLetter": "Dodaj {letter}",
+    "preset": "Predložak",
+    "noPangram": "Za ovaj jezik još nema pangrama",
+    "inactive": {
+      "sizeTable": "U tablici veličinu određuje traka — koristi klizač veličine na traci",
+      "sizeWaterfall": "U kaskadi je veličina nepromjenjiva — prebaci na popis ili mrežu da je promijeniš",
+      "sizeLayout": "Veličina se ne primjenjuje na prijelom — promijeni je u prijelomu",
+      "sizeParagraph": "Odlomak je postavljen na veličinu osnovnog teksta — promijeni je u mogućnostima pretpregleda",
+      "language": "Jezik vrijedi za predložak Pangram — prebaci na Pangram",
+      "languageLayout": "Jezik se ne primjenjuje na prijelom",
+      "lineHeightSingle": "Nema učinka dok je pretpregled samo jedan redak."
+    },
+    "presets": {
+      "word": "Riječ",
+      "pangram": "Pangram",
+      "alphabet": "Abeceda",
+      "numerals": "Brojke",
+      "paragraph": "Odlomak",
+      "letters": "Slova"
+    },
+    "hints": {
+      "custom": {
+        "one": "{count} font ga prikazuje",
+        "few": "{count} fonta ga prikazuju",
+        "other": "{count} fontova ga prikazuje"
+      },
+      "pangram": "pangram · svako slovo jednom",
+      "alphabet": "skup znakova na prvi pogled",
+      "numerals": "brojke · tablične gdje ih font ima",
+      "paragraph": "osnovni tekst od {size} px",
+      "letters": "Upiši slova koja su važna — {letters} razlikuju stilove",
+      "detected": "Prepoznat je jezik {language} · prikazani su fontovi koji prikazuju svaki glif"
+    }
+  },
+  "samples": {
+    "kinds": {
+      "pangram": "Pangram",
+      "custom": "Vlastiti tekst",
+      "lorem": "Lorem ipsum",
+      "alphabet": "Abeceda",
+      "numerals": "Brojke",
+      "fontName": "Naziv fonta",
+      "paragraph": "Odlomak",
+      "letters": "Slova"
+    }
+  },
+  "home": {
+    "sort": {
+      "by": "Razvrstano po: {key}",
+      "byDescending": "Razvrstano po: {key}, silazno",
+      "change": "promijeni",
+      "changeLabel": "promijeni redoslijed",
+      "menu": "Redoslijed",
+      "bestMatch": "Najbolje podudaranje",
+      "descending": "Silazno",
+      "keys": {
+        "bestMatch": "najbolje podudaranje",
+        "activation": "aktivacija",
+        "name": "naziv",
+        "styleCount": "stilovi",
+        "weightLine": "debljina",
+        "weightRange": "debljina",
+        "format": "format",
+        "version": "verzija",
+        "manufacturer": "proizvođač",
+        "location": "lokacija",
+        "license": "licencija",
+        "added": "datum dodavanja",
+        "tags": "oznake"
+      },
+      "byLike": "Razvrstano po",
+      "like": "{glyph} kao u {family}",
+      "likeTail": "kao u {family}",
+      "likeHint": "Razvrstano po tome koliko je slovo svakog fonta blizu ovome",
+      "removeLike": "Ukloni razvrstavanje {name}"
+    },
+    "allFonts": "Svi fontovi",
+    "selected": "Odabrano: {count}",
+    "selectHint": "Shift-klik ili povuci okvir za odabir · Esc poništava odabir",
+    "families": {
+      "one": "{count} obitelj",
+      "few": "{count} obitelji",
+      "other": "{count} obitelji"
+    },
+    "rendersText": {
+      "count": {
+        "one": "{covered} od {count} obitelji",
+        "few": "{covered} od {count} obitelji",
+        "other": "{covered} od {count} obitelji"
+      },
+      "tail": {
+        "one": "u cijelosti prikazuje tvoj tekst",
+        "few": "u cijelosti prikazuju tvoj tekst",
+        "other": "u cijelosti prikazuje tvoj tekst"
+      },
+      "hide": {
+        "one": "Sakrij {count} obitelj kojoj nedostaju glifovi",
+        "few": "Sakrij {count} obitelji kojima nedostaju glifovi",
+        "other": "Sakrij {count} obitelji kojima nedostaju glifovi"
+      }
+    },
+    "bodySize": "Osnovni tekst {size} px · prored {lineHeight}",
+    "viewMode": "Način prikaza",
+    "modes": {
+      "list": "Popis",
+      "table": "Tablica",
+      "grid": "Mreža",
+      "waterfall": "Kaskada",
+      "layout": "Prijelom"
+    },
+    "preset": "Predložak",
+    "openStudio": "Otvori u studiju",
+    "openStudioTitle": "Otvori ovaj prijelom s prikazanim fontom na zasebnoj ploči",
+    "split": {
+      "list": "Fontovi uz prijelom",
+      "resize": "Promijeni veličinu popisa fontova",
+      "pane": "Ploča prijeloma",
+      "fonts": "Fontovi",
+      "fontsTitle": "Prikaži popis fontova preko prijeloma",
+      "prev": "Prethodni font",
+      "next": "Sljedeći font",
+      "width": "Širina",
+      "widthPx": "{width} px",
+      "widthAuto": "Prozor"
+    },
+    "unreadable": "{name} (ne može se pročitati)",
+    "compareTitle": "Otvori usporedbu; {chord} započinje novu usporedbu s odabranim fontom",
+    "compareButton": "Usporedba {pinned}/{max}",
+    "sidebar": "Bočna traka",
+    "sidebarTitle": "Prikaži ili sakrij bočnu traku ([)",
+    "fontList": "Popis fontova",
+    "noMatches": "Pokušaj s kraćim upitom ili manje filtara.",
+    "commands": "Naredbe",
+    "settings": "Postavke",
+    "settingsTitle": "Otvori postavke ({chord})",
+    "conflicts": "Sukobi",
+    "problems": {
+      "one": "{count} problem",
+      "few": "{count} problema",
+      "other": "{count} problema"
+    },
+    "fontsActive": {
+      "one": "{count} aktivan font",
+      "few": "{count} aktivna fonta",
+      "other": "{count} aktivnih fontova"
+    },
+    "info": {
+      "app": "Aplikacija",
+      "api": "API",
+      "platform": "Platforma"
+    },
+    "sidebarGroups": {
+      "online": "Katalozi"
+    },
+    "actions": {
+      "quickToggle": "Dodaj odabrane fontove u Brzu zbirku ili ih ukloni iz nje",
+      "quickOpen": "Otvori Brzu zbirku",
+      "tag": "Označi odabrane fontove…",
+      "pin": "Usporedi odabrani font (nova usporedba)",
+      "openCompare": "Otvori usporedbu",
+      "activateSession": "Aktiviraj ili deaktiviraj za ovu sesiju",
+      "activatePermanent": "Aktiviraj ili deaktiviraj trajno",
+      "deactivateAll": "Deaktiviraj sve",
+      "deactivateOutsideSet": "Deaktiviraj sve što nije u trenutačnom setu",
+      "showAs": {
+        "list": "Prikaži fontove kao popis",
+        "table": "Prikaži fontove kao tablicu",
+        "grid": "Prikaži fontove kao mrežu",
+        "waterfall": "Prikaži fontove kao kaskadu",
+        "layout": "Prikaži fontove u prijelomu"
+      },
+      "showPreset": "Prikaži prijelom {preset}",
+      "reopenComparison": "Otvori usporedbu: {name}",
+      "findSimilar": "Pronađi slične fontove",
+      "openStudio": "Otvori prijelom u alatu Pairing Studio",
+      "quickLook": "Brzi pregled odabranog fonta",
+      "openFamily": "Otvori stranicu obitelji"
+    },
+    "noMatchesTitle": "Nijedan font ne odgovara",
+    "noMatchesAction": "Očisti pretraživanje i filtre",
+    "emptyCollection": {
+      "title": "Ova je zbirka prazna",
+      "body": "Odaberi fontove na popisu i dodaj ih ovamo iz njihova izbornika.",
+      "action": "Prikaži sve fontove"
+    },
+    "emptyLibrary": {
+      "title": "Tvoja je knjižnica prazna",
+      "body": "Dodaj mapu s fontovima. Datoteke ostaju gdje jesu.",
+      "action": "Dodaj mapu…"
+    }
+  },
+  "views": {
+    "presets": {
+      "book": "Knjiga",
+      "columns": "Stupci",
+      "magazine": "Časopis",
+      "quote": "Citat",
+      "characters": "Znakovi",
+      "waterfall": "Kaskada"
+    }
+  },
+  "layout": {
+    "library": "Knjižnica",
+    "fonts": "Fontovi",
+    "resizeSidebar": "Promijeni veličinu bočne trake",
+    "actions": {
+      "toggleSidebar": "Prikaži ili sakrij bočnu traku",
+      "goSidebar": "Idi na bočnu traku",
+      "goList": "Idi na popis fontova"
+    }
+  },
+  "developer": {
+    "noFace": "Odaberi stil da vidiš njegov CSS.",
+    "hint": "CSS za osi i značajke postavljene na ovoj stranici.",
+    "copyLabel": "Kopiraj isječak CSS-a"
+  },
+  "fontSwitch": {
+    "copy": "Kopiraj za Font Switch",
+    "copyLabel": "Kopiraj za Font Switch: {name}",
+    "activationFailed": "{name} se nije mogao aktivirati za ispuštanje: {reason}"
+  },
+  "search": {
+    "label": "Pretraži fontove",
+    "placeholder": "Traži  /"
+  },
+  "chips": {
+    "options": "Mogućnosti filtra",
+    "rendersText": "Prikazuje tvoj tekst",
+    "more": {
+      "one": "Još {count} filtar",
+      "few": "Još {count} filtra",
+      "other": "Još {count} filtara"
+    },
+    "remove": "Ukloni filtar {name}",
+    "filters": "Filtri",
+    "chipLabel": "{name}, {families}",
+    "families": {
+      "one": "{count} obitelj",
+      "few": "{count} obitelji",
+      "other": "{count} obitelji"
+    },
+    "languages": "Jezici",
+    "language": "Jezik",
+    "moreLanguages": "Još {count}…",
+    "fewerLanguages": "Manje",
+    "clear": "Očisti filtre",
+    "saveAsSmart": "Spremi kao pametnu zbirku",
+    "smartName": "Naziv pametne zbirke",
+    "namePlaceholder": "Naziv",
+    "saveHint": "Odaberi filtar kako bi ga spremio kao pametnu zbirku",
+    "saved": "„{name}“ je spremljeno kao pametna zbirka.",
+    "source": "Izvor {id}",
+    "tag": "Oznaka {id}",
+    "groups": {
+      "active": "Aktivacija",
+      "classification": "Klasa",
+      "slant": "Nagib",
+      "variable": "Varijabilni",
+      "color": "Boja",
+      "formats": "Format",
+      "features": "Značajke",
+      "license": "Licencija",
+      "webOk": "Upotreba",
+      "openLicense": "Otvorena licencija",
+      "embedding": "Ugrađivanje",
+      "sources": "Izvor",
+      "problems": "Ispravnost",
+      "favorite": "Omiljeni",
+      "minRating": "Ocjena",
+      "tags": "Oznaka"
+    },
+    "values": {
+      "active": "Aktivni",
+      "inactive": "Neaktivni",
+      "variable": "Varijabilni",
+      "static": "Statični",
+      "color": "U boji",
+      "notColor": "Nisu u boji",
+      "webOk": "Za web",
+      "notWeb": "Nisu za web",
+      "openLicense": "Otvorena licencija",
+      "notOpen": "Nije otvorena",
+      "hasProblems": "Imaju problema",
+      "healthy": "Ispravni",
+      "favorites": "Omiljeni",
+      "notFavorites": "Nisu omiljeni",
+      "stars": "Zvjezdice: {count}",
+      "starsOrMore": "Zvjezdice: {count}+"
+    },
+    "classes": {
+      "serif": "Serifni",
+      "sans": "Bezserifni",
+      "slab": "Slab serif",
+      "script": "Rukopisni",
+      "display": "Display",
+      "mono": "Jednake širine",
+      "symbol": "Simboli"
+    },
+    "slants": {
+      "upright": "Uspravni",
+      "italic": "Kurziv",
+      "oblique": "Kosi"
+    },
+    "licenses": {
+      "desktop": "Računalo",
+      "web": "Web",
+      "app": "Aplikacija",
+      "trial": "Probna",
+      "personalOnly": "Osobna upotreba",
+      "unknown": "Nepoznata licencija"
+    },
+    "embeddings": {
+      "installable": "Instalabilno",
+      "editable": "Uredivo",
+      "previewAndPrint": "Pretpregled i ispis",
+      "restricted": "Ograničeno"
+    },
+    "featureNames": {
+      "liga": "Standardne ligature",
+      "dlig": "Diskrecijske ligature",
+      "clig": "Kontekstualne ligature",
+      "calt": "Kontekstualne zamjene",
+      "kern": "Kerning",
+      "smcp": "Kapitalke",
+      "c2sc": "Verzali u kapitalke",
+      "onum": "Starinske brojke",
+      "lnum": "Verzalne brojke",
+      "pnum": "Proporcionalne brojke",
+      "tnum": "Tablične brojke",
+      "frac": "Razlomci",
+      "zero": "Precrtana nula",
+      "case": "Oblici za verzale",
+      "swsh": "Ukrasni potezi",
+      "salt": "Stilske zamjene",
+      "sups": "Eksponent",
+      "subs": "Indeks",
+      "sinf": "Znanstveni indeksi",
+      "ordn": "Redni brojevi",
+      "ccmp": "Sastavljanje glifova",
+      "locl": "Lokalizirani oblici",
+      "mark": "Položaj dijakritika",
+      "mkmk": "Položaj dijakritika na dijakritiku",
+      "init": "Početni oblici",
+      "medi": "Srednji oblici",
+      "fina": "Završni oblici",
+      "isol": "Samostalni oblici"
+    },
+    "styleSet": "Stilski set {n}",
+    "charVariant": "Varijanta znaka {n}",
+    "moreFeatures": "Stilski setovi i varijante",
+    "foundry": "Ljevaonica · {name}"
+  },
+  "shortcuts": {
+    "label": "Prečaci tipkovnice",
+    "close": "Zatvori",
+    "hint": "Pritisni ? ili Esc za zatvaranje",
+    "toggle": "Prikaži prečace tipkovnice",
+    "groups": {
+      "go": "Kretanje",
+      "fonts": "Fontovi",
+      "view": "Prikaz"
+    },
+    "rows": {
+      "move": "Gore i dolje",
+      "extend": "Proširi odabir",
+      "family": "Otvori ili zatvori obitelj",
+      "search": "Traži",
+      "palette": "Paleta naredbi",
+      "quickLook": "Brzi pregled",
+      "activate": "Aktiviraj za ovu sesiju",
+      "activatePermanent": "Aktiviraj trajno",
+      "compare": "Dodaj u usporedbu",
+      "quick": "Dodaj u Brzu zbirku",
+      "tag": "Označi",
+      "similar": "Pronađi slične",
+      "sidebar": "Bočna traka",
+      "settings": "Postavke",
+      "openFamily": "Otvori stranicu obitelji",
+      "previewField": "Prijeđi u polje za pregled"
+    }
+  },
+  "palette": {
+    "label": "Paleta naredbi",
+    "searchLabel": "Traži naredbe",
+    "placeholder": "Upiši naredbu",
+    "list": "Naredbe",
+    "none": "Nema odgovarajućih naredbi",
+    "showAll": "Prikaži sve naredbe",
+    "groups": {
+      "general": "Općenito",
+      "view": "Prikaz",
+      "go": "Idi",
+      "search": "Pretraživanje",
+      "quickCollection": "Brza zbirka",
+      "tags": "Oznake",
+      "compare": "Usporedba",
+      "activation": "Aktivacija"
+    }
+  },
+  "health": {
+    "ok": "U redu",
+    "broken": "Oštećen",
+    "unsupported": "Nije podržan"
+  },
+  "activation": {
+    "failed": "Aktivacija nije uspjela.",
+    "undone": "Poništeno.",
+    "noneDeactivated": "Nijedan font nije deaktiviran.",
+    "noneActivated": "Nijedan font nije aktiviran.",
+    "deactivated": {
+      "one": "Deaktiviran je {count} font.",
+      "few": "Deaktivirana su {count} fonta.",
+      "other": "Deaktivirano je {count} fontova."
+    },
+    "activatedPermanent": {
+      "one": "Trajno je aktiviran {count} font.",
+      "few": "Trajno su aktivirana {count} fonta.",
+      "other": "Trajno je aktivirano {count} fontova."
+    },
+    "activatedSession": {
+      "one": "Za ovu sesiju aktiviran je {count} font.",
+      "few": "Za ovu sesiju aktivirana su {count} fonta.",
+      "other": "Za ovu sesiju aktivirano je {count} fontova."
+    },
+    "notDeactivated": {
+      "one": "{count} font nije deaktiviran.",
+      "few": "{count} fonta nisu deaktivirana.",
+      "other": "{count} fontova nije deaktivirano."
+    },
+    "notActivated": {
+      "one": "{count} font nije aktiviran.",
+      "few": "{count} fonta nisu aktivirana.",
+      "other": "{count} fontova nije aktivirano."
+    },
+    "dot": {
+      "offLabel": "{name}: nije aktivan. Klikni za aktivaciju za ovu sesiju.",
+      "sessionLabel": "{name}: aktivan za ovu sesiju. Klikni za deaktivaciju.",
+      "permanentLabel": "{name}: trajno aktivan. Klikni za izbornik aktivacije.",
+      "catalogLabel": "{name}: nije u knjižnici. Klikni za instalaciju i aktivaciju.",
+      "menu": "Aktivacija fonta {name}",
+      "deactivate": "Deaktiviraj"
+    }
+  },
+  "info": {
+    "loading": "Učitavanje…",
+    "nothingSelected": "Ništa nije odabrano",
+    "activate": "Aktiviraj",
+    "deactivate": "Deaktiviraj",
+    "state": {
+      "permanent": "Aktivan (trajno)",
+      "session": "Aktivan za ovu sesiju",
+      "inactive": "Nije aktivan"
+    },
+    "outcome": {
+      "system": "Nije aktiviran: font sustava ima isto PostScript ime ({path}).",
+      "active": "Nije aktiviran: drugi aktivni font ima isto PostScript ime (stil {face})."
+    },
+    "clash": {
+      "title": "Ime fonta već se koristi",
+      "system": "Font sustava već koristi PostScript ime {name} ({path}).",
+      "active": "Drugi aktivni font već koristi PostScript ime {name} (stil {face}).",
+      "keep": "Zadrži postojeći",
+      "replace": "Zamijeni za ovu sesiju"
+    },
+    "about": {
+      "title": "O fontu"
+    },
+    "technical": {
+      "title": "Tehnički podaci"
+    },
+    "names": {
+      "title": "Imena",
+      "family": "Obitelj",
+      "style": "Stil",
+      "legacyFamily": "Obitelj (name ID 1)",
+      "legacyStyle": "Stil (name ID 2)",
+      "postscript": "PostScript ime",
+      "version": "Verzija",
+      "foundry": "Ljevaonica",
+      "vendorId": "ID proizvođača",
+      "designer": "Dizajner",
+      "copyright": "Autorska prava"
+    },
+    "copyLabels": {
+      "family": "obitelj",
+      "style": "stil",
+      "legacyFamily": "obitelj (name ID 1)",
+      "legacyStyle": "stil (name ID 2)",
+      "postscript": "PostScript ime",
+      "path": "putanja",
+      "licenseUrl": "URL licencije"
+    },
+    "file": {
+      "title": "Datoteka",
+      "path": "Putanja",
+      "format": "Format",
+      "faceInFile": "Stil u datoteci",
+      "size": "Veličina",
+      "bytes": "{size} bajtova",
+      "hash": "Sažetak (hash)"
+    },
+    "formats": {
+      "ttf": "TrueType (TTF)",
+      "otf": "OpenType CFF (OTF)",
+      "ttc": "TrueType zbirka (TTC)",
+      "otc": "OpenType zbirka (OTC)",
+      "woff": "WOFF",
+      "woff2": "WOFF2",
+      "type1": "PostScript Type 1",
+      "dfont": "Mac dfont",
+      "bitmap": "Bitmapni"
+    },
+    "style": {
+      "title": "Stil",
+      "weight": "Debljina",
+      "width": "Širina",
+      "slant": "Nagib",
+      "italicAngle": "Kut kurziva",
+      "variable": "Varijabilni",
+      "yes": "Da",
+      "no": "Ne",
+      "axes": "Osi",
+      "axis": "{name}: {min}–{max} (zadano {default})",
+      "namedInstances": "Imenovane instance"
+    },
+    "slants": {
+      "upright": "uspravno",
+      "italic": "kurziv",
+      "oblique": "koso"
+    },
+    "metrics": {
+      "title": "Mjere",
+      "unitsPerEm": "Jedinica po em",
+      "ascender": "Uzlazni potez",
+      "descender": "Silazni potez",
+      "xHeight": "x-visina",
+      "capHeight": "Visina verzala"
+    },
+    "layout": {
+      "title": "Znakovi i značajke",
+      "codePoints": "Kodne točke",
+      "scripts": "Pisma",
+      "features": "Značajke"
+    },
+    "license": {
+      "title": "Licencija",
+      "license": "Licencija",
+      "url": "URL licencije",
+      "recognized": "Prepoznata kao",
+      "embedding": "Ugrađivanje (fsType)",
+      "webUse": "Upotreba na webu"
+    },
+    "openLicenses": {
+      "ofl": "SIL Open Font License",
+      "apache": "Apache License 2.0",
+      "ufl": "Ubuntu Font Licence",
+      "mit": "MIT"
+    },
+    "embeddings": {
+      "installable": "Može se instalirati",
+      "editable": "Može se uređivati",
+      "previewAndPrint": "Pregled i ispis",
+      "restricted": "Ograničeno"
+    },
+    "user": {
+      "title": "Tvoje bilješke",
+      "tags": "Oznake",
+      "removeTag": "Ukloni oznaku {tag}",
+      "addTag": "Dodaj oznaku",
+      "addTagPlaceholder": "Dodaj oznaku…",
+      "favorite": "Omiljeni",
+      "rating": "Ocjena",
+      "stars": {
+        "one": "{count} zvjezdica",
+        "few": "{count} zvjezdice",
+        "other": "{count} zvjezdica"
+      },
+      "clearRating": "Ukloni ocjenu",
+      "ratingOf": "{rating} od 5",
+      "notRated": "Nije ocijenjeno",
+      "notes": "Bilješke",
+      "notesPlaceholder": "Bilješke o ovom stilu…",
+      "familyNotes": "Bilješke o obitelji",
+      "familyNotesPlaceholder": "Bilješke o obitelji {family}…"
+    },
+    "findSimilar": "Pronađi slične",
+    "findSimilarTitle": "Pronađi fontove koji izgledaju kao ovaj"
+  },
+  "license": {
+    "title": "Tvoja licencija za ovu obitelj",
+    "type": "Vrsta licencije",
+    "notDeclared": "Nije navedena",
+    "types": {
+      "desktop": "Desktop",
+      "web": "Web",
+      "app": "Aplikacija",
+      "trial": "Probna",
+      "personalOnly": "Samo za osobnu upotrebu",
+      "unknown": "Nepoznata"
+    },
+    "seats": "Broj korisnika",
+    "purchaseDate": "Datum kupnje",
+    "datePlaceholder": "GGGG-MM-DD",
+    "receipt": "Račun",
+    "receiptLabel": "račun",
+    "none": "Nema",
+    "keepCopy": "Čuvaj kopiju",
+    "nextToFont": "Uz font (sinkronizirano s mapom)",
+    "appData": "U mapi s podacima aplikacije",
+    "replaceReceipt": "Zamijeni račun…",
+    "attachReceipt": "Priloži račun…",
+    "removeReceipt": "Ukloni račun",
+    "save": "Spremi licenciju",
+    "clear": "Očisti licenciju"
+  },
+  "axes": {
+    "noFace": "Odaberi stil za prikaz njegovih osi.",
+    "none": "Ovaj font nema osi varijacije",
+    "cssLabel": "osi",
+    "list": "Osi varijacije",
+    "default": "Zadano",
+    "valueLabel": "Vrijednost {name} ({tag})",
+    "range": "od {min} do {max}, zadano",
+    "typeNumber": "upiši broj",
+    "instances": "Imenovane instance",
+    "noHolder": "Napravi ručnu zbirku ili projektni set u koji ćeš prikvačiti instance.",
+    "styleName": "Ime stila",
+    "styleNamePlaceholder": "Condensed Semibold",
+    "saveIn": "Spremi u",
+    "setHolder": "Set: {name}",
+    "pinned": "Instanca „{name}“ prikvačena je u {holder}.",
+    "pinFailed": "Instanca se nije mogla prikvačiti.",
+    "atInstance": "= {name}",
+    "betweenInstances": "između instanci",
+    "pinValue": "Prikvači {value} kao moju instancu",
+    "pinPlain": "Prikvači kao moju instancu",
+    "pinDefaultName": "Debljina {value}",
+    "scrubHint": "Povuci uzorak ulijevo ili udesno za promjenu debljine"
+  },
+  "features": {
+    "noFace": "Odaberi stil za prikaz njegovih značajki.",
+    "none": "Ovaj stil nema OpenType značajki.",
+    "list": "Značajke",
+    "automatic": "Primjenjuju se automatski",
+    "pageHint": "Uključene značajke primjenjuju se na svaki pregled na ovoj stranici.",
+    "copySwitched": {
+      "one": "Kopiraj CSS za {count} uključenu značajku",
+      "few": "Kopiraj CSS za {count} uključene značajke",
+      "other": "Kopiraj CSS za {count} uključenih značajki"
+    },
+    "more": {
+      "one": "Još {count}",
+      "few": "Još {count}",
+      "other": "Još {count}"
+    },
+    "rare": "Rijetke značajke"
+  },
+  "palettes": {
+    "title": "Paleta boja",
+    "numbered": "Paleta {number}"
+  },
+  "textMenu": {
+    "label": "Uredi tekst",
+    "cut": "Izreži",
+    "copy": "Kopiraj",
+    "paste": "Zalijepi",
+    "selectAll": "Odaberi sve"
+  },
+  "glyphs": {
+    "noFace": "Odaberi stil za prikaz njegovih glifova.",
+    "search": "Traži glifove",
+    "searchPlaceholder": "Ž, U+017D, zcaron…",
+    "block": "Blok",
+    "blocks": "Blokovi",
+    "broken": "Glifovi ovog stila ne mogu se pročitati: {reason}",
+    "noMatch": "Nijedan glif ne odgovara pretraživanju.",
+    "empty": "Ovaj stil ne pokriva nijedan znak.",
+    "characters": {
+      "one": "{count} znak",
+      "few": "{count} znaka",
+      "other": "{count} znakova"
+    },
+    "grid": "Glifovi",
+    "cellLoading": "Znak {number}, učitavanje",
+    "noGlyphName": "(glif nema ime)",
+    "selected": "Odabrani glif",
+    "traits": "Oblici slova",
+    "findWithTrait": "pronađi fontove s ovim",
+    "findWithTraitLabel": "Pronađi fontove s osobinom {trait}",
+    "inStyles": "U stilovima",
+    "inAllStyles": "u svima ({count})",
+    "inSomeStyles": "{have} od {total}",
+    "alternates": "Alternativni oblici",
+    "copyGlyph": "Kopiraj glif",
+    "moreDetails": "Više pojedinosti",
+    "glyphId": "ID glifa",
+    "advanceUnknown": "nepoznato",
+    "advanceLoading": "učitavanje…",
+    "none": "nema",
+    "compareHint": "Preklopi ovaj znak s istim znakom u drugom fontu",
+    "compareWith": "Usporedi s…",
+    "detailBroken": "Pojedinosti ovog glifa ne mogu se pročitati: {reason}",
+    "unregisteredFeature": "Neregistrirana značajka",
+    "featureTag": "oznaka značajke",
+    "unicodeVersion": "Blokovi iz Unicodea {version}.",
+    "cellSize": "Veličina ćelije",
+    "gridLines": "Mreža",
+    "specimen": "Hamburgefonstiv gjpqy",
+    "specimenLabel": "Primjer teksta s vertikalnim mjerama stila",
+    "rulers": {
+      "ascender": "uzlazni potez",
+      "xHeight": "x-visina",
+      "baseline": "osnovna linija",
+      "descender": "silazni potez"
+    },
+    "detailsOnClick": "Pojedinosti na klik",
+    "closeDetails": "Zatvori pojedinosti glifa",
+    "glyphNamed": "glif {name}",
+    "features": "Značajke",
+    "compareOn": "Usporedi s fontom {family}",
+    "compareChange": "Usporedi s fontom {family}: promijeni font",
+    "compareStop": "Prestani uspoređivati s fontom {family}",
+    "compareInvite": "drugi font za usporedbu mjera jedne uz druge",
+    "comparing": "Usporedba s",
+    "change": "promijeni",
+    "stop": "prestani",
+    "metricsTitle": "Mjere · na 1000 em",
+    "metricValues": "{first}: {mine}, {second}: {theirs}",
+    "metricNone": "—",
+    "metric": {
+      "advance": "širina koraka",
+      "leftBearing": "lijevi razmak",
+      "rightBearing": "desni razmak",
+      "xHeight": "x-visina"
+    },
+    "menu": "Radnje za {codePoint}",
+    "menuDetails": "Pojedinosti glifa"
+  },
+  "coverage": {
+    "title": "Pokrivenost",
+    "counting": "Brojenje pokrivenosti…",
+    "blocks": "Unicode blokovi",
+    "noBlocks": "Ovaj stil ne pokriva nijedan znak nekog Unicode bloka.",
+    "blockLabel": {
+      "one": "{name}: {covered} od {count} znaka. Prikaži na mapi glifova.",
+      "few": "{name}: {covered} od {count} znaka. Prikaži na mapi glifova.",
+      "other": "{name}: {covered} od {count} znakova. Prikaži na mapi glifova."
+    },
+    "showInMap": "Prikaži {name} na mapi glifova",
+    "languages": "Jezici",
+    "noLanguages": "Ovaj stil ne pokriva nijedan jezik s popisa.",
+    "complete": "potpuno",
+    "ofCharacters": {
+      "one": "{covered} od {count} znaka",
+      "few": "{covered} od {count} znaka",
+      "other": "{covered} od {count} znakova"
+    },
+    "ofCount": "{covered} od {count}",
+    "languageLabel": "{name}: {amount}",
+    "languageLabelLocl": "{name}: {amount}, locl (ima lokalizirane oblike)",
+    "hasLocl": "Ima lokalizirane oblike (locl)",
+    "locl": "locl",
+    "allCovered": {
+      "one": "Pokriven je njegov {count} znak.",
+      "few": "Pokrivena su sva {count} njegova znaka.",
+      "other": "Pokriveno je svih {count} njegovih znakova."
+    },
+    "listing": "Popisivanje znakova koji nedostaju…",
+    "missingFrom": "Nedostaje u {name}"
+  },
+  "glyphCompare": {
+    "title": "Usporedi {codePoint}",
+    "close": "Zatvori usporedbu",
+    "closeEsc": "Zatvori (Esc)",
+    "withFont": "Usporedi s fontom",
+    "searchPlaceholder": "Traži fontove po imenu",
+    "fonts": "Fontovi",
+    "styles": {
+      "one": "{count} stil",
+      "few": "{count} stila",
+      "other": "{count} stilova"
+    },
+    "noMatch": "Nijedan font ne odgovara pretraživanju.",
+    "style": "Stil",
+    "size": "Veličina",
+    "sizePixels": "Veličina u pikselima",
+    "px": "px",
+    "pick": "Odaberi font s kojim ćeš usporediti {codePoint}.",
+    "lacks": "{face} nema glif za {codePoint}.",
+    "drawingOne": "{codePoint} u fontu {face}, {size} px",
+    "drawingTwo": "{codePoint} u fontovima {first} i {second}, {size} px",
+    "lines": {
+      "xHeight": "x-visina {units}",
+      "capHeight": "visina verzala {units}"
+    },
+    "noLines": "x-visina i visina verzala nisu navedene",
+    "legend": "Legenda",
+    "solid": "— pune linije: {lines}",
+    "notDrawn": "— nije nacrtano",
+    "dashed": "— isprekidane linije: {lines}",
+    "baseline": "Zajednička osnovna linija"
+  },
+  "copy": {
+    "value": "Kopiraj {label}: {value}",
+    "clickToCopy": "Klikni za kopiranje",
+    "failed": "Kopiranje nije uspjelo",
+    "css": "Kopiraj CSS",
+    "cssFor": "Kopiraj CSS za {label}"
+  },
+  "selection": {
+    "chooseReceipt": "Odaberi račun",
+    "bar": {
+      "label": "Odabir",
+      "families": {
+        "one": "{count} obitelj",
+        "few": "{count} obitelji",
+        "other": "{count} obitelji"
+      },
+      "fonts": {
+        "one": "{count} font",
+        "few": "{count} fonta",
+        "other": "{count} fontova"
+      },
+      "activate": "Aktiviraj",
+      "deactivate": "Deaktiviraj",
+      "collection": "Zbirka",
+      "tag": "Označi",
+      "compare": "Usporedi {count}",
+      "studio": "Studio",
+      "files": "Datoteke",
+      "filesHint": "Drži i povuci preko ruba prozora za ispuštanje datoteka fontova u drugu aplikaciju",
+      "filesUnavailable": "Povlačenje datoteka fontova van ovdje nije dostupno.",
+      "filesNone": "Nijedna od ovih datoteka fontova više nije na disku.",
+      "filesMissing": {
+        "one": "{count} datoteka fonta više nije na disku i izostavljena je.",
+        "few": "{count} datoteke fontova više nisu na disku i izostavljene su.",
+        "other": "{count} datoteka fontova više nije na disku i izostavljeno je."
+      },
+      "filesFailed": "Datoteke fontova nisu se mogle povući van: {reason}",
+      "filesFailedReason": "sustav je odbio povlačenje",
+      "clear": "Poništi odabir"
+    }
+  },
+  "table": {
+    "label": "Tablica fontova",
+    "sortBy": "Razvrstaj po stupcu {column}",
+    "columnsMenu": {
+      "button": "Stupci",
+      "label": "Stupci tablice",
+      "moveUp": "Pomakni {column} gore",
+      "moveDown": "Pomakni {column} dolje",
+      "reset": "Vrati zadane stupce"
+    }
+  },
+  "columns": {
+    "activation": "Aktivacija",
+    "name": "Ime",
+    "styleCount": "Stilovi",
+    "weightLine": "Stil",
+    "weightRange": "Debljina",
+    "format": "Format",
+    "version": "Verzija",
+    "manufacturer": "Proizvođač",
+    "location": "Lokacija",
+    "license": "Licencija",
+    "added": "Datum dodavanja",
+    "tags": "Oznake",
+    "notes": "Bilješke",
+    "badge": {
+      "variable": "Varijabilni",
+      "color": "U boji",
+      "openLicense": "Otvorena licencija"
+    },
+    "declared": {
+      "desktop": "Desktop",
+      "web": "Web",
+      "app": "Aplikacija",
+      "trial": "Probna",
+      "personalOnly": "Osobna",
+      "unknown": "Nepoznata"
+    },
+    "state": {
+      "inactive": "Nije aktivan",
+      "partial": "Djelomično aktivan",
+      "active": "Aktivan"
+    }
+  },
+  "tofu": {
+    "glyph": "glif koji nedostaje {char}",
+    "missing": {
+      "one": "Nedostaje {count} glif · {chars}",
+      "few": "Nedostaju {count} glifa · {chars}",
+      "other": "Nedostaje {count} glifova · {chars}"
+    }
+  },
+  "list": {
+    "label": "Popis fontova",
+    "inQuickCollection": ", u Brzoj zbirci",
+    "inQuickCollectionTitle": "U Brzoj zbirci",
+    "pinned": "Prikvačeno",
+    "stylesUnavailable": "Stilovi nisu dostupni",
+    "previewUnavailable": "Pregled nije dostupan",
+    "variable": "Varijabilni",
+    "variableAxes": {
+      "one": "Varijabilni · {count} os",
+      "few": "Varijabilni · {count} osi",
+      "other": "Varijabilni · {count} osi"
+    },
+    "fallback": "Zamjenski",
+    "fallbackTitle": {
+      "missingLetters": "Ovom fontu nedostaje {missing}, pa prikazuje svoja slova.",
+      "missingCharacters": "Ovom fontu nedostaje {missing}, pa prikazuje svoje znakove.",
+      "letters": "Ovom fontu nedostaju znakovi iz primjera teksta, pa prikazuje svoja slova.",
+      "characters": "Ovom fontu nedostaju znakovi iz primjera teksta, pa prikazuje svoje znakove."
+    },
+    "styleCount": {
+      "one": "{count} stil",
+      "few": "{count} stila",
+      "other": "{count} stilova"
+    },
+    "row": {
+      "family": "{name}, {styles}, {state}",
+      "face": "{family} {style}, {state}",
+      "pinnedInstance": "{name}, prikvačena instanca",
+      "notActive": "nije aktivan",
+      "partlyActive": "djelomično aktivan",
+      "active": "aktivan",
+      "activePermanently": "trajno aktivan",
+      "activeSession": "aktivan za ovu sesiju"
+    },
+    "activateLabel": "Uključi ili isključi {name} za ovu sesiju",
+    "findSimilar": "Slični",
+    "findSimilarLabel": "Pronađi fontove slične fontu {name}"
+  },
+  "grid": {
+    "label": "Mreža fontova",
+    "inCompare": ", u usporedbi",
+    "likeThis": "Fontovi s ovakvim znakom {glyph}",
+    "likeThisAn": "Fontovi s ovakvim znakom {glyph}"
+  },
+  "waterfall": {
+    "label": "Kaskada fontova",
+    "size": "{size} px"
+  },
+  "libraryViews": {
+    "heading": "Prikazi knjižnice",
+    "all": "Svi fontovi",
+    "recent": "Nedavno dodani",
+    "activated": "Aktivirani",
+    "favorites": "Omiljeni"
+  },
+  "collections": {
+    "heading": "Zbirke",
+    "empty": "Još nema zbirki",
+    "new": "Nova zbirka",
+    "newTitle": "Napravi zbirku",
+    "newSmart": "Nova pametna",
+    "newSmartLabel": "Nova pametna zbirka",
+    "newSmartTitle": "Napravi zbirku koja se sama puni prema pravilima",
+    "allFonts": "Svi fontovi",
+    "newName": "Ime nove zbirke",
+    "newNameInside": "Ime nove zbirke unutar zbirke {name}",
+    "renameLabel": "Novo ime za {name}",
+    "smart": "Pametna",
+    "fontCount": {
+      "one": "{count} font",
+      "few": "{count} fonta",
+      "other": "{count} fontova"
+    },
+    "newInside": "Nova unutar",
+    "newInsideLabel": "Nova zbirka unutar zbirke {name}",
+    "moreLabel": "Više radnji za {name}",
+    "editRules": "Uredi pravila",
+    "editRulesLabel": "Uredi pravila zbirke {name}",
+    "renameActionLabel": "Preimenuj {name}",
+    "up": "Gore",
+    "upLabel": "Pomakni {name} gore",
+    "down": "Dolje",
+    "downLabel": "Pomakni {name} dolje",
+    "in": "Unutra",
+    "inLabel": "Premjesti {name} u zbirku iznad",
+    "inTitle": "Ugnijezdi je u zbirku iznad",
+    "out": "Van",
+    "outLabel": "Premjesti {name} iz nadređene zbirke",
+    "exportLicenseInventory": "Izvezi popis licencija…",
+    "exportLabel": "Izvezi popis licencija zbirke {name}",
+    "exportTitle": "Spremi CSV s licencijama njezinih obitelji",
+    "deleteLabel": "Izbriši {name}",
+    "deleteTitle": "Izbriši zbirku i zbirke unutar nje. Fontovi ostaju u knjižnici.",
+    "inventoryFile": "Popis licencija – {name}",
+    "inventoryFileAll": "Popis licencija",
+    "inventorySaved": {
+      "one": "Popis licencija je spremljen: {count} obitelj.",
+      "few": "Popis licencija je spremljen: {count} obitelji.",
+      "other": "Popis licencija je spremljen: {count} obitelji."
+    },
+    "commands": {
+      "group": "Zbirke",
+      "new": "Nova zbirka",
+      "newSmart": "Nova pametna zbirka",
+      "exportLicenseInventory": "Izvezi popis licencija…",
+      "addSelected": "Dodaj odabrane fontove u „{name}“"
+    },
+    "specimens": "Fontovi u zbirci {name}",
+    "colorLabel": "Boja zbirke {name}",
+    "color": {
+      "coral": "Koraljna",
+      "amber": "Jantarna",
+      "green": "Zelena",
+      "teal": "Tirkizna",
+      "blue": "Plava",
+      "violet": "Ljubičasta",
+      "orchid": "Orhideja",
+      "slate": "Sivoplava"
+    }
+  },
+  "rules": {
+    "newTitle": "Nova pametna zbirka",
+    "editTitle": "Uredi pravila zbirke „{name}“",
+    "name": "Ime",
+    "fontsMatch": "Fontovi odgovaraju",
+    "opLabel": "Fontovi odgovaraju svim pravilima ili bilo kojem od njih",
+    "theseRules": "ovim pravilima",
+    "allOf": "svim",
+    "anyOf": "bilo kojem od",
+    "rules": "Pravila",
+    "rule": "Pravilo",
+    "ruleLower": "pravilo",
+    "ruleLabel": "Pravilo {n}",
+    "ruleInline": "pravilo {n}",
+    "groupLabel": "Skupina {n}",
+    "groupInline": "skupina {n}",
+    "groupRuleLabel": "Skupina {group}, pravilo {n}",
+    "groupRuleInline": "skupina {group}, pravilo {n}",
+    "groupFontsMatch": "{label}: fontovi odgovaraju",
+    "groupOpLabel": "{label}: fontovi odgovaraju svim njezinim pravilima ili bilo kojem od njih",
+    "groupRules": "{label}: pravila",
+    "addRule": "Dodaj pravilo",
+    "addRuleTo": "Dodaj pravilo u {label}",
+    "removeGroup": "Ukloni skupinu",
+    "removeLabel": "Ukloni {label}",
+    "addGroup": "Dodaj skupinu",
+    "matches": {
+      "one": "Odgovara {count} obitelj",
+      "few": "Odgovaraju {count} obitelji",
+      "other": "Odgovara {count} obitelji"
+    },
+    "incomplete": {
+      "one": "{count} pravilo još nema vrijednost i izostavljeno je.",
+      "few": "{count} pravila još nemaju vrijednost i izostavljena su.",
+      "other": "{count} pravila još nema vrijednost i izostavljeno je."
+    },
+    "nestedGroup": "ugniježđena skupina",
+    "keptAsSaved": "Zadržano kako je spremljeno: {what}",
+    "whatItTests": "{label}: što provjerava",
+    "fromLabel": "{label}: od",
+    "to": "do",
+    "toLabel": "{label}: do",
+    "textPlaceholder": "Zalijepi tekst koji mora pokriti",
+    "textLabel": "{label}: tekst",
+    "within": "unutar",
+    "daysLabel": "{label}: dodano unutar ovoliko dana",
+    "days": "dana",
+    "valueLabel": "{label}: vrijednost",
+    "choose": "Odaberi…",
+    "stars": {
+      "one": "{count} zvjezdica ili više",
+      "few": "{count} zvjezdice ili više",
+      "other": "{count} zvjezdica ili više"
+    },
+    "dimensions": {
+      "classification": "Klasa",
+      "weight": "Debljina",
+      "width": "Širina",
+      "slant": "Nagib",
+      "feature": "OpenType značajka",
+      "language": "Podržava jezik",
+      "text": "Podržava tekst",
+      "license": "Vrsta licencije",
+      "foundry": "Ljevaonica",
+      "format": "Format",
+      "added": "Datum dodavanja",
+      "tag": "Oznaka",
+      "rating": "Ocjena",
+      "source": "Izvorna mapa"
+    }
+  },
+  "tagging": {
+    "fonts": {
+      "one": "{count} font",
+      "few": "{count} fonta",
+      "other": "{count} fontova"
+    },
+    "tagCount": {
+      "one": "{count} oznaka",
+      "few": "{count} oznake",
+      "other": "{count} oznaka"
+    },
+    "title": "Oznake za {fonts}",
+    "hint": "Razmaknica uključuje ili isključuje · Enter primjenjuje · Esc odustaje",
+    "queryLabel": "Filtriraj oznake ili upiši ime nove",
+    "queryPlaceholder": "Filtriraj oznake ili upiši ime nove oznake",
+    "tags": "Oznake",
+    "state": {
+      "all": "na svima",
+      "some": "na nekima",
+      "none": "ni na jednom"
+    },
+    "someOf": "{state} ({carried} od {total})",
+    "changed": "{state}, promijenjeno",
+    "makeNew": "Enter stvara oznaku „{name}“ za {fonts}",
+    "noTags": "Još nema oznaka",
+    "apply": "Primijeni",
+    "applyCount": "Primijeni {count}",
+    "added": "Dodano: {tags} za {fonts}.",
+    "removed": "Uklonjeno: {tags} za {fonts}.",
+    "addedRemoved": "Dodano: {added}, uklonjeno: {removed} za {fonts}.",
+    "dropped": "Označeno s „{name}“ ({fonts})."
+  },
+  "foundries": {
+    "heading": "Ljevaonice",
+    "count": {
+      "one": "{count} ljevaonica",
+      "few": "{count} ljevaonice",
+      "other": "{count} ljevaonica"
+    },
+    "empty": "Još nema ljevaonica",
+    "all": {
+      "one": "Sve ({count} ljevaonica)…",
+      "few": "Sve ({count} ljevaonice)…",
+      "other": "Svih {count} ljevaonica…"
+    },
+    "searchLabel": "Pronađi ljevaonicu",
+    "searchPlaceholder": "Pronađi ljevaonicu",
+    "noMatch": "Nijedna ljevaonica ne odgovara",
+    "menuLabel": "Ljevaonica {name}",
+    "merge": "Spoji u…",
+    "mergeLabel": "Spoji {name} u…",
+    "merged": "„{from}“ je spojena u „{into}“.",
+    "unmerged": "„{name}“ je ponovno zasebna ljevaonica."
+  },
+  "tags": {
+    "heading": "Oznake",
+    "fontCount": {
+      "one": "{count} font",
+      "few": "{count} fonta",
+      "other": "{count} fontova"
+    },
+    "empty": "Još nema oznaka",
+    "fallbackName": "Oznaka {id}"
+  },
+  "quickCollection": {
+    "title": "Brza zbirka",
+    "fonts": {
+      "one": "{count} font",
+      "few": "{count} fonta",
+      "other": "{count} fontova"
+    },
+    "added": "{fonts} dodano u Brzu zbirku ({total}).",
+    "removed": "{fonts} uklonjeno iz Brze zbirke ({total}).",
+    "saved": "{fonts} spremljeno kao zbirka „{name}“.",
+    "tagged": "{fonts} označeno s „{name}“.",
+    "clear": "Isprazni",
+    "back": "Natrag na fontove",
+    "collectionName": "Ime zbirke",
+    "saveAsCollection": "Spremi kao zbirku",
+    "tag": "Označi",
+    "tagAll": "Označi sve",
+    "listLabel": "Fontovi u Brzoj zbirci",
+    "dropLabel": "Izbaci {name} iz Brze zbirke",
+    "dropTitle": "Izbaci iz Brze zbirke (Delete)",
+    "drop": "Izbaci",
+    "empty": "Brza zbirka je prazna. Odaberi fontove i pritisni B kako bi ih dodao u nju.",
+    "entryTitle": "Pregledaj Brzu zbirku; {chord} dodaje ili uklanja odabrane fontove"
+  },
+  "sets": {
+    "heading": "Setovi projekata",
+    "currentTitle": "Trenutačni set (pritisni za poništavanje)",
+    "makeCurrentTitle": "Postavi kao trenutačni set",
+    "empty": "Još nema setova.",
+    "import": "Uvezi set…",
+    "importTitle": "Dodaj set iz datoteke seta; njegovi se fontovi u ovoj knjižnici pronalaze po sadržaju datoteke",
+    "exportLabel": "Izvezi set {name}",
+    "exportTitle": "Spremi datoteku seta za dijeljenje; svaki font u njoj imenovan je po sadržaju datoteke",
+    "saved": {
+      "one": "Set je spremljen: {count} font.",
+      "few": "Set je spremljen: {count} fonta.",
+      "other": "Set je spremljen: {count} fontova."
+    },
+    "imported": "Set „{name}“ je uvezen.",
+    "importedAll": "Set „{name}“ je uvezen. Svi su fontovi u ovoj knjižnici.",
+    "missing": {
+      "one": "{count} font nije u ovoj knjižnici",
+      "few": "{count} fonta nisu u ovoj knjižnici",
+      "other": "{count} fontova nije u ovoj knjižnici"
+    },
+    "dismissLabel": "Zatvori napomenu o uvozu"
+  },
+  "settings": {
+    "title": "Postavke",
+    "close": "Zatvori postavke",
+    "sections": {
+      "sources": "Izvori",
+      "activation": "Aktivacija",
+      "appearance": "Izgled",
+      "languages": "Jezici",
+      "catalogs": "Mrežni katalozi",
+      "advanced": "Napredno",
+      "localApi": "Lokalni API",
+      "mcp": "AI asistenti",
+      "about": "O aplikaciji"
+    },
+    "catalogs": {
+      "note": "Katalozi fontova na webu. Ništa se ne kontaktira dok ne uključiš katalog.",
+      "connectsHint": "Kad uključiš {name}, aplikacija se spaja na internet kako bi dohvatila njegov popis fontova. Pregledi se dohvaćaju dok ga pregledavaš.",
+      "downloadFolder": "Mapa za instalirane fontove",
+      "downloadFolderNone": "Još nije odabrana. Prva instalacija pitat će te za nju.",
+      "downloadFolderHint": "Instalacija sprema preuzete fontove u ovu mapu. Font Fu ne piše ni u jednu drugu mapu bez pitanja.",
+      "pathsLabel": "Gdje instalira svaki katalog",
+      "fetchMissing": "Preuzmi fontove koji trebaju dokumentu",
+      "fetchMissingHint": "Kad aplikacija za dizajn otvori dokument s fontom koji tvoja knjižnica nema, Font Fu ga potraži u popisima fontova koje već ima i instalira obitelj u gornju mapu. Preuzima samo iz kataloga koje si uključio.",
+      "fetchMissingNeeds": "Najprije odaberi mapu za instalirane fontove i uključi katalog.",
+      "change": "Promijeni…",
+      "catalogsHeading": "Katalozi",
+      "installedHeading": "Instalirani fontovi",
+      "lineOn": "Povezano. Pregledi se dohvaćaju dok ga pregledavaš.",
+      "lineOff": "Kad ga uključiš, aplikacija se spaja na internet kako bi dohvatila njegov popis fontova.",
+      "connecting": "Povezivanje…",
+      "families": {
+        "one": "{count} obitelj",
+        "few": "{count} obitelji",
+        "other": "{count} obitelji"
+      },
+      "off": "isključeno",
+      "adobeLine": "Aktivira ih Creative Cloud. Font Fu prikazuje te fontove, ali ih ne može preuzeti.",
+      "howItWorks": "Kako radi"
+    },
+    "sources": {
+      "note": "Mape koje knjižnica indeksira na njihovu mjestu. Ništa se ne kopira ni ne premješta; praćena mapa ponovno se skenira kad se njezine datoteke promijene.",
+      "fonts": {
+        "one": "{count} font",
+        "few": "{count} fonta",
+        "other": "{count} fontova"
+      },
+      "addFolder": "Dodaj mapu",
+      "listLabel": "Mape",
+      "scanningCount": "{done} od {total} fontova",
+      "scanningNow": "skeniranje…",
+      "scanned": "skenirano {when}",
+      "scannedJustNow": "upravo skenirano",
+      "neverScanned": "još nije skenirano",
+      "notFound": "mapa nije pronađena",
+      "scanningBadge": "Skeniranje",
+      "missingBadge": "Nedostaje",
+      "scanningLabel": "Skeniranje mape {name}",
+      "watching": "Praćenje",
+      "paused": "Pauzirano",
+      "watchLabel": "Prati {name}",
+      "rescanLabel": "Ponovno skeniraj {name}",
+      "showLabel": "Prikaži {name} u upravitelju datoteka",
+      "removeLabel": "Ukloni {name} iz knjižnice",
+      "confirmRemove": "Ukloniti {name} iz knjižnice? Njezini fontovi izlaze iz knjižnice; datoteke ostaju gdje jesu.",
+      "drop": "Odaberi mapu za dodavanje",
+      "empty": "Još nema mapa. Odaberi mapu za dodavanje.",
+      "problemsIn": "u ovim mapama — {detail}",
+      "problemCounts": {
+        "duplicates": {
+          "one": "{count} duplikat",
+          "few": "{count} duplikata",
+          "other": "{count} duplikata"
+        },
+        "broken": {
+          "one": "{count} oštećena datoteka",
+          "few": "{count} oštećene datoteke",
+          "other": "{count} oštećenih datoteka"
+        },
+        "legacy": {
+          "one": "{count} zastarjela datoteka",
+          "few": "{count} zastarjele datoteke",
+          "other": "{count} zastarjelih datoteka"
+        },
+        "sidecar": {
+          "one": "{count} sukob prateće datoteke",
+          "few": "{count} sukoba pratećih datoteka",
+          "other": "{count} sukoba pratećih datoteka"
+        },
+        "activation": {
+          "one": "{count} sukob aktivacije",
+          "few": "{count} sukoba aktivacije",
+          "other": "{count} sukoba aktivacije"
+        },
+        "library": {
+          "one": "{count} problem s mapom ili indeksom",
+          "few": "{count} problema s mapama ili indeksom",
+          "other": "{count} problema s mapama ili indeksom"
+        }
+      },
+      "openProblems": "Otvori Probleme",
+      "systemTitle": "Fontovi sustava",
+      "systemNote": "Prikazani u knjižnici, samo za čitanje — aplikacija nikad ne piše u mape sustava.",
+      "show": "Prikaži",
+      "showSystemLabel": "Prikaži fontove sustava u knjižnici",
+      "duplicates": {
+        "one": "{count} font ima više od jedne kopije",
+        "few": "{count} fonta imaju više od jedne kopije",
+        "other": "{count} fontova ima više od jedne kopije"
+      },
+      "openDuplicates": "Otvori Duplikate"
+    },
+    "activation": {
+      "modeLegend": "Gumb Aktiviraj aktivira fontove",
+      "modeSession": "Za ovu sesiju",
+      "modeSessionLine": "Dok se Font Fu ne zatvori.",
+      "modePermanent": "Trajno",
+      "modePermanentLine": "I nakon ponovnog pokretanja, dok ih ne deaktiviraš.",
+      "conflictLegend": "Kad font ima isto ime kao font sustava ili aktivni font",
+      "conflictAsk": "Pitaj me",
+      "conflictAskLine": "Zadrži drugi font, zamijeni ga za ovu sesiju ili odustani.",
+      "conflictReplace": "Zamijeni bez pitanja",
+      "conflictReplaceLine": "Drugi se font zamjenjuje za ovu sesiju.",
+      "reactivateOnLaunch": "Ponovno aktiviraj pri pokretanju",
+      "reactivateOnLaunchLine": "Kad se aplikacija pokrene, ponovno aktiviraj fontove iz prošle sesije.",
+      "whileRunning": "Dok aplikacija radi",
+      "keepInTray": "Nastavi raditi u području obavijesti kad se prozor zatvori",
+      "keepInTrayHint": "Fontovi sesije ostaju aktivni dok aplikacija radi u području obavijesti. Ako je ovo isključeno, zatvaranje prozora zatvara Font Fu i završava aktivacije sesije.",
+      "startAtLogin": "Pokreni pri prijavi",
+      "startAtLoginHint": "Font Fu se pokreće u području obavijesti kad se prijaviš, bez otvaranja prozora.",
+      "startAtLoginFailed": "Pokretanje pri prijavi nije se moglo promijeniti."
+    },
+    "appearance": {
+      "colorTheme": "Tema",
+      "theme": "Svijetlo ili tamno",
+      "themes": {
+        "system": "Kao sustav",
+        "light": "Svijetlo",
+        "dark": "Tamno"
+      },
+      "interfaceSize": "Veličina sučelja",
+      "interfaceSizeNote": "Povećava sve u aplikaciji osim fontova koje gledaš: pregledi, uzorci i glifovi zadržavaju veličinu koju si im postavio.",
+      "sizes": {
+        "default": "Zadano",
+        "large": "Veliko",
+        "extraLarge": "Vrlo veliko"
+      },
+      "sizeLine": "{percent} %. Tekst od {px} px.",
+      "sizeLineDefault": "Tekst od {px} px."
+    },
+    "advanced": {
+      "cacheSize": "Veličina predmemorije pregleda (MB)",
+      "rescanInterval": "Ponovno skeniraj izvore svakih (minuta)",
+      "rescanHint": "0 isključuje automatsko ponovno skeniranje.",
+      "logsFolder": "Mapa zapisnika",
+      "logsFolderLabel": "putanja mape zapisnika",
+      "setup": "Početno postavljanje",
+      "runSetup": "Ponovno pokreni postavljanje",
+      "runSetupHint": "Otvara svaki korak s tvojim trenutačnim odabirima. Korak koji ostaviš kakav jest ništa ne mijenja.",
+      "performance": "Performanse",
+      "troubleshooting": "Rješavanje problema",
+      "cacheSizeTitle": "Veličina predmemorije pregleda",
+      "cacheSizeLine": "Minijature i pregledi koji se čuvaju na disku.",
+      "rescanTitle": "Ponovno skeniraj izvore svakih",
+      "unitMb": "MB",
+      "unitMinutes": "minuta",
+      "copyPath": "Kopiraj putanju"
+    },
+    "localApi": {
+      "note": "Drugi programi na ovom računalu, poput naredbe fm i dodataka za aplikacije za dizajn, pristupaju aplikaciji Font Fu preko ove adrese dok aplikacija radi. Svaki zahtjev treba token.",
+      "connection": "Veza",
+      "address": "Adresa",
+      "addressLabel": "adresa lokalnog API-ja",
+      "notRunning": "Ne radi.",
+      "token": "Token",
+      "tokenHint": "Čuvaj token u tajnosti: program koji ga ima može raditi sve u ovoj aplikaciji.",
+      "show": "Prikaži",
+      "hide": "Sakrij",
+      "copy": "Kopiraj",
+      "copyToken": "Kopiraj token",
+      "regenerate": "Stvori novi",
+      "regenerateTitle": "Stvori novi token",
+      "regenerateHint": "Novi token odmah zamjenjuje stari. Programi koji koriste stari token prestaju raditi dok ne dobiju novi.",
+      "regenerated": "Stvoren je novi token. Stari token više ne radi."
+    },
+    "mcp": {
+      "note": "AI asistenti poput Claude Code mogu koristiti Font Fu preko protokola Model Context Protocol (MCP). Pristupaju mu samo na ovom računalu, dok aplikacija radi.",
+      "enable": "Dopusti AI asistente (MCP poslužitelj)",
+      "enableHint": "Zadano isključeno. Kad je isključeno, Font Fu ne odgovara na MCP zahtjeve.",
+      "address": "Adresa",
+      "addressLabel": "adresa MCP poslužitelja",
+      "notRunning": "Lokalni API ne radi pa MCP poslužitelj još nema adresu.",
+      "connectTitle": "Poveži asistenta",
+      "clientsLabel": "Asistent",
+      "clients": {
+        "claudeCode": "Claude Code",
+        "claudeDesktop": "Claude Desktop",
+        "http": "Drugi HTTP klijenti"
+      },
+      "show": "Prikaži",
+      "hide": "Sakrij",
+      "copy": "Kopiraj",
+      "copyClaudeCode": "Kopiraj naredbu za Claude Code",
+      "copyHttp": "Kopiraj konfiguraciju HTTP klijenta",
+      "copyClaudeDesktop": "Kopiraj konfiguraciju za Claude Desktop",
+      "tokenHint": "Isječak sadrži token lokalnog API-ja. Čuvaj ga u tajnosti. Adresa se mijenja pri svakom pokretanju aplikacije.",
+      "grantsTitle": "Što AI asistenti smiju mijenjati",
+      "grantsNote": "Pretraživanje, čitanje pojedinosti o fontovima i pregledi uvijek su dopušteni. Svaki alat koji nešto mijenja treba vlastiti prekidač.",
+      "tools": {
+        "activate_fonts": "Aktiviraj fontove",
+        "deactivate_fonts": "Deaktiviraj fontove",
+        "tag_fonts": "Označi fontove",
+        "export_web": "Izvezi web-fontove"
+      },
+      "asksEachTime": "Pita te svaki put (Dopusti / Odbij)",
+      "help": "Kako se povezati"
+    },
+    "about": {
+      "platformNotes": "Napomene o platformi",
+      "noPlatformNotes": "Na ovom sustavu sve radi jednako.",
+      "tagline": "Besplatan upravitelj fontova otvorenog koda za Windows, macOS i Linux.",
+      "api": "API {version}"
+    },
+    "lead": {
+      "activation": "Kako se ponaša gumb Aktiviraj i što se događa s aktivnim fontovima kad se prozor zatvori.",
+      "appearance": "Boje, veličina sučelja i jezik aplikacije. Uzorci se uvijek crtaju bojom teksta teme na njezinoj podlozi.",
+      "languages": "Jezici na kojima radiš dolaze prvi svugdje gdje su jezici navedeni: u filtrima, u izborniku oglednog teksta i u Duplikatima.",
+      "advanced": "Ograničenja i održavanje. Zadane vrijednosti odgovaraju većini knjižnica."
+    },
+    "languages": {
+      "mineHeading": "Jezici na kojima radim",
+      "mineNote": "Povuci one koje najviše koristiš na vrh.",
+      "remove": "Ukloni {name}",
+      "emptySystem": "Još ništa. Dok ne dodaš neki, prvi dolazi jezik tvojeg sustava: {names}.",
+      "emptyNone": "Još ništa. Jezik tvojeg sustava nije na popisu pa prvi dolaze najkorišteniji jezici.",
+      "restHeading": "Zatim ostali",
+      "restNote": "Slijede jezici koje nisi odabrao: najprije najkorišteniji, zatim svi ostali od A do Ž. Prvih deset s cijelog popisa prikazuje se u filtrima; ostali su pod „Prikaži više“.",
+      "firstLabel": "Ostatak prvih deset",
+      "behind": "Pod „Prikaži više“",
+      "others": {
+        "one": "zatim još {count}: {names}",
+        "few": "zatim još {count}, od A do Ž: {names}",
+        "other": "zatim još {count}, od A do Ž: {names}"
+      },
+      "othersMore": "zatim još {count}, od A do Ž: {names} …",
+      "duplicatesTitle": "I Duplikati koriste ovaj popis",
+      "duplicatesLine": "Kopija koja je jedina koja pokriva neki od tvojih jezika nikad se ne preporučuje za uklanjanje.",
+      "openRules": "Otvori pravila"
+    }
+  },
+  "updates": {
+    "title": "Ažuriranja",
+    "check": "Provjeri ažuriranja",
+    "showVersion": "Prikaži verziju {version}",
+    "checking": "Provjeravanje ažuriranja…",
+    "upToDate": "Font Fu je ažuran.",
+    "available": "Dostupna je verzija {version}.",
+    "lastCheckFailed": "Posljednja provjera nije uspjela.",
+    "notCheckedSinceStart": "Font Fu od pokretanja nije provjerio ima li ažuriranja.",
+    "notice": {
+      "label": "Dostupno je ažuriranje",
+      "message": "Dostupan je Font Fu {version}.",
+      "seeWhatsNew": "Pogledaj što je novo",
+      "dismiss": "Zanemari",
+      "updated": "Ažurirano na verziju {version}.",
+      "whatsNew": "Što je novo",
+      "retry": "Ažuriraj…"
+    },
+    "dot": "Dostupan je Font Fu {version}: pogledaj što je novo",
+    "dialog": {
+      "title": "Dostupan je Font Fu {version}",
+      "currentVersion": "Imaš verziju {version}.",
+      "released": "Objavljeno {date}.",
+      "installQuits": "Instalacija zatvara aplikaciju Font Fu, čime završavaju aktivacije za sesiju, i pokreće novu verziju.",
+      "releaseNotes": "Bilješke o izdanju",
+      "noNotes": "Ovo izdanje nema bilješki.",
+      "majorTitle": "Instalirati veliko ažuriranje?",
+      "majorLead": "Verzija {version} veliko je ažuriranje u odnosu na {current}. Može promijeniti način na koji Font Fu radi i značenje njegovih postavki. Instaliraj je samo ako si spreman za to.",
+      "installing": "Instaliranje… Font Fu će se ponovno pokrenuti kad završi.",
+      "later": "Kasnije",
+      "installVersion": "Instaliraj verziju {version}",
+      "installAndRestart": "Instaliraj i ponovno pokreni"
+    },
+    "level": {
+      "legend": "Automatska ažuriranja",
+      "off": "Isključeno",
+      "notify": "Obavijesti me kad postoji ažuriranje",
+      "installOnQuit": "Preuzmi ažuriranja i instaliraj ih kad izađem",
+      "majorAsks": "Za veliku verziju uvijek te najprije pita.",
+      "sessionEnds": "Fontovi aktivirani za sesiju deaktiviraju se kad izađeš, kao i uvijek.",
+      "offLine": "Font Fu provjerava samo kad to zatražiš.",
+      "notifyLine": "Provjerava pri pokretanju i jednom dnevno. Ništa se ne instalira dok ne potvrdiš."
+    },
+    "lastCheck": {
+      "never": "Font Fu još nije provjerio ima li ažuriranja.",
+      "upToDate": "Posljednja provjera {when}: Font Fu je bio ažuran.",
+      "found": "Posljednja provjera {when}: bila je dostupna verzija {version}.",
+      "failed": "Posljednja provjera {when}: provjera nije uspjela. {message}"
+    },
+    "waiting": "Verzija {version} bit će instalirana kad izađeš.",
+    "installNow": "Instaliraj sada"
+  },
+  "family": {
+    "library": "Knjižnica",
+    "position": "{position} od {total}",
+    "previous": "Prethodna obitelj",
+    "next": "Sljedeća obitelj",
+    "nextHint": "sljedeća obitelj",
+    "favorite": "Omiljeno",
+    "addToCollection": "Dodaj u zbirku",
+    "addedToCollection": "Dodano u {name}",
+    "noCollections": "Nema zbirki u koje se može dodati",
+    "tag": "Označi",
+    "findSimilar": "Pronađi slične",
+    "activate": "Aktiviraj obitelj",
+    "deactivate": "Deaktiviraj obitelj",
+    "backAction": "Natrag u knjižnicu",
+    "notFound": "Ta obitelj ne postoji",
+    "notFoundBody": "Poveznica ne upućuje na obitelj iz tvoje knjižnice.",
+    "hero": "Uzorak",
+    "axes": "Osi",
+    "axesStatic": "Nema varijabilnih osi",
+    "sectionSwitch": "Odjeljak",
+    "sections": {
+      "styles": "Stilovi",
+      "text": "Tekst",
+      "characters": "Znakovi",
+      "waterfall": "Kaskada",
+      "features": "Značajke",
+      "pairings": "Kombinacije",
+      "info": "Podaci"
+    },
+    "pairingRole": "Ova obitelj",
+    "pairingRoles": {
+      "headline": "za naslove",
+      "body": "za osnovni tekst"
+    },
+    "pairingHints": {
+      "headline": "Ova obitelj postavlja naslov · fontovi iz tvoje knjižnice za osnovni tekst",
+      "body": "Ova obitelj postavlja osnovni tekst · fontovi iz tvoje knjižnice za naslov"
+    },
+    "pairingsList": "Predložene kombinacije",
+    "pairingsLoading": "Traženje kombinacija…",
+    "pairingsNone": "Nijedan font iz tvoje knjižnice još se ne slaže s ovom obitelji.",
+    "pairingsError": "Font Fu nije mogao predložiti kombinacije. {message}",
+    "browseCatalogs": "Pregledaj kataloge",
+    "sectionLater": "Ovaj odjeljak stiže u jednom od sljedećih ažuriranja.",
+    "textHint": "Test čitljivosti · tri veličine, tvoja duljina retka",
+    "waterfallHint": "Tekst i stil uzorka, {from} → {to} px",
+    "waterfallLines": "Tekst od {from} do {to} px",
+    "textMeasure": "Duljina retka",
+    "textMeasureValue": "{value} ch",
+    "textLeading": "Prored",
+    "textGround": "Podloga",
+    "textPaper": "Papir",
+    "textInk": "Tinta",
+    "textColumns": "Odlomak u tri veličine",
+    "textSize": "{size} px",
+    "textRoles": {
+      "captions": "potpisi",
+      "body": "osnovni tekst",
+      "lead": "uvod"
+    },
+    "textInverted": "Druga podloga · isti tekst u veličini osnovnog teksta",
+    "stylesList": "Stilovi ove obitelji",
+    "stylesView": "Prikaži stilove kao",
+    "namedStyles": "Imenovani stilovi · {count}",
+    "weightRamp": "Niz debljina",
+    "namedHint": "Svaki stil obitelji · prebaci na niz da vidiš cijelu os",
+    "weightRampHint": "Svakih 100 na osi debljine · prsten prati uzorak",
+    "axisRampHint": "Devet koraka duž osi {axis} · ostale osi zadržavaju vrijednosti uzorka",
+    "yours": "tvoje",
+    "styleActive": "Aktivno: {name}",
+    "styleCss": "Stil {name}",
+    "pinMenu": "Još za {name}",
+    "deletePin": "Izbriši {name}",
+    "pinDeleted": "Izbrisano: „{name}“.",
+    "rail": "O ovoj obitelji",
+    "railLanguages": {
+      "one": "Podržava {count} jezik",
+      "few": "Podržava {count} jezika",
+      "other": "Podržava {count} jezika"
+    },
+    "railLanguagesHint": "Klikni jedan da vidiš stranicu na njemu",
+    "railMore": "+ još {count}",
+    "railPreviewing": "Svi uzorci na ovoj stranici sada su na jeziku: {language}.",
+    "railMyText": "natrag na moj tekst",
+    "railFilterWall": "Prikaži samo fontove koji podržavaju jezik: {language}",
+    "railPairs": "Dobro se slaže s",
+    "railOpenStudio": "Otvori u alatu Pairing Studio",
+    "railFacts": {
+      "licence": "Licencija",
+      "format": "Format",
+      "usedIn": "Upotreba",
+      "web": "web",
+      "embed": "ugradnja",
+      "yes": "{what} ✓",
+      "no": "{what} ✗",
+      "allowed": "{what}: dopušteno",
+      "notAllowed": "{what}: nije dopušteno",
+      "files": {
+        "one": "{count} datoteka",
+        "few": "{count} datoteke",
+        "other": "{count} datoteka"
+      },
+      "separator": ", "
+    },
+    "designer": "Dizajner",
+    "foundry": "Ljevaonica",
+    "stylesFact": "Stilovi",
+    "variableCounts": "Varijabilni, {axes} · {styles}",
+    "axisCount": {
+      "one": "{count} os",
+      "few": "{count} osi",
+      "other": "{count} osi"
+    },
+    "namedStyleCount": {
+      "one": "{count} imenovani stil",
+      "few": "{count} imenovana stila",
+      "other": "{count} imenovanih stilova"
+    },
+    "styleCount": {
+      "one": "{count} stil",
+      "few": "{count} stila",
+      "other": "{count} stilova"
+    },
+    "technical": "Tehnički podaci",
+    "technicalHash": "hash",
+    "technicalTables": {
+      "one": "Tablica ({count})",
+      "few": "Tablice ({count})",
+      "other": "Tablice ({count})"
+    },
+    "info": {
+      "design": "Dizajn",
+      "designer": "Dizajner",
+      "foundry": "Ljevaonica",
+      "classification": "Klasifikacija",
+      "axes": "Osi",
+      "namedStyles": "Imenovani stilovi",
+      "description": "Opis",
+      "licence": "Licencija",
+      "licenceName": "Licencija",
+      "youMay": "Smiješ",
+      "youMayNot": "Ne smiješ",
+      "record": "Tvoj zapis",
+      "addRecord": "Dodaj bilješku o kupnji ili licenciji",
+      "editRecord": "Uredi svoj zapis",
+      "seats": {
+        "one": "{count} korisničko mjesto",
+        "few": "{count} korisnička mjesta",
+        "other": "{count} korisničkih mjesta"
+      },
+      "purchased": "kupljeno {date}",
+      "files": "Datoteke",
+      "format": "Format",
+      "variable": "varijabilni",
+      "location": "Lokacija",
+      "added": "Dodano",
+      "health": "Stanje",
+      "metrics": "Metrika",
+      "unitsPerEm": "Jedinica/em",
+      "capHeight": "Visina verzala",
+      "xHeight": "x-visina",
+      "xHeightRatio": "{value} ({ratio})",
+      "ascender": "Uzlazni potez",
+      "descender": "Silazni potez",
+      "axisRange": "{name} {min}–{max}",
+      "copies": "Kopije",
+      "decide": "Odluči koju zadržati"
+    }
+  },
+  "studio": {
+    "title": "Pairing Studio",
+    "region": "Pairing Studio: {name}",
+    "noFont": "Nema fonta",
+    "layout": "Prijelom",
+    "closeTitle": "Natrag u knjižnicu (Escape)",
+    "blockFont": "Font za {label}",
+    "panelFont": "Font panela",
+    "fonts": "Fontovi",
+    "noMatch": "Nema odgovarajućih fontova",
+    "usePanelFont": "Koristi font panela",
+    "usePanelFontFor": "Koristi font panela za {label}",
+    "panel": "Panel {number}: {name}",
+    "noLayout": "Nema prijeloma",
+    "closePanelFor": "Zatvori panel {number}",
+    "printPanelFor": "Ispiši panel {number}",
+    "printTitle": "Ispiši samo ovaj panel ili ga spremi kao PDF iz dijaloga za ispis",
+    "back": "Natrag",
+    "pairing": "{headline} + {body}",
+    "pairingCompare": "{first} naspram {second}",
+    "unsaved": "nije spremljeno",
+    "toolbar": "Studio",
+    "contexts": "Kontekst",
+    "context": {
+      "magazine": "Časopis",
+      "webHero": "Naslovni dio web-stranice",
+      "mobileUi": "Mobilno sučelje",
+      "videoTitle": "Naslov videa",
+      "poster": "Plakat"
+    },
+    "compare": "Usporedi 2 kombinacije",
+    "compareTitle": "Prikaži drugu kombinaciju pokraj ove",
+    "shuffle": "Promiješaj otključane",
+    "shuffleTitle": "Svakoj otključanoj ulozi dodijeli sljedeći font iz tvoje knjižnice koji se slaže sa zaključanima ({undo} to poništava)",
+    "shuffled": {
+      "one": "Promiješana je {count} uloga. {undo} to poništava.",
+      "few": "Promiješane su {count} uloge. {undo} to poništava.",
+      "other": "Promiješano je {count} uloga. {undo} to poništava."
+    },
+    "shuffleNone": {
+      "allLocked": "Sve su uloge zaključane: otključaj jednu da je promiješaš.",
+      "noFace": "Najprije odaberi font: Promiješaj traži parove za njega.",
+      "noCandidates": "Ništa drugo u tvojoj knjižnici ne slaže se sa zaključanim ulogama."
+    },
+    "undone": "Poništeno.",
+    "tryFor": "Isprobaj za: {role}",
+    "tryNone": "Ništa u tvojoj knjižnici još se ne slaže s ovim za ulogu: {role}.",
+    "tryApply": "Postavi {role} u obitelji {family}: {reasons}",
+    "tryApplied": "{role}: postavljeno u obitelji {family}.",
+    "save": "Spremi",
+    "saveTitle": "Spremi kombinaciju kao prijelom „{name}“",
+    "saveNoFont": "Najprije odaberi font: prijelom dobiva ime po kombinaciji",
+    "savedAs": "Spremljeno kao „{name}“.",
+    "saved": "Spremljeno.",
+    "export": "Izvezi",
+    "exportMenu": "Izvezi kao",
+    "exportPng1x": "PNG 1×",
+    "exportPng2x": "PNG 2×",
+    "exportPdf": "PDF…",
+    "exportTitle": "Spremi stranicu kao PNG u mapu za izvoz ili kao PDF",
+    "exportSaveFirst": "Najprije spremi: izvoz se radi iz spremljenog prijeloma",
+    "exported": "Izvezeno u {path}",
+    "printPage": "Ispiši stranicu Studija",
+    "pageScale": "{page} · {scale} %",
+    "hint": "Postavi pokazivač na blok da vidiš njegovu ulogu · klikni da ga odabereš i urediš na bočnoj traci · povuci vodoravno za veličinu, okomito za prored · Enter uređuje tekst",
+    "roles": "Uloge",
+    "rolesNote": "zaključaj ono što ti se sviđa, promiješaj ostalo",
+    "role": {
+      "headline": "Glavni naslov",
+      "deck": "Najava",
+      "body": "Osnovni tekst",
+      "caption": "Potpis",
+      "eyebrow": "Nadnaslov",
+      "action": "Gumb",
+      "title": "Naslov",
+      "footnote": "Bilješka",
+      "subtitle": "Podnaslov",
+      "details": "Pojedinosti"
+    },
+    "roleFont": "Font za ulogu {role}",
+    "roleBlock": "{role}, {label}",
+    "lockRole": "Zaključaj ulogu {role}",
+    "lockedTitle": "Zaključano: Promiješaj ostavlja ovu ulogu kakva jest",
+    "unlockedTitle": "Zaključaj ovu ulogu da je Promiješaj ostavi kakva jest"
+  },
+  "conflicts": {
+    "close": "Zatvori sukobe fontova",
+    "title": "Sukobi fontova",
+    "intro": "Dva aktivna fonta s istim PostScript imenom u sukobu su: aplikacije traže fontove po tom imenu. Pobjednik je font koji Font Fu stavlja na prvo mjesto: font kojim si za ovu sesiju odlučio zamijeniti drugi ili, od dvaju fontova koje je Font Fu aktivirao, onaj aktiviran kasnije.",
+    "none": "Nema sukoba.",
+    "columns": {
+      "postscriptName": "PostScript ime",
+      "activeFont": "Aktivni font",
+      "conflictsWith": "U sukobu s",
+      "winner": "Pobjednik"
+    },
+    "installedFont": "Instalirani font: {path}",
+    "face": "Stil {id}"
+  },
+  "problems": {
+    "close": "Zatvori probleme",
+    "title": "Problemi",
+    "noneShort": "Nema problema",
+    "all": "Sve",
+    "groups": {
+      "duplicates": "Duplikati",
+      "broken": "Oštećene datoteke",
+      "legacy": "Zastarjeli formati",
+      "sidecar": "Sukobi sinkronizacije",
+      "activation": "Sukobi aktivacije",
+      "library": "Mape i indeks"
+    },
+    "copies": {
+      "one": "{count} kopija",
+      "few": "{count} kopije",
+      "other": "{count} kopija"
+    },
+    "summary": {
+      "moved": {
+        "one": "U koš za smeće premještena je {count} kopija.",
+        "few": "U koš za smeće premještene su {count} kopije.",
+        "other": "U koš za smeće premješteno je {count} kopija."
+      },
+      "putBack": {
+        "one": "Vraćena je {count} kopija.",
+        "few": "Vraćene su {count} kopije.",
+        "other": "Vraćeno je {count} kopija."
+      },
+      "stayed": {
+        "one": "{count} kopija ostala je na svojem mjestu.",
+        "few": "{count} kopije ostale su na svojem mjestu.",
+        "other": "{count} kopija ostalo je na svojem mjestu."
+      }
+    },
+    "undoFailed": "Neke kopije nije bilo moguće vratiti.",
+    "duplicates": {
+      "title": "Razriješi duplikate",
+      "note": "Zadrži jednu kopiju svakog fonta. Ostale kopije premještaju se u koš za smeće, a to možeš poništiti.",
+      "identicalFiles": "Identične datoteke",
+      "exact": "identične datoteke",
+      "similar": "isti font, različite datoteke",
+      "recommended": "Preporučeno",
+      "keep": "Zadrži ovu",
+      "keepLabel": "Zadrži ovu: {path}"
+    },
+    "history": {
+      "title": "Povijest",
+      "when": "Kada",
+      "kept": "Zadržano",
+      "what": "Što se dogodilo",
+      "undoLabel": "Poništi: {summary}"
+    },
+    "plan": {
+      "title": {
+        "one": "Premjestiti {count} kopiju u koš za smeće?",
+        "few": "Premjestiti {count} kopije u koš za smeće?",
+        "other": "Premjestiti {count} kopija u koš za smeće?"
+      },
+      "keeping": "Zadržava se",
+      "willMove": "Bit će premješteno u koš za smeće",
+      "willStay": "Ostat će",
+      "confirm": "Premjesti u koš za smeće"
+    },
+    "sidecar": {
+      "mine": "Ovo računalo",
+      "theirs": "Drugo računalo",
+      "keepMine": "Zadrži moje",
+      "useTheirs": "Uzmi njihovo",
+      "keepMineLabel": "Zadrži moje: {field} obitelji {family} na ovom računalu, {value}",
+      "useTheirsLabel": "Uzmi njihovo: {field} obitelji {family} na drugom računalu, {value}",
+      "fields": {
+        "favorite": "Omiljeno",
+        "rating": "Ocjena",
+        "notes": "Bilješke",
+        "familyNotes": "Bilješke o obitelji",
+        "familyLicense": "Licencija"
+      }
+    },
+    "duplicatesLine": {
+      "one": "{count} font ima više od jedne kopije.",
+      "few": "{count} fonta imaju više od jedne kopije.",
+      "other": "{count} fontova ima više od jedne kopije."
+    },
+    "openDuplicates": "Otvori Duplikate",
+    "heading": {
+      "zero": "Nema problema",
+      "one": "{count} stvar treba pogledati",
+      "few": "{count} stvari treba pogledati",
+      "other": "{count} stvari treba pogledati"
+    },
+    "headingLine": "Nijedna od njih ne sprječava rad ostatka tvoje knjižnice. Uz svaku piše što nije u redu i što možeš učiniti.",
+    "emptyLine": "Tvoja je knjižnica u dobrom stanju.",
+    "allGood": "Sve je u redu.",
+    "allGoodLine": "Svaka datoteka u tvojim mapama je pročitana, ništa nije u sukobu s fontom sustava, a tvoje su mape ondje gdje trebaju biti. Font Fu ponovno provjerava nakon svakog skeniranja.",
+    "groupNone": "Trenutačno ništa od ove vrste.",
+    "groupLabel": "{group}, {count}",
+    "more": {
+      "one": "još {count}",
+      "few": "još {count}",
+      "other": "još {count}"
+    },
+    "moreLabel": {
+      "one": "još {count} u kategoriji {group}",
+      "few": "još {count} u kategoriji {group}",
+      "other": "još {count} u kategoriji {group}"
+    },
+    "groupLines": {
+      "broken": "Datoteke koje nije bilo moguće pročitati. Ostaju gdje jesu i izvan knjižnice.",
+      "legacy": "Formati koje Font Fu ne čita. Većina ljevaonica nudi isti font kao OpenType.",
+      "sidecar": "Drugo računalo koje sinkronizira istu mapu postavilo je drukčiju vrijednost. Odaberi jednu; drugo računalo preuzet će je pri sljedećoj sinkronizaciji.",
+      "activation": "Font koji si aktivirao ima isto ime kao drugi aktivni font, pa aplikacije vide samo jedan od njih.",
+      "library": "Mape koje nisu ondje gdje su bile i indeks koji je Font Fu morao ponovno izgraditi."
+    },
+    "kinds": {
+      "broken": "oštećena datoteka",
+      "noUnicodeCmap": "nema tablice znakova",
+      "unsupported": "zastarjeli format",
+      "sidecarConflict": "datoteka sinkronizacije",
+      "systemConflict": "isto ime kao font sustava",
+      "activeConflict": "isto ime kao aktivni font",
+      "missingSource": "mapa nije pronađena",
+      "indexRebuilt": "indeks ponovno izgrađen"
+    },
+    "actions": {
+      "copyPath": "Kopiraj putanju",
+      "openSources": "Otvori Izvore",
+      "decide": "Odluči…",
+      "copyPathLabel": "Kopiraj putanju: {name}",
+      "openSourcesLabel": "Otvori Izvore: {name}",
+      "decideLabel": "Odluči: {name}"
+    },
+    "copied": "Putanja je kopirana.",
+    "copyFailed": "Putanju nije bilo moguće kopirati.",
+    "duplicatesStrong": {
+      "one": "{count} font ima više od jedne kopije.",
+      "few": "{count} fonta imaju više od jedne kopije.",
+      "other": "{count} fontova ima više od jedne kopije."
+    },
+    "duplicatesQuiet": "Kopije nisu problemi; čiste se u Duplikatima."
+  },
+  "sources": {
+    "title": "Izvori",
+    "empty": "Još nema mapa",
+    "addFolder": "Dodaj mapu",
+    "addFolderTitle": "Dodaj mapu u knjižnicu",
+    "scanningLibrary": "Skeniranje knjižnice",
+    "scanning": "Skeniranje {progress}",
+    "scanningSource": "Skeniranje mape {name}",
+    "scanningSourceProgress": "Skeniranje mape {name}: {progress}",
+    "progress": "{done} od {total}",
+    "systemFonts": "Fontovi sustava",
+    "readOnly": "Samo za čitanje",
+    "paused": "Pauzirano",
+    "fonts": {
+      "one": "{count} font",
+      "few": "{count} fonta",
+      "other": "{count} fontova"
+    },
+    "rescan": "Ponovno skeniraj",
+    "rescanLabel": "Ponovno skeniraj {name}",
+    "pause": "Pauziraj",
+    "pauseLabel": "Pauziraj {name}",
+    "resume": "Nastavi",
+    "resumeLabel": "Nastavi {name}",
+    "removeLabel": "Ukloni {name} iz knjižnice",
+    "removeTitle": "Ukloni iz knjižnice. Datoteke ostaju gdje jesu."
+  },
+  "catalogs": {
+    "offShort": "isključeno",
+    "adobeFonts": {
+      "name": "Adobe Fonts",
+      "note": "Adobe Fonts stižu šifrirani putem usluge Creative Cloud, pa njima ne može upravljati nijedna druga aplikacija. Aktiviraj ih u aplikaciji Creative Cloud.",
+      "open": "Otvori Adobe Fonts",
+      "openTitle": "Otvara fonts.adobe.com u tvom pregledniku"
+    },
+    "turnOn": "Uključi",
+    "turnOnLabel": "Uključi {name}",
+    "connects": "Spaja se na internet",
+    "off": "{name} je isključen. Uključi ga kako bi pregledavao njegove fontove.",
+    "searchLabel": "Traži u katalogu {name}",
+    "searchPlaceholder": "Traži obitelji",
+    "listLabel": "Obitelji u katalogu {name}",
+    "refresh": "Osvježi",
+    "refreshing": "Osvježavanje…",
+    "refreshTitle": "Ponovno preuzmi popis kataloga {name} s interneta",
+    "refreshedAt": "Osvježeno {date}",
+    "neverRefreshed": "Još nije osvježeno",
+    "modeOff": {
+      "table": "Tablica prikazuje fontove iz tvoje knjižnice — katalog ima Popis, Rešetku i Kaskadu",
+      "layout": "Prijelom slaže fontove iz tvoje knjižnice — katalog ima Popis, Rešetku i Kaskadu"
+    },
+    "offline": "Izvan mreže - prikazan je popis od {date}",
+    "noMatches": "Nijedna obitelj ne odgovara pretraživanju.",
+    "empty": "Popis je prazan. Osvježi ga kako bi ga preuzeo.",
+    "sizePx": "{size} px",
+    "download": {
+      "action": "Preuzmi…",
+      "actionLabel": "Preuzmi {name}…",
+      "title": "Preuzimanje: {name}",
+      "into": "Preuzmi u",
+      "noFolder": "Najprije dodaj mapu u knjižnicu. Preuzimanja idu u mapu koju si dodao.",
+      "files": "Datoteke",
+      "static": "Jedna datoteka po stilu",
+      "variable": "Varijabilni font",
+      "where": "Datoteke idu u mapu {folder} unutar nje. Datoteka koja već postoji ostaje, nikad se ne zamjenjuje.",
+      "start": "Preuzmi",
+      "cancel": "Odustani",
+      "close": "Zatvori",
+      "downloading": "Preuzimanje: {name}…",
+      "scanning": "Dodavanje obitelji {name} u knjižnicu…",
+      "scanProgress": "Dodavanje obitelji {name} u knjižnicu: pročitano {done} od {total} datoteka",
+      "done": {
+        "one": "{name}: {count} datoteka je preuzeta u {folder}.",
+        "few": "{name}: {count} datoteke su preuzete u {folder}.",
+        "other": "{name}: {count} datoteka je preuzeto u {folder}."
+      },
+      "skipped": {
+        "one": "{count} datoteka je već postojala i zadržana je.",
+        "few": "{count} datoteke su već postojale i zadržane su.",
+        "other": "{count} datoteka je već postojalo i zadržano je."
+      },
+      "nothingNew": "{name}: sve su datoteke već bile u mapi {folder}. Ništa nije zamijenjeno.",
+      "failed": "{message} Nijedna datoteka nije zapisana.",
+      "scanFailed": "Datoteke su preuzete, ali mapa se nije mogla ponovno pročitati: {message}",
+      "retry": "Pokušaj ponovno",
+      "stopped": "Preuzimanje je stalo prije kraja: {message} Zapisane su samo gore prebrojane datoteke i one su zadržane."
+    },
+    "install": {
+      "action": "Instaliraj",
+      "actionLabel": "Instaliraj {name}",
+      "proposeTitle": "Kamo trebaju ići instalirani fontovi?",
+      "propose": "Font Fu sprema fontove koje instaliraš u jednu mapu: {folder}. Mapu stvara kad odabereš Koristi ovu mapu.",
+      "useFolder": "Koristi ovu mapu",
+      "choose": "Odaberi…",
+      "folderTitle": "Odaberi mapu za instalirane fontove",
+      "downloading": "Preuzimanje: {name}…",
+      "scanning": "Dodavanje obitelji {name} u knjižnicu…",
+      "done": {
+        "one": "Instalirano: {name}, {count} stil je aktivan",
+        "few": "Instalirano: {name}, {count} stila su aktivna",
+        "other": "Instalirano: {name}, {count} stilova je aktivno"
+      },
+      "already": {
+        "one": "{name} je već u tvojoj knjižnici, pa ništa nije preuzeto: {count} stil je aktivan",
+        "few": "{name} je već u tvojoj knjižnici, pa ništa nije preuzeto: {count} stila su aktivna",
+        "other": "{name} je već u tvojoj knjižnici, pa ništa nije preuzeto: {count} stilova je aktivno"
+      },
+      "stopped": "Preuzimanje je stalo prije kraja: {message} Zapisane datoteke su zadržane.",
+      "failed": "{name} nije instaliran. {message}",
+      "retry": "Pokušaj ponovno",
+      "close": "Zatvori"
+    },
+    "updates": {
+      "check": "Provjeri ažuriranja",
+      "checking": "Provjeravanje…",
+      "checkTitle": "Usporedi preuzete obitelji s katalozima, ponovno preuzetima s interneta",
+      "badge": "Dostupno je ažuriranje",
+      "badgeTitle": "{catalog} ima noviju verziju: {version}",
+      "found": {
+        "zero": "Sve preuzete obitelji su ažurne.",
+        "one": "{count} preuzeta obitelj ima ažuriranje.",
+        "few": "{count} preuzete obitelji imaju ažuriranje.",
+        "other": "{count} preuzetih obitelji ima ažuriranje."
+      },
+      "noLongerListed": "Više nije u katalogu: {names}"
+    }
+  },
+  "similar": {
+    "title": "Slično fontu {name}",
+    "close": "Zatvori slične fontove",
+    "results": "Slični fontovi",
+    "loading": "Traženje sličnih fontova…",
+    "none": "Nijedan drugi font u knjižnici ne izgleda kao {name}.",
+    "error": "Font Fu nije mogao pronaći slične fontove. {message}",
+    "score": "{percent} % sličnosti",
+    "noScore": "Bez ocjene",
+    "resultLabel": "{name}, {score}",
+    "moreStyles": {
+      "one": "+ još {count} stil",
+      "few": "+ još {count} stila",
+      "other": "+ još {count} stilova"
+    },
+    "reasons": "Zašto: {reasons}",
+    "notInList": "Popis trenutačno ne prikazuje {name}: skriva ga pretraživanje ili filtar.",
+    "count": {
+      "one": "{count} font",
+      "few": "{count} fonta",
+      "other": "{count} fontova"
+    },
+    "back": "Natrag u knjižnicu",
+    "backKey": "Esc",
+    "backTitle": "Zatvori slične fontove i vrati se u knjižnicu",
+    "reference": "Polazni font",
+    "bar": "Sličnost: {percent} %",
+    "noneTitle": "Ništa nije dovoljno blizu",
+    "notMeasuredTitle": "Ovaj se font ne može usporediti"
+  },
+  "documentFonts": {
+    "action": "Provjeri fontove dokumenta…",
+    "pickTitle": "Provjeri fontove dokumenta",
+    "filter": "Dizajnerski dokumenti",
+    "title": "Fontovi dokumenta",
+    "document": "Dokument: {name}",
+    "close": "Zatvori fontove dokumenta",
+    "fonts": "Fontovi koje dokument koristi",
+    "hint": "Strelice gore i dolje kreću se po fontovima. Esc zatvara.",
+    "status": {
+      "active": "Aktivan",
+      "inLibrary": "U knjižnici",
+      "missing": "Nedostaje"
+    },
+    "rowLabel": "{name}: {status}",
+    "activate": {
+      "one": "Aktiviraj {count} font",
+      "few": "Aktiviraj {count} fonta",
+      "other": "Aktiviraj {count} fontova"
+    },
+    "allActive": "Aktivni su svi fontovi ovog dokumenta koje knjižnica ima.",
+    "missingNote": "Fontovi koji nedostaju nisu u knjižnici. Font Fu ih ne preuzima.",
+    "empty": "Ovaj dokument ne navodi nijedan font."
+  },
+  "mcpConfirm": {
+    "label": "Zahtjev AI asistenta",
+    "deactivate": {
+      "one": "AI asistent želi deaktivirati {count} font.",
+      "few": "AI asistent želi deaktivirati {count} fonta.",
+      "other": "AI asistent želi deaktivirati {count} fontova."
+    },
+    "deactivateUnknown": "AI asistent želi deaktivirati fontove.",
+    "generic": "AI asistent želi koristiti {tool}.",
+    "timeout": "Ako nema odgovora za {seconds} s, to se računa kao Odbij.",
+    "allow": "Dopusti",
+    "deny": "Odbij",
+    "allowed": "Dopušteno. Zahtjev AI asistenta sada se izvršava.",
+    "denied": "Odbijeno. Ništa nije promijenjeno."
+  },
+  "ui": {
+    "decrease": "Smanji",
+    "increase": "Povećaj",
+    "select": {
+      "search": "Upiši za filtriranje",
+      "noMatches": "Nema rezultata"
+    }
+  },
+  "drag": {
+    "more": {
+      "one": "+ još {count}",
+      "few": "+ još {count}",
+      "other": "+ još {count}"
+    },
+    "count": "{before} → {after}",
+    "countLabel": "{before}, {after} nakon ispuštanja",
+    "smartRefused": "Pametna zbirka puni se sama prema svojim pravilima, pa se fontovi ne mogu ispustiti na nju."
+  },
+  "letters": {
+    "row": "Slova",
+    "shape": "oblik",
+    "letterShape": "{letter}, odaberi oblik",
+    "letterChosen": "{letter}, oblik {value}",
+    "pickerLabel": "Oblik slova {name}",
+    "any": "Bilo koji",
+    "matchByLetters": "Traži po slovima…",
+    "hintPick": "klikni podcrtano slovo kako bi odabrao njegov oblik",
+    "hintNarrowed": "suženo po slovima {letters} · klikni slovo za promjenu"
+  },
+  "watcher": {
+    "added": {
+      "one": "{count} font je dodan iz izvora {source}",
+      "few": "{count} fonta su dodana iz izvora {source}",
+      "other": "{count} fontova je dodano iz izvora {source}"
+    },
+    "show": "Prikaži",
+    "chip": "Novo u {source} · {count}",
+    "unknownSource": "praćena mapa"
+  },
+  "setup": {
+    "label": "Početno postavljanje",
+    "sizeLetter": "A",
+    "stepsLabel": "Koraci postavljanja",
+    "steps": {
+      "fontFolders": "Mape s fontovima",
+      "catalogs": "Mrežni katalozi",
+      "updates": "Ažuriranja"
+    },
+    "goToStep": "Idi na korak {name}",
+    "close": "Zatvori postavljanje",
+    "continue": "Nastavi",
+    "finish": "Završi",
+    "back": "Natrag",
+    "skip": "Preskoči zasad",
+    "folders": {
+      "heading": "Gdje su tvoji fontovi?",
+      "lead": "Dodaj mape u kojima držiš fontove. Font Fu ih čita tamo gdje jesu: ništa se ne kopira, ne premješta niti preimenuje.",
+      "system": "Fontovi instalirani u sustavu već su uključeni.",
+      "pickerTitle": "Odaberi mapu s fontovima",
+      "emptyTitle": "Još nema mapa",
+      "emptyNote": "Možeš dodati koliko god želiš.",
+      "add": "Dodaj mapu…",
+      "addAnother": "Dodaj još jednu mapu…",
+      "listLabel": "Tvoje mape s fontovima",
+      "fonts": {
+        "one": "{count} font",
+        "few": "{count} fonta",
+        "other": "{count} fontova"
+      },
+      "scanningCount": "{done} od {total} fontova",
+      "soFar": "zasad",
+      "readJustNow": "Upravo pročitano",
+      "read": "Pročitano {when}",
+      "notRead": "Još nije pročitano",
+      "scanningBadge": "Skeniranje",
+      "scanningLabel": "Čitanje mape {name}",
+      "refusedBadge": "Nije dodano",
+      "removeLabel": "Ukloni {name} iz knjižnice",
+      "dismissLabel": "Odbaci {name}"
+    },
+    "catalogs": {
+      "heading": "Koristiti mrežne kataloge?",
+      "lead": "Font Fu može pregledavati besplatne fontove u ovim katalozima i instalirati ih jednim klikom. Svaki ostaje isključen dok ga ne uključiš.",
+      "listLabel": "Mrežni katalozi",
+      "placeLegend": "Kamo trebaju ići preuzeti fontovi?",
+      "inside": "U moju mapu s fontovima",
+      "insideSelect": "Mapa s fontovima za preuzete fontove",
+      "another": "Druga mapa",
+      "choose": "Odaberi…",
+      "noFolder": "Najprije odaberi mapu za preuzete fontove.",
+      "landingTitle": "Instalacija završava ovdje:",
+      "familyPlaceholder": "<Obitelj>",
+      "cloud": "Ova se mapa sinkronizira: njezine datoteke dobivaju svi s kojima je dijeliš. Licencija svakog kataloga određuje smiju li se njegovi fontovi dijeliti.",
+      "license": "Pročitaj licenciju kataloga {name}",
+      "paneTitle": "Kamo idu instalacije",
+      "paneEmptyTitle": "Ništa se ne preuzima",
+      "paneEmptyNote": "Uključi katalog kako bi vidio kamo idu njegovi fontovi. Kataloge možeš uključiti i kasnije, na bočnoj traci.",
+      "treeLabel": "Mape koje instalacija stvara",
+      "paneFooter": "Svaka obitelj dobiva vlastitu mapu. Fontovi koje si prije instalirao ostaju gdje jesu."
+    },
+    "library": {
+      "title": "Tvoja knjižnica",
+      "titleSoFar": "Tvoja knjižnica zasad",
+      "emptyTitle": "Tvoja knjižnica je prazna",
+      "emptyNote": "Fontovi se pojavljuju ovdje dok Font Fu čita tvoje mape. Možeš prijeći na sljedeći korak dok radi.",
+      "found": {
+        "one": "Pronađena je {count} obitelj",
+        "few": "Pronađene su {count} obitelji",
+        "other": "Pronađeno je {count} obitelji"
+      },
+      "inFolders": {
+        "one": "U {count} mapi.",
+        "few": "U {count} mape.",
+        "other": "U {count} mapa."
+      },
+      "stillReading": "Još se čita {name}.",
+      "footer": "Fontovi se pojavljuju kako se koja mapa pročita. Možeš nastaviti dok Font Fu radi.",
+      "styles": {
+        "one": "{count} stil",
+        "few": "{count} stila",
+        "other": "{count} stilova"
+      },
+      "variable": "Varijabilni",
+      "listLabel": "Dosad pronađene obitelji"
+    },
+    "updates": {
+      "heading": "Održavati Font Fu ažurnim?",
+      "lead": "Font Fu može sam tražiti novu verziju i javiti ti kad je ima. Ništa se ne instalira bez pitanja.",
+      "check": "Automatski provjeravaj ažuriranja",
+      "checkHint": "Kad se Font Fu pokrene i jednom dnevno dok radi",
+      "later": "To možeš promijeniti u bilo kojem trenutku u Postavke › O aplikaciji.",
+      "paneTitle": "Što provjera radi",
+      "asks": "Pita {host} za najnoviju verziju",
+      "asksServer": "Pita poslužitelj izdanja za najnoviju verziju",
+      "asksNote": "Jedan zahtjev poslužitelju izdanja kad se Font Fu pokrene i jedan dnevno dok radi.",
+      "sendsNothing": "Ne šalje ništa o tebi ni o tvojim fontovima",
+      "sendsNothingNote": "Uz zahtjev ne ide nikakav račun ni išta o tvojoj knjižnici.",
+      "installsNothing": "Ništa ne instalira sam",
+      "installsNothingNote": "Kad postoji nova verzija, vidiš što se promijenilo i ti odlučuješ. Glavna verzija pita dvaput."
+    }
+  },
+  "duplicatesModule": {
+    "title": "Duplikati",
+    "back": "Knjižnica",
+    "backTitle": "Natrag u knjižnicu (Esc)",
+    "navLabel": "Duplikati",
+    "nav": {
+      "overview": "Pregled",
+      "folders": "Mape",
+      "sets": "Skupine",
+      "plan": "Plan",
+      "history": "Povijest",
+      "hidden": "Skrivene kopije",
+      "rules": "Jezici i pravila",
+      "decisions": "Zapamćene odluke"
+    },
+    "languages": {
+      "heading": "Jezici na kojima radim",
+      "none": "Nisu postavljeni",
+      "link": "Promijeni jezike",
+      "rules": "Pravila za kopiju koja ostaje"
+    },
+    "trash": {
+      "windows": "Koš za smeće",
+      "unix": "Smeće"
+    },
+    "overview": {
+      "heading": {
+        "one": "{count} font ima više od jedne kopije",
+        "few": "{count} fonta imaju više od jedne kopije",
+        "other": "{count} fontova ima više od jedne kopije"
+      },
+      "files": {
+        "one": "{count} suvišna datoteka",
+        "few": "{count} suvišne datoteke",
+        "other": "{count} suvišnih datoteka"
+      },
+      "inFolders": {
+        "one": "u {count} mapi",
+        "few": "u {count} mape",
+        "other": "u {count} mapa"
+      },
+      "rest": "do {size}. Ništa se ne uklanja dok ne primijeniš plan, a ono što ukloniš premješta se u {trash}.",
+      "none": "Nijedan font nema više od jedne kopije.",
+      "noneBody": "Kad skeniranje pronađe drugu kopiju nekog fonta, ona se pojavi ovdje.",
+      "noLanguages": "Postavi jezike na kojima radiš kako se nikad ne bi preporučilo uklanjanje kopije koja jedina pokriva neki od njih.",
+      "setLanguages": "Postavi jezike",
+      "identical": {
+        "one": "{count} identična kopija",
+        "few": "{count} identične kopije",
+        "other": "{count} identičnih kopija"
+      },
+      "identicalBody": "Ista datoteka na više mjesta. Od svake ostaje jedna kopija, a na nju prelaze tvoji favoriti, ocjene, oznake i zbirke.",
+      "review": "Pregledaj plan",
+      "inPlan": "U planu",
+      "frees": "oslobađa {size}",
+      "toDecide": "Za odlučiti",
+      "otherVersion": "Druga verzija",
+      "otherVersionBody": "Uspoređuje se prema jezicima na kojima radiš, zatim prema verziji. Svaka skupina pokazuje što novija datoteka dobiva, a što gubi.",
+      "sameVersion": "Ista verzija, druga datoteka",
+      "sameVersionBody": "Najčešće isti font kao OpenType i kao TrueType. Odlučuje redoslijed formata u tvojim pravilima.",
+      "keepBoth": "Zadrži obje",
+      "keepBothBody": "Nijedna kopija ne pokriva sve što ostale pokrivaju na tvojim jezicima. Ništa se ne preporučuje za uklanjanje.",
+      "protected": "zaštićeno",
+      "fonts": {
+        "one": "{count} font",
+        "few": "{count} fonta",
+        "other": "{count} fontova"
+      },
+      "fileCount": {
+        "one": "{count} datoteka",
+        "few": "{count} datoteke",
+        "other": "{count} datoteka"
+      },
+      "pairs": "Mape u kojima su isti fontovi",
+      "allPairs": {
+        "one": "Sve: {count} par",
+        "few": "Sva {count} para",
+        "other": "Svih {count} parova"
+      },
+      "contained": "sadržana je u mapi",
+      "shares": "dijeli većinu datoteka s mapom",
+      "shared": "{shared} od {count} datoteka"
+    },
+    "queue": {
+      "heading": {
+        "one": "{count} skupina za odlučiti",
+        "few": "{count} skupine za odlučiti",
+        "other": "{count} skupina za odlučiti"
+      },
+      "label": "Skupine za odlučiti",
+      "levels": "Razina",
+      "all": "Sve",
+      "chip": "{name} · {count}",
+      "filters": "Filtri",
+      "source": "Izvor",
+      "anySource": "Svi izvori",
+      "folder": "Mapa",
+      "folderPlaceholder": "Puna putanja mape",
+      "format": "Format",
+      "anyFormat": "Svi formati",
+      "recommended": "Ima preporuku",
+      "sort": "Redoslijed",
+      "byName": "po nazivu",
+      "byFrees": "po oslobođenom prostoru",
+      "byCopies": "po broju kopija",
+      "copies": {
+        "one": "{count} kopija",
+        "few": "{count} kopije",
+        "other": "{count} kopija"
+      },
+      "empty": "Nema više skupina za odlučiti.",
+      "emptyBody": "Sve su skupine u planu ili na ovoj razini nema nijedne.",
+      "emptyFiltered": "Nijedna skupina ne odgovara ovim filtrima.",
+      "loading": "Učitavanje…",
+      "level": {
+        "identical": "Identične",
+        "sameVersion": "Ista verzija",
+        "otherVersion": "Druga verzija",
+        "formatsDiffer": "Ista verzija · {formats}"
+      },
+      "family": {
+        "one": "Kopije jedne obitelji: {count} skupina",
+        "few": "Kopije jedne obitelji: {count} skupine",
+        "other": "Kopije jedne obitelji: {count} skupina"
+      },
+      "allSets": "Prikaži sve skupine"
+    },
+    "set": {
+      "region": "Skupina duplikata {name}",
+      "copies": {
+        "one": "{count} kopija",
+        "few": "{count} kopije",
+        "other": "{count} kopija"
+      },
+      "position": "skupina {n} od {total}",
+      "compare": "Usporedi dvije kopije",
+      "recommended": "Zadrži",
+      "recommendedTitle": "Kopija koju pravila preporučuju",
+      "outcome": "Što se događa s kopijom {name}",
+      "keep": "Zadrži",
+      "hide": "Sakrij",
+      "stays": "Ostaje",
+      "noVersion": "Bez verzije",
+      "glyphs": {
+        "one": "{count} glif",
+        "few": "{count} glifa",
+        "other": "{count} glifova"
+      },
+      "missing": "{name} nedostaje",
+      "covered": "{name}",
+      "favorite": "Favorit",
+      "tags": {
+        "one": "{count} oznaka",
+        "few": "{count} oznake",
+        "other": "{count} oznaka"
+      },
+      "collections": {
+        "one": "{count} zbirka",
+        "few": "{count} zbirke",
+        "other": "{count} zbirki"
+      },
+      "notDuplicates": "Nisu duplikati",
+      "keepAll": "Zadrži sve",
+      "add": "Dodaj u plan i nastavi",
+      "leaving": {
+        "one": "{count} datoteka ide u {trash}",
+        "few": "{count} datoteke idu u {trash}",
+        "other": "{count} datoteka ide u {trash}"
+      },
+      "hiding": {
+        "one": "{count} skrivena",
+        "few": "{count} skrivene",
+        "other": "{count} skrivenih"
+      },
+      "noKeeper": "Zadrži barem jednu kopiju.",
+      "keys": "Tipke: ↑ ↓ skupina · 1–9 zadrži kopiju · T, H, K ishod odabrane kopije · B zadrži sve · N nisu duplikati · C usporedi · Enter dodaj",
+      "compareKey": "C",
+      "notDuplicatesKey": "N",
+      "keepAllKey": "B",
+      "addKey": "Enter"
+    },
+    "compare": {
+      "title": "Usporedi {a} s {b}",
+      "close": "Zatvori usporedbu",
+      "same": "Kopije sadrže iste podatke.",
+      "first": "Prva kopija",
+      "second": "Druga kopija",
+      "copyOption": "{n}. {name} · {version}",
+      "sampleLabel": "Tekst uzorka",
+      "yourSample": "Tvoj uzorak",
+      "unreadable": "Ova se kopija nije mogla pročitati.",
+      "notCompared": "Kopije se ne uspoređuju jer se jedna od njih nije mogla pročitati.",
+      "locl": "locl",
+      "loclTitle": "Ima lokalizirane oblike (locl) za ovaj jezik",
+      "inDraft": "U planu: {choice}",
+      "choice": {
+        "keep": "zadržati",
+        "hide": "sakriti"
+      },
+      "keepThis": "Zadrži ovu",
+      "keepThisName": "Zadrži ovu: {name}",
+      "hideName": "Sakrij: {name}",
+      "keepBoth": "Zadrži obje",
+      "containerOnly": "Razlikuje se samo spremnik: datoteka {a} i datoteka {b} sadrže isti font.",
+      "languages": "Jezici",
+      "onlyCovers": "Samo {name} u potpunosti pokriva {languages}.",
+      "onlyLocl": "Samo {name} ima lokalizirane oblike (locl) za {languages}.",
+      "glyphs": "Glifovi",
+      "glyphsOnly": {
+        "one": "{count} glif samo u {name}:",
+        "few": "{count} glifa samo u {name}:",
+        "other": "{count} glifova samo u {name}:"
+      },
+      "more": {
+        "one": "+ još {count}",
+        "few": "+ još {count}",
+        "other": "+ još {count}"
+      },
+      "featuresAxes": "Značajke i osi",
+      "featuresOnly": "Značajke samo u {name}",
+      "axesOnly": "Osi samo u {name}",
+      "metrics": "Metrika",
+      "verticalMetrics": "Vertikalna metrika se razlikuje: mijenja se razmak između redaka.",
+      "unitsPerEm": "Jedinice po em se razlikuju.",
+      "advanceWidths": {
+        "one": "{count} glif ima drugačiju širinu.",
+        "few": "{count} glifa imaju drugačiju širinu.",
+        "other": "{count} glifova ima drugačiju širinu."
+      },
+      "mayReflow": "Tekst složen jednom kopijom može se u drugoj drukčije prelomiti.",
+      "otherData": "Glifovi, metrika, značajke, osi i jezici su isti. Razlikuju se drugi podaci fonta: {tables}."
+    },
+    "plan": {
+      "heading": "Plan",
+      "note": "Ništa se ne premješta dok ne primijeniš plan.",
+      "identicalIn": {
+        "one": "{count} identična kopija je u planu.",
+        "few": "{count} identične kopije su u planu.",
+        "other": "{count} identičnih kopija je u planu."
+      },
+      "identicalOut": "Identične kopije nisu u planu.",
+      "addIdentical": "Dodaj identične kopije",
+      "removeIdentical": "Izvadi identične kopije",
+      "decisions": "Tvoje odluke",
+      "empty": "U planu još nema ničega.",
+      "takeBack": "Povuci",
+      "takeBackName": "Povuci {name}",
+      "clear": "Počni ispočetka",
+      "kind": {
+        "copies": {
+          "one": "Odlazi {count} kopija",
+          "few": "Odlaze {count} kopije",
+          "other": "Odlazi {count} kopija"
+        },
+        "keepAll": "Zadrži sve",
+        "notDuplicates": "Nisu duplikati"
+      },
+      "pairs": "Mape",
+      "pairLine": {
+        "one": "Zadrži {keep}: odlazi {count} identična kopija iz mape {remove}",
+        "few": "Zadrži {keep}: odlaze {count} identične kopije iz mape {remove}",
+        "other": "Zadrži {keep}: odlazi {count} identičnih kopija iz mape {remove}"
+      },
+      "review": "Što plan radi",
+      "planning": "Izrada plana…",
+      "trashGroup": {
+        "one": "{count} datoteka ide u {trash}",
+        "few": "{count} datoteke idu u {trash}",
+        "other": "{count} datoteka ide u {trash}"
+      },
+      "hideGroup": {
+        "one": "{count} datoteka se skriva",
+        "few": "{count} datoteke se skrivaju",
+        "other": "{count} datoteka se skriva"
+      },
+      "hideNote": "Skrivena datoteka ostaje gdje jest.",
+      "stayGroup": {
+        "one": "{count} datoteka ostaje",
+        "few": "{count} datoteke ostaju",
+        "other": "{count} datoteka ostaje"
+      },
+      "stays": {
+        "keeper": "Kopije koje zadržavaš",
+        "myLanguages": "Jedina kopija za neki od tvojih jezika",
+        "keepBoth": "Zadržava se svaka kopija",
+        "lastCopy": "Posljednja kopija nekog fonta",
+        "active": "Aktivne kopije",
+        "system": "U mapi sustavskih fontova",
+        "keptByOtherSet": "Zadržano zbog drugog fonta u istoj datoteci",
+        "notThere": "Više ne postoji",
+        "outsideScope": "Izvan mape koju čistiš",
+        "onlyHere": "Nema kopije u mapi koja se zadržava",
+        "otherLevel": "Druga verzija u mapi koja se zadržava"
+      },
+      "answers": {
+        "one": "Odgovoreno je za {count} skupinu, nijedna datoteka se ne premješta",
+        "few": "Odgovoreno je za {count} skupine, nijedna datoteka se ne premješta",
+        "other": "Odgovoreno je za {count} skupina, nijedna datoteka se ne premješta"
+      },
+      "answersNote": "Zapamćeno, pa se više ne prikazuju.",
+      "conflicts": "Različite vrijednosti",
+      "conflictsNote": "Kopija koja odlazi ima drugu vrijednost od kopije koju zadržavaš. Vrijednost zadržane kopije ostaje, osim ako ne preuzmeš drugu.",
+      "field": {
+        "rating": "Ocjena",
+        "license": "Licencija",
+        "notes": "Bilješke"
+      },
+      "stars": {
+        "one": "{count} zvjezdica",
+        "few": "{count} zvjezdice",
+        "other": "{count} zvjezdica"
+      },
+      "seats": {
+        "one": "{count} korisničko mjesto",
+        "few": "{count} korisnička mjesta",
+        "other": "{count} korisničkih mjesta"
+      },
+      "noLicense": "Bez licencije",
+      "keepValue": "Zadrži {value}",
+      "takeValue": "Preuzmi {value} iz datoteke {file}",
+      "frees": "Oslobađa {size}",
+      "applyTrash": {
+        "one": "Premjesti {count} datoteku u {trash}",
+        "few": "Premjesti {count} datoteke u {trash}",
+        "other": "Premjesti {count} datoteka u {trash}"
+      },
+      "applyBoth": "Premjesti {trashed} u {trash} i sakrij {hidden}",
+      "applyHide": "Sakrij {hidden}",
+      "applyAnswers": {
+        "one": "Zapamti {count} odgovor",
+        "few": "Zapamti {count} odgovora",
+        "other": "Zapamti {count} odgovora"
+      },
+      "progressLabel": "Primjena plana",
+      "progress": "{done} od {total} datoteka",
+      "cancel": "Odustani",
+      "cancelling": "Zaustavljanje nakon ove datoteke…",
+      "resultLabel": "Što je čišćenje napravilo",
+      "doneTitle": "Gotovo.",
+      "cancelledTitle": "Otkazano.",
+      "cancelledNote": "Datoteke nakon posljednje obrađene ostaju gdje jesu.",
+      "moved": {
+        "one": "{count} datoteka je premještena u {trash}",
+        "few": "{count} datoteke su premještene u {trash}",
+        "other": "{count} datoteka je premješteno u {trash}"
+      },
+      "hiddenCount": {
+        "one": "{count} datoteka je skrivena",
+        "few": "{count} datoteke su skrivene",
+        "other": "{count} datoteka je skriveno"
+      },
+      "skipped": {
+        "one": "{count} datoteka nije premještena",
+        "few": "{count} datoteke nisu premještene",
+        "other": "{count} datoteka nije premješteno"
+      },
+      "undo": "Poništi",
+      "undoLabel": "Poništi {name}",
+      "seeHistory": "Pogledaj u povijesti"
+    },
+    "history": {
+      "empty": "Još nema čišćenja.",
+      "files": {
+        "one": "{count} datoteka",
+        "few": "{count} datoteke",
+        "other": "{count} datoteka"
+      },
+      "sets": {
+        "one": "{count} font",
+        "few": "{count} fonta",
+        "other": "{count} fontova"
+      },
+      "trashed": {
+        "one": "{trash}: {count}",
+        "few": "{trash}: {count}",
+        "other": "{trash}: {count}"
+      },
+      "hidden": {
+        "one": "{count} skrivena",
+        "few": "{count} skrivene",
+        "other": "{count} skrivenih"
+      },
+      "running": "U tijeku",
+      "undone": "Poništeno",
+      "cancelled": "Otkazano",
+      "status": {
+        "planned": "Planirano",
+        "trashed": "Premješteno u {trash}",
+        "restored": "Vraćeno",
+        "skipped": "Nije premješteno",
+        "failed": "Ne može se vratiti"
+      },
+      "hiddenStatus": {
+        "trashed": "Skriveno",
+        "restored": "Ponovno prikazano"
+      },
+      "undoSession": "Poništi sve",
+      "undoSessionLabel": "Poništi sve iz čišćenja {name}",
+      "undoFile": "Vrati",
+      "undoFileLabel": "Vrati {file}",
+      "retry": "Pokušaj ponovno"
+    },
+    "hidden": {
+      "empty": "Nema skrivenih kopija.",
+      "body": "Kopija koju sakriješ ostaje gdje jest i izlazi iz knjižnice.",
+      "at": "Skriveno {date}",
+      "kept": "{file} se zadržava",
+      "otherFile": "Na ovoj je putanji sada druga datoteka.",
+      "show": "Ponovno prikaži",
+      "showLabel": "Ponovno prikaži {file}"
+    },
+    "folders": {
+      "heading": "Mape u kojima su isti fontovi",
+      "lead": "Odluči o cijeloj mapi odjednom. „Zadrži ovu stranu“ planira uklanjanje identičnih kopija s druge strane i ništa više.",
+      "listLabel": "Parovi mapa, prvo najveća ušteda",
+      "containedIn": "{a} je sadržana u mapi {b}",
+      "and": "{a} i {b} dijele fontove",
+      "contained": "Sadržana",
+      "share": "zajedničko: {share}",
+      "frees": "Može se osloboditi do {size}",
+      "open": "Prikaži datoteke",
+      "openName": "Prikaži datoteke mape {name}",
+      "fullPath": "Prikaži punu putanju",
+      "shortPath": "Skrati putanju",
+      "show": "Prikaži u upravitelju datoteka",
+      "inOther": {
+        "one": "{shared} od {count} datoteke nalazi se u drugoj mapi",
+        "few": "{shared} od {count} datoteke nalaze se u drugoj mapi",
+        "other": "{shared} od {count} datoteka nalazi se u drugoj mapi"
+      },
+      "onlyHere": {
+        "one": "{count} samo ovdje",
+        "few": "{count} samo ovdje",
+        "other": "{count} samo ovdje"
+      },
+      "keep": "Zadrži ovu stranu",
+      "keepName": "Zadrži ovu stranu: {name}",
+      "protected": {
+        "sourceRoot": "Mapa koju si dodao nikad se ne uklanja u cijelosti",
+        "systemFolder": "Iz mape sustavskih fontova nikad se ništa ne uklanja",
+        "libraryFolder": "Mapa knjižnice nikad se ne uklanja u cijelosti"
+      },
+      "covers": {
+        "one": "U planu: {count} identična kopija u mapi {folder} ({size}) ide u {trash}. Ništa više.",
+        "few": "U planu: {count} identične kopije u mapi {folder} ({size}) idu u {trash}. Ništa više.",
+        "other": "U planu: {count} identičnih kopija u mapi {folder} ({size}) ide u {trash}. Ništa više."
+      },
+      "takeBackName": "Povuci {name}",
+      "otherLevels": {
+        "one": "Još {count} font nalazi se u obje mape u drugoj datoteci. Ostaje u redu skupina.",
+        "few": "Još {count} fonta nalaze se u obje mape u drugoj datoteci. Ostaju u redu skupina.",
+        "other": "Još {count} fontova nalazi se u obje mape u drugoj datoteci. Ostaju u redu skupina."
+      },
+      "backToPairs": "Svi parovi mapa",
+      "files": {
+        "both": {
+          "one": "U obje mape: {count} datoteka",
+          "few": "U obje mape: {count} datoteke",
+          "other": "U obje mape: {count} datoteka"
+        },
+        "differ": {
+          "one": "U obje, ali nisu identične: {count} datoteka",
+          "few": "U obje, ali nisu identične: {count} datoteke",
+          "other": "U obje, ali nisu identične: {count} datoteka"
+        },
+        "onlyA": {
+          "one": "Samo u mapi {a}: {count} datoteka",
+          "few": "Samo u mapi {a}: {count} datoteke",
+          "other": "Samo u mapi {a}: {count} datoteka"
+        },
+        "onlyB": {
+          "one": "Samo u mapi {b}: {count} datoteka",
+          "few": "Samo u mapi {b}: {count} datoteke",
+          "other": "Samo u mapi {b}: {count} datoteka"
+        },
+        "none": "Nema datoteka.",
+        "more": "Prikaži više"
+      },
+      "empty": "Nijedne mape ne sadrže iste fontove."
+    },
+    "rules": {
+      "heading": "Jezici na kojima radim",
+      "body": "Za kopiju koja jedina pokriva neki od ovih jezika nikad se ne preporučuje uklanjanje.",
+      "none": "Nijedan jezik nije postavljen.",
+      "change": "Promijeni ih u Postavke › Jezici"
+    },
+    "policy": {
+      "heading": "Koju kopiju zadržati",
+      "body": "Pravila biraju koja kopija u skupini ostaje. Kopija koja pobijedi po nekom pravilu dobiva skupinu; kod neriješenog odlučuje sljedeće pravilo.",
+      "rulesLabel": "Pravila, najvažnije prvo",
+      "guard": {
+        "title": "Zaštita jezika",
+        "on": "Uvijek uključena",
+        "body": "Za kopiju koja jedina pokriva neki od tvojih jezika nikad se ne preporučuje uklanjanje.",
+        "notSet": "Postavi svoje jezike u Postavke › Jezici kako bi ih zaštita mogla čuvati."
+      },
+      "rule": {
+        "myLanguages": "Pokriva više mojih jezika",
+        "myLanguagesLocl": "Ima lokalne oblike (locl) za više mojih jezika",
+        "newestVersion": "Najnovija verzija",
+        "format": "Format, mojim redoslijedom",
+        "variable": "Varijabilni ispred statičnog",
+        "mostGlyphs": "Najviše glifova",
+        "preferredFolder": "U mapi kojoj dajem prednost",
+        "libraryFolder": "U mapi knjižnice",
+        "userMetadata": "Nosi više mojih favorita, ocjena, oznaka, bilješki, zbirki i setova",
+        "activeOrRequested": "Aktivan ili ga traži neki dokument",
+        "path": "Na kraju: putanja, od A do Ž. Ovo pravilo uvijek zaključuje popis, pa odgovor nikad ne ovisi o slučaju."
+      },
+      "use": "Primijeni pravilo „{name}“",
+      "formats": {
+        "open": {
+          "one": "{count} format",
+          "few": "{count} formata",
+          "other": "{count} formata"
+        },
+        "label": "Formati, najbolji prvo",
+        "remove": "Ukloni {name}",
+        "add": "Dodaj format",
+        "rest": "Format koji nije na ovom popisu dolazi nakon svih formata s popisa."
+      },
+      "folders": {
+        "open": {
+          "one": "{count} mapa",
+          "few": "{count} mape",
+          "other": "{count} mapa"
+        },
+        "label": "Mape kojima daješ prednost, najbolja prvo",
+        "remove": "Ukloni {name}",
+        "add": "Dodaj mapu…",
+        "pick": "Odaberi mapu kojoj daješ prednost",
+        "none": "Nijedna mapa nije postavljena."
+      },
+      "preview": {
+        "keeper": {
+          "one": "S ovim pravilima {count} skupina dobiva kopiju koja ostaje,",
+          "few": "S ovim pravilima {count} skupine dobivaju kopiju koja ostaje,",
+          "other": "S ovim pravilima {count} skupina dobiva kopiju koja ostaje,"
+        },
+        "keepBoth": {
+          "one": "za {count} skupinu vrijedi „zadrži obje“,",
+          "few": "za {count} skupine vrijedi „zadrži obje“,",
+          "other": "za {count} skupina vrijedi „zadrži obje“,"
+        },
+        "changed": {
+          "one": "a mijenja se {count} preporuka.",
+          "few": "a mijenjaju se {count} preporuke.",
+          "other": "a mijenja se {count} preporuka."
+        }
+      },
+      "save": "Spremi",
+      "default": "Vrati na zadano",
+      "unsaved": "Još nije spremljeno",
+      "saved": "Pravila su spremljena.",
+      "defaultLoaded": "Učitana su zadana pravila. Spremi ih ako ih želiš zadržati."
+    },
+    "commands": {
+      "find": "Pronađi duplikate",
+      "showCopies": "Prikaži kopije fonta {name}"
+    },
+    "mark": {
+      "copies": {
+        "one": "{count} kopija",
+        "few": "{count} kopije",
+        "other": "{count} kopija"
+      },
+      "title": "Prikaži kopije fonta {name}"
+    },
+    "decisions": {
+      "answer": {
+        "keepBoth": "Zadrži obje",
+        "notDuplicates": "Nisu duplikati"
+      },
+      "outdated": "Jedna se kopija u međuvremenu promijenila: skupina se ponovno prikazuje.",
+      "takeBackLabel": "Povuci odgovor za {name}",
+      "empty": "Nema zapamćenih odluka.",
+      "body": "Skupina za koju odgovoriš „zadrži obje“ ili „nisu duplikati“ više se ne prikazuje."
+    }
+  },
+  "reorder": {
+    "move": "Premjesti {name}",
+    "hint": "Povuci ili pritisni tipke sa strelicama gore i dolje za premještanje",
+    "moved": "{name} je premješten na mjesto {position} od {count}."
+  },
+  "duplicatesNotice": {
+    "label": "Pronađene kopije",
+    "added": {
+      "one": "Dodana je mapa {folder} · {count} font",
+      "few": "Dodana je mapa {folder} · {count} fonta",
+      "other": "Dodana je mapa {folder} · {count} fontova"
+    },
+    "copies": {
+      "one": "{count} datoteka je kopija fonta koji već imaš",
+      "few": "{count} datoteke su kopije fontova koje već imaš",
+      "other": "{count} datoteka su kopije fontova koje već imaš"
+    },
+    "review": "Pregledaj",
+    "dismiss": "Odbaci"
+  }
+}
