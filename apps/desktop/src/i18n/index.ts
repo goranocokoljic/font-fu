@@ -273,13 +273,18 @@ export interface ErrorView {
   code: string | null;
 }
 
-/** A value that reads as a number (`10240`, `2.5`); formatted for the language. */
+/** A value that reads as a number (`10240`, `2.5`). */
 const NUMBER = /^-?\d+(\.\d+)?$/;
-/** Values that are numbers but not amounts (an id, a version's major): shown as they are. */
-const NOT_AN_AMOUNT = /^(id|index|major|code)$|Id$/;
+/**
+ * The values of the error codes that are amounts (`settings.cacheSizeOutOfRange`'s
+ * `{max}`, `font.ambiguous`'s `{count}`): only these are formatted for the language.
+ * Every other value is shown as it is, digits too: a code point (`0416`), a face or
+ * source number, a version, a name the user typed (`2024`).
+ */
+const AMOUNTS = new Set(['min', 'max', 'count', 'value']);
 
 function errorValue(name: string, value: string, tag: string): string {
-  if (!NUMBER.test(value) || NOT_AN_AMOUNT.test(name)) return value;
+  if (!AMOUNTS.has(name) || !NUMBER.test(value)) return value;
   return numberFormatOf(tag).format(Number(value));
 }
 

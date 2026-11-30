@@ -316,6 +316,40 @@ describe('errorMessage', () => {
     expect(errorMessage(coreError('source.notFound', { id: '12345' }))).toContain('12345');
   });
 
+  it('shows every value that is not an amount as it is: a code point, a face, a name', () => {
+    for (const tag of ['en', 'de']) {
+      setLocale(tag);
+      expect(errorMessage(coreError('character.notFound', { codePoint: '0416' })), tag).toMatch(
+        /U\+0416\b/,
+      );
+      const glyph = coreError('glyph.notFound', { glyph: 'a', codePoint: '2014', face: '12345' });
+      expect(errorMessage(glyph), tag).toMatch(/U\+2014\b/);
+      expect(errorMessage(glyph), tag).toContain('12345');
+      const taken = errorParts(coreError('collection.nameTaken', { name: '2024' }));
+      expect(
+        taken.parts.filter((p) => p.value).map((p) => p.text),
+        tag,
+      ).toEqual(['2024']);
+    }
+  });
+
+  it("in English says every code with its sample exactly as the core's sentence", () => {
+    setLocale('en');
+    for (const key of ERROR_CODES) {
+      const e = coreError(key);
+      // An amount is formatted for the language (10240 → 10,240); nothing else changes.
+      const amounts = Object.fromEntries(
+        Object.entries(ERROR_KEYS[key].sample).map(([n, v]) => [
+          n,
+          ['min', 'max', 'count', 'value'].includes(n) && /^\d+$/.test(v)
+            ? Number(v).toLocaleString('en')
+            : v,
+        ]),
+      );
+      expect(errorMessage(e), key).toBe(renderErrorMessage(ERROR_KEYS[key].message, amounts));
+    }
+  });
+
   it("an error without a code shows the general line of its kind and the core's sentence", () => {
     setLocale('de');
     expect(errorParts(keyless)).toEqual({
