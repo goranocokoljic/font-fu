@@ -31,7 +31,9 @@
   "language": {
     "label": "Jezik aplikacije",
     "system": "Sustav ({name})",
-    "hint": "„Sustav“ prati jezik tvojeg računala; engleski kad ga aplikacija nema."
+    "hint": "„Sustav“ prati jezik tvojeg računala; engleski kad ga aplikacija nema.",
+    "mistake": "Pronašao si pogrešku u ovom prijevodu?",
+    "improve": "Pomozi ga poboljšati."
   },
   "languagePicker": {
     "add": "Dodaj jezik"

@@ -22,6 +22,7 @@ describe('languageChoices', () => {
       'de', // Deutsch
       'es', // Español
       'fr', // Français
+      'hr', // Hrvatski
       'it', // Italiano
       'pt-br', // Português (Brasil)
       'sr-latn', // Srpski (latinica)
