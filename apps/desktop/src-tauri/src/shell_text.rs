@@ -293,6 +293,28 @@ mod tests {
     }
 
     #[test]
+    fn french_labels_the_menu_and_the_tray_with_its_plural_forms() {
+        // E59.7: fr.json is embedded like every catalog; French counts 0 and 1
+        // as `one` and a whole million as `many`, and the zero form wins for 0.
+        assert!(is_known("fr"));
+        assert_eq!(text("fr", "shell.tray.open"), "Ouvrir Font Fu");
+        assert_eq!(text("fr", "shell.settings"), "Paramètres…");
+        assert_eq!(text("fr", "shell.duplicates"), "Doublons");
+        assert_eq!(
+            text("fr", "shell.helpPages.keyboard-shortcuts"),
+            "Raccourcis clavier"
+        );
+        let key = "shell.tray.active";
+        assert_eq!(count("fr", key, 0), "Aucune police active");
+        assert_eq!(count("fr", key, 1), "1 police active");
+        assert_eq!(count("fr", key, 3), "3 polices actives");
+        assert_eq!(count("fr", key, 1_000_000), "1000000 de polices actives");
+        assert_eq!(initial_locale(Language::Fr), "fr");
+        assert_eq!(resolve("fr-FR").as_deref(), Some("fr"));
+        assert_eq!(resolve("fr-CA").as_deref(), Some("fr"));
+    }
+
+    #[test]
     fn english_labels_match_the_core_and_the_help_pages() {
         use fm_core::lifecycle;
         assert_eq!(text("en", "shell.tray.open"), lifecycle::MENU_OPEN);

@@ -155,6 +155,80 @@ describe('locale catalogs', () => {
   }
 });
 
+/** Every message of `catalog` as `[dotted.key, text]`, each plural form on its own. */
+function texts(catalog: Catalog, prefix = ''): [string, string][] {
+  return Object.entries(catalog).flatMap(([k, v]): [string, string][] =>
+    typeof v === 'string' ? [[`${prefix}${k}`, v]] : texts(v as Catalog, `${prefix}${k}.`),
+  );
+}
+
+describe('French (E59.7)', () => {
+  const NNBSP = '\u202F';
+  const fr = texts(CATALOGS.fr!);
+  afterEach(() => setLocale('en'));
+
+  it('puts a narrow no-break space before ; : ? ! and inside « »', () => {
+    // A mark that ends a word: a space or the end follows ("U+4??." and "https://" are no such mark).
+    const bad = fr.filter(
+      ([, text]) =>
+        /(?<!\u202F)[;:?!](?=\s|$)/u.test(text) ||
+        /«(?!\u202F)|(?<!\u202F)»/u.test(text) ||
+        /[\u0020\u00A0][;:?!»]|«[\u0020\u00A0]/u.test(text),
+    );
+    expect(bad).toEqual([]);
+    expect(
+      fr.some(([, text]) => text.includes(`«${NNBSP}`)),
+      'the check sees quotes',
+    ).toBe(true);
+    expect(
+      fr.some(([, text]) => text.includes(`${NNBSP}:`)),
+      'the check sees colons',
+    ).toBe(true);
+  });
+
+  it('writes the apostrophe ’ and quotes with « », never straight or English quotes, and no !', () => {
+    expect(fr.filter(([, text]) => /['"“”‘]/.test(text))).toEqual([]);
+    expect(fr.filter(([, text]) => text.includes('!'))).toEqual([]);
+    expect(fr.some(([, text]) => text.includes('’'))).toBe(true);
+  });
+
+  it('says the glossary words (police, graisse, doublon, étiquette …), not the English ones', () => {
+    // Names stay English (the glossary's "Never translated"): the app, services, licenses, the CLI.
+    const names =
+      /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|fm duplicates/g;
+    const all = fr.map(([, text]) => text.replace(names, '')).join('\n');
+    // "face": one face of a family is a "style" in the glossary (fr), never "face".
+    for (const english of [
+      /\bfonts?\b/i,
+      /\bfaces?\b/i,
+      /\bweight\b/i,
+      /\bduplicates?\b/i,
+      /\btags?\b/i,
+    ])
+      expect(all, String(english)).not.toMatch(english);
+    for (const word of [
+      'police',
+      'graisse',
+      'doublon',
+      'étiquette',
+      'fonderie',
+      'approche',
+      'interligne',
+    ])
+      expect(all, word).toContain(word);
+  });
+
+  it('counts 0 and 1 as one, a whole million as many, the rest as other', () => {
+    setLocale('fr');
+    expect(t('sources.fonts', { count: 0 })).toBe('0 police');
+    expect(t('sources.fonts', { count: 1 })).toBe('1 police');
+    expect(t('sources.fonts', { count: 2 })).toBe('2 polices');
+    expect(t('sources.fonts', { count: 1_000_000 })).toBe(`1${NNBSP}000${NNBSP}000 de polices`);
+    // Where English gives a zero form, French gives one too, and it wins for 0.
+    expect(t('shell.tray.active', { count: 0 })).toBe('Aucune police active');
+  });
+});
+
 describe('t', () => {
   it('reads a message in the locale, fills placeholders and falls back to English', () => {
     expect(t('common.close')).toBe('Close');
@@ -197,8 +271,8 @@ describe('t', () => {
 describe('resolveLocale', () => {
   it('follows the OS for System and falls back to English', () => {
     expect(resolveLocale('system', ['de-AT', 'en-US'])).toBe('de');
-    expect(resolveLocale(undefined, ['fr-FR', 'de'])).toBe('de');
-    expect(resolveLocale('system', ['fr-FR', 'ja'])).toBe('en');
+    expect(resolveLocale(undefined, ['ja-JP', 'de'])).toBe('de');
+    expect(resolveLocale('system', ['ja-JP', 'ko'])).toBe('en');
     expect(resolveLocale('system', [])).toBe('en');
   });
 
@@ -211,6 +285,12 @@ describe('resolveLocale', () => {
     for (const os of ['es', 'es-ES', 'es-MX', 'es-419', 'es-AR'])
       expect(resolveLocale('system', [os, 'en-US']), os).toBe('es');
     expect(resolveLocale('es', ['de-DE'])).toBe('es');
+  });
+
+  it('finds French for a French system, from France, Canada, Belgium or Switzerland (E59.7)', () => {
+    for (const os of ['fr', 'fr-FR', 'fr-CA', 'fr-BE', 'fr-CH'])
+      expect(resolveLocale('system', [os, 'en-US']), os).toBe('fr');
+    expect(resolveLocale('fr', ['de-DE'])).toBe('fr');
   });
 
   it('reads a language whose catalog is not there yet as English (E59.1)', () => {
@@ -400,11 +480,13 @@ describe('errorMessage', () => {
     expect(errorMessage(undefined)).toBe(t('errors.internal'));
   });
 
-  it('every code is said in German without a placeholder left', () => {
-    setLocale('de');
-    for (const key of ERROR_CODES) {
-      const text = errorMessage(coreError(key));
-      expect(text, key).not.toMatch(/[{}]/);
+  it('every code is said in every language without a placeholder left', () => {
+    for (const tag of Object.keys(CATALOGS)) {
+      setLocale(tag as Parameters<typeof setLocale>[0]);
+      for (const key of ERROR_CODES) {
+        const text = errorMessage(coreError(key));
+        expect(text, `${tag}: ${key}`).not.toMatch(/[{}]/);
+      }
     }
   });
 });
@@ -417,11 +499,12 @@ describe("the Compare button's title (E48.8)", () => {
       en: /starts a new comparison with the selected font/,
       de: /beginnt einen neuen Vergleich mit der ausgewählten Schrift/,
       es: /inicia una nueva comparación con la fuente seleccionada/,
+      fr: /lance une nouvelle comparaison avec la police sélectionnée/,
     };
     for (const tag of Object.keys(CATALOGS)) {
       setLocale(tag as Parameters<typeof setLocale>[0]);
       const title = t('home.compareTitle', { chord: 'C' });
-      expect(title, tag).not.toMatch(/\bpin|anheft|heftet|\bfija|\bancla/i);
+      expect(title, tag).not.toMatch(/\bpin|anheft|heftet|\bfija|\bancla|épingl/i);
       expect(newComparison[tag], `${tag}: a check for this locale`).toBeDefined();
       expect(title, tag).toMatch(newComparison[tag]!);
       expect(title, tag).toContain('C');

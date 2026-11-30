@@ -660,3 +660,7 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.6 #740] apps/desktop/src/locales/es.json:2013 — the sidebar heading "CONJUNTOS DE PROYECTO" wraps to two lines and is indented unlike its sibling headings.
 - [E59.6 #740] apps/desktop/src-tauri/src/shell_text.rs:115 — `count` fills `{count}` without number formatting, so the tray says "1000000" where the window says "1.000.000".
 - [E59.6 #740] apps/desktop/src/locales/en.json:912 — `home.selected` is not a counted message, so a language whose words agree with the count (Spanish) reads "1 seleccionadas".
+- [E59.7 #741] apps/desktop/e2e/screens.spec.ts:71 — most @screens states ignore FM_SCREENS_LOCALE, so French overflow beyond the home view is not captured (seen again).
+- [E59.7 #741] apps/desktop/src/views/DuplicatesView.vue:312 — `one` forms like `allPairs` read right only because the caller guards against 0; any locale whose `one` covers 0 (fr, pt-br) depends on that guard.
+- [E59.7 #741] apps/desktop/src/i18n/catalog.test.ts:150 — "names itself" checks only that `meta.name` is a string, not its value.
+- [E59.7 #741] apps/desktop/e2e/compare-icon.spec.ts:180 — the @screens test times out at hover in English too, so its screenshots are never taken.

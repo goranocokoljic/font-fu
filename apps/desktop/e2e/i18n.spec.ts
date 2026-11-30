@@ -29,6 +29,17 @@ function englishOnly(tag: string): RegExp[] {
   const en = flatten(catalog('en'));
   const other = flatten(catalog(tag));
   const translated = new Set(other.values());
+  const words = (text: string) =>
+    text
+      .replace(/\{\w+\}/g, '')
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? [];
+  // Every word of the English is in the translation of the same message: French
+  // "{count} style" counts with the English word, so it is no sign of English.
+  const sameWords = (key: string, text: string) => {
+    const own = new Set(words(other.get(key) ?? ''));
+    return words(text).every((w) => own.has(w));
+  };
   return (
     [...en]
       // A word the language uses too ("Format", "App") is no sign of English.
@@ -36,6 +47,7 @@ function englishOnly(tag: string): RegExp[] {
         ([key, text]) =>
           other.get(key) !== text &&
           !translated.has(text) &&
+          !sameWords(key, text) &&
           /\p{L}{3}/u.test(text.replace(/\{\w+\}/g, '')),
       )
       .filter(([key]) => !key.startsWith('meta.'))
@@ -94,10 +106,11 @@ async function expectNoEnglish(page: Page, tag: string, where: string) {
   expect(english, `${where} shows English catalog strings`).toEqual([]);
 }
 
-// E59.6: every shipped language passes the same checks; a new catalog adds its row.
+// E59.6, E59.7: every shipped language passes the same checks; a new catalog adds its row.
 const LANGUAGES = [
   { tag: 'de', name: 'Deutsch', os: 'de-DE' },
   { tag: 'es', name: 'Español', os: 'es-MX' },
+  { tag: 'fr', name: 'Français', os: 'fr-FR' },
 ];
 
 for (const { tag, name, os } of LANGUAGES) {
