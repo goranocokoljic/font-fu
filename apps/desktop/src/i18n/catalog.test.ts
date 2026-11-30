@@ -801,7 +801,16 @@ describe('Croatian (E59.11)', () => {
   });
 
   it('is ijekavian where the two languages part (mjesto, vrijeme, prije, uvijek, cijeli …)', () => {
-    for (const word of ['mjest', 'vrijem', 'prije', 'uvijek', 'cijel', 'promijen', 'sljedeć', 'ovdje'])
+    for (const word of [
+      'mjest',
+      'vrijem',
+      'prije',
+      'uvijek',
+      'cijel',
+      'promijen',
+      'sljedeć',
+      'ovdje',
+    ])
       expect(all.toLowerCase(), word).toContain(word);
   });
 
