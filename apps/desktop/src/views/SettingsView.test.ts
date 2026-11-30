@@ -322,6 +322,7 @@ describe('Settings window', () => {
       'fr',
       'it',
       'pt-br',
+      'sr-latn',
     ]);
     expect(options.map(([, label]) => label)).toEqual([
       'System (English)',
@@ -331,6 +332,7 @@ describe('Settings window', () => {
       'Français',
       'Italiano',
       'Português (Brasil)',
+      'Srpski (latinica)',
     ]);
     expect(wrapper.get('h2').text()).toBe('Appearance');
     expect(shellLocale.value, 'the native shell is told the locale at start').toBe('en');
@@ -486,6 +488,40 @@ describe('Settings window', () => {
         expect((await client.getSettings()).language).toBe('system');
         expect(shellLocale.value).toBe('pt-br');
         expect(wrapper.get('h2').text()).toBe('Aparência');
+      } finally {
+        wrapper.unmount();
+        languages.mockRestore();
+        setLocale('en');
+      }
+    });
+  }
+
+  it('relabels the window and the native shell in Serbian when Srpski (latinica) is chosen (E59.10)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    try {
+      await pickOption(wrapper.get('[role="combobox"][name="language"]'), 'sr-latn');
+      await flushPromises();
+      expect((await client.getSettings()).language).toBe('sr-latn');
+      expect(wrapper.get('h2').text()).toBe('Izgled');
+      expect(labelOf(wrapper.get('[role="combobox"][name="language"]'))).toBe('Jezik aplikacije');
+      expect(shellLocale.value, 'the Help menu and tray follow the choice').toBe('sr-latn');
+    } finally {
+      wrapper.unmount();
+      await client.updateSettings({ language: 'system' });
+      setLocale('en');
+    }
+  });
+
+  // A Serbian system, in Latin or Cyrillic script or with none named, starts in Serbian (Latin).
+  for (const os of ['sr-Latn-RS', 'sr-Cyrl-RS', 'sr']) {
+    it(`starts in Serbian (Latin) on a ${os} system (E59.10)`, async () => {
+      const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue([os, 'en-US']);
+      shellLocale.value = '';
+      const { wrapper } = await mountAt('/settings?section=appearance');
+      try {
+        expect((await client.getSettings()).language).toBe('system');
+        expect(shellLocale.value).toBe('sr-latn');
+        expect(wrapper.get('h2').text()).toBe('Izgled');
       } finally {
         wrapper.unmount();
         languages.mockRestore();
