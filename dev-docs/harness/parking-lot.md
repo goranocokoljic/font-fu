@@ -650,3 +650,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.3 #737] crates/fm-cli/src/commands.rs:540 — `fm sets export --out` / `fm sets import` read, parse and write set files themselves instead of calling fm-api save_set_file / load_set_file (logic in an adapter).
 - [E59.3 #737] docs/adr/0006-shape-of-the-fm-api-contract.md:50 — still says the rest of fm-core keeps `FmError::uncoded_*` until E59.3; E59.3 removed them.
 - [E59.3 #737] crates/fm-api/src/error_key/tests/source.rs:917 — the source walker scans test-only modules not named tests.rs (e.g. resolve/merge_tests.rs) as production code; a made-up error there would be a false positive.
+
+## 2026-11-30
+
+- [E59.4 #738] apps/desktop/src/stores/problems.ts:385 — a failed undo builds `{ code: 'io', message }` with no `key`, so a German window shows the general io line plus the English sentence and no code.
+- [E59.4 #738] apps/desktop/src/components/ToastMessage.vue:173 — the selectable error code in a toast has no pointer hold, so the toast can time out while its code is being selected.
