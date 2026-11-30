@@ -271,6 +271,28 @@ mod tests {
     }
 
     #[test]
+    fn spanish_labels_the_menu_and_the_tray_with_its_plural_forms() {
+        // E59.6: es.json is embedded like every catalog, and its counted
+        // labels give the `many` form Spanish uses for a whole million.
+        assert!(is_known("es"));
+        assert_eq!(text("es", "shell.tray.open"), "Abrir Font Fu");
+        assert_eq!(text("es", "shell.settings"), "Configuración…");
+        assert_eq!(text("es", "shell.duplicates"), "Duplicados");
+        assert_eq!(
+            text("es", "shell.helpPages.keyboard-shortcuts"),
+            "Atajos de teclado"
+        );
+        let key = "shell.tray.active";
+        assert_eq!(count("es", key, 0), "Ninguna fuente activa");
+        assert_eq!(count("es", key, 1), "1 fuente activa");
+        assert_eq!(count("es", key, 3), "3 fuentes activas");
+        assert_eq!(count("es", key, 1_000_000), "1000000 de fuentes activas");
+        assert_eq!(initial_locale(Language::Es), "es");
+        assert_eq!(resolve("es-MX").as_deref(), Some("es"));
+        assert_eq!(resolve("es-ES").as_deref(), Some("es"));
+    }
+
+    #[test]
     fn english_labels_match_the_core_and_the_help_pages() {
         use fm_core::lifecycle;
         assert_eq!(text("en", "shell.tray.open"), lifecycle::MENU_OPEN);

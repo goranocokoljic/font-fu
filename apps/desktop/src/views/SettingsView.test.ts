@@ -314,8 +314,13 @@ describe('Settings window', () => {
       'System follows the language of your computer; English when the app does not have it.',
     );
     const options = await selectOptions(select);
-    expect(options.map(([value]) => value)).toEqual(['system', 'en', 'de']);
-    expect(options.map(([, label]) => label)).toEqual(['System (English)', 'English', 'Deutsch']);
+    expect(options.map(([value]) => value)).toEqual(['system', 'en', 'de', 'es']);
+    expect(options.map(([, label]) => label)).toEqual([
+      'System (English)',
+      'English',
+      'Deutsch',
+      'Español',
+    ]);
     expect(wrapper.get('h2').text()).toBe('Appearance');
     expect(shellLocale.value, 'the native shell is told the locale at start').toBe('en');
     try {
@@ -341,6 +346,39 @@ describe('Settings window', () => {
       expect((await client.getSettings()).language).toBe('system');
       expect(shellLocale.value).toBe('de');
       expect(wrapper.get('h2').text()).toBe('Darstellung');
+    } finally {
+      wrapper.unmount();
+      languages.mockRestore();
+      setLocale('en');
+    }
+  });
+
+  it('relabels the window and the native shell in Spanish when Español is chosen (E59.6)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    try {
+      await pickOption(wrapper.get('[role="combobox"][name="language"]'), 'es');
+      await flushPromises();
+      expect((await client.getSettings()).language).toBe('es');
+      expect(wrapper.get('h2').text()).toBe('Apariencia');
+      expect(labelOf(wrapper.get('[role="combobox"][name="language"]'))).toBe(
+        'Idioma de la aplicación',
+      );
+      expect(shellLocale.value, 'the Help menu and tray follow the choice').toBe('es');
+    } finally {
+      wrapper.unmount();
+      await client.updateSettings({ language: 'system' });
+      setLocale('en');
+    }
+  });
+
+  it('starts in Spanish on a Spanish system (E59.6)', async () => {
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-MX', 'en-US']);
+    shellLocale.value = '';
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    try {
+      expect((await client.getSettings()).language).toBe('system');
+      expect(shellLocale.value).toBe('es');
+      expect(wrapper.get('h2').text()).toBe('Apariencia');
     } finally {
       wrapper.unmount();
       languages.mockRestore();
