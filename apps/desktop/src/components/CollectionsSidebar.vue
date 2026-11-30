@@ -19,7 +19,7 @@ import UiPopover from './ui/UiPopover.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { COLLECTION_COLORS, collectionColorVar } from '../api/collectionColors';
 import type { CollectionId } from '../api/types';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { useFolded } from './useFolded';
 import { isFontDrag, pickOf, readFontDrop } from '../list/drag';
 import { FmCrossfade } from '../motion';
@@ -30,6 +30,7 @@ import { useFontDragStore, type DropTarget } from '../stores/fontDrag';
 import { useFontListStore } from '../stores/fontList';
 import { useQuickCollectionStore } from '../stores/quickCollection';
 import { useRuleEditorStore } from '../stores/ruleEditor';
+import ErrorText from './ErrorText.vue';
 
 /** The `DataTransfer` type a collection drag carries its id in. */
 const COLLECTION_MIME = 'application/x-fm-collection';
@@ -354,7 +355,7 @@ const { folded, toggle } = useFolded('collections');
         />
       </template>
     </SidebarHead>
-    <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+    <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
     <ul
       v-show="!folded"
       id="fm-collections-list"

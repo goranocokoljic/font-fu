@@ -12,7 +12,7 @@
 // only tags: it is no click, so it never toggles the filter.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type { TagId } from '../api/types';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { isFontDrag, readFontDrop } from '../list/drag';
 import { FmFade } from '../motion';
 import { useFontDragStore, type DropTarget } from '../stores/fontDrag';
@@ -20,6 +20,7 @@ import { useSearchStore } from '../stores/search';
 import { useTaggingStore } from '../stores/tagging';
 import { useTagsStore } from '../stores/tags';
 import SidebarHead from './SidebarHead.vue';
+import ErrorText from './ErrorText.vue';
 
 const tags = useTagsStore();
 const tagging = useTaggingStore();
@@ -119,7 +120,7 @@ function countLabel(n: number): string {
     >
       {{ t('tags.heading') }}
     </SidebarHead>
-    <p v-if="tags.error" role="alert" class="error">{{ errorMessage(tags.error) }}</p>
+    <p v-if="tags.error" role="alert" class="error"><ErrorText :error="tags.error" /></p>
     <ul
       v-show="!tagging.folded"
       id="fm-tags-list"

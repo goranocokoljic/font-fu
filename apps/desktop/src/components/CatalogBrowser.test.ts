@@ -409,7 +409,7 @@ describe('CatalogBrowser: Install (E22.7)', () => {
     const s = w.get('[data-testid="catalog-install-status"]');
     expect(s.attributes('role')).toBe('alert');
     expect(s.text()).toBe(
-      'Lato was not installed. Fonts cannot be installed into a system font folder. Choose another folder.',
+      'Lato was not installed. Fonts cannot be installed into a system font folder. Choose another folder. Error code install.systemFolderChosen',
     );
     expect(useSettingsStore().settings?.downloadFolder ?? null).toBeNull();
   });

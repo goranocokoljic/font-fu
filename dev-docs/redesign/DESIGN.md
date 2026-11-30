@@ -317,6 +317,17 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
 - **Localisation and direction:** every string goes through `i18n` (`t(...)`), never a
   literal; layout uses logical properties (`margin-inline-start`, not `margin-left`) so the
   RTL chrome keeps working — `styles/logical.test.ts` enforces this.
+- **Errors (E59.4):** an error is said in the language of the app by its own code
+  (`errors.<code>` in the catalogs), with its values as they are: a path or a name in
+  `<bdi>`, a number formatted for the language. Its code stands with it wherever the window
+  shows it — a toast, a dialog, an inline note, a Problems row: after the message (or under
+  it), small (`--fm-text-xs`), in the quiet text colour (`--fm-muted`; on a toast's dark
+  ground a mix of its own colours), in the monospace token (`--fm-font-mono`), selectable,
+  never translated, and read by a screen reader after the message, named ("Error code").
+  One component does it: `ErrorText` (message, values, code) or `ErrorCode` (the code
+  alone, next to a message said by a sentence of its own). A toast for an error has
+  Copy, which copies the message with its code. An error without a code (a bug, an older
+  core) shows the general line of its kind and the core's own sentence under it.
 - **Cross-platform:** no Windows-only or macOS-only assumptions in CSS (scrollbars, fonts,
   title bar). Custom overlay scrollbars everywhere.
 

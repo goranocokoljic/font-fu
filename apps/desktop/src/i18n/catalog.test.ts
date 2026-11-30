@@ -4,7 +4,9 @@ import {
   CATALOGS,
   FALLBACK_LOCALE,
   LOCALES,
+  errorCode,
   errorMessage,
+  errorParts,
   formatDate,
   formatNumber,
   locale,
@@ -15,6 +17,8 @@ import {
   type MessageKey,
   type PluralForms,
 } from '.';
+import { renderErrorMessage } from '../api/errorKeys';
+import { ERROR_KEYS, type ApiError, type ErrorKey } from '../api/types';
 
 type Entry = string | PluralForms | Catalog;
 
@@ -55,10 +59,7 @@ function compare(catalog: Catalog) {
     placeholders: [...en.entries()]
       .filter(
         ([k, v]) =>
-          other.has(k) &&
-          // English shows the core's own sentence for an error; others say it by code.
-          !k.startsWith('errors.') &&
-          placeholders(other.get(k)!.text).join() !== placeholders(v.text).join(),
+          other.has(k) && placeholders(other.get(k)!.text).join() !== placeholders(v.text).join(),
       )
       .map(([k]) => k),
   };
@@ -230,23 +231,175 @@ describe('resolveLocale', () => {
   });
 });
 
+const ERROR_CODES = Object.keys(ERROR_KEYS) as ErrorKey[];
+/** The nine general lines, one per kind, for an error without a code of its own. */
+const KINDS = [
+  'notFound',
+  'invalidRequest',
+  'conflict',
+  'permissionDenied',
+  'unsupported',
+  'busy',
+  'io',
+  'cancelled',
+  'internal',
+];
+
+/** The error `key` as the core sends it: its English sentence filled from `params`. */
+function coreError(
+  key: ErrorKey,
+  params: Record<string, string> = ERROR_KEYS[key].sample,
+): ApiError {
+  const info = ERROR_KEYS[key];
+  return {
+    code: info.code,
+    message: renderErrorMessage(info.message, params),
+    detail: null,
+    key,
+    params,
+  };
+}
+
+describe('the errors group (E59.4)', () => {
+  const en = flatten(CATALOGS[FALLBACK_LOCALE]);
+
+  it("en.json says every code of the generated list in the core's own sentence", () => {
+    const missing = ERROR_CODES.filter((key) => !en.has(`errors.${key}`));
+    expect(missing).toEqual([]);
+    for (const key of ERROR_CODES) {
+      const { sample } = ERROR_KEYS[key];
+      const message = en.get(`errors.${key}`)!.text;
+      expect(renderErrorMessage(message, sample), key).toBe(
+        renderErrorMessage(ERROR_KEYS[key].message, sample),
+      );
+    }
+  });
+
+  it('en.json has no error message but the codes of the list and the nine general lines', () => {
+    const known = new Set([...ERROR_CODES, ...KINDS].map((k) => `errors.${k}`));
+    const extra = [...en.keys()].filter((k) => k.startsWith('errors.') && !known.has(k));
+    expect(extra).toEqual([]);
+    for (const kind of KINDS) expect(en.get(`errors.${kind}`)?.text, kind).toBeTruthy();
+  });
+
+  it('the comparison holds an error message to the placeholders of English', () => {
+    const report = compare({ errors: { folder: { notFound: 'Der Ordner fehlt.' } } });
+    expect(report.placeholders).toEqual(['errors.folder.notFound']);
+  });
+});
+
 describe('errorMessage', () => {
-  const error = { code: 'notFound' as const, message: 'This face is gone.', detail: null };
+  const keyless = { code: 'notFound' as const, message: 'This face is gone.', detail: null };
 
-  it("shows the core's English message in English", () => {
-    expect(errorMessage(error)).toBe('This face is gone.');
+  it("shows the core's sentence in English, with the code beside it", () => {
+    const e = coreError('folder.notFound', { path: 'D:\\Fonts\\Gone' });
+    expect(errorMessage(e)).toBe(e.message);
+    expect(errorCode(e)).toBe('folder.notFound');
+    expect(errorMessage(keyless)).toBe('This face is gone.');
+    expect(errorCode(keyless)).toBeNull();
   });
 
-  it('shows the catalog message for the code in another locale', () => {
+  it("says the code's message in another locale, with its values as they are", () => {
     setLocale('de');
-    expect(errorMessage(error)).toBe('Das Gesuchte wurde nicht gefunden.');
-    expect(errorMessage({ ...error, code: 'busy' })).toMatch(/andere Aufgabe/);
+    const e = coreError('folder.notFound', { path: 'D:\\Fonts\\Gone' });
+    expect(errorMessage(e)).toBe('Der Ordner D:\\Fonts\\Gone wurde nicht gefunden.');
+    const view = errorParts(e);
+    expect(view.parts.filter((p) => p.value).map((p) => p.text)).toEqual(['D:\\Fonts\\Gone']);
+    expect(view).toMatchObject({ detail: null, code: 'folder.notFound' });
+    expect(errorCode(e)).toBe('folder.notFound');
   });
 
-  it("falls back to the core's message for a code the catalog does not know", () => {
+  it('formats a number for the language, and leaves an id as it is', () => {
     setLocale('de');
-    expect(errorMessage({ code: 'fromTheFuture', message: 'New problem.' })).toBe('New problem.');
-    expect(errorMessage(new Error('boom'))).toBe(t('errors.internal', { message: '' }));
+    const size = coreError('settings.cacheSizeOutOfRange', { min: '64', max: '10240' });
+    expect(errorMessage(size)).toContain('10.240');
+    expect(errorMessage(coreError('source.notFound', { id: '12345' }))).toContain('12345');
+  });
+
+  it('shows every value that is not an amount as it is: a code point, a face, a name', () => {
+    for (const tag of ['en', 'de']) {
+      setLocale(tag);
+      expect(errorMessage(coreError('character.notFound', { codePoint: '0416' })), tag).toMatch(
+        /U\+0416\b/,
+      );
+      const glyph = coreError('glyph.notFound', { glyph: 'a', codePoint: '2014', face: '12345' });
+      expect(errorMessage(glyph), tag).toMatch(/U\+2014\b/);
+      expect(errorMessage(glyph), tag).toContain('12345');
+      const taken = errorParts(coreError('collection.nameTaken', { name: '2024' }));
+      expect(
+        taken.parts.filter((p) => p.value).map((p) => p.text),
+        tag,
+      ).toEqual(['2024']);
+    }
+  });
+
+  it("in English says every code with its sample exactly as the core's sentence", () => {
+    setLocale('en');
+    for (const key of ERROR_CODES) {
+      const e = coreError(key);
+      // An amount is formatted for the language (10240 → 10,240); nothing else changes.
+      const amounts = Object.fromEntries(
+        Object.entries(ERROR_KEYS[key].sample).map(([n, v]) => [
+          n,
+          ['min', 'max', 'count', 'value'].includes(n) && /^\d+$/.test(v)
+            ? Number(v).toLocaleString('en')
+            : v,
+        ]),
+      );
+      expect(errorMessage(e), key).toBe(renderErrorMessage(ERROR_KEYS[key].message, amounts));
+    }
+  });
+
+  it("an error without a code shows the general line of its kind and the core's sentence", () => {
+    setLocale('de');
+    expect(errorParts(keyless)).toEqual({
+      parts: [{ text: 'Das Gesuchte wurde nicht gefunden.', value: false }],
+      detail: 'This face is gone.',
+      code: null,
+    });
+    expect(errorMessage(keyless)).toBe('Das Gesuchte wurde nicht gefunden. This face is gone.');
+    expect(errorMessage({ ...keyless, code: 'busy' })).toMatch(/andere Aufgabe/);
+  });
+
+  it("a code the catalog does not know (a newer core) keeps the code and the core's sentence", () => {
+    setLocale('de');
+    const newer = {
+      code: 'conflict' as const,
+      message: 'The thing is new.',
+      key: 'thing.fromTheFuture',
+      params: {},
+    };
+    expect(errorParts(newer)).toEqual({
+      parts: [{ text: t('errors.conflict'), value: false }],
+      detail: 'The thing is new.',
+      code: 'thing.fromTheFuture',
+    });
+    setLocale('en');
+    expect(errorMessage(newer)).toBe('The thing is new.');
+  });
+
+  it('a value the error lacks falls back to the general line, not a hole', () => {
+    setLocale('de');
+    const e = { ...coreError('folder.notFound'), params: {} };
+    expect(errorParts(e).parts[0]!.text).toBe(t('errors.notFound'));
+    expect(errorParts(e).detail).toBe(e.message);
+  });
+
+  it('anything that is not an ApiError shows the general internal line in another locale', () => {
+    setLocale('de');
+    expect(errorMessage({ code: 'fromTheFuture', message: 'New problem.' })).toBe(
+      `${t('errors.internal')} New problem.`,
+    );
+    expect(errorMessage(new Error('boom'))).toBe(`${t('errors.internal')} boom`);
+    expect(errorMessage(undefined)).toBe(t('errors.internal'));
+  });
+
+  it('every code is said in German without a placeholder left', () => {
+    setLocale('de');
+    for (const key of ERROR_CODES) {
+      const text = errorMessage(coreError(key));
+      expect(text, key).not.toMatch(/[{}]/);
+    }
   });
 });
 

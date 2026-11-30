@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
-import type { ApiError, Catalog, Event, FamilyHit, SetupStep, Source } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import type { Catalog, Event, FamilyHit, SetupStep, Source } from '../api/types';
+import { errorCode, errorMessage, t } from '../i18n';
 import { useCatalogsStore } from './catalogs';
 import { useSettingsStore } from './settings';
 import { useSourcesStore } from './sources';
@@ -41,6 +41,8 @@ export interface RefusedFolder {
   key: number;
   path: string;
   message: string;
+  /** The error's own code, shown after the message (E59.4). */
+  code: string | null;
 }
 
 /** The families the right pane shows: the first ones found in the chosen folders. */
@@ -71,10 +73,14 @@ export const useSetupStore = defineStore('setup', () => {
   const refused = ref<RefusedFolder[]>([]);
   /** A failed remove, by source: its row shows the API's message. */
   const removeErrors = ref<Record<number, string>>({});
+  /** The code of each failed remove's error, by source (E59.4). */
+  const removeErrorCodes = ref<Record<number, string | null>>({});
   /** The first families found in the chosen folders, and how many there are. */
   const found = ref<{ families: FamilyHit[]; total: number }>({ families: [], total: 0 });
   /** The answer to a step (Skip) failed; shown under the actions. */
   const error = ref<string | null>(null);
+  /** The code of `error`'s failure, shown after it (E59.4). */
+  const errorCodeOf = ref<string | null>(null);
   /** The catalogs screen: where downloaded fonts go. */
   const place = ref<DownloadPlace>('other');
   /** The font folder chosen with "Inside my font folder". */
@@ -83,6 +89,18 @@ export const useSetupStore = defineStore('setup', () => {
   const otherFolder = ref<string | null>(null);
   /** The API refused the download folder; the catalogs screen shows its message. */
   const folderError = ref<string | null>(null);
+  /** The code of `folderError`'s failure (E59.4). */
+  const folderErrorCode = ref<string | null>(null);
+
+  /** Shows a failure (an error, said in the UI's language with its code), a text, or nothing. */
+  function setError(e: unknown): void {
+    error.value = e == null ? null : typeof e === 'string' ? e : errorMessage(e);
+    errorCodeOf.value = e == null || typeof e === 'string' ? null : errorCode(e);
+  }
+  function setFolderError(e: unknown): void {
+    folderError.value = e == null ? null : typeof e === 'string' ? e : errorMessage(e);
+    folderErrorCode.value = e == null || typeof e === 'string' ? null : errorCode(e);
+  }
   /**
    * The updates screen's switch, "Check for updates automatically": on at a first start (the
    * owner's decision: Finish is the user action rule 7 asks for), the saved setting when the
@@ -158,8 +176,9 @@ export const useSetupStore = defineStore('setup', () => {
     index.value = 0;
     refused.value = [];
     removeErrors.value = {};
-    error.value = null;
-    folderError.value = null;
+    removeErrorCodes.value = {};
+    setError(null);
+    setFolderError(null);
     placeChosen = false;
     otherFolder.value = null;
     visible.value = true;
@@ -199,13 +218,13 @@ export const useSetupStore = defineStore('setup', () => {
       (settings.settings?.checkUpdatesAutomatically === true) !== on &&
       !(await settings.update({ checkUpdatesAutomatically: on }))
     ) {
-      error.value = errorMessage(settings.error);
+      setError(settings.error);
       return false;
     }
     try {
       await useClient().answerSetupStep({ step: 'updates', answer: 'answered' });
     } catch (e) {
-      error.value = (e as ApiError).message;
+      setError(e);
       return false;
     }
     return true;
@@ -244,7 +263,7 @@ export const useSetupStore = defineStore('setup', () => {
   function choosePlace(next: DownloadPlace): void {
     place.value = next === 'fontFolder' && !canPlaceInFontFolder.value ? 'other' : next;
     placeChosen = true;
-    folderError.value = null;
+    setFolderError(null);
   }
 
   function chooseFontFolder(id: number): void {
@@ -258,7 +277,7 @@ export const useSetupStore = defineStore('setup', () => {
     try {
       path = await useClient().pickFolder(t('catalogs.install.folderTitle'));
     } catch (e) {
-      folderError.value = errorMessage(e);
+      setFolderError(e);
       return;
     }
     choosePlace('other');
@@ -271,7 +290,7 @@ export const useSetupStore = defineStore('setup', () => {
     try {
       await useClient().openUrl(catalog.licenseUrl);
     } catch (e) {
-      error.value = errorMessage(e);
+      setError(e);
     }
   }
 
@@ -284,22 +303,22 @@ export const useSetupStore = defineStore('setup', () => {
     if (catalogsOn.value.length) {
       const folder = downloadFolder.value;
       if (!folder) {
-        folderError.value = t('setup.catalogs.noFolder');
+        setFolderError(t('setup.catalogs.noFolder'));
         return false;
       }
       if (
         settings.settings?.downloadFolder !== folder &&
         !(await settings.update({ downloadFolder: folder }))
       ) {
-        folderError.value = errorMessage(settings.error);
+        setFolderError(settings.error);
         return false;
       }
     }
-    folderError.value = null;
+    setFolderError(null);
     try {
       await useClient().answerSetupStep({ step: 'catalogs', answer: 'answered' });
     } catch (e) {
-      error.value = (e as ApiError).message;
+      setError(e);
       return false;
     }
     return true;
@@ -322,7 +341,7 @@ export const useSetupStore = defineStore('setup', () => {
   async function next(): Promise<void> {
     if (current.value === 'catalogs' && !(await answerCatalogs())) return;
     if (current.value === 'updates' && !(await answerUpdates())) return;
-    error.value = null;
+    setError(null);
     advance();
   }
 
@@ -352,10 +371,10 @@ export const useSetupStore = defineStore('setup', () => {
     if (!step) return;
     try {
       await useClient().answerSetupStep({ step, answer: 'skipped' });
-      error.value = null;
+      setError(null);
       advance();
     } catch (e) {
-      error.value = (e as ApiError).message;
+      setError(e);
     }
   }
 
@@ -365,7 +384,7 @@ export const useSetupStore = defineStore('setup', () => {
     try {
       path = await useClient().pickFolder(t('setup.folders.pickerTitle'));
     } catch (e) {
-      error.value = (e as ApiError).message;
+      setError(e);
       return;
     }
     if (!path) return;
@@ -376,7 +395,7 @@ export const useSetupStore = defineStore('setup', () => {
     } catch (e) {
       refused.value = [
         ...refused.value,
-        { key: ++nextKey, path, message: (e as ApiError).message },
+        { key: ++nextKey, path, message: errorMessage(e), code: errorCode(e) },
       ];
     }
   }
@@ -388,9 +407,13 @@ export const useSetupStore = defineStore('setup', () => {
       const rest = { ...removeErrors.value };
       delete rest[id];
       removeErrors.value = rest;
+      const codes = { ...removeErrorCodes.value };
+      delete codes[id];
+      removeErrorCodes.value = codes;
       await refreshFound();
     } catch (e) {
-      removeErrors.value = { ...removeErrors.value, [id]: (e as ApiError).message };
+      removeErrors.value = { ...removeErrors.value, [id]: errorMessage(e) };
+      removeErrorCodes.value = { ...removeErrorCodes.value, [id]: errorCode(e) };
     }
   }
 
@@ -451,6 +474,7 @@ export const useSetupStore = defineStore('setup', () => {
     otherFolder,
     downloadFolder,
     folderError,
+    folderErrorCode,
     checkAutomatically,
     releaseHost,
     setCatalog,
@@ -460,8 +484,10 @@ export const useSetupStore = defineStore('setup', () => {
     openLicense,
     refused,
     removeErrors,
+    removeErrorCodes,
     found,
     error,
+    errorCode: errorCodeOf,
     load,
     runAgain,
     close,

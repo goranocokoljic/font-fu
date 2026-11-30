@@ -7,13 +7,14 @@
 // API's override of E50.11, with an undo toast. The names and counts are the API's.
 import { computed, nextTick, onMounted, ref } from 'vue';
 import type { FoundryInfo } from '../api/types';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { useFoundriesStore } from '../stores/foundries';
 import { useSearchStore } from '../stores/search';
 import FoundryPicker from './FoundryPicker.vue';
 import SidebarHead from './SidebarHead.vue';
 import UiPopover from './ui/UiPopover.vue';
 import { useFolded } from './useFolded';
+import ErrorText from './ErrorText.vue';
 
 const store = useFoundriesStore();
 const search = useSearchStore();
@@ -124,7 +125,7 @@ async function mergeInto(into: string): Promise<void> {
     >
       {{ t('foundries.heading') }}
     </SidebarHead>
-    <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+    <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
     <ul
       v-show="!folded"
       id="fm-foundries-list"

@@ -78,7 +78,9 @@ test('the License section declares, keeps and clears a family license from the k
   // Seats below 0 are refused with the API's message; the stored value stays.
   await seats.fill('-1');
   await form.getByRole('button', { name: 'Save license' }).click();
-  await expect(form.getByRole('alert')).toHaveText('The number of seats cannot be below 0.');
+  await expect(form.getByRole('alert')).toHaveText(
+    'The number of seats cannot be below 0. Error code license.seatsNegative',
+  );
   await expect(seats).toHaveValue('5');
 
   // Clearing empties every field.

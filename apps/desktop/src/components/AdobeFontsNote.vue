@@ -6,8 +6,9 @@
 // bar, at the library's height and title style, with no control that would have nothing to do.
 import { ref } from 'vue';
 import { useClient } from '../api/client';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import AppToolbar from './AppToolbar.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = withDefaults(defineProps<{ level?: 1 | 2 | 3; bar?: boolean }>(), {
   level: 2,
@@ -54,7 +55,7 @@ async function openSite(): Promise<void> {
     >
       {{ t('catalogs.adobeFonts.open') }}
     </a>
-    <p v-if="error" role="alert" class="error">{{ errorMessage(error) }}</p>
+    <p v-if="error" role="alert" class="error"><ErrorText :error="error" /></p>
   </section>
 </template>
 

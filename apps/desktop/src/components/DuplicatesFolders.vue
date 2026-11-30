@@ -13,7 +13,7 @@
 // Esc closes an open pair.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { FolderPair, FolderPairFile, FolderPairSide, PairSide } from '../api/types';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { fileSizeText } from '../list/columns';
 import { poolSize, scrollToShow, windowRange } from '../list/virtual';
 import {
@@ -27,6 +27,7 @@ import UiButton from './ui/UiButton.vue';
 import UiEmptyState from './ui/UiEmptyState.vue';
 import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{ trash: string }>();
 
@@ -268,7 +269,7 @@ onBeforeUnmount(() => {
         <span class="muted"> · </span>
         <bdi>{{ store.openPair.b.path }}</bdi>
       </p>
-      <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+      <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
       <section
         v-for="g in PAIR_GROUPS"
         :key="g"
@@ -310,7 +311,7 @@ onBeforeUnmount(() => {
     <div v-else class="page">
       <h2 class="heading">{{ t('duplicatesModule.folders.heading') }}</h2>
       <p class="lead">{{ t('duplicatesModule.folders.lead') }}</p>
-      <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+      <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
       <ul
         v-if="count > 0"
         ref="list"

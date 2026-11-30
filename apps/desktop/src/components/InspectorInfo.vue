@@ -8,7 +8,7 @@
 // About, License and Technical details, which the page shows itself.
 import { computed, ref, watch } from 'vue';
 import type { Axis } from '../api/types';
-import { errorMessage, formatNumber, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import { useSelectionStore } from '../stores/selection';
 import { sameTagName, useTagsStore } from '../stores/tags';
 import ActivationNotice from './ActivationNotice.vue';
@@ -19,6 +19,7 @@ import UiIconButton from './ui/UiIconButton.vue';
 import HealthBadge from './HealthBadge.vue';
 import InspectorLicense from './InspectorLicense.vue';
 import InspectorPalettes from './InspectorPalettes.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = withDefaults(defineProps<{ part?: 'all' | 'yours' }>(), { part: 'all' });
 const all = computed(() => props.part === 'all');
@@ -93,7 +94,7 @@ const activationState = computed(() => {
 
 <template>
   <div class="info">
-    <p v-if="selection.error" role="alert" class="error">{{ errorMessage(selection.error) }}</p>
+    <p v-if="selection.error" role="alert" class="error"><ErrorText :error="selection.error" /></p>
     <p v-else-if="!d" class="placeholder">
       {{ selection.loading ? t('info.loading') : t('info.nothingSelected') }}
     </p>
@@ -162,7 +163,7 @@ const activationState = computed(() => {
       <section aria-labelledby="fm-info-user">
         <h3 id="fm-info-user">{{ t('info.user.title') }}</h3>
         <p v-if="selection.editError" role="alert" class="error">
-          {{ errorMessage(selection.editError) }}
+          <ErrorText :error="selection.editError" />
         </p>
         <dl>
           <dt id="fm-info-tags">{{ t('info.user.tags') }}</dt>

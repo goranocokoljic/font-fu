@@ -6,7 +6,7 @@
 import { computed, ref, useId } from 'vue';
 import type { Collection, FamilyId } from '../api/types';
 import type { FontPick } from '../stores/collections';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useCollectionsStore } from '../stores/collections';
 import { useToastStore } from '../stores/toast';
 import UiIconButton from './ui/UiIconButton.vue';
@@ -54,11 +54,8 @@ async function add(collection: Collection): Promise<void> {
   const pick = target.value;
   if (pick === null) return;
   await collections.add(collection.id, pick);
-  toast.show(
-    collections.error
-      ? errorMessage(collections.error)
-      : t('family.addedToCollection', { name: collection.name }),
-  );
+  if (collections.error) toast.showError(collections.error);
+  else toast.show(t('family.addedToCollection', { name: collection.name }));
 }
 
 /** While the menu is open it owns these keys: the page's arrows and Escape must not act. */

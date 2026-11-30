@@ -7,6 +7,7 @@
 import { computed } from 'vue';
 import { errorMessage, t } from '../i18n';
 import { installedActive, useCatalogsStore } from '../stores/catalogs';
+import ErrorCode from './ErrorCode.vue';
 
 const store = useCatalogsStore();
 const install = computed(() => store.install);
@@ -64,9 +65,14 @@ const running = computed(
       :role="install.phase === 'failed' ? 'alert' : 'status'"
       data-testid="catalog-install-status"
     >
-      {{ message }}
+      {{ message
+      }}<template v-if="install?.phase === 'failed'">
+        <ErrorCode :error="install.error"
+      /></template>
     </p>
-    <p v-if="stopped" class="line error" role="alert">{{ stopped }}</p>
+    <p v-if="stopped" class="line error" role="alert">
+      {{ stopped }} <ErrorCode :error="install?.result?.error" />
+    </p>
     <div class="actions">
       <template v-if="install.phase === 'proposing'">
         <button

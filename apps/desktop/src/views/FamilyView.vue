@@ -27,7 +27,7 @@ import UiEmptyState from '../components/ui/UiEmptyState.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
 import UiIconButton from '../components/ui/UiIconButton.vue';
 import UiSegmentedControl from '../components/ui/UiSegmentedControl.vue';
-import { errorMessage, inlineKey, t } from '../i18n';
+import { inlineKey, t } from '../i18n';
 import { ACTIONS, yieldsToFocus } from '../keyboard/keymap';
 import { FmFade } from '../motion';
 import { useHeldFace } from '../preview/useHeldFace';
@@ -57,6 +57,7 @@ import { useSimilarStore } from '../stores/similar';
 import { useTaggingStore } from '../stores/tagging';
 import { useFamilyNavigation } from './useFamilyNavigation';
 import { useLiveLibrary } from './useLiveLibrary';
+import ErrorText from '../components/ErrorText.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -422,7 +423,7 @@ onBeforeUnmount(() => {
     </header>
 
     <main class="scroll">
-      <p v-if="page.error" role="alert" class="error">{{ errorMessage(page.error) }}</p>
+      <p v-if="page.error" role="alert" class="error"><ErrorText :error="page.error" /></p>
       <UiEmptyState
         v-else-if="page.id === null"
         :title="t('family.notFound')"

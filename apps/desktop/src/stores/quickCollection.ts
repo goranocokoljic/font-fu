@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useClient } from '../api/client';
 import type { ApiError, FaceId, FaceSummary } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import type { ListRow } from '../list/rows';
 import { useCollectionsStore } from './collections';
 import { useLibraryStore } from './library';
@@ -35,7 +35,7 @@ export const useQuickCollectionStore = defineStore('quickCollection', () => {
       return result;
     } catch (e) {
       error.value = e as ApiError;
-      useToastStore().show(errorMessage(error.value));
+      useToastStore().showError(error.value);
       return undefined;
     }
   }

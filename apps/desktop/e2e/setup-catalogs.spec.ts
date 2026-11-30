@@ -224,7 +224,8 @@ test('a system font folder shows the message of the API; a cloud font folder nam
   await setup(page).getByRole('button', { name: 'Choose…' }).click();
   await setup(page).getByRole('button', { name: 'Continue' }).click();
   await expect(setup(page).getByRole('alert')).toHaveText(
-    'Fonts cannot be installed into a system font folder. Choose another folder.',
+    // With its own code after it (E59.4).
+    'Fonts cannot be installed into a system font folder. Choose another folder. Error code install.systemFolderChosen',
   );
   await expect(
     setup(page).getByRole('heading', { name: 'Use the online catalogs?' }),

@@ -137,13 +137,15 @@ describe('ToastMessage (E48.6)', () => {
     expect(w.find<HTMLElement>('.region').element.style.top).toBe('56px');
   });
 
-  it('is click-through; only the action button takes the pointer', () => {
+  it('is click-through; only the action and Copy buttons take the pointer', () => {
     expect(rule('.region')).toMatch(/pointer-events: none;/);
     expect(rule('.toast')).toMatch(/pointer-events: none;/);
     expect(rule('.action')).toMatch(/pointer-events: auto;/);
+    expect(rule('.copy')).toMatch(/pointer-events: auto;/);
     // No other control in a toast: the close button is gone, so nothing else takes the pointer.
+    // An error's toast has Copy for its message and code (E59.4).
     const template = SOURCE.match(/<template>([\s\S]*)<\/template>/)?.[1] ?? '';
-    expect(template.match(/<button\b/g)).toHaveLength(1);
+    expect(template.match(/<button\b/g)).toHaveLength(2);
   });
 
   it('keeps the toast off the middle of the window, where the sheet handle is', () => {

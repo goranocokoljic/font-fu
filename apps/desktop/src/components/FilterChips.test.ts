@@ -97,7 +97,7 @@ describe('saving the filter chips as a smart collection', () => {
     await saveAs(w, '  ');
     const field = nameField(w);
     const alert = w.get('form.save [role="alert"]');
-    expect(alert.text()).toBe('Give the collection a name.');
+    expect(alert.text()).toBe('Give the collection a name. Error code collection.unnamed');
     expect(field.attributes('aria-invalid')).toBe('true');
     expect(field.attributes('aria-describedby')).toBe(alert.attributes('id'));
     await field.setValue('Italics');

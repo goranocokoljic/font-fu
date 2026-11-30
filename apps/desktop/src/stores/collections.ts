@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useClient } from '../api/client';
 import type { ApiError, Collection, CollectionId, FaceId, FamilyId } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useLibraryStore } from './library';
 import { useSearchStore } from './search';
 import { useToastStore } from './toast';
@@ -155,7 +155,7 @@ export const useCollectionsStore = defineStore('collections', () => {
       if (rows == null) return;
       toast.show(t('collections.inventorySaved', { count: rows }));
     } catch (e) {
-      toast.show(errorMessage(e));
+      toast.showError(e);
     }
   }
 

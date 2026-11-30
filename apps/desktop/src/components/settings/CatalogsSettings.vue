@@ -17,6 +17,8 @@ import UiSettingGroup from '../ui/UiSettingGroup.vue';
 import UiSettingRow from '../ui/UiSettingRow.vue';
 import UiSwitch from '../ui/UiSwitch.vue';
 import SettingsSection from './SettingsSection.vue';
+import ErrorText from '../ErrorText.vue';
+import ErrorCode from '../ErrorCode.vue';
 
 const store = useSettingsStore();
 const catalogs = useCatalogsStore();
@@ -45,10 +47,14 @@ function line(c: Catalog): string {
  * A failed switch of this catalog, said on its card. A catalog that is also open in the
  * browser keeps a failed fetch of its list in `refreshError`: that is this card's too.
  */
-function cardError(c: Catalog): string | undefined {
-  if (catalogs.error && catalogs.errorCatalog === c.id) return errorMessage(catalogs.error);
-  if (catalogs.refreshError && catalogs.open === c.id) return errorMessage(catalogs.refreshError);
+function cardErrorOf(c: Catalog): unknown {
+  if (catalogs.error && catalogs.errorCatalog === c.id) return catalogs.error;
+  if (catalogs.refreshError && catalogs.open === c.id) return catalogs.refreshError;
   return undefined;
+}
+function cardError(c: Catalog): string | undefined {
+  const e = cardErrorOf(c);
+  return e ? errorMessage(e) : undefined;
 }
 
 /**
@@ -110,7 +116,8 @@ function toggleFetchMissing(): void {
               role="alert"
               class="error"
               data-testid="catalog-card-error"
-              >{{ cardError(c) }}</span
+              >{{ cardError(c) }} <ErrorCode :error="cardErrorOf(c)"
+            /></span>
             >
           </div>
           <span class="count" data-testid="catalog-card-count">{{
@@ -156,7 +163,7 @@ function toggleFetchMissing(): void {
       </ul>
       <!-- A failure that is not one catalog's (the list of catalogs) is the section's. -->
       <p v-if="catalogs.error && !catalogs.errorCatalog" role="alert" class="error">
-        {{ errorMessage(catalogs.error) }}
+        <ErrorText :error="catalogs.error" />
       </p>
     </section>
 

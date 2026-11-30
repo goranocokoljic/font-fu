@@ -5,9 +5,10 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { Clash } from '../api/types';
 import UiIconButton from '../components/ui/UiIconButton.vue';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useCommandsStore } from '../stores/commands';
 import { useConflictsStore } from '../stores/conflicts';
+import ErrorText from '../components/ErrorText.vue';
 
 const store = useConflictsStore();
 const commands = useCommandsStore();
@@ -60,7 +61,7 @@ function winner(c: Clash): string {
     </header>
     <main class="panel">
       <p class="note">{{ t('conflicts.intro') }}</p>
-      <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+      <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
       <p v-else-if="store.loaded && !store.clashes.length" class="note">
         {{ t('conflicts.none') }}
       </p>

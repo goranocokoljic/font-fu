@@ -6,7 +6,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useClient } from '../api/client';
 import type { AxisValue, FaceDetail, FaceId, FaceSummary, VirtualStyle } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { rampAxes, rampStops, ringedStop, type RampStop } from '../preview/ramp';
 import { coordinateSettings, faceAxes, variationSettings } from '../preview/variations';
 import { NEAR_INSTANCE, useAxesStore } from '../stores/axes';
@@ -192,7 +192,7 @@ async function setHero(row: Row): Promise<void> {
       if (wght) axesSet.set(row.face.id, wght, row.face.weight);
     }
   } catch (e) {
-    toast.show(errorMessage(e));
+    toast.showError(e);
   }
 }
 

@@ -4,8 +4,9 @@
 // Like SmartRuleEditor, the dialog keeps focus and plain keys to itself while it is
 // open: Tab cycles inside it, and the list's shortcuts behind it never see a key.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { errorMessage, formatDate, t } from '../i18n';
+import { formatDate, t } from '../i18n';
 import { useUpdatesStore } from '../stores/updates';
+import ErrorText from './ErrorText.vue';
 
 const updates = useUpdatesStore();
 const panel = ref<HTMLElement | null>(null);
@@ -145,7 +146,7 @@ function onFocusIn(e: FocusEvent): void {
         </p>
       </template>
 
-      <p v-if="updates.error" role="alert" class="error">{{ errorMessage(updates.error) }}</p>
+      <p v-if="updates.error" role="alert" class="error"><ErrorText :error="updates.error" /></p>
       <p v-if="installing" role="status" class="lead">
         {{ t('updates.dialog.installing') }}
       </p>

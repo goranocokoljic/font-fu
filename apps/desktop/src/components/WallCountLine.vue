@@ -8,7 +8,7 @@
 // A likeness sort (E49.9) reads 'Sorted by R like Inter': a chip with the reference glyph in its
 // own face, removable; removing it, or choosing a sort in the menu, ends it.
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
-import { errorMessage, t, type MessageKey } from '../i18n';
+import { t, type MessageKey } from '../i18n';
 import { FmSlide } from '../motion';
 import { columnById, SORT_COLUMNS, type ColumnId } from '../list/columns';
 import { rowStateLabel, styleName } from '../list/rows';
@@ -20,6 +20,7 @@ import { usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
 import { useViewsStore } from '../stores/views';
 import UiSwitch from './ui/UiSwitch.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   view: string;
@@ -171,7 +172,7 @@ function onFocusOut(e: FocusEvent): void {
 
 <template>
   <div v-show="shown || search.error" class="line" data-testid="count-line">
-    <p v-if="search.error" role="alert" class="error">{{ errorMessage(search.error) }}</p>
+    <p v-if="search.error" role="alert" class="error"><ErrorText :error="search.error" /></p>
     <p
       class="count"
       :class="{ tight: showSwitch }"

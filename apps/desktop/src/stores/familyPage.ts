@@ -11,7 +11,7 @@ import type {
   FamilySummary,
   VirtualStyle,
 } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { faceKey, familyKey, type FaceRow, type FamilyRow } from '../list/rows';
 import { LEADING, MEASURE } from '../preview/readingTest';
 import { useActivationStore } from './activation';
@@ -194,7 +194,7 @@ export const useFamilyPageStore = defineStore('familyPage', () => {
     try {
       return (await useClient().getFace(of)).face.family;
     } catch (e) {
-      useToastStore().show(errorMessage(e));
+      useToastStore().showError(e);
       return null;
     }
   }
@@ -237,7 +237,7 @@ export const useFamilyPageStore = defineStore('familyPage', () => {
       await readPins();
       useToastStore().show(t('family.pinDeleted', { name: pin.name }));
     } catch (e) {
-      useToastStore().show(errorMessage(e));
+      useToastStore().showError(e);
     }
   }
 
@@ -251,7 +251,7 @@ export const useFamilyPageStore = defineStore('familyPage', () => {
       favorite.value = wanted;
       await useSelectionStore().reload();
     } catch (e) {
-      useToastStore().show(errorMessage(e));
+      useToastStore().showError(e);
     }
   }
 

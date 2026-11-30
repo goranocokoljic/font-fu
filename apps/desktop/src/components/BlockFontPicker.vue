@@ -6,9 +6,10 @@
 // Escape closes an open list without closing the studio.
 import { computed, ref, useId, watch } from 'vue';
 import type { FaceSummary, FamilyHit } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import UiChevron from './ui/UiChevron.vue';
 import { useStudioStore } from '../stores/studio';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   /** The layout the block belongs to, as its panel's block-font scope (`blockScope`). */
@@ -127,7 +128,8 @@ function onKey(e: KeyboardEvent): void {
         {{ hit.family.name }}
       </li>
       <li v-if="!results.length" class="muted" role="presentation">
-        {{ studio.error ? errorMessage(studio.error) : t('studio.noMatch') }}
+        <ErrorText v-if="studio.error" :error="studio.error" />
+        <template v-else>{{ t('studio.noMatch') }}</template>
       </li>
     </ul>
     <button

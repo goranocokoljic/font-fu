@@ -6,7 +6,7 @@
 import { computed } from 'vue';
 import { formatApiVersion } from '../../api/version';
 import type { UpdateLevel } from '../../api/types';
-import { errorMessage, formatDate, t, type MessageKey } from '../../i18n';
+import { errorCode, errorMessage, formatDate, t, type MessageKey } from '../../i18n';
 import { useAppStore } from '../../stores/app';
 import { useSettingsStore } from '../../stores/settings';
 import { useUpdatesStore } from '../../stores/updates';
@@ -107,7 +107,13 @@ const checkError = computed(() =>
       <section v-if="updates.support?.offered" class="updates" aria-labelledby="updates-title">
         <h3 id="updates-title" class="heading">{{ t('updates.title') }}</h3>
         <UiSettingGroup>
-          <UiSettingRow live :title="stateTitle" :line="lastCheckText" :error="checkError">
+          <UiSettingRow
+            live
+            :title="stateTitle"
+            :line="lastCheckText"
+            :error="checkError"
+            :error-code="checkError ? errorCode(updates.error) : null"
+          >
             <UiButton
               :disabled="updates.status === 'checking' || updates.status === 'installing'"
               @click="updates.check()"

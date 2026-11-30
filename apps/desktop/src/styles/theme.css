@@ -499,6 +499,25 @@ pre,
   font-family: var(--fm-font-mono);
 }
 
+/* An error's own code (E59.4; DESIGN.md "Errors"): small, quiet, monospace, after the
+   message, selectable. The core's own sentence under a general line reads quiet too. */
+.fm-error-code {
+  color: var(--fm-muted);
+  font-family: var(--fm-font-mono);
+  font-size: var(--fm-text-xs);
+  font-weight: 400;
+  white-space: nowrap;
+  user-select: text;
+}
+.fm-error-code code {
+  font-family: inherit;
+}
+.fm-error-detail {
+  display: block;
+  color: var(--fm-muted);
+  font-weight: 400;
+}
+
 /* Separators are hairlines. */
 hr {
   height: 0;

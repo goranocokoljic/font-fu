@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
 import type { DocumentFontsCheck, Event } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { useActivationStore } from './activation';
 import { useToastStore } from './toast';
 
@@ -48,7 +48,7 @@ export const useDocumentFontsStore = defineStore('documentFonts', () => {
         report.value = null;
         path.value = null;
       }
-      useToastStore().show(errorMessage(e));
+      useToastStore().showError(e);
     } finally {
       if (mine === request) loading.value = false;
     }
@@ -63,7 +63,7 @@ export const useDocumentFontsStore = defineStore('documentFonts', () => {
         t('documentFonts.filter'),
       );
     } catch (e) {
-      useToastStore().show(errorMessage(e));
+      useToastStore().showError(e);
       return;
     }
     if (picked) await check(picked, true);

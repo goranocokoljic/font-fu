@@ -18,7 +18,7 @@ import McpSettings from '../components/settings/McpSettings.vue';
 import SourcesSettings from '../components/settings/SourcesSettings.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
 import UiIconButton from '../components/ui/UiIconButton.vue';
-import { errorMessage, t, type MessageKey } from '../i18n';
+import { t, type MessageKey } from '../i18n';
 import { useAppStore } from '../stores/app';
 import { useCatalogsStore } from '../stores/catalogs';
 import { useCommandsStore } from '../stores/commands';
@@ -26,6 +26,7 @@ import { useSettingsStore } from '../stores/settings';
 import { useSourcesStore } from '../stores/sources';
 import { useThemesStore } from '../stores/themes';
 import { useUpdatesStore } from '../stores/updates';
+import ErrorText from '../components/ErrorText.vue';
 
 const store = useSettingsStore();
 const catalogs = useCatalogsStore();
@@ -195,7 +196,7 @@ const sectionTitle = (id: SectionId) => t(`settings.sections.${id}` as MessageKe
         class="panel"
         :class="{ wide: current === 'sources' }"
       >
-        <p v-if="error" role="alert" class="error">{{ errorMessage(error) }}</p>
+        <p v-if="error" role="alert" class="error"><ErrorText :error="error" /></p>
         <component :is="section.component" />
       </div>
     </div>

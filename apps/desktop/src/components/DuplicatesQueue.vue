@@ -22,7 +22,7 @@ import type {
   LanguagePreset,
   SetDecision,
 } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { poolSize, scrollToShow, windowRange } from '../list/virtual';
 import { fadeIn } from '../motion/fadeIn';
 import { useDuplicatesStore, type QueueChip } from '../stores/duplicates';
@@ -32,6 +32,7 @@ import DuplicateCopyCard from './DuplicateCopyCard.vue';
 import UiButton from './ui/UiButton.vue';
 import UiEmptyState from './ui/UiEmptyState.vue';
 import UiSelect from './ui/UiSelect.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   languages: LanguagePreset[];
@@ -466,7 +467,7 @@ onBeforeUnmount(() => observer?.disconnect());
           <kbd>{{ t('duplicatesModule.set.compareKey') }}</kbd>
         </UiButton>
       </header>
-      <p v-if="store.error" role="alert" class="error">{{ errorMessage(store.error) }}</p>
+      <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
       <DuplicateCompare
         v-if="store.comparison"
         :key="`${store.comparison.a.path}|${store.comparison.b.path}`"

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import type {
   ActivationMode,
   ActivationOutcome,
@@ -67,7 +67,7 @@ export const useActivationStore = defineStore('activation', () => {
     try {
       await work();
     } catch (e) {
-      useToastStore().show(errorMessage(e) || t('activation.failed'));
+      useToastStore().showError(e, t('activation.failed'));
     } finally {
       busy.value = false;
     }

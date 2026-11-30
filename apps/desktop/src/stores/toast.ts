@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, shallowRef } from 'vue';
+import { errorCode, errorMessage } from '../i18n';
 
 /** A button in a toast, e.g. Undo. */
 export interface ToastAction {
@@ -12,6 +13,10 @@ export interface Toast {
   id: number;
   message: string;
   action?: ToastAction;
+  /** The error's own code, shown after the message (E59.4). */
+  code?: string;
+  /** What its Copy button copies: the message with its code (E59.4). */
+  copy?: string;
 }
 
 /** How long a toast stays, in ms; long enough to reach its Undo button. */
@@ -59,13 +64,37 @@ export const useToastStore = defineStore('toast', () => {
   }
 
   /** Shows a toast on top; it goes away after `ms` (default `TOAST_MS`) or when dismissed. */
-  function show(message: string, action?: ToastAction, ms: number = TOAST_MS): void {
+  function show(
+    message: string,
+    action?: ToastAction,
+    ms: number = TOAST_MS,
+    extra: Pick<Toast, 'code' | 'copy'> = {},
+  ): void {
     const id = nextId++;
     stays.set(id, ms);
-    const next = [{ id, message, action }, ...toasts.value];
+    const next = [{ id, message, action, ...extra }, ...toasts.value];
     for (const old of next.slice(TOAST_STACK)) forget(old.id);
     toasts.value = next.slice(0, TOAST_STACK);
     arm(id);
+  }
+
+  /**
+   * Shows a failed request (E59.4): its message in the UI's language, its code after it
+   * and a Copy button for both. `fallback` stands in when the error has no words;
+   * `around` puts the message in a sentence of its own (`Could not activate X: {reason}`).
+   */
+  function showError(
+    error: unknown,
+    fallback?: string,
+    around: (message: string) => string = (m) => m,
+  ): void {
+    const code = errorCode(error);
+    // An error with no words of its own (a bare failure) says the caller's fallback.
+    const words = (error as { message?: unknown } | null)?.message;
+    const bare = (typeof words !== 'string' || words === '') && !code;
+    const message = around((bare && fallback) || errorMessage(error));
+    if (!code) return show(message);
+    show(message, undefined, TOAST_MS, { code, copy: `${message} (${code})` });
   }
 
   /** The pointer or the focus is on a toast (the newest by default): it stays until `release`. */
@@ -91,5 +120,5 @@ export const useToastStore = defineStore('toast', () => {
     void target.action?.run();
   }
 
-  return { toasts, toast, show, dismiss, clear, act, hold, release };
+  return { toasts, toast, show, showError, dismiss, clear, act, hold, release };
 });

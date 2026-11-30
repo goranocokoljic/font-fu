@@ -12,7 +12,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useClient } from '../api/client';
 import type { FontFormat, KeeperPolicy, KeeperPolicyPreview, KeeperRule } from '../api/types';
-import { errorMessage, t, type MessageKey } from '../i18n';
+import { t, type MessageKey } from '../i18n';
 import { presetsIn } from '../search/languages';
 import { useDuplicatesStore } from '../stores/duplicates';
 import { useSettingsStore } from '../stores/settings';
@@ -21,6 +21,7 @@ import UiIconButton from './ui/UiIconButton.vue';
 import UiReorderList from './ui/UiReorderList.vue';
 import UiSelect from './ui/UiSelect.vue';
 import UiSwitch from './ui/UiSwitch.vue';
+import ErrorText from './ErrorText.vue';
 
 const store = useDuplicatesStore();
 const settings = useSettingsStore();
@@ -309,7 +310,7 @@ async function backToDefault(): Promise<void> {
       <p class="muted small path-rule">{{ t('duplicatesModule.policy.rule.path') }}</p>
 
       <p class="preview" aria-live="polite" data-testid="dup-policy-preview">
-        <template v-if="previewError">{{ errorMessage(previewError) }}</template>
+        <template v-if="previewError"><ErrorText :error="previewError" /></template>
         <template v-else-if="preview">
           {{ t('duplicatesModule.policy.preview.keeper', { count: preview.withKeeper }) }}
           {{ t('duplicatesModule.policy.preview.keepBoth', { count: preview.keepBoth }) }}
@@ -334,7 +335,7 @@ async function backToDefault(): Promise<void> {
         </span>
         <span class="sr-only" aria-live="polite">{{ status }}</span>
       </div>
-      <p v-if="settings.error" role="alert" class="error">{{ errorMessage(settings.error) }}</p>
+      <p v-if="settings.error" role="alert" class="error"><ErrorText :error="settings.error" /></p>
     </section>
   </div>
 </template>

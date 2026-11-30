@@ -96,7 +96,7 @@ test('a rule fm-core refuses shows its message inline and nothing is saved', asy
   await selectOption(dialog.getByRole('combobox', { name: 'Rule 1: to', exact: true }), '300');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByRole('alert')).toHaveText(
-    'The lowest weight of a rule is above its highest.',
+    'The lowest weight of a rule is above its highest. Error code rule.weightReversed',
   );
   await expect(dialog).toBeVisible();
 
@@ -104,7 +104,7 @@ test('a rule fm-core refuses shows its message inline and nothing is saved', asy
   await dialog.getByRole('button', { name: 'Remove rule 1', exact: true }).click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByRole('alert')).toHaveText(
-    "Every group of a smart collection's rules needs at least one rule.",
+    "Every group of a smart collection's rules needs at least one rule. Error code ruleGroup.empty",
   );
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

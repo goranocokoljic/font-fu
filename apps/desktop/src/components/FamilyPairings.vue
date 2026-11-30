@@ -6,7 +6,7 @@
 // library, one line and a way to the catalogs.
 import { computed, watch } from 'vue';
 import type { FaceId } from '../api/types';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import { readingPassage } from '../preview/readingTest';
 import {
   type FamilyPairingRole,
@@ -15,6 +15,7 @@ import {
 } from '../stores/familyPairings';
 import FamilyPairingCard from './FamilyPairingCard.vue';
 import UiSegmentedControl from './ui/UiSegmentedControl.vue';
+import ErrorText from './ErrorText.vue';
 
 const props = defineProps<{
   face: FaceId | null;
@@ -55,7 +56,10 @@ const body = computed(() => readingPassage(props.text));
       <p class="hint">{{ t(`family.pairingHints.${role}`) }}</p>
     </div>
     <p v-if="pairings.error" role="alert" class="error">
-      {{ t('family.pairingsError', { message: errorMessage(pairings.error) }) }}
+      <ErrorText
+        :error="pairings.error"
+        :around="(m) => t('family.pairingsError', { message: m })"
+      />
     </p>
     <p v-else-if="pairings.loading" class="quiet" aria-live="polite">
       {{ t('family.pairingsLoading') }}

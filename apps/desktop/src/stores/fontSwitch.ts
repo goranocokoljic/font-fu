@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { useClient } from '../api/client';
-import { errorMessage, t } from '../i18n';
+import { t } from '../i18n';
 import type { FaceId, FaceSummary, FontSwitchPayload } from '../api/types';
 import { leftWindow, startFontDrag } from '../list/drag';
 import type { ListRow, RowKey } from '../list/rows';
@@ -100,16 +100,17 @@ export const useFontSwitchStore = defineStore('fontSwitch', () => {
       });
       const outcome = out?.outcome;
       if (outcome?.status === 'done' || outcome?.status === 'unchanged') return;
-      const reason =
-        outcome?.status === 'skipped'
-          ? outcome.reason
-          : outcome?.status === 'failed'
-            ? errorMessage(outcome.error) || t('activation.failed')
-            : t('activation.failed');
-      useToastStore().show(t('fontSwitch.activationFailed', { name, reason }));
+      const say = (reason: string) => t('fontSwitch.activationFailed', { name, reason });
+      if (outcome?.status === 'failed')
+        useToastStore().showError(outcome.error, t('activation.failed'), say);
+      else
+        useToastStore().show(
+          say(outcome?.status === 'skipped' ? outcome.reason : t('activation.failed')),
+        );
     } catch (e) {
-      const reason = errorMessage(e) || t('activation.failed');
-      useToastStore().show(t('fontSwitch.activationFailed', { name, reason }));
+      useToastStore().showError(e, t('activation.failed'), (reason) =>
+        t('fontSwitch.activationFailed', { name, reason }),
+      );
     }
   }
 
