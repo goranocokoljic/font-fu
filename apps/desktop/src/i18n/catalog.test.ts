@@ -450,6 +450,177 @@ describe('Portuguese (Brazil) (E59.9)', () => {
   });
 });
 
+describe('Portuguese (Portugal) (E59.15)', () => {
+  const ptTexts = texts(CATALOGS['pt-pt']!);
+  afterEach(() => setLocale('en'));
+  const names =
+    /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|Google Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|Apache License|`[^`]*`|fm duplicates|source_id ou folder|source_id, folder|source_id|\w+_folder/g;
+  const all = ptTexts.map(([, text]) => text.replace(names, '')).join('\n');
+  // A whole word, also when it ends in an accented letter ("ecrã", "você"): `\b` without the
+  // u flag sees no boundary after "ã".
+  const whole = (source: string) =>
+    new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:${source})(?![\p{L}\p{N}_])`, 'iu');
+
+  it('names itself Português (Portugal)', () => {
+    expect(CATALOGS['pt-pt']!.meta).toEqual({ name: 'Português (Portugal)' });
+  });
+
+  it('writes quotes with « » and the apostrophe ’, never straight or curly double quotes, and no !', () => {
+    expect(ptTexts.filter(([, text]) => /['"‘“”]/.test(text.replace(names, '')))).toEqual([]);
+    expect(ptTexts.filter(([, text]) => text.includes('!'))).toEqual([]);
+    expect(ptTexts.some(([, text]) => text.includes('«'))).toBe(true);
+  });
+
+  it('is European: tu, a + infinitive, ficheiro, ecrã, guardar, tipo de letra — never the words of Brazil', () => {
+    // Each word of Brazil, with a sentence it must catch.
+    const brazilian: [RegExp, string][] = [
+      [whole('arquivos?'), 'Abrir o arquivo'],
+      [whole('telas?'), 'Ajustar à tela'],
+      [whole('salvar'), 'Salvar'],
+      [whole('configurações'), 'Configurações'],
+      [whole('usuários?'), 'O usuário'],
+      [whole('baixar'), 'Baixar'],
+      [whole('excluir'), 'Excluir'],
+      [whole('fontes?'), 'Uma fonte'],
+      [whole('duplicatas?'), 'Duplicata'],
+      [whole('fundidoras?'), 'Fundidora'],
+      [whole('tags?'), 'Adicionar tag'],
+      [whole('caractere'), 'Um caractere'],
+      [whole('registros?'), 'O registro'],
+      [whole('equipe'), 'A equipe'],
+      [whole('contatos?'), 'O contato'],
+      [whole('fato'), 'De fato'],
+      [whole('aplicativos?'), 'O aplicativo'],
+      // "você"; Portugal says "tu".
+      [whole('você|vocês'), 'Você pode'],
+      // The gerund for an action under way; Portugal says "a" + infinitive.
+      [/\p{L}+(ando|endo|indo)…/u, 'Carregando…'],
+      [whole('(está|estão) \\p{L}+(ando|endo|indo)'), 'Está carregando'],
+      // Brazil's ê and ô where Portugal writes é and ó.
+      [whole('\\p{L}*(ônic|ômic|ômen|gênero|prêmio)\\p{L}*'), 'Gênero'],
+    ];
+    for (const [pattern, sample] of brazilian) {
+      expect(sample, `${pattern} catches its own example`).toMatch(pattern);
+      expect(all, String(pattern)).not.toMatch(pattern);
+    }
+    for (const word of [
+      'ficheiro',
+      'ecrã',
+      'guardar',
+      'tipo de letra',
+      'definições',
+      'utilizador',
+      'eliminar',
+      'etiqueta',
+      'carácter',
+    ])
+      expect(all.toLowerCase(), word).toContain(word);
+    // "tu" in the 2nd person: its verbs and possessives.
+    expect(all).toMatch(whole('podes|queres|tens'));
+    expect(all).toMatch(whole('teu|tua|teus|tuas'));
+    // "a" + infinitive for an action under way: "A carregar…", "A analisar…".
+    expect(all).toMatch(whole('a \\p{L}+(ar|er|ir)…'));
+    // The spelling of Portugal (AO 1990): ativar, ação, atual — but facto, contacto, equipa.
+    expect(all.toLowerCase()).toContain('ativar');
+    expect(all).not.toMatch(whole('activ\\p{L}*|acção|acções|direcção|selecção|actua\\p{L}*'));
+  });
+
+  it('says the glossary words (tipo de letra, estilo, duplicado, fundição, etiqueta …), not the English ones', () => {
+    // "kerning", "tracking", "tofu" are the glossary's pt-pt (†); one face of a family is an
+    // "estilo", never "face".
+    for (const english of [
+      /\bfonts?\b/i,
+      /\bfaces?\b/i,
+      /\bweights?\b/i,
+      /\bwidths?\b/i,
+      /\bduplicates?\b/i,
+      /\bfolders?\b/i,
+      /\blibrary\b/i,
+      /\bcollections?\b/i,
+      /\bglyphs?\b/i,
+      /\bfoundr(y|ies)\b/i,
+      /\blicen[cs]es?\b/i,
+      /\bline height\b/i,
+      /\bwaterfall\b/i,
+      /\bfamil(y|ies)\b/i,
+      /\bstyles?\b/i,
+      /\btypefaces?\b/i,
+      /\bcharacters?\b/i,
+      /\bligatures?\b/i,
+      /\b(axis|axes)\b/i,
+      /\bpangrams?\b/i,
+      /\bcatalogs?\b/i,
+      /\b(de)?activat(e|es|ed|ing|ion)\b/i,
+      /\bkeepers?\b/i,
+      /\bspecimens?\b/i,
+      /\bsets?\b/i,
+      /\bfiles?\b/i,
+      /\bsettings\b/i,
+      // Spain's words for the glossary's terms.
+      /\bfuentes?\b/i,
+      /\bcarpetas?\b/i,
+    ])
+      expect(all, String(english)).not.toMatch(english);
+    for (const word of [
+      'tipo de letra',
+      'família',
+      'estilo',
+      'peso',
+      'largura',
+      'ativar',
+      'desativar',
+      'coleção',
+      'coleção rápida',
+      'etiqueta',
+      'conjunto',
+      'glifo',
+      'carácter',
+      'ligadura',
+      'entrelinha',
+      'eixo',
+      'cascata',
+      'espécime',
+      'pangrama',
+      'fundição',
+      'licença',
+      'duplicado',
+      'cópia mantida',
+      'biblioteca',
+      'pasta',
+      'catálogo',
+    ])
+      expect(all.toLowerCase(), word).toContain(word);
+  });
+
+  it('is its own catalog: its sentences are not the Brazilian ones', () => {
+    // Short labels the two share ("Fechar", "Cancelar", "Família", "{done} de {total}") and
+    // plain sentences with no word that differs are the same in both; the rest is written in
+    // the Portuguese of Portugal. E59.15 counted 1,204 of 2,742 messages the same in all, but
+    // only 54 of the 636 with eight words or more: a copy of the Brazilian catalog with a few
+    // words swapped would keep most of its long sentences.
+    const br = new Map(texts(CATALOGS['pt-br']!));
+    const same = (list: [string, string][]) => list.filter(([key, text]) => br.get(key) === text);
+    expect(same(ptTexts).length / ptTexts.length).toBeLessThan(0.5);
+    const sentences = ptTexts.filter(([, text]) => text.split(/\s+/).length >= 8);
+    expect(same(sentences).length / sentences.length).toBeLessThan(0.15);
+  });
+
+  it('counts 1 as one, a whole million as many, the rest (0 too) as other', () => {
+    setLocale('pt-pt');
+    const nbsp = String.fromCharCode(0xa0);
+    expect(t('sources.fonts', { count: 0 })).toBe('0 tipos de letra');
+    expect(t('sources.fonts', { count: 1 })).toBe('1 tipo de letra');
+    expect(t('sources.fonts', { count: 2 })).toBe('2 tipos de letra');
+    expect(t('sources.fonts', { count: 1_000_000 })).toBe(
+      `1${nbsp}000${nbsp}000 de tipos de letra`,
+    );
+    // Where English gives a zero form, Portuguese gives one too, and it wins for 0.
+    expect(t('shell.tray.active', { count: 0 })).toBe('Nenhum tipo de letra ativo');
+    expect(t('shell.tray.active', { count: 1 })).toBe('1 tipo de letra ativo');
+    expect(t('shell.tray.active', { count: 3 })).toBe('3 tipos de letra ativos');
+  });
+});
+
 describe('Serbian (Latin) (E59.10)', () => {
   const srTexts = texts(CATALOGS['sr-latn']!);
   afterEach(() => setLocale('en'));
@@ -993,6 +1164,15 @@ describe('resolveLocale', () => {
     expect(resolveLocale('pt-br', ['de-DE'])).toBe('pt-br');
   });
 
+  it('finds European Portuguese for a system set to pt-PT or to another region of Portuguese but Brazil (E59.15)', () => {
+    for (const os of ['pt-PT', 'pt_PT', 'PT-pt', 'pt-AO', 'pt-MZ', 'pt-CV', 'pt-GW', 'pt-TL'])
+      expect(resolveLocale('system', [os, 'en-US']), os).toBe('pt-pt');
+    expect(resolveLocale('pt-pt', ['pt-BR'])).toBe('pt-pt');
+    // Portuguese with no region, or Brazil's, stays Brazilian.
+    expect(resolveLocale('system', ['pt', 'en-US'])).toBe('pt-br');
+    expect(resolveLocale('system', ['pt-BR', 'en-US'])).toBe('pt-br');
+  });
+
   it('finds Serbian (Latin) for a Serbian system in either script or with none named (E59.10)', () => {
     for (const os of [
       'sr',
@@ -1225,6 +1405,7 @@ describe("the Compare button's title (E48.8)", () => {
       fr: /lance une nouvelle comparaison avec la police sélectionnée/,
       it: /avvia un nuovo confronto con il font selezionato/,
       'pt-br': /inicia uma nova comparação com a fonte selecionada/,
+      'pt-pt': /inicia uma nova comparação com o tipo de letra selecionado/,
       'sr-latn': /započinje novo poređenje sa izabranim fontom/,
       hr: /započinje novu usporedbu s odabranim fontom/,
     };

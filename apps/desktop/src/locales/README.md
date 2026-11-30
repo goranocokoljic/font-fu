@@ -3,9 +3,10 @@
 Every word the app shows comes from one file per language in this folder:
 `en.json` is the English source, and every other `<tag>.json` translates it
 (`de.json` German, `fr.json` French, `pt-br.json` Portuguese of Brazil,
-`sr-latn.json` Serbian in Latin script …). In the app, a translated language
-shows a line under Settings → Appearance → Language: "Found a mistake in this
-translation? Help improve it." Its link opens this folder.
+`pt-pt.json` Portuguese of Portugal, `sr-latn.json` Serbian in Latin script …).
+In the app, a translated language shows a line under Settings → Appearance →
+Language: "Found a mistake in this translation? Help improve it." Its link
+opens this folder.
 
 ## Correct a sentence
 

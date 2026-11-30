@@ -24,6 +24,11 @@ const FORMATS: Record<string, { number: string; date: string; ago: string }> = {
   hr: { number: '1.234.567,5', date: '21. listopada 2026.', ago: 'prije 2 h' },
   it: { number: '1.234.567,5', date: '21 ottobre 2026', ago: '2 h fa' },
   'pt-br': { number: '1.234.567,5', date: '21 de outubro de 2026', ago: 'há 2 h' },
+  'pt-pt': {
+    number: `1${NBSP}234${NBSP}567,5`,
+    date: '21 de outubro de 2026',
+    ago: 'há 2 h',
+  },
   'sr-latn': { number: '1.234.567,5', date: '21. oktobar 2026.', ago: 'pre 2 č.' },
 };
 

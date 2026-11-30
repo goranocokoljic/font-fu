@@ -323,6 +323,7 @@ describe('Settings window', () => {
       'hr',
       'it',
       'pt-br',
+      'pt-pt',
       'sr-latn',
     ]);
     expect(options.map(([, label]) => label)).toEqual([
@@ -334,6 +335,7 @@ describe('Settings window', () => {
       'Hrvatski',
       'Italiano',
       'Português (Brasil)',
+      'Português (Portugal)',
       'Srpski (latinica)',
     ]);
     expect(wrapper.get('h2').text()).toBe('Appearance');
@@ -490,6 +492,45 @@ describe('Settings window', () => {
         expect((await client.getSettings()).language).toBe('system');
         expect(shellLocale.value).toBe('pt-br');
         expect(wrapper.get('h2').text()).toBe('Aparência');
+      } finally {
+        wrapper.unmount();
+        languages.mockRestore();
+        setLocale('en');
+      }
+    });
+  }
+
+  it('relabels the window and the native shell in Portuguese when Português (Portugal) is chosen (E59.15)', async () => {
+    const { wrapper } = await mountAt('/settings?section=appearance');
+    try {
+      await pickOption(wrapper.get('[role="combobox"][name="language"]'), 'pt-pt');
+      await flushPromises();
+      expect((await client.getSettings()).language).toBe('pt-pt');
+      expect(wrapper.get('h2').text()).toBe('Aspeto');
+      expect(labelOf(wrapper.get('[role="combobox"][name="language"]'))).toBe(
+        'Idioma da aplicação',
+      );
+      expect(shellLocale.value, 'the Help menu and tray follow the choice').toBe('pt-pt');
+    } finally {
+      wrapper.unmount();
+      await client.updateSettings({ language: 'system' });
+      setLocale('en');
+    }
+  });
+
+  // Portugal's Portuguese, or any region of Portuguese but Brazil's, starts in European Portuguese.
+  for (const os of ['pt-PT', 'pt-AO', 'pt-MZ']) {
+    it(`starts in European Portuguese on a ${os} system (E59.15)`, async () => {
+      const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue([os, 'en-US']);
+      shellLocale.value = '';
+      const { wrapper } = await mountAt('/settings?section=appearance');
+      try {
+        expect((await client.getSettings()).language).toBe('system');
+        expect(shellLocale.value).toBe('pt-pt');
+        expect(wrapper.get('h2').text()).toBe('Aspeto');
+        expect(
+          (await selectOptions(wrapper.get('[role="combobox"][name="language"]')))[0]?.[1],
+        ).toBe('Sistema (Português (Portugal))');
       } finally {
         wrapper.unmount();
         languages.mockRestore();
