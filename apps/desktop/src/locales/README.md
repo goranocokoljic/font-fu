@@ -1,37 +1,85 @@
-# Message catalogs
+# Translations of Font Fu
 
-Every word the app shows comes from a catalog here: `en.json` is the source,
-every other `<tag>.json` translates it. The UI reads them through `t()` in
-`src/i18n/index.ts`; the native Help menu and the tray read the `shell` group
-(`src-tauri/src/shell_text.rs`).
+Every word the app shows comes from one file per language in this folder:
+`en.json` is the English source, and every other `<tag>.json` translates it
+(`de.json` German, `fr.json` French, `pt-br.json` Portuguese of Brazil,
+`sr-latn.json` Serbian in Latin script …). In the app, a translated language
+shows a line under Settings → Appearance → Language: "Found a mistake in this
+translation? Help improve it." Its link opens this folder.
 
-## Add a locale
+## Correct a sentence
 
-1. Copy `en.json` to `<tag>.json`, where `<tag>` is a BCP 47 language tag in
-   lower case (`fr`, `pt-br`). Set `meta.name` to the language's own name
-   (`Français`); the Language setting lists it so.
-2. Translate every value. Use the words, the tone and the button form of
-   [the glossary](../../../../dev-docs/i18n/glossary.md); it also lists what
-   is never translated. Keep the keys, and keep every `{placeholder}` as it
-   is. A counted message is an object of plural forms:
-   `{ "one": "{count} font", "other": "{count} fonts" }`. Give the forms your
-   language's plural rules use (`Intl.PluralRules`: `one`, `two`, `few`,
-   `many`, `other`), exactly those; `zero` may be added and, when present,
-   is used for 0 in every language.
-3. Register the catalog in `CATALOGS` in `src/i18n/index.ts` (import the
-   file). The native menu and tray embed every `<tag>.json` of this folder by
-   themselves (`src-tauri/build.rs`), and `Language` in
-   `crates/fm-api/src/settings.rs` already has the languages of E59 (ADR 0030).
-   A language after them adds a value there whose wire name is the tag
-   (`#[serde(rename = "pt-br")]` for a tag with a region), then
-   `pnpm gen:types`. A language whose plural rule is not in `PLURAL_RULES` of
-   `src-tauri/src/shell_text.rs` adds it there and its tag to
-   `fixtures/plural-rules/cases.json`.
-4. Run `pnpm test`. `src/i18n/catalog.test.ts` lists every key your catalog
-   is missing or has too many, every plural or placeholder that does not
-   match English, and every plural form your language needs or does not use. It must report none.
-5. Switch the app to your language in Settings → Appearance → Language and
-   look at the main window, Settings and the command palette (Ctrl+K / ⌘K).
+You found a wrong or clumsy sentence and want to fix it. You do not need to
+build the app.
+
+1. Open the file of your language here (for example `fr.json`) and find the
+   sentence: search the file for a few of its words.
+2. Change only the text between the quotes on the right of the colon.
+   Do not change:
+   - the **key** on the left (`"openSettings":`): the app finds the sentence by it;
+   - a **`{placeholder}`** such as `{count}`, `{name}` or `{path}`: the app puts
+     a number or a name there. Keep each one, spelled the same; you may move it
+     inside the sentence;
+   - the **forms of a counted message**, such as
+     `{ "one": "{count} police", "other": "{count} polices" }`: correct the text
+     of each form, keep the form names.
+3. Use the words of [the glossary](../../../../dev-docs/i18n/glossary.md): it
+   says how each language calls a font, a style, a family, a collection …,
+   the tone and the button form, and what is never translated (Font Fu,
+   OpenType, file names).
+4. Send the correction:
+   - on GitHub, open the file, click the pencil ("Edit this file"), make the
+     change and choose "Propose changes". GitHub makes the pull request for you;
+   - or open an issue that quotes the sentence as it is and as it should be.
+
+A check runs on every pull request: `src/i18n/catalog.test.ts` reports a
+missing or changed key, a lost `{placeholder}`, or a plural form your language
+does not use. When it fails, its message names the key.
+
+## Add a language
+
+A language whose value is already in `Language` (`crates/fm-api/src/settings.rs`:
+English, German, Spanish, French, Croatian, Italian, Portuguese of Brazil and of
+Portugal, Serbian in Latin script, ADR 0030) needs one file and one line:
+
+1. Copy `en.json` to `<tag>.json`, where `<tag>` is the lower-case BCP 47 tag
+   of the `Language` value (`hr`, `pt-pt`). Set `meta.name` to the language's
+   own name (`Hrvatski`): the Language setting lists it by that name, after
+   English, from A to Z.
+2. Translate every value, as in "Correct a sentence" above. A counted message
+   gives exactly the forms of your language's plural rule
+   (`Intl.PluralRules`: `one`, `two`, `few`, `many`, `other`); `zero` may be
+   added and, when present, is used for 0.
+3. Add one line to `CATALOGS` in `src/i18n/index.ts` (import the file).
+4. Add your language's row to `src/i18n/formats.test.ts`: one number with
+   thousands, one date and "two hours ago", as your language writes them.
+   The test fails for a catalog without a row.
+5. Run `pnpm test`. The catalog test must report nothing.
+
+That is all. Being registered is enough for the rest: the native Help menu and
+the tray embed every `<tag>.json` of this folder by themselves
+(`src-tauri/build.rs`); `e2e/i18n.spec.ts` checks, for every file here, that
+choosing the language relabels the main window, Settings and the command
+palette without English left over, that "System" follows a browser in that
+language, and that the first-run setup starts in it; `e2e/i18n-layout.spec.ts`
+opens every view in the language at 100 and 150 per cent and fails on a page
+wider than the window, a cut-off button or tab label, or a toolbar control out
+of reach. When a longer word does not fit, the layout makes room for it; the
+translation is not shortened until it is wrong.
+
+### A language that is not in `Language` yet
+
+Only then is a native change needed (rule 6 of `CLAUDE.md`: a human decides):
+
+- add a value to `Language` in `crates/fm-api/src/settings.rs` whose wire name
+  is the tag (`#[serde(rename = "pt-br")]` for a tag with a region), then
+  `pnpm gen:types`;
+- a language whose plural rule is not in `PLURAL_RULES` of
+  `src-tauri/src/shell_text.rs` adds it there;
+- add its tag to the plural fixture `fixtures/plural-rules/cases.json`
+  (`[tag, number, form]` for 0–200, 1,000 and 1,000,000, as
+  `Intl.PluralRules` says them). `src/i18n/plurals.test.ts` and the shell's
+  tests both read it, so the window and the menu count alike.
 
 ## Add or change a string
 

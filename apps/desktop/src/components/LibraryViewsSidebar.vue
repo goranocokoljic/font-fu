@@ -30,7 +30,7 @@ const listShown = computed(() => !quick.open && catalogs.open === null);
           @click="store.show(view.id)"
         >
           <span class="side-lead"><UiIcon :name="view.icon" /></span>
-          <span class="side-label">{{ t(`libraryViews.${view.id}`) }}</span>
+          <span class="side-label side-wrap">{{ t(`libraryViews.${view.id}`) }}</span>
           <span
             v-if="store.counts[view.id] != null"
             :id="`fm-view-${view.id}`"

@@ -674,3 +674,4 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.11 #745] apps/desktop/src/components/SourcesSidebar.vue:99 — a long source name beside its badge is cut off ("Fontovi…", Serbian too), and the row's title shows the path, not the name.
 - [E59.11 #745] apps/desktop/e2e/screens.spec.ts — the family-info, row-actions, dots-menu and developer @screens specs ignore FM_SCREENS_LOCALE, so those screenshots stay English (seen again).
 - [E59.11 #745] apps/desktop/src/components/DuplicatesFolders.vue:391 — en.json's partitive messages (`duplicatesModule.folders.inOther`, `home.rendersText.tail` at WallCountLine.vue:192) pick the verb's form from {count}, the total, not from {shared}/{covered}: "1 od 2 datoteke nalaze se".
+- [E59.12 #746] apps/desktop/src/styles/theme.css — the `--fm-accent` focus ring is only 3.36:1 (light) / 3.39:1 (dark), just over the 3:1 floor.

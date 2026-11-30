@@ -31,7 +31,9 @@
   "language": {
     "label": "Idioma de la aplicación",
     "system": "Sistema ({name})",
-    "hint": "Sistema sigue el idioma de tu equipo; inglés cuando la aplicación no lo tiene."
+    "hint": "Sistema sigue el idioma de tu equipo; inglés cuando la aplicación no lo tiene.",
+    "mistake": "¿Has encontrado un error en esta traducción?",
+    "improve": "Ayuda a mejorarla."
   },
   "languagePicker": {
     "add": "Añadir un idioma"

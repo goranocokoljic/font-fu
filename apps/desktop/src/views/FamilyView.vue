@@ -579,6 +579,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .family-page {
+  /* The rail's breakpoint below measures the page, not the window: at a larger interface
+     size the page holds fewer CSS pixels (E59.12), so the rail wraps where it would not fit. */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -696,8 +699,8 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--fm-space-5);
 }
-/* Under 1100 px the rail wraps under the main column. */
-@media (min-width: 1100px) {
+/* Under 1100 px of page the rail wraps under the main column. */
+@container (min-width: 1100px) {
   .columns {
     grid-template-columns: minmax(560px, 1fr) 320px;
   }

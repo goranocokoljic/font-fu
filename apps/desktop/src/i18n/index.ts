@@ -56,8 +56,34 @@ export const CATALOGS: Readonly<Record<string, Catalog>> = {
 /** The locale every missing message falls back to. */
 export const FALLBACK_LOCALE = 'en';
 
-/** The locales the Language setting offers, in catalog order. */
+/** The locales that ship, in catalog order. */
 export const LOCALES: readonly string[] = Object.keys(CATALOGS);
+
+/** A locale's own name for itself (`Deutsch`), from its catalog's `meta.name`; the tag without one. */
+export function localeName(tag: string): string {
+  const name = (CATALOGS[tag]?.meta as Catalog | undefined)?.name;
+  return typeof name === 'string' ? name : tag;
+}
+
+/**
+ * The locales the Language setting offers, in its order (E59.12): English first, then the
+ * others by their own names from A to Z (`Deutsch`, `Español`, `Français` …), compared as
+ * words, accents aside. A catalog added later takes its place by itself.
+ */
+export function languageChoices(): string[] {
+  const collator = new Intl.Collator('und', { sensitivity: 'base' });
+  const others = LOCALES.filter((tag) => tag !== FALLBACK_LOCALE).sort((a, b) =>
+    collator.compare(localeName(a), localeName(b)),
+  );
+  return [FALLBACK_LOCALE, ...others];
+}
+
+/**
+ * The catalogs' folder of the repository, which the line under the Language setting opens
+ * in the browser (E59.12) for a reader who found a mistake. Only a click opens it.
+ */
+export const TRANSLATIONS_URL =
+  'https://github.com/goranocokoljic/font-manager/tree/main/apps/desktop/src/locales';
 
 /**
  * The pseudo-locale for checking the right-to-left layout (the CLDR "bidi"
@@ -104,6 +130,14 @@ export function locale(): string {
 /** Shows the UI in `tag` (a key of `CATALOGS` or `PSEUDO_RTL`); an unknown tag shows English. */
 export function setLocale(tag: string): void {
   current.value = tag in CATALOGS || tag === PSEUDO_RTL ? tag : FALLBACK_LOCALE;
+}
+
+/**
+ * Whether the UI shows a translation now: a catalog other than English. The line that asks
+ * for help with a translation (E59.12) shows only then; the pseudo-locale is English text.
+ */
+export function isTranslated(): boolean {
+  return current.value !== FALLBACK_LOCALE && current.value in CATALOGS;
 }
 
 /** The direction the UI runs in now; the root element's `dir` follows it. */

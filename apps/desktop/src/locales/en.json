@@ -31,7 +31,9 @@
   "language": {
     "label": "Language of the app",
     "system": "System ({name})",
-    "hint": "System follows the language of your computer; English when the app does not have it."
+    "hint": "System follows the language of your computer; English when the app does not have it.",
+    "mistake": "Found a mistake in this translation?",
+    "improve": "Help improve it."
   },
   "languagePicker": {
     "add": "Add a language"
