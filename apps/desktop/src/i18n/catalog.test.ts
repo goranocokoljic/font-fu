@@ -558,6 +558,11 @@ describe('Serbian (Latin) (E59.10)', () => {
       /\btags?\b/i,
       /\bfiles?\b/i,
       /\bsettings\b/i,
+      // The glossary's pametna kolekcija, varijabilni font and stilski set: only "font" and
+      // "set" stay English.
+      /\bsmart\b/i,
+      /\bvariable\b/i,
+      /\bstylistic\b/i,
     ])
       expect(all, String(english)).not.toMatch(english);
     for (const word of [
