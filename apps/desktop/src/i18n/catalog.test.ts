@@ -229,6 +229,89 @@ describe('French (E59.7)', () => {
   });
 });
 
+describe('Italian (E59.8)', () => {
+  const itTexts = texts(CATALOGS.it!);
+  afterEach(() => setLocale('en'));
+
+  it('writes the apostrophe ’ and quotes with « », never straight or English quotes, and no !', () => {
+    expect(itTexts.filter(([, text]) => /['"“”‘]/.test(text))).toEqual([]);
+    expect(itTexts.filter(([, text]) => text.includes('!'))).toEqual([]);
+    expect(itTexts.some(([, text]) => text.includes('’'))).toBe(true);
+    expect(itTexts.some(([, text]) => text.includes('«'))).toBe(true);
+  });
+
+  it('says the glossary words (font, stile, peso, duplicato, cartella …), not the English ones', () => {
+    // Names stay English (the glossary's "Never translated"): the app, services, licenses, the
+    // CLI, and the MCP argument names (`folder`, `keep_folder`) an error message quotes.
+    const names =
+      /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|Apache License|fm duplicates|source_id o folder|source_id, folder|\w+_folder/g;
+    const all = itTexts.map(([, text]) => text.replace(names, '')).join('\n');
+    // "font", "tag", "set", "kerning", "tracking", "specimen" are the glossary's Italian (†);
+    // one face of a family is a "stile", never "face".
+    for (const english of [
+      /\bfaces?\b/i,
+      /\bweights?\b/i,
+      /\bwidths?\b/i,
+      /\bduplicates?\b/i,
+      /\bfolders?\b/i,
+      /\blibrary\b/i,
+      /\bcollections?\b/i,
+      /\bglyphs?\b/i,
+      /\bfoundr(y|ies)\b/i,
+      /\blicen[cs]es?\b/i,
+      /\bline height\b/i,
+      /\bwaterfall\b/i,
+      // Every other glossary row whose Italian cell has no †.
+      /\bfamil(y|ies)\b/i,
+      /\bstyles?\b/i,
+      /\btypefaces?\b/i,
+      /\bcharacters?\b/i,
+      /\bligatures?\b/i,
+      /\b(axis|axes)\b/i,
+      /\bpangrams?\b/i,
+      /\bcatalogs?\b/i,
+      /\b(de)?activat(e|es|ed|ing|ion)\b/i,
+      /\bkeepers?\b/i,
+      /\bspecimens\b/i,
+    ])
+      expect(all, String(english)).not.toMatch(english);
+    for (const word of [
+      'font',
+      'stile',
+      'peso',
+      'larghezza',
+      'raccolta',
+      'glifo',
+      'duplicat',
+      'cartella',
+      'libreria',
+      'fonderia',
+      'licenza',
+      'interlinea',
+      'cascata',
+      'famiglia',
+      'carattere',
+      'legatur',
+      'asse',
+      'pangramma',
+      'catalogo',
+      'attiva',
+    ])
+      expect(all.toLowerCase(), word).toContain(word);
+  });
+
+  it('counts 1 as one, a whole million as many, the rest (0 too) as other', () => {
+    setLocale('it');
+    expect(t('sources.fonts', { count: 0 })).toBe('0 font');
+    expect(t('sources.fonts', { count: 1 })).toBe('1 font');
+    expect(t('sources.fonts', { count: 2 })).toBe('2 font');
+    expect(t('sources.fonts', { count: 1_000_000 })).toBe('1.000.000 di font');
+    // Where English gives a zero form, Italian gives one too, and it wins for 0.
+    expect(t('shell.tray.active', { count: 0 })).toBe('Nessun font attivo');
+    expect(t('shell.tray.active', { count: 3 })).toBe('3 font attivi');
+  });
+});
+
 describe('t', () => {
   it('reads a message in the locale, fills placeholders and falls back to English', () => {
     expect(t('common.close')).toBe('Close');
@@ -291,6 +374,12 @@ describe('resolveLocale', () => {
     for (const os of ['fr', 'fr-FR', 'fr-CA', 'fr-BE', 'fr-CH'])
       expect(resolveLocale('system', [os, 'en-US']), os).toBe('fr');
     expect(resolveLocale('fr', ['de-DE'])).toBe('fr');
+  });
+
+  it('finds Italian for an Italian system, from Italy or Switzerland (E59.8)', () => {
+    for (const os of ['it', 'it-IT', 'it-CH', 'it-SM'])
+      expect(resolveLocale('system', [os, 'en-US']), os).toBe('it');
+    expect(resolveLocale('it', ['de-DE'])).toBe('it');
   });
 
   it('reads a language whose catalog is not there yet as English (E59.1)', () => {
@@ -500,11 +589,12 @@ describe("the Compare button's title (E48.8)", () => {
       de: /beginnt einen neuen Vergleich mit der ausgewählten Schrift/,
       es: /inicia una nueva comparación con la fuente seleccionada/,
       fr: /lance une nouvelle comparaison avec la police sélectionnée/,
+      it: /avvia un nuovo confronto con il font selezionato/,
     };
     for (const tag of Object.keys(CATALOGS)) {
       setLocale(tag as Parameters<typeof setLocale>[0]);
       const title = t('home.compareTitle', { chord: 'C' });
-      expect(title, tag).not.toMatch(/\bpin|anheft|heftet|\bfija|\bancla|épingl/i);
+      expect(title, tag).not.toMatch(/\bpin|anheft|heftet|\bfija|\bancla|épingl|\bfiss|appunt/i);
       expect(newComparison[tag], `${tag}: a check for this locale`).toBeDefined();
       expect(title, tag).toMatch(newComparison[tag]!);
       expect(title, tag).toContain('C');

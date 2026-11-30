@@ -5,15 +5,16 @@
   "rule": "When you add or translate a locale catalog (apps/desktop/src/locales/<tag>.json), check every row of dev-docs/i18n/glossary.md, not only the obvious ones: 'face' (one face of a family) is the glossary's 'style' term, 'typeface' and 'font' are separate rows, and only a cell marked † keeps the English word. Search the catalog's values, with {placeholders} and the never-translated names removed, for each English term the language does not keep (font, face, weight, width, duplicate, tag …), and put that list in the catalog test so a regression fails.",
   "rationale": "E59.7 (#741): fr.json said 'Face dans le fichier' and '(face {face})' in three messages where the glossary gives fr 'style'; the glossary test only checked font/weight/duplicate/tag, and the e2e English check let it pass because the French messages held other words.",
   "severity": "must",
-  "status": "candidate",
-  "occurrences": 1,
+  "status": "active",
+  "occurrences": 2,
   "source_issues": [
-    741
+    741,
+    742
   ],
   "file_globs": [
     "apps/desktop/src/locales/*.json",
     "apps/desktop/src/i18n/catalog.test.ts"
   ],
   "first_seen": "2026-11-30T04:07:07.190Z",
-  "last_seen": "2026-11-30T04:07:07.190Z"
+  "last_seen": "2026-11-30T06:22:06.389Z"
 }
