@@ -1992,10 +1992,10 @@
       "few": "{count} fonta",
       "other": "{count} fontova"
     },
-    "added": "{fonts} dodano u Brzu zbirku ({total}).",
-    "removed": "{fonts} uklonjeno iz Brze zbirke ({total}).",
-    "saved": "{fonts} spremljeno kao zbirka „{name}“.",
-    "tagged": "{fonts} označeno s „{name}“.",
+    "added": "U Brzu zbirku dodano: {fonts} ({total}).",
+    "removed": "Iz Brze zbirke uklonjeno: {fonts} ({total}).",
+    "saved": "Spremljeno kao zbirka „{name}“: {fonts}.",
+    "tagged": "Označeno s „{name}“: {fonts}.",
     "clear": "Isprazni",
     "back": "Natrag na fontove",
     "collectionName": "Ime zbirke",
@@ -3406,8 +3406,8 @@
         "few": "Premjesti {count} datoteke u {trash}",
         "other": "Premjesti {count} datoteka u {trash}"
       },
-      "applyBoth": "Premjesti {trashed} u {trash} i sakrij {hidden}",
-      "applyHide": "Sakrij {hidden}",
+      "applyBoth": "Premjesti u {trash}: {trashed} · sakrij: {hidden}",
+      "applyHide": "Sakrij: {hidden}",
       "applyAnswers": {
         "one": "Zapamti {count} odgovor",
         "few": "Zapamti {count} odgovora",

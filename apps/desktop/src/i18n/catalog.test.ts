@@ -866,6 +866,36 @@ describe('Croatian (E59.11)', () => {
     expect(t('shell.tray.active', { count: 22 })).toBe('22 aktivna fonta');
   });
 
+  it('keeps a counted phrase another message inserts out of agreement with its verb or case', () => {
+    // stores/quickCollection.ts and DuplicatesPlan.vue insert "1 font" / "2 fonta" / "1 datoteka"
+    // (nominative) into a sentence. "{fonts} dodano" would read "1 font dodano"; "sakrij {hidden}"
+    // would read "sakrij 1 datoteka" (the object needs "datoteku"). After a colon the phrase reads
+    // right for every count.
+    setLocale('hr');
+    for (const count of [1, 2, 5, 11, 21, 22]) {
+      const fonts = t('quickCollection.fonts', { count });
+      const files = t('duplicatesModule.history.files', { count });
+      expect(t('quickCollection.added', { fonts, total: fonts })).toBe(
+        `U Brzu zbirku dodano: ${fonts} (${fonts}).`,
+      );
+      expect(t('quickCollection.removed', { fonts, total: fonts })).toBe(
+        `Iz Brze zbirke uklonjeno: ${fonts} (${fonts}).`,
+      );
+      expect(t('quickCollection.saved', { fonts, name: 'Naslovi' })).toBe(
+        `Spremljeno kao zbirka „Naslovi“: ${fonts}.`,
+      );
+      expect(t('quickCollection.tagged', { fonts, name: 'Naslovi' })).toBe(
+        `Označeno s „Naslovi“: ${fonts}.`,
+      );
+      expect(t('duplicatesModule.plan.applyHide', { hidden: files })).toBe(`Sakrij: ${files}`);
+      expect(
+        t('duplicatesModule.plan.applyBoth', { trashed: files, hidden: files, trash: 'Smeće' }),
+      ).toBe(`Premjesti u Smeće: ${files} · sakrij: ${files}`);
+    }
+    expect(t('quickCollection.fonts', { count: 21 })).toBe('21 font');
+    expect(t('duplicatesModule.history.files', { count: 1 })).toBe('1 datoteka');
+  });
+
   it('says the number in every form of a counted message, as one also counts 21, 31 …', () => {
     const missing: string[] = [];
     const walk = (hr: Catalog, en: Catalog, prefix: string) => {
