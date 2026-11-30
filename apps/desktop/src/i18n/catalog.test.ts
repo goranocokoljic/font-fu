@@ -316,8 +316,14 @@ describe('Portuguese (Brazil) (E59.9)', () => {
   const ptTexts = texts(CATALOGS['pt-br']!);
   afterEach(() => setLocale('en'));
   const names =
-    /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|Google Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|Apache License|`[^`]*`|fm duplicates|source_id|\w+_folder|\bfolder\b/g;
+    /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|Google Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|Apache License|`[^`]*`|fm duplicates|source_id ou folder|source_id, folder|source_id|\w+_folder/g;
   const all = ptTexts.map(([, text]) => text.replace(names, '')).join('\n');
+
+  it('keeps only the MCP argument names out of the checks, never a bare English word', () => {
+    expect('Adicionar folder…'.replace(names, '')).toContain('folder');
+    expect('Ajustar ao ecrã'.replace(names, '')).toContain('ecrã');
+    expect('Informe source_id ou folder, não os dois.'.replace(names, '')).not.toMatch(/folder/);
+  });
 
   it('names itself Português (Brasil)', () => {
     expect(CATALOGS['pt-br']!.meta).toEqual({ name: 'Português (Brasil)' });
@@ -330,25 +336,33 @@ describe('Portuguese (Brazil) (E59.9)', () => {
   });
 
   it('is Brazilian: você, the gerund, arquivo, tela, salvar, fonte — never the words of Portugal', () => {
-    for (const european of [
-      /\bficheiros?\b/i,
-      /\becrãs?\b/i,
-      /\bguardar\b/i,
-      /\bdefinições\b/i,
-      /\butilizador/i,
-      /\btipos? de letra\b/i,
-      /\bfundição\b/i,
-      /\betiquetas?\b/i,
-      /\beliminar\b/i,
-      /\btransferir\b/i,
+    // A whole word, also when it ends in an accented letter ("ecrã"): `\b` without the u flag
+    // sees no boundary after "ã".
+    const whole = (source: string) =>
+      new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:${source})(?![\p{L}\p{N}_])`, 'iu');
+    // Each word of Portugal, with a sentence it must catch.
+    const european: [RegExp, string][] = [
+      [whole('ficheiros?'), 'Abrir o ficheiro'],
+      [whole('ecrãs?'), 'Ajustar ao ecrã'],
+      [whole('guardar'), 'Guardar'],
+      [whole('definições'), 'Definições'],
+      [whole('utilizador(es)?'), 'O utilizador'],
+      [whole('tipos? de letra'), 'Um tipo de letra'],
+      [whole('fundição'), 'Fundição'],
+      [whole('etiquetas?'), 'Etiqueta'],
+      [whole('eliminar'), 'Eliminar'],
+      [whole('transferir'), 'Transferir'],
       // "tu" and its verbs and possessives; Brazil says "você".
-      /\btu\b/i,
-      /\b(teu|tua|teus|tuas)\b/i,
-      /\b(podes|queres|tens|estás|deves)\b/i,
+      [whole('tu'), 'Escolhe tu'],
+      [whole('teu|tua|teus|tuas'), 'A tua pasta'],
+      [whole('podes|queres|tens|estás|deves'), 'Podes escolher'],
       // Portugal's "a" + infinitive for the -ing form; Brazil says the gerund.
-      /\ba (carregar|verificar|ativar|procurar|instalar|ler|baixar)\b/i,
-    ])
-      expect(all, String(european)).not.toMatch(european);
+      [whole('a (carregar|verificar|ativar|procurar|instalar|ler|baixar)'), 'A carregar…'],
+    ];
+    for (const [pattern, sample] of european) {
+      expect(sample, `${pattern} catches its own example`).toMatch(pattern);
+      expect(all, String(pattern)).not.toMatch(pattern);
+    }
     for (const word of ['você', 'arquivo', 'tela', 'salvar', 'fonte', 'configurações', 'baixar'])
       expect(all.toLowerCase(), word).toContain(word);
     // The gerund: "Carregando…", "Verificando…".
