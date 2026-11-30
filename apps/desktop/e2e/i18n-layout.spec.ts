@@ -67,6 +67,10 @@ interface Finding {
 function findings(page: Page): Promise<Finding[]> {
   return page.evaluate(() => {
     const out: { kind: 'overflow' | 'cut' | 'unreachable'; what: string }[] = [];
+    // Boxes that scroll sideways on purpose, in every language: library data (the font
+    // list, a glyph grid) and the Studio's paper, a page at its printed size (`.paged`).
+    const DATA_BOXES =
+      '[role="tree"], [role="grid"], [role="listbox"], .fm-true-size, .layout.paged';
     const root = document.documentElement;
     const width = root.clientWidth;
     if (root.scrollWidth > width + 1) {
@@ -85,6 +89,22 @@ function findings(page: Page): Promise<Finding[]> {
       const style = getComputedStyle(el);
       return style.visibility !== 'hidden' && !el.closest('[hidden], [inert]');
     };
+    const where = (el: Element) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`;
+
+    // A pane that scrolls on its own (Settings', Duplicates' and Problems' `.main` scroll
+    // vertically, so they scroll sideways too) hides an overflow from the page: every box
+    // that scrolls, and every view's main pane even when it clips, must be as wide as its content.
+    for (const el of document.body.querySelectorAll('*')) {
+      if (!shown(el) || el.closest(DATA_BOXES)) continue;
+      const x = getComputedStyle(el).overflowX;
+      const scrolls = x === 'auto' || x === 'scroll';
+      const pane = el.matches('main, .main') && (x === 'hidden' || x === 'clip');
+      if ((scrolls || pane) && el.scrollWidth > el.clientWidth + 1)
+        out.push({
+          kind: 'overflow',
+          what: `${where(el)} ${el.scrollWidth} > ${el.clientWidth}`,
+        });
+    }
     const name = (el: Element) =>
       `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''} "${(
         el.getAttribute('aria-label') ??
@@ -177,3 +197,45 @@ for (const tag of TAGS) {
     });
   }
 }
+
+// The sweep's checks can fail (E59.12 review): each one reports a defect planted on a page.
+test('the sweep reports an overflow inside a pane, a cut label and an unreachable toolbar control', async ({
+  page,
+}) => {
+  await page.goto('/#/settings?section=appearance');
+  await expect(page.locator('.panel [data-section-heading]')).toBeVisible();
+  expect(await findings(page)).toEqual([]);
+  await page.evaluate(() => {
+    // A line wider than Settings' own scrolling pane: the page itself stays as wide as the window.
+    const wide = document.createElement('p');
+    wide.style.whiteSpace = 'nowrap';
+    wide.textContent = 'Überbreite '.repeat(60);
+    document.querySelector('.panel [data-section-heading]')!.after(wide);
+    // A button whose label is ellipsed.
+    const cut = document.createElement('button');
+    cut.style.cssText =
+      'width: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap';
+    cut.textContent = 'Einstellungen speichern';
+    wide.after(cut);
+    // A toolbar whose last control is past the window.
+    const bar = document.createElement('div');
+    bar.setAttribute('role', 'toolbar');
+    bar.style.cssText =
+      'position: fixed; inset-block-start: 0; inset-inline-start: 0; width: 100px';
+    const far = document.createElement('button');
+    far.textContent = 'Weit';
+    far.style.cssText = 'position: relative; inset-inline-start: 5000px';
+    bar.append(far);
+    document.body.append(bar);
+  });
+  const kinds = (await findings(page)).map((f) => f.kind);
+  expect(kinds).toContain('overflow');
+  expect(kinds).toContain('cut');
+  expect(kinds).toContain('unreachable');
+  // The page itself did not widen: only the pane check sees the long line.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+    ),
+  ).toBe(true);
+});
