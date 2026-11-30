@@ -671,3 +671,4 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.9 #743] apps/desktop/e2e/screens.spec.ts — no story screenshot opens the inspector, so the inspector below 1,100 px cannot be judged in a new language (seen again).
 - [E59.10 #744] apps/desktop/src/i18n/catalog.test.ts:243 — the Italian and Portuguese glossary ban lists miss variable and stylistic (and smart for pt-br).
 - [E59.10 #744] apps/desktop/e2e/screens.spec.ts — the family-info, family-rail, row-actions and language-menu screens stay English with an FM_SCREENS_SESSION language, so the inspector is never captured in the story's language.
+- [E59.12 #746] apps/desktop/src/styles/theme.css — the `--fm-accent` focus ring is only 3.36:1 (light) / 3.39:1 (dark), just over the 3:1 floor.

@@ -62,6 +62,16 @@ button.side-label:active {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A label of the app's own words (a library view: "Recently added") wraps instead of
+   ellipsing: a longer word of another language gets a second line (E59.12). Names the user
+   gave (collections, folders) keep the ellipsis. */
+.side-label.side-wrap {
+  padding-block: 2px;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 button.side-label {
   padding: 0;
   border: 0;

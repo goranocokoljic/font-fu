@@ -31,7 +31,9 @@
   "language": {
     "label": "Jezik aplikacije",
     "system": "Sistemski ({name})",
-    "hint": "„Sistemski“ prati jezik tvog računara; engleski ako ga aplikacija nema."
+    "hint": "„Sistemski“ prati jezik tvog računara; engleski ako ga aplikacija nema.",
+    "mistake": "Pronašao si grešku u ovom prevodu?",
+    "improve": "Pomozi da ga poboljšamo."
   },
   "languagePicker": {
     "add": "Dodaj jezik"
