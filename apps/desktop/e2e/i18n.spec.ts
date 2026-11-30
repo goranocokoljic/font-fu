@@ -106,11 +106,12 @@ async function expectNoEnglish(page: Page, tag: string, where: string) {
   expect(english, `${where} shows English catalog strings`).toEqual([]);
 }
 
-// E59.6, E59.7: every shipped language passes the same checks; a new catalog adds its row.
+// E59.6, E59.7, E59.8: every shipped language passes the same checks; a new catalog adds its row.
 const LANGUAGES = [
   { tag: 'de', name: 'Deutsch', os: 'de-DE' },
   { tag: 'es', name: 'Español', os: 'es-MX' },
   { tag: 'fr', name: 'Français', os: 'fr-FR' },
+  { tag: 'it', name: 'Italiano', os: 'it-IT' },
 ];
 
 for (const { tag, name, os } of LANGUAGES) {

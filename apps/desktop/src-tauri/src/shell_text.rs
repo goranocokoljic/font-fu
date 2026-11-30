@@ -315,6 +315,28 @@ mod tests {
     }
 
     #[test]
+    fn italian_labels_the_menu_and_the_tray_with_its_plural_forms() {
+        // E59.8: it.json is embedded like every catalog; Italian counts 1 as
+        // `one`, a whole million as `many`, and the zero form wins for 0.
+        assert!(is_known("it"));
+        assert_eq!(text("it", "shell.tray.open"), "Apri Font Fu");
+        assert_eq!(text("it", "shell.settings"), "Impostazioni…");
+        assert_eq!(text("it", "shell.duplicates"), "Duplicati");
+        assert_eq!(
+            text("it", "shell.helpPages.keyboard-shortcuts"),
+            "Scorciatoie da tastiera"
+        );
+        let key = "shell.tray.active";
+        assert_eq!(count("it", key, 0), "Nessun font attivo");
+        assert_eq!(count("it", key, 1), "1 font attivo");
+        assert_eq!(count("it", key, 3), "3 font attivi");
+        assert_eq!(count("it", key, 1_000_000), "1000000 di font attivi");
+        assert_eq!(initial_locale(Language::It), "it");
+        assert_eq!(resolve("it-IT").as_deref(), Some("it"));
+        assert_eq!(resolve("it-CH").as_deref(), Some("it"));
+    }
+
+    #[test]
     fn english_labels_match_the_core_and_the_help_pages() {
         use fm_core::lifecycle;
         assert_eq!(text("en", "shell.tray.open"), lifecycle::MENU_OPEN);
