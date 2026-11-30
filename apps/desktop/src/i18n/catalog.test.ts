@@ -261,6 +261,18 @@ describe('Italian (E59.8)', () => {
       /\blicen[cs]es?\b/i,
       /\bline height\b/i,
       /\bwaterfall\b/i,
+      // Every other glossary row whose Italian cell has no †.
+      /\bfamil(y|ies)\b/i,
+      /\bstyles?\b/i,
+      /\btypefaces?\b/i,
+      /\bcharacters?\b/i,
+      /\bligatures?\b/i,
+      /\b(axis|axes)\b/i,
+      /\bpangrams?\b/i,
+      /\bcatalogs?\b/i,
+      /\b(de)?activat(e|es|ed|ing|ion)\b/i,
+      /\bkeepers?\b/i,
+      /\bspecimens\b/i,
     ])
       expect(all, String(english)).not.toMatch(english);
     for (const word of [
@@ -277,8 +289,15 @@ describe('Italian (E59.8)', () => {
       'licenza',
       'interlinea',
       'cascata',
+      'famiglia',
+      'carattere',
+      'legatur',
+      'asse',
+      'pangramma',
+      'catalogo',
+      'attiva',
     ])
-      expect(all, word).toContain(word);
+      expect(all.toLowerCase(), word).toContain(word);
   });
 
   it('counts 1 as one, a whole million as many, the rest (0 too) as other', () => {
