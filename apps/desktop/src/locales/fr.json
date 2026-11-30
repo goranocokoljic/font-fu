@@ -1,0 +1,3682 @@
+{
+  "meta": {
+    "name": "Français"
+  },
+  "app": {
+    "name": "Font Fu",
+    "openSettings": "Ouvrir les paramètres",
+    "showConflicts": "Afficher les conflits de polices",
+    "helpAction": "Aide : {page}",
+    "themeAction": "Thème : {name}",
+    "groups": {
+      "app": "Application",
+      "help": "Aide"
+    }
+  },
+  "common": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "copy": "Copier",
+    "copied": "Copié",
+    "undo": "Annuler",
+    "reset": "Réinitialiser",
+    "rename": "Renommer",
+    "delete": "Supprimer",
+    "remove": "Retirer",
+    "errorCode": "Code d’erreur",
+    "copyError": "Copier",
+    "copiedError": "Message et code copiés"
+  },
+  "language": {
+    "label": "Langue de l’app",
+    "system": "Système ({name})",
+    "hint": "« Système » suit la langue de ton ordinateur, ou l’anglais si l’app ne la propose pas."
+  },
+  "languagePicker": {
+    "add": "Ajouter une langue"
+  },
+  "errors": {
+    "notFound": "Ce que tu cherchais est introuvable.",
+    "invalidRequest": "Cette saisie n’est pas valide.",
+    "conflict": "Cela entre en conflit avec un élément existant (un nom déjà utilisé, par exemple).",
+    "permissionDenied": "Ce n’est pas autorisé.",
+    "unsupported": "Ce n’est pas pris en charge sur ce système ou pour cette police.",
+    "busy": "Une autre tâche est en cours. Réessaie dans un instant.",
+    "io": "Impossible de lire ou d’écrire un fichier.",
+    "cancelled": "Annulé.",
+    "internal": "Une erreur s’est produite. Le fichier journal contient les détails.",
+    "settings": {
+      "cacheSizeOutOfRange": "La taille du cache doit être comprise entre {min} et {max} Mo.",
+      "rescanIntervalOutOfRange": "L’intervalle de nouvelle analyse doit être compris entre 0 (désactivé) et {max} minutes.",
+      "notRead": "Impossible de lire le fichier des paramètres.",
+      "notValid": "Le fichier des paramètres n’est pas valide. Corrige-le ou supprime-le pour utiliser les valeurs par défaut.",
+      "notSaved": "Impossible d’enregistrer les paramètres."
+    },
+    "downloadFolder": {
+      "notAbsolute": "Choisis le dossier des polices installées avec son chemin complet."
+    },
+    "startAtLogin": {
+      "unavailable": "Le lancement à l’ouverture de session n’est pas disponible sur ce système.",
+      "notTurnedOn": "Impossible d’activer le lancement à l’ouverture de session : le système a refusé l’élément de démarrage.",
+      "notTurnedOff": "Impossible de désactiver le lancement à l’ouverture de session : le système a refusé de supprimer l’élément de démarrage."
+    },
+    "language": {
+      "unknown": "Cette langue ne figure pas dans la liste des langues."
+    },
+    "theme": {
+      "unknown": "Ce thème n’existe pas."
+    },
+    "setup": {
+      "unavailable": "La configuration initiale n’est pas disponible ici.",
+      "downloadFolderChosen": "Le dossier des polices installées se choisit, il ne peut pas être ignoré."
+    },
+    "mcp": {
+      "unavailable": "Le serveur MCP n’est pas disponible ici.",
+      "noGrantNeeded": "{tool} ne nécessite aucune autorisation : seuls les outils qui modifient quelque chose en ont besoin.",
+      "toolNotAllowed": "Les assistants IA ne peuvent pas encore utiliser {tool}. Active « {label} » dans Paramètres → Assistants IA pour l’autoriser.",
+      "userRefused": "L’utilisateur n’a pas autorisé {tool}. Rien n’a été modifié.",
+      "requestGone": "Cette demande d’un assistant IA a déjà reçu une réponse ou a expiré.",
+      "mutationsRefused": "Font Fu n’autorise pas les assistants IA à modifier les polices ici.",
+      "badArguments": "Les arguments de {tool} ne sont pas valides : {reason}.",
+      "toolNotFound": "L’outil {tool} est introuvable.",
+      "sourceAndFolder": "Indique source_id ou folder, pas les deux.",
+      "halfFolderPair": "Une paire de dossiers nécessite keep_folder et remove_folder.",
+      "manyScopes": "Indique une seule portée : source_id, folder, set_ids, ou keep_folder avec remove_folder.",
+      "languagesAndText": "Indique languages ou text, pas les deux.",
+      "noLanguagesOrText": "Indique languages ou text à vérifier.",
+      "manyTargets": "Indique un seul élément parmi face_ids, family_id, collection_id ou set_id.",
+      "noTarget": "Indique face_ids, family_id, collection_id ou set_id à activer.",
+      "previewTextTooLong": "Le texte d’aperçu ne doit pas dépasser {max} caractères.",
+      "presetsAndText": "Indique subset_presets ou subset_text, pas les deux.",
+      "noSpecimenFolder": "Choisis un dossier pour le spécimen.",
+      "specimenExists": "{path} existe déjà. Passe overwrite pour le remplacer."
+    },
+    "endpoint": {
+      "unavailable": "L’API locale n’est pas disponible ici.",
+      "fileNotRemoved": "Impossible de supprimer le fichier de l’API locale.",
+      "tokenNotSaved": "Impossible d’enregistrer le jeton de l’API locale.",
+      "fileNotWritten": "Impossible d’écrire le fichier de l’API locale.",
+      "mcpOff": "Le serveur MCP est désactivé. Active-le dans Paramètres > Assistants IA.",
+      "tokenRequired": "Un jeton valide est requis (en-tête Authorization de la forme Bearer <token>).",
+      "badVersionHeader": "L’en-tête {header} doit être une version comme {version}.",
+      "versionTakesGet": "La route de version accepte GET.",
+      "eventsTakeGet": "Le flux d’événements accepte GET.",
+      "routesTakePost": "Chaque route accepte POST.",
+      "routeNotFound": "La route {route} est introuvable.",
+      "bodyTooLarge": "Le corps de la requête est trop volumineux.",
+      "bodyUnreadable": "Impossible de lire le corps de la requête.",
+      "fromWebPage": "Les requêtes provenant d’une page web ne sont pas autorisées.",
+      "badHost": "L’en-tête Host doit être 127.0.0.1 ou localhost avec ce port.",
+      "notJsonForMethod": "La requête n’est pas un JSON valide pour cette méthode.",
+      "noRequestTaken": "Cette méthode n’accepte aucune requête.",
+      "windowOnly": "Seule la fenêtre de Font Fu peut modifier ce que les assistants IA ont le droit de faire."
+    },
+    "update": {
+      "quitInstallRefused": "Font Fu ne peut pas installer les mises à jour à la fermeture ici. {reason}",
+      "noLongerOffered": "La version {version} n’est plus la mise à jour proposée. Recherche à nouveau les mises à jour.",
+      "confirmMajor": "La version {version} est une mise à jour majeure. Confirme-la une seconde fois pour l’installer.",
+      "badVersion": "« {version} » n’est pas un numéro de version.",
+      "downloadGone": "La mise à jour téléchargée a disparu.",
+      "notSigned": "La mise à jour n’a pas été installée : elle n’est pas signée avec la clé de publication de Font Fu. Télécharge plutôt Font Fu depuis sa page des versions.",
+      "notInstalled": "Impossible de télécharger ou d’installer la mise à jour. Réessaie plus tard.",
+      "serverUnreachable": "Font Fu n’a pas pu joindre son serveur de versions. Vérifie ta connexion et réessaie.",
+      "notOffered": "{reason}",
+      "noneOnOffer": "Aucune mise à jour n’est proposée. Recherche d’abord les mises à jour.",
+      "notSaved": "Impossible d’enregistrer la mise à jour téléchargée.",
+      "notPrepared": "Impossible de préparer la mise à jour."
+    },
+    "cleanupPlan": {
+      "otherVersion": "Ce plan a été créé par une autre version de Font Fu. Planifie à nouveau le nettoyage.",
+      "fileTwice": "{path} figure deux fois dans le plan.",
+      "choiceNotAConflict": "Un choix désigne une valeur qui n’est pas un conflit de ce plan.",
+      "notWritten": "Impossible d’écrire le plan dans {path}.",
+      "notAPlan": "{path} n’est pas un plan de nettoyage créé par Font Fu."
+    },
+    "cleanupDraft": {
+      "notACopy": "{path} n’est pas une copie de cette police.",
+      "namedTwice": "{path} est indiqué deux fois.",
+      "systemCopyStays": "Une copie dans un dossier de polices système est toujours conservée. Font Fu ne déplace jamais les polices système.",
+      "keepOneCopy": "Conserve au moins une copie de la police."
+    },
+    "duplicateSet": {
+      "gone": "{set} n’est plus un groupe de doublons.",
+      "notFound": "Le groupe de doublons {id} est introuvable.",
+      "notACopy": "{path} n’est pas une copie de {set}."
+    },
+    "folderPair": {
+      "sameFolder": "Choisis deux dossiers différents.",
+      "gone": "{keep} et {remove} ne contiennent plus les mêmes polices.",
+      "notASide": "{folder} n’est pas un côté de cette paire de dossiers.",
+      "sourceRootKept": "{folder} est un dossier que tu as ajouté à la bibliothèque : il peut être le côté conservé, jamais le côté supprimé.",
+      "systemFolderKept": "{folder} est un dossier de polices système : il peut être le côté conservé, jamais le côté supprimé.",
+      "libraryFolderKept": "{folder} est le dossier de la bibliothèque : il peut être le côté conservé, jamais le côté supprimé.",
+      "noLibraryFont": "Le dossier ne contient aucune police de la bibliothèque."
+    },
+    "preferredFolder": {
+      "notAbsolute": "Choisis chaque dossier préféré avec son chemin complet."
+    },
+    "keepCopy": {
+      "noKeep": "Choisis la copie à conserver.",
+      "noTrash": "Choisis au moins une copie à placer dans la corbeille.",
+      "keepIsTrashed": "La copie à conserver ne peut pas aussi aller dans la corbeille.",
+      "listedTwice": "{path} figure deux fois dans la liste.",
+      "notADuplicate": "{path} n’est plus un doublon.",
+      "notOfKept": "{path} n’est pas une copie de la police que tu conserves.",
+      "keepGone": "La copie à conserver n’existe plus, rien n’a donc été déplacé : {path}."
+    },
+    "api": {
+      "serverTooOld": "Le client parle l’API {client}, mais Font Fu sert l’API {served} : mets à jour Font Fu vers une version qui sert l’API {major}.x.",
+      "clientTooOld": "Le client parle l’API {client}, mais Font Fu sert l’API {served} : mets à jour le client vers une version conçue pour l’API {major}.x."
+    },
+    "font": {
+      "unnamed": "Désigne une police : un identifiant de style ou un nom de police.",
+      "notCalled": "Aucune police de la bibliothèque ne s’appelle « {font} ».",
+      "ambiguous": "« {font} » correspond à {count} polices. Utilise plutôt l’un de leurs identifiants.",
+      "ambiguousFamily": "« {font} » correspond à {count} familles. Désigne une seule famille."
+    },
+    "source": {
+      "notFound": "La source {id} est introuvable.",
+      "noFolder": "Choisis un dossier à ajouter.",
+      "noCopyFolder": "Choisis un dossier de la bibliothèque où copier les polices.",
+      "alreadyAdded": "Ce dossier est déjà dans la bibliothèque.",
+      "systemNotRemovable": "Les polices système ne peuvent pas être retirées.",
+      "fontsActive": "Désactive les polices de ce dossier avant de le retirer.",
+      "notAFolder": "La source n’est pas un dossier."
+    },
+    "folder": {
+      "notFound": "Le dossier {path} est introuvable.",
+      "insideSource": "Ce dossier se trouve dans {folder}, qui est déjà dans la bibliothèque.",
+      "unreadable": "Impossible de lire un dossier.",
+      "unreadableToEnd": "Impossible de lire un dossier jusqu’au bout."
+    },
+    "import": {
+      "copyNotAvailable": "La copie de polices dans un dossier n’est pas encore disponible dans cette version."
+    },
+    "catalogs": {
+      "notAvailable": "Les catalogues en ligne ne sont pas encore disponibles dans cette version."
+    },
+    "layouts": {
+      "notAvailable": "L’enregistrement des mises en page n’est pas encore disponible dans cette version.",
+      "folderNotRead": "Impossible de lire le dossier des mises en page."
+    },
+    "layoutExport": {
+      "notAvailable": "L’export des mises en page n’est pas encore disponible dans cette version.",
+      "badScale": "Une mise en page s’exporte en 1x ou 2x.",
+      "unknownBlock": "Une police a été indiquée pour un bloc qui n’existe pas."
+    },
+    "trash": {
+      "notAvailable": "Le placement de fichiers dans la corbeille n’est pas encore disponible dans cette version."
+    },
+    "receipt": {
+      "appDataNotAvailable": "La conservation des reçus dans le dossier de données de l’app n’est pas encore disponible dans cette version.",
+      "notTrashed": "Impossible de placer l’ancien reçu dans la corbeille : {reason}",
+      "notNextToFont": "Le reçu ne peut pas être conservé à côté de cette police : son dossier est un dossier système, en pause ou absent. Conserve-le plutôt dans le dossier de données de l’app.",
+      "fileMissing": "Le fichier du reçu est introuvable. Choisis à nouveau le fichier.",
+      "notCopied": "Impossible de copier le reçu.",
+      "notAFile": "Le reçu doit être un fichier.",
+      "tooManyNamed": "Le dossier « {folder} » contient déjà trop de reçus portant un nom comme celui-ci."
+    },
+    "setFile": {
+      "notAbsolute": "Choisis l’emplacement du fichier d’ensemble.",
+      "notFound": "Le fichier d’ensemble {path} est introuvable.",
+      "notSaved": "Impossible d’enregistrer l’ensemble à cet endroit.",
+      "notASetFile": "Ce fichier n’est pas un fichier d’ensemble Font Fu.",
+      "notOpened": "Impossible d’ouvrir le fichier d’ensemble.",
+      "notWritten": "Impossible d’écrire l’ensemble dans {path}."
+    },
+    "compare": {
+      "sameCopy": "Choisis deux copies différentes à comparer.",
+      "fontCount": "Compare de 2 à 4 polices.",
+      "textTooLong": "Le texte de comparaison ne doit pas dépasser 500 caractères."
+    },
+    "export": {
+      "nothingPicked": "Choisis au moins une police et un format.",
+      "noOutputFolder": "Choisis un dossier de sortie.",
+      "familyEmpty": "La famille ne contient aucune police à exporter.",
+      "licenseForbids": "{reasons}. Déclare une licence web pour la famille afin de l’exporter.",
+      "fileExists": "{name} existe déjà dans le dossier de sortie. Choisis un autre dossier ou déplace d’abord le fichier.",
+      "nameClash": "Deux des polices seraient écrites sous le même nom, {name}. Exporte-les séparément."
+    },
+    "snippet": {
+      "noFontPicked": "Choisis au moins une police."
+    },
+    "specimen": {
+      "noFile": "Choisis un fichier où enregistrer le spécimen.",
+      "pdfNeedsApp": "L’export PDF nécessite que l’app Font Fu soit lancée.",
+      "collectionEmpty": "La collection {name} est vide. Ajoutes-y des polices pour exporter un spécimen.",
+      "embeddingRestricted": "{fonts} : incorporation restreinte et aucune licence déclarée, la police ne peut donc pas être incorporée dans un spécimen. Déclare une licence pour la famille afin de l’exporter.",
+      "notSaved": "Impossible d’enregistrer le spécimen.",
+      "notPrepared": "Impossible de préparer le spécimen.",
+      "pdfNotPrinted": "Impossible d’imprimer le spécimen PDF."
+    },
+    "brief": {
+      "limitOutOfRange": "Demande de 1 à {max} polices."
+    },
+    "download": {
+      "notAddedFolder": "Les polices ne peuvent être téléchargées que dans un dossier que tu as ajouté."
+    },
+    "decision": {
+      "notFound": "La décision {id} est introuvable."
+    },
+    "install": {
+      "noDownloadFolder": "Choisis d’abord le dossier des polices installées, dans Paramètres → Catalogues en ligne.",
+      "relativeDownloadFolder": "Choisis le dossier des polices installées avec son chemin complet, dans Paramètres → Catalogues en ligne.",
+      "systemFolder": "Les polices ne peuvent pas être installées dans un dossier de polices système. Choisis un autre dossier dans Paramètres → Catalogues en ligne.",
+      "systemFolderChosen": "Les polices ne peuvent pas être installées dans un dossier de polices système. Choisis un autre dossier.",
+      "notSaved": "Impossible d’enregistrer les polices téléchargées.",
+      "folderNotMade": "Impossible de créer le dossier des polices installées."
+    },
+    "activation": {
+      "fileNotFound": "Le fichier de police est introuvable.",
+      "accessDenied": "Le système n’a pas autorisé l’accès au fichier de police ou aux paramètres des polices.",
+      "unsupported": "Cette police ne peut pas être activée sur ce système.",
+      "systemFailed": "Le système n’a pas pu modifier l’activation de la police.",
+      "notAvailable": "L’activation des polices n’est pas disponible sur ce système.",
+      "needsTheApp": "Font Fu doit être lancé pour activer des polices ; lance-le et réessaie."
+    },
+    "file": {
+      "notLocal": "Choisis un fichier sur cet ordinateur.",
+      "unreadable": "Impossible de lire un fichier.",
+      "notRead": "Impossible de lire {path}.",
+      "alreadyExists": "{path} existe déjà. Utilise --force pour le remplacer."
+    },
+    "url": {
+      "notHttps": "Seules les adresses https peuvent être ouvertes."
+    },
+    "browser": {
+      "notOpened": "Impossible d’ouvrir le navigateur."
+    },
+    "fileManager": {
+      "notOpened": "Impossible d’ouvrir le gestionnaire de fichiers."
+    },
+    "printDialog": {
+      "notOpened": "Impossible d’ouvrir la boîte de dialogue d’impression."
+    },
+    "appLanguage": {
+      "notAvailable": "Cette langue n’est pas disponible."
+    },
+    "helpPage": {
+      "notFound": "Cette page d’aide n’existe pas."
+    },
+    "face": {
+      "notFound": "Le style {id} est introuvable.",
+      "malformed": "Ce style ne peut pas être affiché : ses données de police sont mal formées."
+    },
+    "family": {
+      "notFound": "La famille {id} est introuvable."
+    },
+    "collection": {
+      "notFound": "La collection {id} est introuvable.",
+      "colorUnknown": "Choisis l’une des huit couleurs de collection.",
+      "selfReference": "Les règles de « {name} » incluent la collection elle-même.",
+      "nameTaken": "Une collection nommée « {name} » existe déjà ici.",
+      "unnamed": "Donne un nom à la collection.",
+      "insideItself": "Une collection ne peut pas être placée dans elle-même ni dans l’une de ses sous-collections.",
+      "notNamed": "Désigne une collection : son identifiant ou son nom.",
+      "notCalled": "Aucune collection de la bibliothèque ne s’appelle « {name} ».",
+      "ambiguous": "« {name} » correspond à {count} collections. Utilise plutôt l’un de leurs identifiants."
+    },
+    "set": {
+      "notFound": "L’ensemble {id} est introuvable.",
+      "unnamed": "Donne un nom à l’ensemble.",
+      "nameTaken": "Il existe déjà un ensemble nommé « {name} ».",
+      "faceNotRead": "« {family} {style} » n’a pas encore été lu. Analyse la bibliothèque, puis exporte à nouveau l’ensemble.",
+      "notNamed": "Désigne un ensemble : son identifiant ou son nom.",
+      "notCalled": "Aucun ensemble de la bibliothèque ne s’appelle « {name} ».",
+      "ambiguous": "« {name} » correspond à {count} ensembles. Utilise plutôt l’un de leurs identifiants."
+    },
+    "character": {
+      "notFound": "Le caractère U+{codePoint} est introuvable.",
+      "notACharacter": "U+{codePoint} n’est pas un caractère."
+    },
+    "action": {
+      "notFound": "L’action {id} est introuvable."
+    },
+    "cleanup": {
+      "notFound": "Le nettoyage {id} est introuvable.",
+      "stillApplyingUndo": "Ce nettoyage est encore en cours d’application. Interromps-le ou attends, puis annule-le.",
+      "stillApplyingShow": "Ce nettoyage est encore en cours d’application. Interromps-le ou attends, puis affiche la copie."
+    },
+    "sidecarConflict": {
+      "notFound": "Le conflit de fichier annexe {id} est introuvable."
+    },
+    "foundry": {
+      "notFound": "La fonderie « {name} » est introuvable.",
+      "unknownNotMerged": "La fonderie inconnue ne peut pas être fusionnée.",
+      "mergedIntoItself": "Une fonderie ne peut pas être fusionnée avec elle-même."
+    },
+    "foundryMerge": {
+      "notFound": "Aucune fusion de la fonderie « {name} » n’a été trouvée."
+    },
+    "virtualStyle": {
+      "notFound": "Le style virtuel {id} est introuvable.",
+      "inSmartCollection": "Un style virtuel se place dans une collection manuelle ou un ensemble, pas dans une collection intelligente.",
+      "noHolder": "Choisis une collection ou un ensemble pour le style virtuel.",
+      "unnamed": "Donne un nom au style.",
+      "notVariable": "« {font} » n’est pas une police variable, elle n’a donc pas d’instances à fixer.",
+      "noAxis": "« {font} » n’a pas d’axe « {axis} ». Ses axes sont {axes}.",
+      "axisOutOfRange": "{axis} ({tag}) va de {min} à {max} ; {value} est en dehors.",
+      "nameTaken": "« {font} » a déjà un style nommé « {name} » ici.",
+      "axisTwice": "L’axe « {axis} » est indiqué deux fois."
+    },
+    "comparison": {
+      "notFound": "La comparaison {id} est introuvable.",
+      "unnamed": "Une comparaison doit avoir un nom.",
+      "fontCount": "Une comparaison contient de {min} à {max} polices, pas {count}.",
+      "fontTwice": "Une comparaison ne désigne chaque police qu’une seule fois."
+    },
+    "cleanupSession": {
+      "notFound": "La session {id} est introuvable.",
+      "notAFile": "{path} n’est pas un fichier de cette session.",
+      "notHidden": "{path} n’est pas une copie masquée."
+    },
+    "ruleGroup": {
+      "empty": "Chaque groupe de règles d’une collection intelligente doit contenir au moins une règle."
+    },
+    "rule": {
+      "weightReversed": "La graisse minimale d’une règle est supérieure à sa graisse maximale.",
+      "widthReversed": "La chasse la plus étroite d’une règle est supérieure à sa chasse la plus large."
+    },
+    "smartCollection": {
+      "includesItself": "Les règles d’une collection intelligente ne peuvent pas inclure la collection elle-même.",
+      "rulesAndGroup": "Indique des règles ou un groupe de règles pour une collection intelligente, pas les deux.",
+      "fillsItself": "Une collection intelligente se remplit d’elle-même à partir de ses règles.",
+      "notActivatable": "L’activation d’une collection intelligente n’est pas encore disponible."
+    },
+    "subset": {
+      "noPreset": "Choisis au moins un jeu de caractères à conserver.",
+      "unknownPreset": "Il n’existe aucun jeu de caractères nommé « {name} ». Choisis parmi : {presets}.",
+      "noRange": "Saisis au moins une plage Unicode à conserver.",
+      "badRange": "« {value} » n’est pas une plage Unicode. Écris-la comme U+0000-00FF, U+0131 ou U+4??.",
+      "noText": "Saisis ou colle le texte dont les caractères sont à conserver.",
+      "noCharacters": "{font} : la police ne contient aucun des caractères à conserver. Choisis d’autres caractères ou exporte-la sans sous-ensemble.",
+      "fontDamaged": "La police est endommagée, impossible d’en créer un sous-ensemble.",
+      "cffUnsupported": "Il n’est pas encore possible de créer un sous-ensemble des polices à contours PostScript (CFF). Exporte-les sans sous-ensemble.",
+      "licenseForbids": "La licence de la police n’autorise pas la création de sous-ensembles. Exporte-la sans sous-ensemble.",
+      "failed": "Impossible de créer un sous-ensemble de la police."
+    },
+    "languagePreset": {
+      "unknown": "Préréglage de langue inconnu « {code} ». Utilise un code de préréglage comme « en » ou « sr-Cyrl ».",
+      "didYouMean": "Préréglage de langue inconnu « {code} ». Voulais-tu dire {suggestions} ?"
+    },
+    "manualCollection": {
+      "noRules": "Une collection manuelle n’a pas de règles ; crée plutôt une collection intelligente."
+    },
+    "glyphTrait": {
+      "unknown": "Il n’existe aucune caractéristique de glyphe {id}. Les caractéristiques sont {traits}.",
+      "noValue": "{traitId} n’a pas de valeur {value}. Ses valeurs sont {values}.",
+      "noNumber": "{traitId} ne mesure aucun nombre ; demande l’une de ses valeurs.",
+      "noSuchMeasure": "{traitId} n’a pas de mesure {measure}. Ses mesures sont {measures}.",
+      "noMeasure": "{traitId} n’a aucune mesure.",
+      "rangeUnbounded": "Une plage sur {traitId} nécessite une borne inférieure ou supérieure.",
+      "boundNotANumber": "Une borne sur {traitId} n’est pas un nombre.",
+      "rangeEmpty": "La plage sur {traitId} est vide : {min} est supérieur à {max}.",
+      "badFilter": "Impossible de lire ce filtre de caractéristique de glyphe : {reason}.",
+      "valueAndRange": "Une caractéristique de glyphe accepte une valeur ou une plage, pas les deux."
+    },
+    "image": {
+      "unreadable": "Impossible de lire cette image.",
+      "noText": "Aucun texte n’a été trouvé dans cette image.",
+      "tooLarge": "Le fichier image est trop volumineux ; recadre-le sur le texte.",
+      "textTooSmall": "Le texte de cette image est trop petit ; utilise une capture d’écran plus grande.",
+      "sideTooLarge": "L’image dépasse {max} px de côté ; recadre-la sur le texte.",
+      "notPng": "Seules les images PNG peuvent être lues.",
+      "pngKindUnsupported": "Ce type de PNG ne peut pas être lu ; enregistre-le en PNG 8 bits en niveaux de gris ou en couleur, sans entrelacement.",
+      "notSaved": "Impossible d’enregistrer l’image."
+    },
+    "preview": {
+      "sizeOutOfRange": "La taille d’aperçu doit être comprise entre 8 et 300 px.",
+      "noText": "Saisis du texte à prévisualiser.",
+      "textTooLong": "Le texte d’aperçu ne doit pas dépasser 10 000 caractères.",
+      "notCached": "Impossible de mettre un aperçu en cache.",
+      "notWritten": "Impossible d’écrire l’aperçu dans {path}.",
+      "stdoutWithJson": "--out - écrit le PNG sur stdout et ne peut pas être utilisé avec --json. Indique un fichier."
+    },
+    "tag": {
+      "unnamed": "Donne un nom à l’étiquette.",
+      "noFonts": "Choisis les polices à étiqueter.",
+      "notFound": "L’étiquette {id} est introuvable.",
+      "invalid": "Une balise d’axe ou de fonctionnalité doit compter quatre caractères, comme wght."
+    },
+    "rating": {
+      "outOfRange": "Une note va de 1 à 5 étoiles, ou 0 pour l’effacer."
+    },
+    "license": {
+      "seatsNegative": "Le nombre de postes ne peut pas être inférieur à 0.",
+      "badDate": "« {date} » n’est pas une date. Écris la date d’achat au format AAAA-MM-JJ, par exemple 2026-03-01."
+    },
+    "axis": {
+      "valueNotANumber": "Une valeur d’axe doit être un nombre."
+    },
+    "document": {
+      "unreadable": "Impossible de lire les polices de ce document.",
+      "typeUnsupported": "Font Fu ne lit que les polices des documents .indd, .ai, .psd, .sketch, .fig, .docx et .pptx."
+    },
+    "layout": {
+      "nameTaken": "Il existe déjà une mise en page nommée « {name} ».",
+      "notFromPreset": "Seule une mise en page créée à partir d’un préréglage peut retrouver son état d’origine.",
+      "gone": "Cette mise en page n’existe plus.",
+      "fileUnreadable": "Ce fichier de mise en page ne peut pas être lu. Corrige-le à la main ou enregistre par-dessus.",
+      "badName": "Ce nom de mise en page n’est pas utilisable par l’app.",
+      "unnamed": "Une mise en page doit avoir un nom.",
+      "notSaved": "Impossible d’enregistrer la mise en page.",
+      "fileNotRead": "Impossible de lire le fichier de mise en page."
+    },
+    "layoutVersion": {
+      "gone": "Cette version n’est plus conservée.",
+      "invalid": "Cette version ne peut pas être restaurée : ce n’est pas une mise en page valide.",
+      "notKept": "Impossible de conserver la version précédente de la mise en page.",
+      "notRead": "Impossible de lire la version."
+    },
+    "catalog": {
+      "offRefresh": "Active {catalog} avant de l’actualiser.",
+      "off": "{catalog} est désactivé. Active-le pour récupérer ses polices.",
+      "familyNotListed": "{family} ne figure pas dans la liste de {catalog}. Actualise le catalogue.",
+      "notRefreshed": "Impossible d’actualiser {catalog}. {reason}",
+      "previewsUnavailable": "Les aperçus de catalogue ne sont pas disponibles ici.",
+      "previewNotFetched": "Impossible de récupérer l’aperçu de {family}. {reason}",
+      "familyNotDownloaded": "Impossible de télécharger {family}. {reason}",
+      "notAvailable": "{catalog} n’est pas disponible dans cette version.",
+      "cacheUnreadable": "Le cache de {catalog} ne peut pas être lu. Actualise le catalogue.",
+      "tooSlow": "Le catalogue a mis trop de temps à répondre. Réessaie plus tard.",
+      "unreachable": "Impossible de joindre le catalogue. Vérifie la connexion et réessaie.",
+      "answeredError": "Le catalogue a répondu par une erreur ({status}). Réessaie plus tard.",
+      "tooMuchData": "Le catalogue a envoyé plus de données que Font Fu n’en accepte.",
+      "badIndex": "Le catalogue a envoyé un index que Font Fu ne peut pas lire.",
+      "incompleteIndex": "Le catalogue a envoyé un index incomplet que Font Fu ne peut pas lire.",
+      "badFileList": "Le catalogue a envoyé une liste de fichiers que Font Fu ne peut pas lire.",
+      "badFile": "Le catalogue a envoyé un fichier que Font Fu ne peut pas lire.",
+      "cacheNotSaved": "Impossible d’enregistrer le cache du catalogue.",
+      "familyNotFound": "La famille {catalog} « {family} » est introuvable."
+    },
+    "fontFile": {
+      "notRead": "Impossible de lire le fichier de police.",
+      "notPreviewable": "Ce fichier n’est pas une police que l’aperçu peut afficher.",
+      "noSuchFace": "Le style {index} du fichier de police est introuvable."
+    },
+    "metadataMerge": {
+      "noConflict": "Le style {kept} n’a aucun conflit sur ce champ avec le style {take}."
+    },
+    "index": {
+      "folderNotMade": "Impossible de créer le dossier de l’index de la bibliothèque.",
+      "madeByNewer": "L’index de la bibliothèque a été créé par une version plus récente de Font Fu. Mets à jour l’app pour l’ouvrir.",
+      "notReadOrWritten": "Impossible de lire ou d’écrire l’index de la bibliothèque."
+    },
+    "glyph": {
+      "notFound": "Le glyphe « {glyph} » (U+{codePoint}) du style {face} est introuvable.",
+      "malformed": "Ce glyphe ne peut pas être exporté : les données de police sont mal formées.",
+      "noOutlines": "Cette police n’a aucun contour à exporter."
+    },
+    "sidecar": {
+      "notRead": "Impossible de lire un fichier annexe de métadonnées.",
+      "notWritten": "Impossible d’écrire un fichier annexe de métadonnées."
+    },
+    "sourceList": {
+      "notSaved": "Impossible d’enregistrer la liste des dossiers de la bibliothèque."
+    },
+    "inventory": {
+      "notSaved": "Impossible d’enregistrer l’inventaire des licences à cet endroit."
+    },
+    "palettes": {
+      "malformed": "Les palettes de la police ne peuvent pas être lues : ses données de police sont mal formées."
+    },
+    "color": {
+      "notHex": "Une couleur doit être en hexadécimal CSS, comme #1a1a1a."
+    },
+    "previewCache": {
+      "notOpened": "Impossible d’ouvrir le cache des aperçus."
+    },
+    "layoutBlock": {
+      "noFont": "Un bloc n’a aucune police dans laquelle être composé."
+    },
+    "layoutHistory": {
+      "notRead": "Impossible de lire l’historique de la mise en page."
+    },
+    "outputFolder": {
+      "notOpened": "Impossible d’ouvrir le dossier de sortie.",
+      "notMade": "Impossible de créer le dossier de sortie.",
+      "isAFile": "Le dossier de sortie est un fichier. Choisis un dossier."
+    },
+    "exportFace": {
+      "failed": "{font} : {reason}"
+    },
+    "webFont": {
+      "notWritten": "Impossible d’écrire la police web.",
+      "type1": "C’est une police Type 1. Seules les polices TrueType et OpenType peuvent être converties en polices web.",
+      "notSfnt": "Ce fichier n’est pas une police TrueType ou OpenType.",
+      "damaged": "La police est endommagée et ne peut pas être convertie.",
+      "tooLarge": "La police est trop volumineuse pour une police web.",
+      "tooManyTables": "La police contient trop de tables pour une police web."
+    },
+    "logging": {
+      "alreadySetUp": "La journalisation est déjà configurée."
+    },
+    "logFile": {
+      "notOpened": "Impossible d’ouvrir le fichier journal."
+    },
+    "sourceFolder": {
+      "notOpened": "Impossible d’ouvrir le dossier source.",
+      "notWatched": "Impossible de surveiller le dossier source."
+    },
+    "link": {
+      "broken": "Un lien ne pointe vers rien.",
+      "notFollowed": "Impossible de suivre un lien."
+    },
+    "watch": {
+      "notStarted": "Impossible de surveiller les modifications de fichiers."
+    },
+    "appFolder": {
+      "notCreated": "Impossible de créer un dossier de l’app."
+    },
+    "updateCheck": {
+      "notSaved": "Impossible d’enregistrer l’heure de la dernière recherche de mises à jour."
+    },
+    "updateNotice": {
+      "notSaved": "Impossible d’enregistrer l’avis de mise à jour."
+    },
+    "setExport": {
+      "notAnExport": "{path} n’est pas un ensemble exporté par Font Fu."
+    },
+    "path": {
+      "notFound": "Le chemin est introuvable.",
+      "notUnicode": "Le chemin n’est pas un Unicode valide. Choisis un autre chemin."
+    },
+    "cleanupApply": {
+      "needsYes": "Avec --json, fm duplicates apply ne peut pas demander de confirmation. Ajoute --yes pour appliquer le plan."
+    },
+    "manPages": {
+      "notWritten": "Impossible d’écrire les pages man dans {path}."
+    },
+    "commandLine": {
+      "notValid": "La ligne de commande n’est pas valide. Consulte fm --help."
+    },
+    "appFolders": {
+      "notFound": "Les dossiers de l’app sont introuvables."
+    },
+    "localApi": {
+      "tokenRefused": "Font Fu n’a pas accepté le jeton de son API locale. Vérifie le jeton dans Font Fu sous Paramètres > API locale, ou redémarre Font Fu.",
+      "notRunning": "Font Fu n’est pas lancé, ou son API locale ne répond pas.",
+      "connectionLost": "La connexion à Font Fu a été perdue."
+    },
+    "ipc": {
+      "messageTooLong": "Le message dépasse 1 Mio.",
+      "notJson": "Le message n’est pas un JSON valide.",
+      "otherVersion": "Le client a envoyé la version de message {client}, mais Font Fu parle la version {served}.",
+      "noMethod": "Font Fu n’a pas de méthode `{method}`.",
+      "notARequest": "Le message n’est pas une requête."
+    }
+  },
+  "shell": {
+    "helpWindowTitle": "Aide de Font Fu",
+    "helpMenu": "Aide",
+    "about": "À propos de Font Fu",
+    "settings": "Paramètres…",
+    "duplicates": "Doublons",
+    "fileMenu": "Fichier",
+    "helpPages": {
+      "getting-started": "Premiers pas",
+      "sources": "Sources",
+      "activation": "Activation",
+      "keyboard-shortcuts": "Raccourcis clavier",
+      "shared-libraries": "Bibliothèques partagées",
+      "mcp": "Assistants IA"
+    },
+    "tray": {
+      "tooltip": "Font Fu",
+      "update": "Mettre à jour vers {version}…",
+      "open": "Ouvrir Font Fu",
+      "deactivateSession": "Désactiver les polices de la session",
+      "quit": "Quitter Font Fu",
+      "active": {
+        "zero": "Aucune police active",
+        "one": "{count} police active",
+        "many": "{count} de polices actives",
+        "other": "{count} polices actives"
+      }
+    }
+  },
+  "textLayout": {
+    "groupView": "Affichage",
+    "actionWidthLock": "Verrouiller ou déverrouiller la largeur de la mise en page",
+    "region": "Mise en page",
+    "regionNamed": "Mise en page {name}",
+    "loadFailed": "Impossible de charger cette police.",
+    "lockWidth": "Verrouiller la largeur",
+    "help": "Comment modifier la page",
+    "lockedTitle": "Le texte garde sa largeur ; appuie pour suivre la fenêtre",
+    "unlockedTitle": "Le texte suit la fenêtre ; appuie pour garder sa largeur",
+    "badgeLabel": "Propriétés du bloc {n}, {size}",
+    "hint": "Fais glisser un bloc sur le côté ou appuie sur Gauche et Droite pour changer sa taille ; fais-le glisser vers le haut et le bas ou appuie sur Haut et Bas pour changer son interligne (Shift pour de plus grands pas).",
+    "hintEdit": "Double-clique dessus ou appuie sur Enter pour modifier son texte.",
+    "empty": "Sélectionne une police pour la voir dans une mise en page.",
+    "file": {
+      "toolbar": "Fichier de mise en page",
+      "saveTitle": "Enregistrer le texte modifié dans le fichier de mise en page",
+      "revert": "Rétablir",
+      "revertTitle": "Abandonner les modifications non enregistrées",
+      "duplicate": "Dupliquer",
+      "duplicateTitle": "Copier cette mise en page telle qu’enregistrée dans une nouvelle mise en page",
+      "resetOriginal": "Revenir à l’original",
+      "resetTitle": "Remettre le préréglage de départ de cette mise en page",
+      "history": "Historique",
+      "unsaved": "Modifications non enregistrées",
+      "historyRegion": "Historique de la mise en page",
+      "noHistory": "Aucune version antérieure pour l’instant.",
+      "version": "Version {number}",
+      "unreadable": "Illisible",
+      "restore": "Restaurer",
+      "restoreTitle": "Faire de cette version la version actuelle ; l’actuelle est conservée",
+      "restoreLabel": "Restaurer la version {number}",
+      "saved": "Enregistré.",
+      "reverted": "Modifications non enregistrées abandonnées.",
+      "duplicated": "Dupliquée sous « {name} ».",
+      "wasReset": "Préréglage d’origine rétabli.",
+      "restored": "Version {number} restaurée."
+    }
+  },
+  "blocks": {
+    "block": "Bloc",
+    "label": "Bloc {n}",
+    "close": "Fermer les propriétés du bloc",
+    "properties": "Propriétés de {label}",
+    "sizePt": "{size} pt",
+    "badge": "{size} pt · {lineHeight}",
+    "ariaResizable": "{label}, {size} points, interligne {lineHeight}",
+    "roleDescription": "bloc de texte redimensionnable",
+    "editTitle": "Double-clique ou appuie sur Enter pour modifier le texte",
+    "textLabel": "Texte de {label}",
+    "fields": {
+      "size": "Taille",
+      "lineHeight": "Interligne",
+      "tracking": "Approche",
+      "paragraphSpacing": "Espacement des paragraphes",
+      "firstLineIndent": "Retrait de première ligne",
+      "columns": "Colonnes",
+      "alignment": "Alignement",
+      "overflow": "Débordement"
+    },
+    "aligns": {
+      "start": "Début",
+      "center": "Centre",
+      "end": "Fin",
+      "justify": "Justifier"
+    },
+    "overflows": {
+      "wrap": "Renvoyer à la ligne",
+      "clip": "Rogner"
+    }
+  },
+  "compare": {
+    "title": "Comparer",
+    "setCount": "{count} sur {max}",
+    "setCountBase": "{count} sur {max} · base {name}",
+    "resizeLabel": "Hauteur de la comparaison",
+    "resizeTitle": "Faire glisser pour redimensionner, double-cliquer pour la pleine hauteur",
+    "maximize": "Pleine hauteur",
+    "restore": "Rétablir la hauteur",
+    "savedButton": "Comparaisons enregistrées",
+    "savedEmpty": "Aucune comparaison enregistrée pour l’instant.",
+    "mode": "Mode",
+    "sizeLabel": "Taille",
+    "sizeAuto": "Auto",
+    "modes": {
+      "sideBySide": "Grille",
+      "stacked": "Empilées",
+      "overlay": "Superposées"
+    },
+    "closeLabel": "Fermer la comparaison",
+    "closeTitle": "Fermer (Esc)",
+    "nameLabel": "Nom de la comparaison",
+    "namePlaceholder": "Nom",
+    "save": "Enregistrer la comparaison",
+    "saved": "Enregistrée",
+    "openLabel": "Ouvrir la comparaison {name}",
+    "missing": "Plus dans la bibliothèque : {names}.",
+    "pinTwo": "Ajoute une police à comparer avec celle-ci : utilise l’icône de comparaison sur une carte ou une ligne, ou une suggestion ci-dessous.",
+    "overlay": "Superposition",
+    "firstFont": "Première police",
+    "secondFont": "Seconde police",
+    "overlayLabel": "Superposition de {names}, {size} px",
+    "legend": "Légende",
+    "addLabel": "Ajouter {name} à la comparaison",
+    "removeLabel": "Retirer {name} de la comparaison",
+    "baseTag": "base",
+    "onlyThis": "Seulement celle-ci",
+    "onlyThisLabel": "Ne garder que {name} dans la comparaison",
+    "similar": {
+      "title": "Similaires à {name}",
+      "hint": "Des alternatives de ta bibliothèque, avec le même texte · l’icône en ajoute une à la comparaison",
+      "list": "Polices similaires à la base",
+      "otherReason": "Formes proches",
+      "full": "La comparaison contient au plus {max} polices. Retires-en une pour ajouter {name}.",
+      "loading": "Recherche de polices similaires…",
+      "none": "Aucune autre police de la bibliothèque ne ressemble à {name}.",
+      "error": "Font Fu n’a pas pu trouver de polices similaires. {message}"
+    },
+    "toasts": {
+      "already": "{name} est déjà épinglée à la comparaison.",
+      "full": "La comparaison contient au plus {max} polices. Retires-en une pour épingler {name}.",
+      "pinned": "{name} épinglée à la comparaison ({count} sur {max}).",
+      "saved": "Comparaison « {name} » enregistrée.",
+      "noneLeft": "Aucune des polices de « {name} » n’est plus dans la bibliothèque : {names}.",
+      "openedMissing": "« {name} » ouverte. Plus dans la bibliothèque : {names}.",
+      "opened": "« {name} » ouverte.",
+      "addedMany": {
+        "one": "{count} police ajoutée à la comparaison ({total} sur {max}).",
+        "many": "{count} de polices ajoutées à la comparaison ({total} sur {max}).",
+        "other": "{count} polices ajoutées à la comparaison ({total} sur {max})."
+      },
+      "skipped": {
+        "one": "{count} ignorée : la comparaison contient au plus {max} polices.",
+        "many": "{count} ignorées : la comparaison contient au plus {max} polices.",
+        "other": "{count} ignorées : la comparaison contient au plus {max} polices."
+      },
+      "allAlready": "Ces polices sont déjà dans la comparaison.",
+      "removed": "{name} retirée de la comparaison.",
+      "fresh": "Nouvelle comparaison avec {name} comme base.",
+      "onlyThis": "Seule {name} reste dans la comparaison. {undo} l’annule."
+    }
+  },
+  "quickLook": {
+    "title": "Coup d’œil : {name}",
+    "hint": "← → passer d’une police à l’autre · Espace ou Échap pour fermer"
+  },
+  "preview": {
+    "settings": "Paramètres d’aperçu",
+    "sample": "Échantillon",
+    "language": "Langue",
+    "customText": "Saisis du texte pour l’aperçu",
+    "heroPlaceholder": "Saisis du texte pour l’aperçu",
+    "options": "Options d’aperçu",
+    "groups": {
+      "text": "Texte",
+      "sizeSpacing": "Taille et espacement",
+      "guides": "Repères"
+    },
+    "customPlaceholder": "Saisis un échantillon",
+    "size": "Taille",
+    "sizeGlyph": "A",
+    "sizeSlider": "Curseur de taille",
+    "textSizeSlider": "Curseur de taille du texte",
+    "sizeInPixels": "Taille en pixels",
+    "autoSize": "Taille auto",
+    "autoSizeHint": "Mettre chaque ligne à l’échelle pour que la hauteur d’x ou des capitales de chaque police corresponde à cette taille",
+    "autoSizes": {
+      "off": "Désactivée",
+      "xHeight": "Hauteur d’x",
+      "capHeight": "Hauteur des capitales"
+    },
+    "lineHeight": "Interligne",
+    "lineHeightSlider": "Curseur d’interligne",
+    "tracking": "Approche",
+    "trackingSlider": "Curseur d’approche",
+    "trackingInEm": "Approche en em",
+    "metrics": "Lignes de métrique",
+    "metricsHint": "Ligne de base, hauteur d’x et hauteur des capitales",
+    "outline": "Contours",
+    "outlineHint": "Dessiner les glyphes en contours",
+    "align": "Alignement",
+    "aligns": {
+      "start": "Début",
+      "center": "Centre",
+      "end": "Fin"
+    },
+    "units": {
+      "px": "px",
+      "em": "em"
+    },
+    "strip": {
+      "region": "Bandeau d’aperçu",
+      "size": "Taille du bandeau",
+      "px": "{size} px",
+      "useToolbar": "Utiliser la taille de la barre d’outils",
+      "empty": "Sélectionne une famille pour en voir l’aperçu ici."
+    },
+    "focusField": "Placer le curseur dans le champ d’aperçu",
+    "addLetter": "Ajouter {letter}",
+    "preset": "Préréglage",
+    "noPangram": "Pas encore de pangramme pour cette langue",
+    "inactive": {
+      "sizeTable": "En vue Tableau, la taille dépend du bandeau — utilise son curseur de taille",
+      "sizeWaterfall": "La taille est fixe en cascade — passe en Liste ou en Grille pour la changer",
+      "sizeLayout": "La taille ne s’applique pas à la mise en page — change-la dans la mise en page",
+      "sizeParagraph": "Le paragraphe est composé à la taille du texte courant — change-la dans les options d’aperçu",
+      "language": "La langue s’applique au préréglage Pangramme — passe en Pangramme",
+      "languageLayout": "La langue ne s’applique pas à la mise en page",
+      "lineHeightSingle": "Sans effet tant que l’aperçu tient sur une seule ligne."
+    },
+    "presets": {
+      "word": "Mot",
+      "pangram": "Pangramme",
+      "alphabet": "Alphabet",
+      "numerals": "Chiffres",
+      "paragraph": "Paragraphe",
+      "letters": "Lettres"
+    },
+    "hints": {
+      "custom": {
+        "one": "s’affiche dans {count} police",
+        "many": "s’affiche dans {count} de polices",
+        "other": "s’affiche dans {count} polices"
+      },
+      "pangram": "un pangramme · chaque lettre une fois",
+      "alphabet": "le jeu de caractères d’un coup d’œil",
+      "numerals": "chiffres · tabulaires quand la police en a",
+      "paragraph": "texte courant à {size} px",
+      "letters": "Saisis les lettres qui comptent — {letters} distinguent les styles",
+      "detected": "{language} détecté · polices qui affichent chaque glyphe"
+    }
+  },
+  "samples": {
+    "kinds": {
+      "pangram": "Pangramme",
+      "custom": "Texte personnalisé",
+      "lorem": "Lorem ipsum",
+      "alphabet": "Alphabet",
+      "numerals": "Chiffres",
+      "fontName": "Nom de la police",
+      "paragraph": "Paragraphe",
+      "letters": "Lettres"
+    }
+  },
+  "home": {
+    "sort": {
+      "by": "Trié par {key}",
+      "byDescending": "Trié par {key}, ordre décroissant",
+      "change": "modifier",
+      "changeLabel": "modifier l’ordre de tri",
+      "menu": "Ordre de tri",
+      "bestMatch": "Pertinence",
+      "descending": "Décroissant",
+      "keys": {
+        "bestMatch": "pertinence",
+        "activation": "activation",
+        "name": "nom",
+        "styleCount": "styles",
+        "weightLine": "graisse",
+        "weightRange": "graisse",
+        "format": "format",
+        "version": "version",
+        "manufacturer": "fabricant",
+        "location": "emplacement",
+        "license": "licence",
+        "added": "date d’ajout",
+        "tags": "étiquettes"
+      },
+      "byLike": "Trié par",
+      "like": "{glyph} comme dans {family}",
+      "likeTail": "comme dans {family}",
+      "likeHint": "Trié selon la ressemblance de la lettre de chaque police avec celle-ci",
+      "removeLike": "Retirer le tri {name}"
+    },
+    "allFonts": "Toutes les polices",
+    "selected": "Sélection : {count}",
+    "selectHint": "Shift-clic ou trace un cadre pour sélectionner · Esc pour effacer",
+    "families": {
+      "one": "{count} famille",
+      "many": "{count} de familles",
+      "other": "{count} familles"
+    },
+    "rendersText": {
+      "count": {
+        "one": "{covered} sur {count} famille",
+        "many": "{covered} sur {count} de familles",
+        "other": "{covered} sur {count} familles"
+      },
+      "tail": {
+        "one": "affiche ton texte entièrement",
+        "many": "affichent ton texte entièrement",
+        "other": "affichent ton texte entièrement"
+      },
+      "hide": {
+        "one": "Masquer la {count} qui a des glyphes manquants",
+        "many": "Masquer les {count} qui ont des glyphes manquants",
+        "other": "Masquer les {count} qui ont des glyphes manquants"
+      }
+    },
+    "bodySize": "Corps {size} px · interligne {lineHeight}",
+    "viewMode": "Mode d’affichage",
+    "modes": {
+      "list": "Liste",
+      "table": "Tableau",
+      "grid": "Grille",
+      "waterfall": "Cascade",
+      "layout": "Mise en page"
+    },
+    "preset": "Préréglage",
+    "openStudio": "Ouvrir dans Studio",
+    "openStudioTitle": "Ouvrir cette mise en page avec la police affichée dans son propre panneau",
+    "split": {
+      "list": "Polices à côté de la mise en page",
+      "resize": "Redimensionner la liste des polices",
+      "pane": "Panneau de mise en page",
+      "fonts": "Polices",
+      "fontsTitle": "Afficher la liste des polices par-dessus la mise en page",
+      "prev": "Police précédente",
+      "next": "Police suivante",
+      "width": "Largeur",
+      "widthPx": "{width} px",
+      "widthAuto": "Fenêtre"
+    },
+    "unreadable": "{name} (illisible)",
+    "compareTitle": "Ouvrir Comparer ; {chord} lance une nouvelle comparaison avec la police sélectionnée",
+    "compareButton": "Comparer {pinned}/{max}",
+    "sidebar": "Barre latérale",
+    "sidebarTitle": "Afficher ou masquer la barre latérale ([)",
+    "fontList": "Liste des polices",
+    "noMatches": "Essaie une recherche plus courte ou moins de filtres.",
+    "commands": "Commandes",
+    "settings": "Paramètres",
+    "settingsTitle": "Ouvrir les paramètres ({chord})",
+    "conflicts": "Conflits",
+    "problems": {
+      "one": "{count} problème",
+      "many": "{count} de problèmes",
+      "other": "{count} problèmes"
+    },
+    "fontsActive": {
+      "one": "{count} police active",
+      "many": "{count} de polices actives",
+      "other": "{count} polices actives"
+    },
+    "info": {
+      "app": "App",
+      "api": "API",
+      "platform": "Plateforme"
+    },
+    "sidebarGroups": {
+      "online": "Catalogues"
+    },
+    "actions": {
+      "quickToggle": "Ajouter les polices sélectionnées à la Collection rapide, ou les en retirer",
+      "quickOpen": "Ouvrir la Collection rapide",
+      "tag": "Étiqueter les polices sélectionnées…",
+      "pin": "Comparer la police sélectionnée (nouvelle comparaison)",
+      "openCompare": "Ouvrir Comparer",
+      "activateSession": "Activer ou désactiver pour cette session",
+      "activatePermanent": "Activer ou désactiver de façon permanente",
+      "deactivateAll": "Tout désactiver",
+      "deactivateOutsideSet": "Désactiver tout ce qui n’est pas dans l’ensemble actuel",
+      "showAs": {
+        "list": "Afficher les polices en liste",
+        "table": "Afficher les polices en tableau",
+        "grid": "Afficher les polices en grille",
+        "waterfall": "Afficher les polices en cascade",
+        "layout": "Afficher les polices en mise en page"
+      },
+      "showPreset": "Afficher la mise en page {preset}",
+      "reopenComparison": "Ouvrir la comparaison : {name}",
+      "findSimilar": "Trouver des polices similaires",
+      "openStudio": "Ouvrir la mise en page dans Pairing Studio",
+      "quickLook": "Aperçu rapide de la police sélectionnée",
+      "openFamily": "Ouvrir la page de la famille"
+    },
+    "noMatchesTitle": "Aucune police ne correspond",
+    "noMatchesAction": "Effacer la recherche et les filtres",
+    "emptyCollection": {
+      "title": "Cette collection est vide",
+      "body": "Sélectionne des polices dans la liste et ajoute-les ici depuis leur menu.",
+      "action": "Afficher toutes les polices"
+    },
+    "emptyLibrary": {
+      "title": "Ta bibliothèque est vide",
+      "body": "Ajoute un dossier de polices. Les fichiers restent où ils sont.",
+      "action": "Ajouter un dossier…"
+    }
+  },
+  "views": {
+    "presets": {
+      "book": "Livre",
+      "columns": "Colonnes",
+      "magazine": "Magazine",
+      "quote": "Citation",
+      "characters": "Caractères",
+      "waterfall": "Cascade"
+    }
+  },
+  "layout": {
+    "library": "Bibliothèque",
+    "fonts": "Polices",
+    "resizeSidebar": "Redimensionner la barre latérale",
+    "actions": {
+      "toggleSidebar": "Afficher ou masquer la barre latérale",
+      "goSidebar": "Aller à la barre latérale",
+      "goList": "Aller à la liste des polices"
+    }
+  },
+  "developer": {
+    "noFace": "Sélectionne un style pour voir son CSS.",
+    "hint": "Le CSS des axes et des fonctionnalités réglés sur cette page.",
+    "copyLabel": "Copier l’extrait CSS"
+  },
+  "fontSwitch": {
+    "copy": "Copier pour Font Switch",
+    "copyLabel": "Copier pour Font Switch : {name}",
+    "activationFailed": "Impossible d’activer {name} pour le dépôt : {reason}"
+  },
+  "search": {
+    "label": "Rechercher des polices",
+    "placeholder": "Rechercher  /"
+  },
+  "chips": {
+    "options": "Options de filtre",
+    "rendersText": "Affiche ton texte",
+    "more": {
+      "one": "+{count} autre filtre",
+      "many": "+{count} d’autres filtres",
+      "other": "+{count} autres filtres"
+    },
+    "remove": "Retirer le filtre {name}",
+    "filters": "Filtres",
+    "chipLabel": "{name}, {families}",
+    "families": {
+      "one": "{count} famille",
+      "many": "{count} de familles",
+      "other": "{count} familles"
+    },
+    "languages": "Langues",
+    "language": "Langue",
+    "moreLanguages": "{count} de plus…",
+    "fewerLanguages": "Moins",
+    "clear": "Effacer les filtres",
+    "saveAsSmart": "Enregistrer comme collection intelligente",
+    "smartName": "Nom de la collection intelligente",
+    "namePlaceholder": "Nom",
+    "saveHint": "Choisis un filtre pour l’enregistrer comme collection intelligente",
+    "saved": "« {name} » enregistrée comme collection intelligente.",
+    "source": "Source {id}",
+    "tag": "Étiquette {id}",
+    "groups": {
+      "active": "Activation",
+      "classification": "Classe",
+      "slant": "Inclinaison",
+      "variable": "Variable",
+      "color": "Couleur",
+      "formats": "Format",
+      "features": "Fonctionnalités",
+      "license": "Licence",
+      "webOk": "Usage",
+      "openLicense": "Licence libre",
+      "embedding": "Incorporation",
+      "sources": "Source",
+      "problems": "État",
+      "favorite": "Favori",
+      "minRating": "Note",
+      "tags": "Étiquette"
+    },
+    "values": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "variable": "Variable",
+      "static": "Statique",
+      "color": "Couleur",
+      "notColor": "Pas en couleur",
+      "webOk": "OK pour le web",
+      "notWeb": "Pas pour le web",
+      "openLicense": "Licence libre",
+      "notOpen": "Non libre",
+      "hasProblems": "A des problèmes",
+      "healthy": "Saine",
+      "favorites": "Favoris",
+      "notFavorites": "Hors favoris",
+      "stars": "{count} étoiles",
+      "starsOrMore": "{count}+ étoiles"
+    },
+    "classes": {
+      "serif": "Serif",
+      "sans": "Sans serif",
+      "slab": "Slab serif",
+      "script": "Script",
+      "display": "Display",
+      "mono": "Chasse fixe",
+      "symbol": "Symboles"
+    },
+    "slants": {
+      "upright": "Romain",
+      "italic": "Italique",
+      "oblique": "Oblique"
+    },
+    "licenses": {
+      "desktop": "Bureau",
+      "web": "Web",
+      "app": "Application",
+      "trial": "Essai",
+      "personalOnly": "Usage personnel",
+      "unknown": "Licence inconnue"
+    },
+    "embeddings": {
+      "installable": "Installable",
+      "editable": "Modifiable",
+      "previewAndPrint": "Aperçu et impression",
+      "restricted": "Restreinte"
+    },
+    "featureNames": {
+      "liga": "Ligatures standard",
+      "dlig": "Ligatures conditionnelles",
+      "clig": "Ligatures contextuelles",
+      "calt": "Variantes contextuelles",
+      "kern": "Crénage",
+      "smcp": "Petites capitales",
+      "c2sc": "Capitales en petites capitales",
+      "onum": "Chiffres elzéviriens",
+      "lnum": "Chiffres alignés",
+      "pnum": "Chiffres proportionnels",
+      "tnum": "Chiffres tabulaires",
+      "frac": "Fractions",
+      "zero": "Zéro barré",
+      "case": "Formes sensibles à la casse",
+      "swsh": "Lettres ornées",
+      "salt": "Variantes stylistiques",
+      "sups": "Exposant",
+      "subs": "Indice",
+      "sinf": "Inférieurs scientifiques",
+      "ordn": "Ordinaux",
+      "ccmp": "Composition de glyphes",
+      "locl": "Formes localisées",
+      "mark": "Positionnement des diacritiques",
+      "mkmk": "Positionnement diacritique sur diacritique",
+      "init": "Formes initiales",
+      "medi": "Formes médianes",
+      "fina": "Formes finales",
+      "isol": "Formes isolées"
+    },
+    "styleSet": "Jeu stylistique {n}",
+    "charVariant": "Variante de caractère {n}",
+    "moreFeatures": "Jeux stylistiques et variantes",
+    "foundry": "Fonderie · {name}"
+  },
+  "shortcuts": {
+    "label": "Raccourcis clavier",
+    "close": "Fermer",
+    "hint": "Appuie sur « ? » ou Esc pour fermer",
+    "toggle": "Afficher les raccourcis clavier",
+    "groups": {
+      "go": "Se déplacer",
+      "fonts": "Polices",
+      "view": "Affichage"
+    },
+    "rows": {
+      "move": "Haut et bas",
+      "extend": "Étendre la sélection",
+      "family": "Ouvrir ou fermer une famille",
+      "search": "Rechercher",
+      "palette": "Palette de commandes",
+      "quickLook": "Coup d’œil",
+      "activate": "Activer pour cette session",
+      "activatePermanent": "Activer en permanence",
+      "compare": "Ajouter à la comparaison",
+      "quick": "Ajouter à la Collection rapide",
+      "tag": "Étiqueter",
+      "similar": "Trouver des similaires",
+      "sidebar": "Barre latérale",
+      "settings": "Paramètres",
+      "openFamily": "Ouvrir la page de la famille",
+      "previewField": "Aller au champ d’aperçu"
+    }
+  },
+  "palette": {
+    "label": "Palette de commandes",
+    "searchLabel": "Rechercher des commandes",
+    "placeholder": "Saisis une commande",
+    "list": "Commandes",
+    "none": "Aucune commande correspondante",
+    "showAll": "Afficher toutes les commandes",
+    "groups": {
+      "general": "Général",
+      "view": "Affichage",
+      "go": "Aller à",
+      "search": "Recherche",
+      "quickCollection": "Collection rapide",
+      "tags": "Étiquettes",
+      "compare": "Comparer",
+      "activation": "Activation"
+    }
+  },
+  "health": {
+    "ok": "OK",
+    "broken": "Endommagée",
+    "unsupported": "Non prise en charge"
+  },
+  "activation": {
+    "failed": "L’activation a échoué.",
+    "undone": "Annulé.",
+    "noneDeactivated": "Aucune police n’a été désactivée.",
+    "noneActivated": "Aucune police n’a été activée.",
+    "deactivated": {
+      "one": "{count} police désactivée.",
+      "many": "{count} de polices désactivées.",
+      "other": "{count} polices désactivées."
+    },
+    "activatedPermanent": {
+      "one": "{count} police activée en permanence.",
+      "many": "{count} de polices activées en permanence.",
+      "other": "{count} polices activées en permanence."
+    },
+    "activatedSession": {
+      "one": "{count} police activée pour cette session.",
+      "many": "{count} de polices activées pour cette session.",
+      "other": "{count} polices activées pour cette session."
+    },
+    "notDeactivated": {
+      "one": "{count} police non désactivée.",
+      "many": "{count} de polices non désactivées.",
+      "other": "{count} polices non désactivées."
+    },
+    "notActivated": {
+      "one": "{count} police non activée.",
+      "many": "{count} de polices non activées.",
+      "other": "{count} polices non activées."
+    },
+    "dot": {
+      "offLabel": "{name} : inactive. Clique pour l’activer pour cette session.",
+      "sessionLabel": "{name} : active pour cette session. Clique pour la désactiver.",
+      "permanentLabel": "{name} : active en permanence. Clique pour ouvrir le menu d’activation.",
+      "catalogLabel": "{name} : absente de la bibliothèque. Clique pour l’installer et l’activer.",
+      "menu": "Activation de {name}",
+      "deactivate": "Désactiver"
+    }
+  },
+  "info": {
+    "loading": "Chargement…",
+    "nothingSelected": "Aucune sélection",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "state": {
+      "permanent": "Active (permanente)",
+      "session": "Active pour cette session",
+      "inactive": "Inactive"
+    },
+    "outcome": {
+      "system": "Non activée : une police système a le même nom PostScript ({path}).",
+      "active": "Non activée : une autre police active a le même nom PostScript (face {face})."
+    },
+    "clash": {
+      "title": "Nom de police déjà utilisé",
+      "system": "Une police système utilise déjà le nom PostScript {name} ({path}).",
+      "active": "Une autre police active utilise déjà le nom PostScript {name} (face {face}).",
+      "keep": "Conserver l’existante",
+      "replace": "Remplacer pour cette session"
+    },
+    "about": {
+      "title": "À propos"
+    },
+    "technical": {
+      "title": "Détails techniques"
+    },
+    "names": {
+      "title": "Noms",
+      "family": "Famille",
+      "style": "Style",
+      "legacyFamily": "Famille (name ID 1)",
+      "legacyStyle": "Style (name ID 2)",
+      "postscript": "Nom PostScript",
+      "version": "Version",
+      "foundry": "Fonderie",
+      "vendorId": "ID du fabricant",
+      "designer": "Dessinateur",
+      "copyright": "Copyright"
+    },
+    "copyLabels": {
+      "family": "famille",
+      "style": "style",
+      "legacyFamily": "famille (name ID 1)",
+      "legacyStyle": "style (name ID 2)",
+      "postscript": "nom PostScript",
+      "path": "chemin",
+      "licenseUrl": "URL de la licence"
+    },
+    "file": {
+      "title": "Fichier",
+      "path": "Chemin",
+      "format": "Format",
+      "faceInFile": "Face dans le fichier",
+      "size": "Taille",
+      "bytes": "{size} octets",
+      "hash": "Empreinte"
+    },
+    "formats": {
+      "ttf": "TrueType (TTF)",
+      "otf": "OpenType CFF (OTF)",
+      "ttc": "Collection TrueType (TTC)",
+      "otc": "Collection OpenType (OTC)",
+      "woff": "WOFF",
+      "woff2": "WOFF2",
+      "type1": "PostScript Type 1",
+      "dfont": "Mac dfont",
+      "bitmap": "Bitmap"
+    },
+    "style": {
+      "title": "Style",
+      "weight": "Graisse",
+      "width": "Chasse",
+      "slant": "Inclinaison",
+      "italicAngle": "Angle de l’italique",
+      "variable": "Variable",
+      "yes": "Oui",
+      "no": "Non",
+      "axes": "Axes",
+      "axis": "{name} : {min}–{max} (par défaut {default})",
+      "namedInstances": "Instances nommées"
+    },
+    "slants": {
+      "upright": "romain",
+      "italic": "italique",
+      "oblique": "oblique"
+    },
+    "metrics": {
+      "title": "Métriques",
+      "unitsPerEm": "Unités par em",
+      "ascender": "Ascendante",
+      "descender": "Descendante",
+      "xHeight": "Hauteur d’x",
+      "capHeight": "Hauteur des capitales"
+    },
+    "layout": {
+      "title": "Caractères et fonctionnalités",
+      "codePoints": "Points de code",
+      "scripts": "Écritures",
+      "features": "Fonctionnalités"
+    },
+    "license": {
+      "title": "Licence",
+      "license": "Licence",
+      "url": "URL de la licence",
+      "recognized": "Reconnue comme",
+      "embedding": "Incorporation (fsType)",
+      "webUse": "Usage web"
+    },
+    "openLicenses": {
+      "ofl": "SIL Open Font License",
+      "apache": "Apache License 2.0",
+      "ufl": "Ubuntu Font Licence",
+      "mit": "MIT"
+    },
+    "embeddings": {
+      "installable": "Installable",
+      "editable": "Modifiable",
+      "previewAndPrint": "Aperçu et impression",
+      "restricted": "Restreinte"
+    },
+    "user": {
+      "title": "Tes notes",
+      "tags": "Étiquettes",
+      "removeTag": "Retirer l’étiquette {tag}",
+      "addTag": "Ajouter une étiquette",
+      "addTagPlaceholder": "Ajouter une étiquette…",
+      "favorite": "Favori",
+      "rating": "Note",
+      "stars": {
+        "one": "{count} étoile",
+        "many": "{count} d’étoiles",
+        "other": "{count} étoiles"
+      },
+      "clearRating": "Effacer la note",
+      "ratingOf": "{rating} sur 5",
+      "notRated": "Non notée",
+      "notes": "Notes",
+      "notesPlaceholder": "Notes sur ce style…",
+      "familyNotes": "Notes sur la famille",
+      "familyNotesPlaceholder": "Notes sur {family}…"
+    },
+    "findSimilar": "Trouver des polices similaires",
+    "findSimilarTitle": "Trouver les polices qui ressemblent à celle-ci"
+  },
+  "license": {
+    "title": "Ta licence pour cette famille",
+    "type": "Type de licence",
+    "notDeclared": "Non déclaré",
+    "types": {
+      "desktop": "Bureau",
+      "web": "Web",
+      "app": "Application",
+      "trial": "Essai",
+      "personalOnly": "Usage personnel uniquement",
+      "unknown": "Inconnu"
+    },
+    "seats": "Postes",
+    "purchaseDate": "Date d’achat",
+    "datePlaceholder": "AAAA-MM-JJ",
+    "receipt": "Reçu",
+    "receiptLabel": "reçu",
+    "none": "Aucun",
+    "keepCopy": "Conserver la copie",
+    "nextToFont": "À côté de la police (synchronisé avec le dossier)",
+    "appData": "Dans le dossier de données de l’app",
+    "replaceReceipt": "Remplacer le reçu…",
+    "attachReceipt": "Joindre un reçu…",
+    "removeReceipt": "Retirer le reçu",
+    "save": "Enregistrer la licence",
+    "clear": "Effacer la licence"
+  },
+  "axes": {
+    "noFace": "Sélectionne un style pour voir ses axes.",
+    "none": "Cette police n’a pas d’axes de variation",
+    "cssLabel": "axes",
+    "list": "Axes de variation",
+    "default": "Par défaut",
+    "valueLabel": "Valeur de {name} ({tag})",
+    "range": "{min} à {max}, par défaut",
+    "typeNumber": "saisis un nombre",
+    "instances": "Instances nommées",
+    "noHolder": "Crée une collection manuelle ou un ensemble de projet où épingler des instances.",
+    "styleName": "Nom du style",
+    "styleNamePlaceholder": "Condensed Semibold",
+    "saveIn": "Enregistrer dans",
+    "setHolder": "Ensemble : {name}",
+    "pinned": "« {name} » épinglée dans {holder}.",
+    "pinFailed": "Impossible d’épingler l’instance.",
+    "atInstance": "= {name}",
+    "betweenInstances": "entre deux instances",
+    "pinValue": "Épingler {value} comme mon instance",
+    "pinPlain": "Épingler comme mon instance",
+    "pinDefaultName": "Graisse {value}",
+    "scrubHint": "Fais glisser le spécimen sur le côté pour faire varier la graisse"
+  },
+  "features": {
+    "noFace": "Sélectionne un style pour voir ses fonctionnalités.",
+    "none": "Ce style n’a pas de fonctionnalités OpenType.",
+    "list": "Fonctionnalités",
+    "automatic": "Appliquées automatiquement",
+    "pageHint": "Les fonctionnalités activées s’appliquent à tous les aperçus de cette page.",
+    "copySwitched": {
+      "one": "Copier le CSS de {count} fonctionnalité activée",
+      "many": "Copier le CSS de {count} de fonctionnalités activées",
+      "other": "Copier le CSS de {count} fonctionnalités activées"
+    },
+    "more": {
+      "one": "{count} de plus",
+      "many": "{count} de plus",
+      "other": "{count} de plus"
+    },
+    "rare": "Fonctionnalités rares"
+  },
+  "palettes": {
+    "title": "Palette de couleurs",
+    "numbered": "Palette {number}"
+  },
+  "textMenu": {
+    "label": "Modifier le texte",
+    "cut": "Couper",
+    "copy": "Copier",
+    "paste": "Coller",
+    "selectAll": "Tout sélectionner"
+  },
+  "glyphs": {
+    "noFace": "Sélectionne un style pour voir ses glyphes.",
+    "search": "Rechercher des glyphes",
+    "searchPlaceholder": "Ž, U+017D, zcaron…",
+    "block": "Bloc",
+    "blocks": "Blocs",
+    "broken": "Impossible de lire les glyphes de ce style : {reason}",
+    "noMatch": "Aucun glyphe ne correspond à la recherche.",
+    "empty": "Ce style ne contient aucun caractère.",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    },
+    "grid": "Glyphes",
+    "cellLoading": "Caractère {number}, chargement",
+    "noGlyphName": "(pas de nom de glyphe)",
+    "selected": "Glyphe sélectionné",
+    "traits": "Formes des lettres",
+    "findWithTrait": "trouver des polices avec ce trait",
+    "findWithTraitLabel": "Trouver des polices avec {trait}",
+    "inStyles": "Dans les styles",
+    "inAllStyles": "les {count}",
+    "inSomeStyles": "{have} sur {total}",
+    "alternates": "Variantes",
+    "copyGlyph": "Copier le glyphe",
+    "moreDetails": "Plus de détails",
+    "glyphId": "ID du glyphe",
+    "advanceUnknown": "inconnue",
+    "advanceLoading": "chargement…",
+    "none": "aucune",
+    "compareHint": "Superposer ce caractère au même dans une autre police",
+    "compareWith": "Comparer avec…",
+    "detailBroken": "Impossible de lire le détail de ce glyphe : {reason}",
+    "unregisteredFeature": "Fonctionnalité non enregistrée",
+    "featureTag": "balise de fonctionnalité",
+    "unicodeVersion": "Blocs d’Unicode {version}.",
+    "cellSize": "Taille des cellules",
+    "gridLines": "Grille",
+    "specimen": "Hamburgefonstiv gjpqy",
+    "specimenLabel": "Texte d’exemple avec les métriques verticales du style",
+    "rulers": {
+      "ascender": "ascendante",
+      "xHeight": "hauteur d’x",
+      "baseline": "ligne de base",
+      "descender": "descendante"
+    },
+    "detailsOnClick": "Détails au clic",
+    "closeDetails": "Fermer les détails du glyphe",
+    "glyphNamed": "glyphe {name}",
+    "features": "Fonctionnalités",
+    "compareOn": "Comparer avec {family}",
+    "compareChange": "Comparer avec {family} : changer de police",
+    "compareStop": "Arrêter de comparer avec {family}",
+    "compareInvite": "une autre police pour voir les métriques côte à côte",
+    "comparing": "Comparaison avec",
+    "change": "changer",
+    "stop": "arrêter",
+    "metricsTitle": "Métriques · pour 1000 em",
+    "metricValues": "{first} : {mine}, {second} : {theirs}",
+    "metricNone": "—",
+    "metric": {
+      "advance": "chasse",
+      "leftBearing": "approche gauche",
+      "rightBearing": "approche droite",
+      "xHeight": "hauteur d’x"
+    },
+    "menu": "Actions pour {codePoint}",
+    "menuDetails": "Détails du glyphe"
+  },
+  "coverage": {
+    "title": "Couverture",
+    "counting": "Calcul de la couverture…",
+    "blocks": "Blocs Unicode",
+    "noBlocks": "Ce style ne couvre aucun caractère d’un bloc Unicode.",
+    "blockLabel": {
+      "one": "{name} : {covered} sur {count} caractère. Afficher dans la carte des glyphes.",
+      "many": "{name} : {covered} sur {count} de caractères. Afficher dans la carte des glyphes.",
+      "other": "{name} : {covered} sur {count} caractères. Afficher dans la carte des glyphes."
+    },
+    "showInMap": "Afficher {name} dans la carte des glyphes",
+    "languages": "Langues",
+    "noLanguages": "Ce style ne couvre aucune langue prédéfinie.",
+    "complete": "complète",
+    "ofCharacters": {
+      "one": "{covered} sur {count} caractère",
+      "many": "{covered} sur {count} de caractères",
+      "other": "{covered} sur {count} caractères"
+    },
+    "ofCount": "{covered} sur {count}",
+    "languageLabel": "{name} : {amount}",
+    "languageLabelLocl": "{name} : {amount}, locl (a des formes localisées)",
+    "hasLocl": "A des formes localisées (locl)",
+    "locl": "locl",
+    "allCovered": {
+      "one": "Couverture complète : {count} caractère.",
+      "many": "Couverture complète : {count} de caractères.",
+      "other": "Couverture complète : {count} caractères."
+    },
+    "listing": "Recherche des caractères manquants…",
+    "missingFrom": "Absents de {name}"
+  },
+  "glyphCompare": {
+    "title": "Comparer {codePoint}",
+    "close": "Fermer la comparaison",
+    "closeEsc": "Fermer (Esc)",
+    "withFont": "Comparer avec la police",
+    "searchPlaceholder": "Rechercher des polices par nom",
+    "fonts": "Polices",
+    "styles": {
+      "one": "{count} style",
+      "many": "{count} de styles",
+      "other": "{count} styles"
+    },
+    "noMatch": "Aucune police ne correspond à la recherche.",
+    "style": "Style",
+    "size": "Taille",
+    "sizePixels": "Taille en pixels",
+    "px": "px",
+    "pick": "Choisis une police avec laquelle comparer {codePoint}.",
+    "lacks": "{face} n’a pas de glyphe pour {codePoint}.",
+    "drawingOne": "{codePoint} en {face}, {size} px",
+    "drawingTwo": "{codePoint} en {first} et {second}, {size} px",
+    "lines": {
+      "xHeight": "hauteur d’x {units}",
+      "capHeight": "hauteur des capitales {units}"
+    },
+    "noLines": "aucune hauteur d’x ni hauteur des capitales déclarée",
+    "legend": "Légende",
+    "solid": "— lignes pleines : {lines}",
+    "notDrawn": "— non tracées",
+    "dashed": "— lignes pointillées : {lines}",
+    "baseline": "Ligne de base commune"
+  },
+  "copy": {
+    "value": "Copier {label} : {value}",
+    "clickToCopy": "Clique pour copier",
+    "failed": "Copie impossible",
+    "css": "Copier le CSS",
+    "cssFor": "Copier le CSS de {label}"
+  },
+  "selection": {
+    "chooseReceipt": "Choisir le reçu",
+    "bar": {
+      "label": "Sélection",
+      "families": {
+        "one": "{count} famille",
+        "many": "{count} de familles",
+        "other": "{count} familles"
+      },
+      "fonts": {
+        "one": "{count} police",
+        "many": "{count} de polices",
+        "other": "{count} polices"
+      },
+      "activate": "Activer",
+      "deactivate": "Désactiver",
+      "collection": "Collection",
+      "tag": "Étiqueter",
+      "compare": "Comparer {count}",
+      "studio": "Studio",
+      "files": "Fichiers",
+      "filesHint": "Maintiens et fais glisser au-delà du bord de la fenêtre pour déposer les fichiers de police dans une autre app",
+      "filesUnavailable": "Impossible de faire glisser les fichiers de police ici.",
+      "filesNone": "Aucun de ces fichiers de police n’est encore sur le disque.",
+      "filesMissing": {
+        "one": "{count} fichier de police n’est plus sur le disque et a été ignoré.",
+        "many": "{count} de fichiers de police ne sont plus sur le disque et ont été ignorés.",
+        "other": "{count} fichiers de police ne sont plus sur le disque et ont été ignorés."
+      },
+      "filesFailed": "Impossible de faire glisser les fichiers de police : {reason}",
+      "filesFailedReason": "le système a refusé le glisser-déposer",
+      "clear": "Effacer la sélection"
+    }
+  },
+  "table": {
+    "label": "Tableau des polices",
+    "sortBy": "Trier par {column}",
+    "columnsMenu": {
+      "button": "Colonnes",
+      "label": "Colonnes du tableau",
+      "moveUp": "Monter {column}",
+      "moveDown": "Descendre {column}",
+      "reset": "Réinitialiser les colonnes"
+    }
+  },
+  "columns": {
+    "activation": "Activation",
+    "name": "Nom",
+    "styleCount": "Styles",
+    "weightLine": "Style",
+    "weightRange": "Graisse",
+    "format": "Format",
+    "version": "Version",
+    "manufacturer": "Fabricant",
+    "location": "Emplacement",
+    "license": "Licence",
+    "added": "Date d’ajout",
+    "tags": "Étiquettes",
+    "notes": "Notes",
+    "badge": {
+      "variable": "Variable",
+      "color": "Couleur",
+      "openLicense": "Licence libre"
+    },
+    "declared": {
+      "desktop": "Bureau",
+      "web": "Web",
+      "app": "Appli",
+      "trial": "Essai",
+      "personalOnly": "Personnel",
+      "unknown": "Inconnu"
+    },
+    "state": {
+      "inactive": "Inactive",
+      "partial": "En partie active",
+      "active": "Active"
+    }
+  },
+  "tofu": {
+    "glyph": "glyphe manquant {char}",
+    "missing": {
+      "one": "{count} glyphe manquant · {chars}",
+      "many": "{count} de glyphes manquants · {chars}",
+      "other": "{count} glyphes manquants · {chars}"
+    }
+  },
+  "list": {
+    "label": "Liste des polices",
+    "inQuickCollection": ", dans la Collection rapide",
+    "inQuickCollectionTitle": "Dans la Collection rapide",
+    "pinned": "Épinglée",
+    "stylesUnavailable": "Styles non disponibles",
+    "previewUnavailable": "Aperçu non disponible",
+    "variable": "Variable",
+    "variableAxes": {
+      "one": "Variable · {count} axe",
+      "many": "Variable · {count} d’axes",
+      "other": "Variable · {count} axes"
+    },
+    "fallback": "Secours",
+    "fallbackTitle": {
+      "missingLetters": "Il manque {missing} à cette police, elle affiche donc ses propres lettres.",
+      "missingCharacters": "Il manque {missing} à cette police, elle affiche donc ses propres caractères.",
+      "letters": "Il manque à cette police des caractères du texte d’exemple, elle affiche donc ses propres lettres.",
+      "characters": "Il manque à cette police des caractères du texte d’exemple, elle affiche donc ses propres caractères."
+    },
+    "styleCount": {
+      "one": "{count} style",
+      "many": "{count} de styles",
+      "other": "{count} styles"
+    },
+    "row": {
+      "family": "{name}, {styles}, {state}",
+      "face": "{family} {style}, {state}",
+      "pinnedInstance": "{name}, instance épinglée",
+      "notActive": "inactive",
+      "partlyActive": "en partie active",
+      "active": "active",
+      "activePermanently": "active en permanence",
+      "activeSession": "active pour cette session"
+    },
+    "activateLabel": "Activer ou désactiver {name} pour cette session",
+    "findSimilar": "Similaires",
+    "findSimilarLabel": "Trouver les polices similaires à {name}"
+  },
+  "grid": {
+    "label": "Grille de polices",
+    "inCompare": ", dans Comparer",
+    "likeThis": "Polices avec un {glyph} comme celui-ci",
+    "likeThisAn": "Polices avec un {glyph} comme celui-ci"
+  },
+  "waterfall": {
+    "label": "Cascade de polices",
+    "size": "{size} px"
+  },
+  "libraryViews": {
+    "heading": "Vues de la bibliothèque",
+    "all": "Toutes les polices",
+    "recent": "Ajoutées récemment",
+    "activated": "Activées",
+    "favorites": "Favoris"
+  },
+  "collections": {
+    "heading": "Collections",
+    "empty": "Aucune collection pour l’instant",
+    "new": "Nouvelle collection",
+    "newTitle": "Créer une collection",
+    "newSmart": "Nouvelle intelligente",
+    "newSmartLabel": "Nouvelle collection intelligente",
+    "newSmartTitle": "Créer une collection qui se remplit d’elle-même selon des règles",
+    "allFonts": "Toutes les polices",
+    "newName": "Nom de la nouvelle collection",
+    "newNameInside": "Nom de la nouvelle collection dans {name}",
+    "renameLabel": "Nouveau nom pour {name}",
+    "smart": "Intelligente",
+    "fontCount": {
+      "one": "{count} police",
+      "many": "{count} de polices",
+      "other": "{count} polices"
+    },
+    "newInside": "Nouvelle dedans",
+    "newInsideLabel": "Nouvelle collection dans {name}",
+    "moreLabel": "Plus d’actions pour {name}",
+    "editRules": "Modifier les règles",
+    "editRulesLabel": "Modifier les règles de {name}",
+    "renameActionLabel": "Renommer {name}",
+    "up": "Monter",
+    "upLabel": "Monter {name}",
+    "down": "Descendre",
+    "downLabel": "Descendre {name}",
+    "in": "Dedans",
+    "inLabel": "Placer {name} dans la collection au-dessus",
+    "inTitle": "L’imbriquer dans la collection au-dessus",
+    "out": "Dehors",
+    "outLabel": "Sortir {name} de son parent",
+    "exportLicenseInventory": "Exporter l’inventaire des licences…",
+    "exportLabel": "Exporter l’inventaire des licences de {name}",
+    "exportTitle": "Enregistrer un CSV des licences de ses familles",
+    "deleteLabel": "Supprimer {name}",
+    "deleteTitle": "Supprimer la collection et celles qu’elle contient. Les polices restent dans la bibliothèque.",
+    "inventoryFile": "Inventaire des licences {name}",
+    "inventoryFileAll": "Inventaire des licences",
+    "inventorySaved": {
+      "one": "Inventaire des licences enregistré : {count} famille.",
+      "many": "Inventaire des licences enregistré : {count} de familles.",
+      "other": "Inventaire des licences enregistré : {count} familles."
+    },
+    "commands": {
+      "group": "Collections",
+      "new": "Nouvelle collection",
+      "newSmart": "Nouvelle collection intelligente",
+      "exportLicenseInventory": "Exporter l’inventaire des licences…",
+      "addSelected": "Ajouter les polices sélectionnées à « {name} »"
+    },
+    "specimens": "Polices de {name}",
+    "colorLabel": "Couleur de {name}",
+    "color": {
+      "coral": "Corail",
+      "amber": "Ambre",
+      "green": "Vert",
+      "teal": "Sarcelle",
+      "blue": "Bleu",
+      "violet": "Violet",
+      "orchid": "Orchidée",
+      "slate": "Ardoise"
+    }
+  },
+  "rules": {
+    "newTitle": "Nouvelle collection intelligente",
+    "editTitle": "Modifier les règles de « {name} »",
+    "name": "Nom",
+    "fontsMatch": "Les polices respectent",
+    "opLabel": "Les polices respectent toutes les règles ou au moins une",
+    "theseRules": "ces règles",
+    "allOf": "toutes",
+    "anyOf": "au moins une de",
+    "rules": "Règles",
+    "rule": "Règle",
+    "ruleLower": "règle",
+    "ruleLabel": "Règle {n}",
+    "ruleInline": "règle {n}",
+    "groupLabel": "Groupe {n}",
+    "groupInline": "groupe {n}",
+    "groupRuleLabel": "Groupe {group}, règle {n}",
+    "groupRuleInline": "groupe {group}, règle {n}",
+    "groupFontsMatch": "{label} : les polices respectent",
+    "groupOpLabel": "{label} : les polices respectent toutes ses règles ou au moins une",
+    "groupRules": "Règles de {label}",
+    "addRule": "Ajouter une règle",
+    "addRuleTo": "Ajouter une règle à {label}",
+    "removeGroup": "Retirer le groupe",
+    "removeLabel": "Retirer {label}",
+    "addGroup": "Ajouter un groupe",
+    "matches": {
+      "one": "{count} famille correspond",
+      "many": "{count} de familles correspondent",
+      "other": "{count} familles correspondent"
+    },
+    "incomplete": {
+      "one": "{count} règle n’a pas encore de valeur et est ignorée.",
+      "many": "{count} de règles n’ont pas encore de valeur et sont ignorées.",
+      "other": "{count} règles n’ont pas encore de valeur et sont ignorées."
+    },
+    "nestedGroup": "un groupe imbriqué",
+    "keptAsSaved": "Conservé tel qu’enregistré : {what}",
+    "whatItTests": "{label} : critère testé",
+    "fromLabel": "{label} : de",
+    "to": "à",
+    "toLabel": "{label} : à",
+    "textPlaceholder": "Colle le texte qu’elle doit couvrir",
+    "textLabel": "{label} : texte",
+    "within": "depuis",
+    "daysLabel": "{label} : ajoutée depuis ce nombre de jours",
+    "days": "jours",
+    "valueLabel": "{label} : valeur",
+    "choose": "Choisir…",
+    "stars": {
+      "one": "{count} étoile ou plus",
+      "many": "{count} d’étoiles ou plus",
+      "other": "{count} étoiles ou plus"
+    },
+    "dimensions": {
+      "classification": "Classe",
+      "weight": "Graisse",
+      "width": "Chasse",
+      "slant": "Inclinaison",
+      "feature": "Fonction OpenType",
+      "language": "Prend en charge la langue",
+      "text": "Prend en charge le texte",
+      "license": "Type de licence",
+      "foundry": "Fonderie",
+      "format": "Format",
+      "added": "Date d’ajout",
+      "tag": "Étiquette",
+      "rating": "Note",
+      "source": "Dossier source"
+    }
+  },
+  "tagging": {
+    "fonts": {
+      "one": "{count} police",
+      "many": "{count} de polices",
+      "other": "{count} polices"
+    },
+    "tagCount": {
+      "one": "{count} étiquette",
+      "many": "{count} d’étiquettes",
+      "other": "{count} étiquettes"
+    },
+    "title": "Étiquettes de {fonts}",
+    "hint": "Espace coche ou décoche · Enter applique · Esc annule",
+    "queryLabel": "Filtrer les étiquettes ou en nommer une nouvelle",
+    "queryPlaceholder": "Filtre les étiquettes ou saisis le nom d’une nouvelle",
+    "tags": "Étiquettes",
+    "state": {
+      "all": "sur toutes",
+      "some": "sur certaines",
+      "none": "sur aucune"
+    },
+    "someOf": "{state} ({carried} sur {total})",
+    "changed": "{state}, modifié",
+    "makeNew": "Enter crée l’étiquette « {name} » sur {fonts}",
+    "noTags": "Aucune étiquette pour l’instant",
+    "apply": "Appliquer",
+    "applyCount": "Appliquer {count}",
+    "added": "{tags} ajoutée(s) sur {fonts}.",
+    "removed": "{tags} retirée(s) de {fonts}.",
+    "addedRemoved": "{added} ajoutée(s) et {removed} retirée(s) sur {fonts}.",
+    "dropped": "Étiquette « {name} » ajoutée ({fonts})."
+  },
+  "foundries": {
+    "heading": "Fonderies",
+    "count": {
+      "one": "{count} fonderie",
+      "many": "{count} de fonderies",
+      "other": "{count} fonderies"
+    },
+    "empty": "Aucune fonderie pour l’instant",
+    "all": {
+      "one": "Toutes les fonderies ({count})…",
+      "many": "Toutes les fonderies ({count})…",
+      "other": "Toutes les fonderies ({count})…"
+    },
+    "searchLabel": "Trouver une fonderie",
+    "searchPlaceholder": "Trouver une fonderie",
+    "noMatch": "Aucune fonderie ne correspond",
+    "menuLabel": "Fonderie {name}",
+    "merge": "Fusionner avec…",
+    "mergeLabel": "Fusionner {name} avec…",
+    "merged": "« {from} » a été fusionnée avec « {into} ».",
+    "unmerged": "« {name} » est de nouveau une fonderie à part entière."
+  },
+  "tags": {
+    "heading": "Étiquettes",
+    "fontCount": {
+      "one": "{count} police",
+      "many": "{count} de polices",
+      "other": "{count} polices"
+    },
+    "empty": "Aucune étiquette pour l’instant",
+    "fallbackName": "Étiquette {id}"
+  },
+  "quickCollection": {
+    "title": "Collection rapide",
+    "fonts": {
+      "one": "{count} police",
+      "many": "{count} de polices",
+      "other": "{count} polices"
+    },
+    "added": "{fonts} ajoutée(s) à la Collection rapide ({total}).",
+    "removed": "{fonts} retirée(s) de la Collection rapide ({total}).",
+    "saved": "{fonts} enregistrée(s) dans la collection « {name} ».",
+    "tagged": "Étiquette « {name} » ajoutée à {fonts}.",
+    "clear": "Vider",
+    "back": "Retour aux polices",
+    "collectionName": "Nom de la collection",
+    "saveAsCollection": "Enregistrer comme collection",
+    "tag": "Étiquette",
+    "tagAll": "Tout étiqueter",
+    "listLabel": "Polices de la Collection rapide",
+    "dropLabel": "Retirer {name} de la Collection rapide",
+    "dropTitle": "Retirer de la Collection rapide (Delete)",
+    "drop": "Retirer",
+    "empty": "La Collection rapide est vide. Sélectionne des polices et appuie sur B pour les ajouter.",
+    "entryTitle": "Revoir la Collection rapide ; {chord} ajoute ou retire les polices sélectionnées"
+  },
+  "sets": {
+    "heading": "Ensembles de projet",
+    "currentTitle": "L’ensemble actuel (appuie pour le désélectionner)",
+    "makeCurrentTitle": "Définir comme ensemble actuel",
+    "empty": "Aucun ensemble pour l’instant.",
+    "import": "Importer un ensemble…",
+    "importTitle": "Ajouter un ensemble depuis un fichier d’ensemble ; ses polices sont retrouvées dans cette bibliothèque par le contenu des fichiers",
+    "exportLabel": "Exporter l’ensemble {name}",
+    "exportTitle": "Enregistrer un fichier d’ensemble à partager ; il désigne chaque police par le contenu de son fichier",
+    "saved": {
+      "one": "Ensemble enregistré : {count} police.",
+      "many": "Ensemble enregistré : {count} de polices.",
+      "other": "Ensemble enregistré : {count} polices."
+    },
+    "imported": "Ensemble « {name} » importé.",
+    "importedAll": "Ensemble « {name} » importé. Toutes ses polices sont dans cette bibliothèque.",
+    "missing": {
+      "one": "{count} police absente de cette bibliothèque",
+      "many": "{count} de polices absentes de cette bibliothèque",
+      "other": "{count} polices absentes de cette bibliothèque"
+    },
+    "dismissLabel": "Fermer la note d’importation"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "close": "Fermer les paramètres",
+    "sections": {
+      "sources": "Sources",
+      "activation": "Activation",
+      "appearance": "Apparence",
+      "languages": "Langues",
+      "catalogs": "Catalogues en ligne",
+      "advanced": "Avancé",
+      "localApi": "API locale",
+      "mcp": "Assistants IA",
+      "about": "À propos"
+    },
+    "catalogs": {
+      "note": "Catalogues de polices sur le Web. Aucune connexion n’a lieu tant que tu n’actives pas un catalogue.",
+      "connectsHint": "Activer {name} connecte l’app à Internet pour récupérer sa liste de polices. Les aperçus sont récupérés pendant que tu le parcours.",
+      "downloadFolder": "Dossier des polices installées",
+      "downloadFolderNone": "Pas encore choisi. Le premier clic sur Installer le demande.",
+      "downloadFolderHint": "Installer place les polices téléchargées dans ce dossier. Font Fu n’écrit dans aucun autre dossier sans te le demander.",
+      "pathsLabel": "Où chaque catalogue installe",
+      "fetchMissing": "Télécharger les polices dont un document a besoin",
+      "fetchMissingHint": "Quand une app de design ouvre un document avec une police absente de ta bibliothèque, Font Fu la cherche dans les listes de polices dont il dispose déjà et installe la famille dans le dossier ci-dessus. Il ne télécharge que depuis les catalogues que tu as activés.",
+      "fetchMissingNeeds": "Choisis d’abord le dossier des polices installées et active un catalogue.",
+      "change": "Modifier…",
+      "catalogsHeading": "Catalogues",
+      "installedHeading": "Polices installées",
+      "lineOn": "Connecté. Les aperçus sont récupérés pendant que tu le parcours.",
+      "lineOff": "L’activer connecte l’app à Internet pour récupérer sa liste de polices.",
+      "connecting": "Connexion…",
+      "families": {
+        "one": "{count} famille",
+        "many": "{count} de familles",
+        "other": "{count} familles"
+      },
+      "off": "désactivé",
+      "adobeLine": "Activées par Creative Cloud. Font Fu affiche ces polices mais ne peut pas les télécharger.",
+      "howItWorks": "Fonctionnement"
+    },
+    "sources": {
+      "note": "Dossiers que la bibliothèque indexe sur place. Rien n’est copié ni déplacé ; un dossier surveillé est réanalysé quand ses fichiers changent.",
+      "fonts": {
+        "one": "{count} police",
+        "many": "{count} de polices",
+        "other": "{count} polices"
+      },
+      "addFolder": "Ajouter un dossier",
+      "listLabel": "Dossiers",
+      "scanningCount": "{done} sur {total} polices",
+      "scanningNow": "analyse en cours…",
+      "scanned": "analysé {when}",
+      "scannedJustNow": "analysé à l’instant",
+      "neverScanned": "pas encore analysé",
+      "notFound": "dossier introuvable",
+      "scanningBadge": "Analyse",
+      "missingBadge": "Absent",
+      "scanningLabel": "Analyse de {name}",
+      "watching": "Surveillé",
+      "paused": "En pause",
+      "watchLabel": "Surveiller {name}",
+      "rescanLabel": "Réanalyser {name}",
+      "showLabel": "Afficher {name} dans le gestionnaire de fichiers",
+      "removeLabel": "Retirer {name} de la bibliothèque",
+      "confirmRemove": "Retirer {name} de la bibliothèque ? Ses polices quittent la bibliothèque ; les fichiers restent où ils sont.",
+      "drop": "Choisis un dossier à ajouter",
+      "empty": "Aucun dossier pour l’instant. Choisis un dossier à ajouter.",
+      "problemsIn": "dans ces dossiers — {detail}",
+      "problemCounts": {
+        "duplicates": {
+          "one": "{count} doublon",
+          "many": "{count} de doublons",
+          "other": "{count} doublons"
+        },
+        "broken": {
+          "one": "{count} fichier endommagé",
+          "many": "{count} de fichiers endommagés",
+          "other": "{count} fichiers endommagés"
+        },
+        "legacy": {
+          "one": "{count} fichier d’ancien format",
+          "many": "{count} de fichiers d’ancien format",
+          "other": "{count} fichiers d’ancien format"
+        },
+        "sidecar": {
+          "one": "{count} conflit de fichier annexe",
+          "many": "{count} de conflits de fichier annexe",
+          "other": "{count} conflits de fichier annexe"
+        },
+        "activation": {
+          "one": "{count} conflit d’activation",
+          "many": "{count} de conflits d’activation",
+          "other": "{count} conflits d’activation"
+        },
+        "library": {
+          "one": "{count} problème de dossier ou d’index",
+          "many": "{count} de problèmes de dossier ou d’index",
+          "other": "{count} problèmes de dossier ou d’index"
+        }
+      },
+      "openProblems": "Ouvrir Problèmes",
+      "systemTitle": "Polices système",
+      "systemNote": "Affichées dans la bibliothèque, en lecture seule — l’app n’écrit jamais dans les dossiers système.",
+      "show": "Afficher",
+      "showSystemLabel": "Afficher les polices système dans la bibliothèque",
+      "duplicates": {
+        "one": "{count} police a plusieurs copies",
+        "many": "{count} de polices ont plusieurs copies",
+        "other": "{count} polices ont plusieurs copies"
+      },
+      "openDuplicates": "Ouvrir Doublons"
+    },
+    "activation": {
+      "modeLegend": "Le bouton Activer active les polices",
+      "modeSession": "Pour cette session",
+      "modeSessionLine": "Jusqu’à ce que Font Fu quitte.",
+      "modePermanent": "De façon permanente",
+      "modePermanentLine": "Même après un redémarrage, jusqu’à ce que tu les désactives.",
+      "conflictLegend": "Quand une police porte le même nom qu’une police système ou une police active",
+      "conflictAsk": "Me demander",
+      "conflictAskLine": "Garder l’autre police, la remplacer pour cette session ou annuler.",
+      "conflictReplace": "Remplacer sans demander",
+      "conflictReplaceLine": "L’autre police est remplacée pour cette session.",
+      "reactivateOnLaunch": "Réactiver au lancement",
+      "reactivateOnLaunchLine": "Réactive les polices de la dernière session au démarrage de l’app.",
+      "whileRunning": "Pendant que l’app tourne",
+      "keepInTray": "Continuer dans la zone de notification quand la fenêtre est fermée",
+      "keepInTrayHint": "Les polices de session restent actives tant que l’app tourne dans la zone de notification. Désactivé, fermer la fenêtre quitte Font Fu et met fin aux activations de session.",
+      "startAtLogin": "Lancer à l’ouverture de session",
+      "startAtLoginHint": "Font Fu démarre dans la zone de notification à l’ouverture de ta session, sans ouvrir sa fenêtre.",
+      "startAtLoginFailed": "Impossible de modifier le lancement à l’ouverture de session."
+    },
+    "appearance": {
+      "colorTheme": "Thème",
+      "theme": "Clair ou sombre",
+      "themes": {
+        "system": "Comme le système",
+        "light": "Clair",
+        "dark": "Sombre"
+      },
+      "interfaceSize": "Taille de l’interface",
+      "interfaceSizeNote": "Agrandit tout dans l’app sauf les polices que tu regardes : aperçus, spécimens et glyphes gardent la taille que tu leur as donnée.",
+      "sizes": {
+        "default": "Par défaut",
+        "large": "Grande",
+        "extraLarge": "Très grande"
+      },
+      "sizeLine": "{percent} %. Texte à {px} px.",
+      "sizeLineDefault": "Texte à {px} px."
+    },
+    "advanced": {
+      "cacheSize": "Taille du cache d’aperçus (Mo)",
+      "rescanInterval": "Réanalyser les sources toutes les (minutes)",
+      "rescanHint": "0 désactive les réanalyses automatiques.",
+      "logsFolder": "Dossier des journaux",
+      "logsFolderLabel": "chemin du dossier des journaux",
+      "setup": "Configuration initiale",
+      "runSetup": "Relancer la configuration",
+      "runSetupHint": "Ouvre chaque étape avec tes choix actuels. Une étape laissée telle quelle ne change rien.",
+      "performance": "Performances",
+      "troubleshooting": "Dépannage",
+      "cacheSizeTitle": "Taille du cache d’aperçus",
+      "cacheSizeLine": "Vignettes et aperçus conservés sur le disque.",
+      "rescanTitle": "Réanalyser les sources toutes les",
+      "unitMb": "Mo",
+      "unitMinutes": "minutes",
+      "copyPath": "Copier le chemin"
+    },
+    "localApi": {
+      "note": "D’autres programmes de cet ordinateur, comme la commande fm et les plug-ins des apps de design, accèdent à Font Fu par cette adresse pendant que l’app tourne. Chaque requête a besoin du jeton.",
+      "connection": "Connexion",
+      "address": "Adresse",
+      "addressLabel": "adresse de l’API locale",
+      "notRunning": "Non démarrée.",
+      "token": "Jeton",
+      "tokenHint": "Garde le jeton secret : un programme qui le possède peut tout faire dans cette app.",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "copy": "Copier",
+      "copyToken": "Copier le jeton",
+      "regenerate": "Régénérer",
+      "regenerateTitle": "Régénérer le jeton",
+      "regenerateHint": "Un nouveau jeton remplace immédiatement l’ancien. Les programmes qui utilisent l’ancien jeton cessent de fonctionner jusqu’à ce qu’ils reçoivent le nouveau.",
+      "regenerated": "Un nouveau jeton a été créé. L’ancien ne fonctionne plus."
+    },
+    "mcp": {
+      "note": "Les assistants IA comme Claude Code peuvent utiliser Font Fu via le Model Context Protocol (MCP). Ils y accèdent depuis cet ordinateur uniquement, pendant que l’app tourne.",
+      "enable": "Autoriser les assistants IA (serveur MCP)",
+      "enableHint": "Désactivé par défaut. Dans ce cas, Font Fu ne répond pas aux requêtes MCP.",
+      "address": "Adresse",
+      "addressLabel": "adresse du serveur MCP",
+      "notRunning": "L’API locale n’est pas démarrée, le serveur MCP n’a donc pas encore d’adresse.",
+      "connectTitle": "Connecter un assistant",
+      "clientsLabel": "Assistant",
+      "clients": {
+        "claudeCode": "Claude Code",
+        "claudeDesktop": "Claude Desktop",
+        "http": "Autres clients HTTP"
+      },
+      "show": "Afficher",
+      "hide": "Masquer",
+      "copy": "Copier",
+      "copyClaudeCode": "Copier la commande Claude Code",
+      "copyHttp": "Copier la configuration du client HTTP",
+      "copyClaudeDesktop": "Copier la configuration Claude Desktop",
+      "tokenHint": "L’extrait contient le jeton de l’API locale. Garde-le secret. L’adresse change à chaque démarrage de l’app.",
+      "grantsTitle": "Ce que les assistants IA peuvent modifier",
+      "grantsNote": "La recherche, la lecture des détails des polices et les aperçus sont toujours autorisés. Chaque outil qui modifie quelque chose a son propre interrupteur.",
+      "tools": {
+        "activate_fonts": "Activer des polices",
+        "deactivate_fonts": "Désactiver des polices",
+        "tag_fonts": "Étiqueter des polices",
+        "export_web": "Exporter des polices web"
+      },
+      "asksEachTime": "Te demande à chaque fois (Autoriser / Refuser)",
+      "help": "Comment se connecter"
+    },
+    "about": {
+      "platformNotes": "Notes sur la plateforme",
+      "noPlatformNotes": "Tout fonctionne de la même façon sur ce système.",
+      "tagline": "Un gestionnaire de polices gratuit et open source pour Windows, macOS et Linux.",
+      "api": "API {version}"
+    },
+    "lead": {
+      "activation": "Le comportement du bouton Activer, et ce que deviennent les polices actives quand la fenêtre se ferme.",
+      "appearance": "Les couleurs, la taille de l’interface et la langue de l’app. Les spécimens s’affichent toujours dans la couleur de texte du thème, sur son fond.",
+      "languages": "Les langues dans lesquelles tu travailles passent en premier partout où des langues sont listées : dans les filtres, dans le menu du texte d’exemple et dans Doublons.",
+      "advanced": "Limites et maintenance. Les valeurs par défaut conviennent à la plupart des bibliothèques."
+    },
+    "languages": {
+      "mineHeading": "Mes langues de travail",
+      "mineNote": "Fais glisser vers le haut celles que tu utilises le plus.",
+      "remove": "Retirer {name}",
+      "emptySystem": "Aucune pour l’instant. Tant que tu n’en ajoutes pas, la langue de ton système passe en premier : {names}.",
+      "emptyNone": "Aucune pour l’instant. La langue de ton système n’est pas dans la liste, les langues les plus utilisées passent donc en premier.",
+      "restHeading": "Puis les autres",
+      "restNote": "Les langues que tu n’as pas choisies suivent : les plus utilisées d’abord, puis toutes les autres de A à Z. Les dix premières de la liste complète s’affichent dans les filtres ; les autres sont derrière « Afficher plus ».",
+      "firstLabel": "Le reste des dix premières",
+      "behind": "Derrière « Afficher plus »",
+      "others": {
+        "one": "puis {count} autre : {names}",
+        "many": "puis {count} autres, de A à Z : {names}",
+        "other": "puis {count} autres, de A à Z : {names}"
+      },
+      "othersMore": "puis {count} autres, de A à Z : {names} …",
+      "duplicatesTitle": "Doublons utilise aussi cette liste",
+      "duplicatesLine": "Une copie qui est la seule à couvrir l’une de tes langues n’est jamais proposée à la suppression.",
+      "openRules": "Ouvrir les règles"
+    }
+  },
+  "updates": {
+    "title": "Mises à jour",
+    "check": "Rechercher des mises à jour",
+    "showVersion": "Voir la version {version}",
+    "checking": "Recherche de mises à jour…",
+    "upToDate": "Font Fu est à jour.",
+    "available": "La version {version} est disponible.",
+    "lastCheckFailed": "La dernière vérification a échoué.",
+    "notCheckedSinceStart": "Font Fu n’a pas recherché de mises à jour depuis son lancement.",
+    "notice": {
+      "label": "Mise à jour disponible",
+      "message": "Font Fu {version} est disponible.",
+      "seeWhatsNew": "Voir les nouveautés",
+      "dismiss": "Ignorer",
+      "updated": "Mis à jour vers {version}.",
+      "whatsNew": "Nouveautés",
+      "retry": "Mettre à jour…"
+    },
+    "dot": "Font Fu {version} est disponible : voir les nouveautés",
+    "dialog": {
+      "title": "Font Fu {version} est disponible",
+      "currentVersion": "Tu as la version {version}.",
+      "released": "Publiée le {date}.",
+      "installQuits": "L’installation quitte Font Fu, ce qui met fin aux activations de session, puis lance la nouvelle version.",
+      "releaseNotes": "Notes de version",
+      "noNotes": "Cette version n’a pas de notes.",
+      "majorTitle": "Installer une mise à jour majeure ?",
+      "majorLead": "La version {version} est une mise à jour majeure par rapport à {current}. Elle peut changer le fonctionnement de Font Fu et le sens de ses paramètres. Ne l’installe que si tu es prêt pour cela.",
+      "installing": "Installation… Font Fu redémarre une fois terminé.",
+      "later": "Plus tard",
+      "installVersion": "Installer la version {version}",
+      "installAndRestart": "Installer et redémarrer"
+    },
+    "level": {
+      "legend": "Mises à jour automatiques",
+      "off": "Désactivées",
+      "notify": "Me prévenir quand une mise à jour est disponible",
+      "installOnQuit": "Télécharger les mises à jour et les installer à la fermeture",
+      "majorAsks": "Une version majeure te demande toujours d’abord.",
+      "sessionEnds": "Les polices activées pour la session se désactivent quand tu quittes, comme toujours.",
+      "offLine": "Font Fu ne vérifie que quand tu le demandes.",
+      "notifyLine": "Vérification au lancement puis une fois par jour. Rien ne s’installe sans ta confirmation."
+    },
+    "lastCheck": {
+      "never": "Font Fu n’a encore jamais recherché de mises à jour.",
+      "upToDate": "Dernière vérification {when} : Font Fu était à jour.",
+      "found": "Dernière vérification {when} : la version {version} était disponible.",
+      "failed": "Dernière vérification {when} : la vérification a échoué. {message}"
+    },
+    "waiting": "{version} sera installée quand tu quitteras.",
+    "installNow": "Installer maintenant"
+  },
+  "family": {
+    "library": "Bibliothèque",
+    "position": "{position} sur {total}",
+    "previous": "Famille précédente",
+    "next": "Famille suivante",
+    "nextHint": "famille suivante",
+    "favorite": "Favori",
+    "addToCollection": "Ajouter à une collection",
+    "addedToCollection": "Ajoutée à {name}",
+    "noCollections": "Aucune collection à laquelle ajouter",
+    "tag": "Étiqueter",
+    "findSimilar": "Trouver des polices similaires",
+    "activate": "Activer la famille",
+    "deactivate": "Désactiver la famille",
+    "backAction": "Revenir à la bibliothèque",
+    "notFound": "Famille introuvable",
+    "notFoundBody": "Le lien ne désigne aucune famille de ta bibliothèque.",
+    "hero": "Spécimen",
+    "axes": "Axes",
+    "axesStatic": "Aucun axe variable",
+    "sectionSwitch": "Section",
+    "sections": {
+      "styles": "Styles",
+      "text": "Texte",
+      "characters": "Caractères",
+      "waterfall": "Cascade",
+      "features": "Fonctionnalités",
+      "pairings": "Associations",
+      "info": "Infos"
+    },
+    "pairingRole": "Cette famille",
+    "pairingRoles": {
+      "headline": "pour les titres",
+      "body": "pour le texte courant"
+    },
+    "pairingHints": {
+      "headline": "Cette famille compose le titre · des polices de ta bibliothèque pour le texte courant",
+      "body": "Cette famille compose le texte courant · des polices de ta bibliothèque pour le titre"
+    },
+    "pairingsList": "Associations suggérées",
+    "pairingsLoading": "Recherche d’associations…",
+    "pairingsNone": "Aucune police de ta bibliothèque ne s’associe encore à cette famille.",
+    "pairingsError": "Font Fu n’a pas pu suggérer d’associations. {message}",
+    "browseCatalogs": "Parcourir les catalogues",
+    "sectionLater": "Cette section arrive dans une prochaine mise à jour.",
+    "textHint": "Test de lecture · trois tailles, ta longueur de ligne",
+    "waterfallHint": "Le texte et le style du spécimen, {from} → {to} px",
+    "waterfallLines": "Le texte de {from} à {to} px",
+    "textMeasure": "Justification",
+    "textMeasureValue": "{value} ch",
+    "textLeading": "Interligne",
+    "textGround": "Fond",
+    "textPaper": "Papier",
+    "textInk": "Encre",
+    "textColumns": "Le passage en trois tailles",
+    "textSize": "{size} px",
+    "textRoles": {
+      "captions": "légendes",
+      "body": "texte courant",
+      "lead": "chapeau"
+    },
+    "textInverted": "L’autre fond · le même texte à la taille du texte courant",
+    "stylesList": "Styles de cette famille",
+    "stylesView": "Afficher les styles en",
+    "namedStyles": "Styles nommés · {count}",
+    "weightRamp": "Gamme de graisses",
+    "namedHint": "Chaque style de la famille · passe à une gamme pour voir un axe entier",
+    "weightRampHint": "Tous les 100 sur l’axe de graisse · l’anneau suit le spécimen",
+    "axisRampHint": "Neuf pas sur {axis} · les autres axes gardent les valeurs du spécimen",
+    "yours": "à toi",
+    "styleActive": "Actif : {name}",
+    "styleCss": "Style {name}",
+    "pinMenu": "Plus pour {name}",
+    "deletePin": "Supprimer {name}",
+    "pinDeleted": "« {name} » supprimé.",
+    "rail": "À propos de cette famille",
+    "railLanguages": {
+      "one": "Prend en charge {count} langue",
+      "many": "Prend en charge {count} de langues",
+      "other": "Prend en charge {count} langues"
+    },
+    "railLanguagesHint": "Clique sur l’une d’elles pour afficher la page dans cette langue",
+    "railMore": "+ {count} autres",
+    "railPreviewing": "Chaque spécimen de cette page affiche maintenant {language}.",
+    "railMyText": "revenir à mon texte",
+    "railFilterWall": "Afficher seulement les polices qui gèrent {language}",
+    "railPairs": "S’associe bien avec",
+    "railOpenStudio": "Ouvrir dans Pairing Studio",
+    "railFacts": {
+      "licence": "Licence",
+      "format": "Format",
+      "usedIn": "Utilisée dans",
+      "web": "web",
+      "embed": "incorporation",
+      "yes": "{what} ✓",
+      "no": "{what} ✗",
+      "allowed": "{what} : autorisé",
+      "notAllowed": "{what} : non autorisé",
+      "files": {
+        "one": "{count} fichier",
+        "many": "{count} de fichiers",
+        "other": "{count} fichiers"
+      },
+      "separator": ", "
+    },
+    "designer": "Dessinateur",
+    "foundry": "Fonderie",
+    "stylesFact": "Styles",
+    "variableCounts": "Variable, {axes} · {styles}",
+    "axisCount": {
+      "one": "{count} axe",
+      "many": "{count} d’axes",
+      "other": "{count} axes"
+    },
+    "namedStyleCount": {
+      "one": "{count} style nommé",
+      "many": "{count} de styles nommés",
+      "other": "{count} styles nommés"
+    },
+    "styleCount": {
+      "one": "{count} style",
+      "many": "{count} de styles",
+      "other": "{count} styles"
+    },
+    "technical": "Détails techniques",
+    "technicalHash": "hachage",
+    "technicalTables": {
+      "one": "Table",
+      "many": "Tables ({count})",
+      "other": "Tables ({count})"
+    },
+    "info": {
+      "design": "Dessin",
+      "designer": "Dessinateur",
+      "foundry": "Fonderie",
+      "classification": "Classification",
+      "axes": "Axes",
+      "namedStyles": "Styles nommés",
+      "description": "Description",
+      "licence": "Licence",
+      "licenceName": "Licence",
+      "youMay": "Tu peux",
+      "youMayNot": "Tu ne peux pas",
+      "record": "Ta fiche",
+      "addRecord": "Ajouter ton achat ou une remarque de licence",
+      "editRecord": "Modifier ta fiche",
+      "seats": {
+        "one": "{count} poste",
+        "many": "{count} de postes",
+        "other": "{count} postes"
+      },
+      "purchased": "achetée le {date}",
+      "files": "Fichiers",
+      "format": "Format",
+      "variable": "variable",
+      "location": "Emplacement",
+      "added": "Ajoutée",
+      "health": "État",
+      "metrics": "Métriques",
+      "unitsPerEm": "Unités/em",
+      "capHeight": "Hauteur des capitales",
+      "xHeight": "Hauteur d’x",
+      "xHeightRatio": "{value} ({ratio})",
+      "ascender": "Ascendante",
+      "descender": "Descendante",
+      "axisRange": "{name} {min}–{max}",
+      "copies": "Copies",
+      "decide": "Choisir laquelle garder"
+    }
+  },
+  "studio": {
+    "title": "Pairing Studio",
+    "region": "Pairing Studio : {name}",
+    "noFont": "Aucune police",
+    "layout": "Mise en page",
+    "closeTitle": "Retour à la bibliothèque (Escape)",
+    "blockFont": "Police pour {label}",
+    "panelFont": "Police du panneau",
+    "fonts": "Polices",
+    "noMatch": "Aucune police correspondante",
+    "usePanelFont": "Utiliser la police du panneau",
+    "usePanelFontFor": "Utiliser la police du panneau pour {label}",
+    "panel": "Panneau {number} : {name}",
+    "noLayout": "Aucune mise en page",
+    "closePanelFor": "Fermer le panneau {number}",
+    "printPanelFor": "Imprimer le panneau {number}",
+    "printTitle": "Imprimer ce panneau seul, ou l’enregistrer en PDF depuis la boîte de dialogue d’impression",
+    "back": "Retour",
+    "pairing": "{headline} + {body}",
+    "pairingCompare": "{first} vs {second}",
+    "unsaved": "non enregistré",
+    "toolbar": "Studio",
+    "contexts": "Contexte",
+    "context": {
+      "magazine": "Magazine",
+      "webHero": "Bannière web",
+      "mobileUi": "Interface mobile",
+      "videoTitle": "Titre vidéo",
+      "poster": "Affiche"
+    },
+    "compare": "Comparer 2 associations",
+    "compareTitle": "Afficher une seconde association à côté de celle-ci",
+    "shuffle": "Mélanger les rôles libres",
+    "shuffleTitle": "Donner à chaque rôle non verrouillé la police suivante de ta bibliothèque qui s’associe aux rôles verrouillés ({undo} l’annule)",
+    "shuffled": {
+      "one": "{count} rôle mélangé. {undo} l’annule.",
+      "many": "{count} de rôles mélangés. {undo} l’annule.",
+      "other": "{count} rôles mélangés. {undo} l’annule."
+    },
+    "shuffleNone": {
+      "allLocked": "Tous les rôles sont verrouillés : déverrouilles-en un pour le mélanger.",
+      "noFace": "Choisis d’abord une police : le mélange s’y associe.",
+      "noCandidates": "Rien d’autre dans ta bibliothèque ne s’associe aux rôles verrouillés."
+    },
+    "undone": "Annulé.",
+    "tryFor": "Essayer pour {role}",
+    "tryNone": "Rien dans ta bibliothèque ne s’associe encore à celle-ci pour {role}.",
+    "tryApply": "Mettre {role} en {family} : {reasons}",
+    "tryApplied": "{role} mis en {family}.",
+    "save": "Enregistrer",
+    "saveTitle": "Enregistrer l’association comme mise en page « {name} »",
+    "saveNoFont": "Choisis d’abord une police : la mise en page porte le nom de l’association",
+    "savedAs": "Enregistré sous « {name} ».",
+    "saved": "Enregistré.",
+    "export": "Exporter",
+    "exportMenu": "Exporter en",
+    "exportPng1x": "PNG 1×",
+    "exportPng2x": "PNG 2×",
+    "exportPdf": "PDF…",
+    "exportTitle": "Enregistrer la page en PNG dans le dossier d’export, ou en PDF",
+    "exportSaveFirst": "Enregistre d’abord : l’export se fait à partir de la mise en page enregistrée",
+    "exported": "Exporté vers {path}",
+    "printPage": "Imprimer la page du Studio",
+    "pageScale": "{page} · {scale} %",
+    "hint": "Survole un bloc pour voir son rôle · clique pour le sélectionner et le modifier dans le panneau latéral · fais glisser horizontalement pour la taille, verticalement pour l’interligne · Enter modifie le texte",
+    "roles": "Rôles",
+    "rolesNote": "verrouille ce qui te plaît, mélange le reste",
+    "role": {
+      "headline": "Titre principal",
+      "deck": "Chapô",
+      "body": "Texte courant",
+      "caption": "Légende",
+      "eyebrow": "Surtitre",
+      "action": "Bouton",
+      "title": "Titre",
+      "footnote": "Note de bas de page",
+      "subtitle": "Sous-titre",
+      "details": "Détails"
+    },
+    "roleFont": "Police pour {role}",
+    "roleBlock": "{role}, {label}",
+    "lockRole": "Verrouiller {role}",
+    "lockedTitle": "Verrouillé : le mélange laisse ce rôle tel quel",
+    "unlockedTitle": "Verrouiller ce rôle pour que le mélange le laisse tel quel"
+  },
+  "conflicts": {
+    "close": "Fermer les conflits de polices",
+    "title": "Conflits de polices",
+    "intro": "Deux polices actives portant le même nom PostScript sont en conflit : les applications demandent les polices par ce nom. La gagnante est celle que l’app place en premier : une police que tu as choisie pour remplacer l’autre pendant cette session, ou la plus récente des deux polices activées par l’app.",
+    "none": "Aucun conflit.",
+    "columns": {
+      "postscriptName": "Nom PostScript",
+      "activeFont": "Police active",
+      "conflictsWith": "En conflit avec",
+      "winner": "Gagnante"
+    },
+    "installedFont": "Police installée : {path}",
+    "face": "Style {id}"
+  },
+  "problems": {
+    "close": "Fermer les problèmes",
+    "title": "Problèmes",
+    "noneShort": "Aucun problème",
+    "all": "Tous",
+    "groups": {
+      "duplicates": "Doublons",
+      "broken": "Fichiers endommagés",
+      "legacy": "Formats anciens",
+      "sidecar": "Conflits de synchronisation",
+      "activation": "Conflits d’activation",
+      "library": "Dossiers et index"
+    },
+    "copies": {
+      "one": "{count} copie",
+      "many": "{count} de copies",
+      "other": "{count} copies"
+    },
+    "summary": {
+      "moved": {
+        "one": "{count} copie placée dans la corbeille.",
+        "many": "{count} de copies placées dans la corbeille.",
+        "other": "{count} copies placées dans la corbeille."
+      },
+      "putBack": {
+        "one": "{count} copie remise en place.",
+        "many": "{count} de copies remises en place.",
+        "other": "{count} copies remises en place."
+      },
+      "stayed": {
+        "one": "{count} copie est restée où elle était.",
+        "many": "{count} de copies sont restées où elles étaient.",
+        "other": "{count} copies sont restées où elles étaient."
+      }
+    },
+    "undoFailed": "Certaines copies n’ont pas pu être remises en place.",
+    "duplicates": {
+      "title": "Résoudre les doublons",
+      "note": "Garde une copie de chaque police. Les autres copies vont dans la corbeille, et tu peux annuler.",
+      "identicalFiles": "Fichiers identiques",
+      "exact": "fichiers identiques",
+      "similar": "même police, fichiers différents",
+      "recommended": "Recommandée",
+      "keep": "Garder celle-ci",
+      "keepLabel": "Garder celle-ci : {path}"
+    },
+    "history": {
+      "title": "Historique",
+      "when": "Quand",
+      "kept": "Conservée",
+      "what": "Ce qui s’est passé",
+      "undoLabel": "Annuler : {summary}"
+    },
+    "plan": {
+      "title": {
+        "one": "Placer {count} copie dans la corbeille ?",
+        "many": "Placer {count} de copies dans la corbeille ?",
+        "other": "Placer {count} copies dans la corbeille ?"
+      },
+      "keeping": "Conservées",
+      "willMove": "Iront dans la corbeille",
+      "willStay": "Resteront",
+      "confirm": "Placer dans la corbeille"
+    },
+    "sidecar": {
+      "mine": "Cet ordinateur",
+      "theirs": "Autre ordinateur",
+      "keepMine": "Garder la mienne",
+      "useTheirs": "Prendre l’autre",
+      "keepMineLabel": "Garder la mienne : {field} de {family} sur cet ordinateur, {value}",
+      "useTheirsLabel": "Prendre l’autre : {field} de {family} sur l’autre ordinateur, {value}",
+      "fields": {
+        "favorite": "Favori",
+        "rating": "Note",
+        "notes": "Remarques",
+        "familyNotes": "Remarques sur la famille",
+        "familyLicense": "Licence"
+      }
+    },
+    "duplicatesLine": {
+      "one": "{count} police a plus d’une copie.",
+      "many": "{count} de polices ont plus d’une copie.",
+      "other": "{count} polices ont plus d’une copie."
+    },
+    "openDuplicates": "Ouvrir Doublons",
+    "heading": {
+      "zero": "Aucun problème",
+      "one": "{count} point à vérifier",
+      "many": "{count} de points à vérifier",
+      "other": "{count} points à vérifier"
+    },
+    "headingLine": "Aucun n’empêche le reste de ta bibliothèque de fonctionner. Chacun dit ce qui ne va pas et ce que tu peux faire.",
+    "emptyLine": "Ta bibliothèque est en bon état.",
+    "allGood": "Tout va bien.",
+    "allGoodLine": "Chaque fichier de tes dossiers a été lu, rien n’entre en conflit avec une police du système, et tes dossiers sont là où ils doivent être. Font Fu vérifie à nouveau après chaque analyse.",
+    "groupNone": "Rien de ce type pour l’instant.",
+    "groupLabel": "{group}, {count}",
+    "more": {
+      "one": "{count} autre",
+      "many": "{count} autres",
+      "other": "{count} autres"
+    },
+    "moreLabel": {
+      "one": "{count} autre dans {group}",
+      "many": "{count} autres dans {group}",
+      "other": "{count} autres dans {group}"
+    },
+    "groupLines": {
+      "broken": "Fichiers qui n’ont pas pu être lus. Ils restent où ils sont, hors de la bibliothèque.",
+      "legacy": "Formats que Font Fu ne lit pas. La plupart des fonderies proposent la même police en OpenType.",
+      "sidecar": "Un autre ordinateur qui synchronise le même dossier a défini une valeur différente. Choisis-en une ; l’autre ordinateur la reprend à sa prochaine synchronisation.",
+      "activation": "Une police que tu as activée porte le même nom qu’une autre police active, donc les applications n’en voient qu’une.",
+      "library": "Des dossiers qui ne sont plus là où ils étaient, et un index que Font Fu a dû reconstruire."
+    },
+    "kinds": {
+      "broken": "fichier endommagé",
+      "noUnicodeCmap": "pas de table de caractères",
+      "unsupported": "format ancien",
+      "sidecarConflict": "fichier de synchronisation",
+      "systemConflict": "même nom qu’une police du système",
+      "activeConflict": "même nom qu’une police active",
+      "missingSource": "dossier introuvable",
+      "indexRebuilt": "index reconstruit"
+    },
+    "actions": {
+      "copyPath": "Copier le chemin",
+      "openSources": "Ouvrir Sources",
+      "decide": "Décider…",
+      "copyPathLabel": "Copier le chemin : {name}",
+      "openSourcesLabel": "Ouvrir Sources : {name}",
+      "decideLabel": "Décider : {name}"
+    },
+    "copied": "Chemin copié.",
+    "copyFailed": "Impossible de copier le chemin.",
+    "duplicatesStrong": {
+      "one": "{count} police a plus d’une copie.",
+      "many": "{count} de polices ont plus d’une copie.",
+      "other": "{count} polices ont plus d’une copie."
+    },
+    "duplicatesQuiet": "Les copies ne sont pas des problèmes ; elles se nettoient dans Doublons."
+  },
+  "sources": {
+    "title": "Sources",
+    "empty": "Aucun dossier pour l’instant",
+    "addFolder": "Ajouter un dossier",
+    "addFolderTitle": "Ajouter un dossier à la bibliothèque",
+    "scanningLibrary": "Analyse de la bibliothèque",
+    "scanning": "Analyse {progress}",
+    "scanningSource": "Analyse de {name}",
+    "scanningSourceProgress": "Analyse de {name} : {progress}",
+    "progress": "{done} sur {total}",
+    "systemFonts": "Polices système",
+    "readOnly": "Lecture seule",
+    "paused": "En pause",
+    "fonts": {
+      "one": "{count} police",
+      "many": "{count} de polices",
+      "other": "{count} polices"
+    },
+    "rescan": "Réanalyser",
+    "rescanLabel": "Réanalyser {name}",
+    "pause": "Suspendre",
+    "pauseLabel": "Suspendre {name}",
+    "resume": "Reprendre",
+    "resumeLabel": "Reprendre {name}",
+    "removeLabel": "Retirer {name} de la bibliothèque",
+    "removeTitle": "Retirer de la bibliothèque. Les fichiers restent où ils sont."
+  },
+  "catalogs": {
+    "offShort": "désactivé",
+    "adobeFonts": {
+      "name": "Adobe Fonts",
+      "note": "Les polices Adobe Fonts sont fournies chiffrées via Creative Cloud, aucune app tierce ne peut donc les gérer. Active-les dans l’app Creative Cloud.",
+      "open": "Ouvrir Adobe Fonts",
+      "openTitle": "Ouvre fonts.adobe.com dans ton navigateur"
+    },
+    "turnOn": "Activer",
+    "turnOnLabel": "Activer {name}",
+    "connects": "Se connecte à Internet",
+    "off": "{name} est désactivé. Active-le pour parcourir ses polices.",
+    "searchLabel": "Rechercher dans {name}",
+    "searchPlaceholder": "Rechercher des familles",
+    "listLabel": "Familles de {name}",
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation…",
+    "refreshTitle": "Récupérer à nouveau la liste de {name} depuis Internet",
+    "refreshedAt": "Actualisé : {date}",
+    "neverRefreshed": "Pas encore actualisé",
+    "modeOff": {
+      "table": "Tableau affiche les polices de ta bibliothèque — un catalogue propose Liste, Grille et Cascade",
+      "layout": "Mise en page compose les polices de ta bibliothèque — un catalogue propose Liste, Grille et Cascade"
+    },
+    "offline": "Hors ligne - liste du {date} affichée",
+    "noMatches": "Aucune famille ne correspond à la recherche.",
+    "empty": "La liste est vide. Actualise-la pour la récupérer.",
+    "sizePx": "{size} px",
+    "download": {
+      "action": "Télécharger…",
+      "actionLabel": "Télécharger {name}…",
+      "title": "Télécharger {name}",
+      "into": "Télécharger dans",
+      "noFolder": "Ajoute d’abord un dossier à la bibliothèque. Les téléchargements vont dans un dossier que tu as ajouté.",
+      "files": "Fichiers",
+      "static": "Un fichier par style",
+      "variable": "Police variable",
+      "where": "Les fichiers vont dans un dossier nommé {folder} à l’intérieur. Un fichier déjà présent est conservé, jamais remplacé.",
+      "start": "Télécharger",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "downloading": "Téléchargement de {name}…",
+      "scanning": "Ajout de {name} à la bibliothèque…",
+      "scanProgress": "Ajout de {name} à la bibliothèque : {done} fichiers lus sur {total}",
+      "done": {
+        "one": "{name} : {count} fichier téléchargé dans {folder}.",
+        "many": "{name} : {count} de fichiers téléchargés dans {folder}.",
+        "other": "{name} : {count} fichiers téléchargés dans {folder}."
+      },
+      "skipped": {
+        "one": "{count} fichier était déjà présent et a été conservé.",
+        "many": "{count} de fichiers étaient déjà présents et ont été conservés.",
+        "other": "{count} fichiers étaient déjà présents et ont été conservés."
+      },
+      "nothingNew": "{name} : tous les fichiers étaient déjà dans {folder}. Rien n’a été remplacé.",
+      "failed": "{message} Aucun fichier n’a été écrit.",
+      "scanFailed": "Les fichiers sont téléchargés, mais le dossier n’a pas pu être relu : {message}",
+      "retry": "Réessayer",
+      "stopped": "Le téléchargement s’est arrêté avant la fin : {message} Seuls les fichiers comptés ci-dessus ont été écrits, et ils sont conservés."
+    },
+    "install": {
+      "action": "Installer",
+      "actionLabel": "Installer {name}",
+      "proposeTitle": "Où placer les polices installées ?",
+      "propose": "Font Fu place les polices que tu installes dans un seul dossier : {folder}. Il crée le dossier quand tu choisis Utiliser ce dossier.",
+      "useFolder": "Utiliser ce dossier",
+      "choose": "Choisir…",
+      "folderTitle": "Choisir le dossier des polices installées",
+      "downloading": "Téléchargement de {name}…",
+      "scanning": "Ajout de {name} à la bibliothèque…",
+      "done": {
+        "one": "Installation de {name} terminée : {count} style actif",
+        "many": "Installation de {name} terminée : {count} de styles actifs",
+        "other": "Installation de {name} terminée : {count} styles actifs"
+      },
+      "already": {
+        "one": "{name} est déjà dans ta bibliothèque, rien n’a donc été téléchargé : {count} style actif",
+        "many": "{name} est déjà dans ta bibliothèque, rien n’a donc été téléchargé : {count} de styles actifs",
+        "other": "{name} est déjà dans ta bibliothèque, rien n’a donc été téléchargé : {count} styles actifs"
+      },
+      "stopped": "Le téléchargement s’est arrêté avant la fin : {message} Les fichiers écrits sont conservés.",
+      "failed": "L’installation de {name} a échoué. {message}",
+      "retry": "Réessayer",
+      "close": "Fermer"
+    },
+    "updates": {
+      "check": "Rechercher des mises à jour",
+      "checking": "Recherche…",
+      "checkTitle": "Comparer les familles que tu as téléchargées avec les catalogues, récupérés à nouveau depuis Internet",
+      "badge": "Mise à jour disponible",
+      "badgeTitle": "{catalog} propose une version plus récente : {version}",
+      "found": {
+        "zero": "Toutes les familles téléchargées sont à jour.",
+        "one": "{count} famille téléchargée a une mise à jour.",
+        "many": "{count} de familles téléchargées ont une mise à jour.",
+        "other": "{count} familles téléchargées ont une mise à jour."
+      },
+      "noLongerListed": "Ne figure plus dans le catalogue : {names}"
+    }
+  },
+  "similar": {
+    "title": "Similaires à {name}",
+    "close": "Fermer les polices similaires",
+    "results": "Polices similaires",
+    "loading": "Recherche de polices similaires…",
+    "none": "Aucune autre police de la bibliothèque ne ressemble à {name}.",
+    "error": "Font Fu n’a pas pu trouver de polices similaires. {message}",
+    "score": "Similaire à {percent} %",
+    "noScore": "Aucun score",
+    "resultLabel": "{name}, {score}",
+    "moreStyles": {
+      "one": "+{count} autre style",
+      "many": "+{count} d’autres styles",
+      "other": "+{count} autres styles"
+    },
+    "reasons": "Pourquoi : {reasons}",
+    "notInList": "La liste n’affiche pas {name} pour l’instant : une recherche ou un filtre la masque.",
+    "count": {
+      "one": "{count} police",
+      "many": "{count} de polices",
+      "other": "{count} polices"
+    },
+    "back": "Retour à la bibliothèque",
+    "backKey": "Esc",
+    "backTitle": "Fermer les polices similaires et revenir à la bibliothèque",
+    "reference": "Référence",
+    "bar": "Similarité : {percent} %",
+    "noneTitle": "Rien n’est assez proche",
+    "notMeasuredTitle": "Cette police ne peut pas être comparée"
+  },
+  "documentFonts": {
+    "action": "Vérifier les polices d’un document…",
+    "pickTitle": "Vérifier les polices d’un document",
+    "filter": "Documents de mise en page",
+    "title": "Polices du document",
+    "document": "Document : {name}",
+    "close": "Fermer les polices du document",
+    "fonts": "Polices utilisées par le document",
+    "hint": "Haut et Bas passent d’une police à l’autre. Esc ferme.",
+    "status": {
+      "active": "Active",
+      "inLibrary": "Dans la bibliothèque",
+      "missing": "Manquante"
+    },
+    "rowLabel": "{name} : {status}",
+    "activate": {
+      "one": "Activer {count} police",
+      "many": "Activer {count} de polices",
+      "other": "Activer {count} polices"
+    },
+    "allActive": "Toutes les polices de ce document présentes dans la bibliothèque sont actives.",
+    "missingNote": "Les polices manquantes ne sont pas dans la bibliothèque. Font Fu ne les télécharge pas.",
+    "empty": "Ce document ne cite aucune police."
+  },
+  "mcpConfirm": {
+    "label": "Demande d’un assistant IA",
+    "deactivate": {
+      "one": "Un assistant IA veut désactiver {count} police.",
+      "many": "Un assistant IA veut désactiver {count} de polices.",
+      "other": "Un assistant IA veut désactiver {count} polices."
+    },
+    "deactivateUnknown": "Un assistant IA veut désactiver des polices.",
+    "generic": "Un assistant IA veut utiliser {tool}.",
+    "timeout": "Sans réponse sous {seconds} secondes, la demande est refusée.",
+    "allow": "Autoriser",
+    "deny": "Refuser",
+    "allowed": "Autorisé. La demande de l’assistant IA s’exécute maintenant.",
+    "denied": "Refusé. Rien n’a été modifié."
+  },
+  "ui": {
+    "decrease": "Diminuer",
+    "increase": "Augmenter",
+    "select": {
+      "search": "Saisis pour filtrer",
+      "noMatches": "Aucun résultat"
+    }
+  },
+  "drag": {
+    "more": {
+      "one": "+ {count} de plus",
+      "many": "+ {count} de plus",
+      "other": "+ {count} de plus"
+    },
+    "count": "{before} → {after}",
+    "countLabel": "{before}, {after} après le dépôt",
+    "smartRefused": "Une collection intelligente se remplit selon ses règles ; on ne peut pas y déposer de polices."
+  },
+  "letters": {
+    "row": "Lettres",
+    "shape": "forme",
+    "letterShape": "{letter}, choisir sa forme",
+    "letterChosen": "{letter}, forme {value}",
+    "pickerLabel": "Forme de {name}",
+    "any": "Toutes",
+    "matchByLetters": "Rechercher par lettres…",
+    "hintPick": "clique sur une lettre soulignée pour choisir sa forme",
+    "hintNarrowed": "{letters} filtrées · clique sur une lettre pour modifier"
+  },
+  "watcher": {
+    "added": {
+      "one": "{count} police ajoutée depuis {source}",
+      "many": "{count} de polices ajoutées depuis {source}",
+      "other": "{count} polices ajoutées depuis {source}"
+    },
+    "show": "Afficher",
+    "chip": "Nouveau dans {source} · {count}",
+    "unknownSource": "un dossier surveillé"
+  },
+  "setup": {
+    "label": "Configuration initiale",
+    "sizeLetter": "A",
+    "stepsLabel": "Étapes de la configuration",
+    "steps": {
+      "fontFolders": "Dossiers de polices",
+      "catalogs": "Catalogues en ligne",
+      "updates": "Mises à jour"
+    },
+    "goToStep": "Aller à {name}",
+    "close": "Fermer la configuration",
+    "continue": "Continuer",
+    "finish": "Terminer",
+    "back": "Retour",
+    "skip": "Passer pour l’instant",
+    "folders": {
+      "heading": "Où sont tes polices ?",
+      "lead": "Ajoute les dossiers où tu ranges tes polices. Font Fu les lit sur place : rien n’est copié, déplacé ni renommé.",
+      "system": "Les polices installées sur le système sont déjà incluses.",
+      "pickerTitle": "Choisir un dossier de polices",
+      "emptyTitle": "Aucun dossier pour l’instant",
+      "emptyNote": "Tu peux en ajouter autant que tu veux.",
+      "add": "Ajouter un dossier…",
+      "addAnother": "Ajouter un autre dossier…",
+      "listLabel": "Tes dossiers de polices",
+      "fonts": {
+        "one": "{count} police",
+        "many": "{count} de polices",
+        "other": "{count} polices"
+      },
+      "scanningCount": "{done} sur {total} polices",
+      "soFar": "pour l’instant",
+      "readJustNow": "Lu à l’instant",
+      "read": "Lu {when}",
+      "notRead": "Pas encore lu",
+      "scanningBadge": "Analyse",
+      "scanningLabel": "Lecture de {name}",
+      "refusedBadge": "Non ajouté",
+      "removeLabel": "Retirer {name} de la bibliothèque",
+      "dismissLabel": "Ignorer {name}"
+    },
+    "catalogs": {
+      "heading": "Utiliser les catalogues en ligne ?",
+      "lead": "Font Fu peut parcourir les polices gratuites de ces catalogues et les installer en un clic. Chacun reste désactivé jusqu’à ce que tu l’actives.",
+      "listLabel": "Catalogues en ligne",
+      "placeLegend": "Où placer les polices téléchargées ?",
+      "inside": "Dans mon dossier de polices",
+      "insideSelect": "Dossier de polices pour les polices téléchargées",
+      "another": "Un autre dossier",
+      "choose": "Choisir…",
+      "noFolder": "Choisis d’abord un dossier pour les polices téléchargées.",
+      "landingTitle": "Une installation arrive ici :",
+      "familyPlaceholder": "<Famille>",
+      "cloud": "Ce dossier est synchronisé : ses fichiers vont à tous ceux qui le partagent. La licence de chaque catalogue détermine si ses polices peuvent être partagées.",
+      "license": "Lire la licence de {name}",
+      "paneTitle": "Où vont les installations",
+      "paneEmptyTitle": "Rien n’est téléchargé",
+      "paneEmptyNote": "Active un catalogue pour voir où vont ses polices. Tu peux activer des catalogues plus tard dans la barre latérale.",
+      "treeLabel": "Dossiers créés par une installation",
+      "paneFooter": "Chaque famille a son propre dossier. Les polices installées auparavant restent où elles sont."
+    },
+    "library": {
+      "title": "Ta bibliothèque",
+      "titleSoFar": "Ta bibliothèque pour l’instant",
+      "emptyTitle": "Ta bibliothèque est vide",
+      "emptyNote": "Les polices s’affichent ici pendant que Font Fu lit tes dossiers. Tu peux passer à l’étape suivante pendant ce temps.",
+      "found": {
+        "one": "{count} famille trouvée",
+        "many": "{count} de familles trouvées",
+        "other": "{count} familles trouvées"
+      },
+      "inFolders": {
+        "one": "Dans {count} dossier.",
+        "many": "Dans {count} de dossiers.",
+        "other": "Dans {count} dossiers."
+      },
+      "stillReading": "Lecture de {name} en cours.",
+      "footer": "Les polices apparaissent à mesure que chaque dossier est lu. Tu peux continuer pendant que Font Fu travaille.",
+      "styles": {
+        "one": "{count} style",
+        "many": "{count} de styles",
+        "other": "{count} styles"
+      },
+      "variable": "Variable",
+      "listLabel": "Familles trouvées jusqu’ici"
+    },
+    "updates": {
+      "heading": "Garder Font Fu à jour ?",
+      "lead": "Font Fu peut rechercher lui-même une nouvelle version et te prévenir quand il y en a une. Rien n’est installé sans ton accord.",
+      "check": "Rechercher automatiquement les mises à jour",
+      "checkHint": "Au démarrage de Font Fu, puis une fois par jour pendant qu’il tourne",
+      "later": "Tu peux modifier ce choix à tout moment dans Paramètres › À propos.",
+      "paneTitle": "Ce que fait une vérification",
+      "asks": "Demande à {host} la version la plus récente",
+      "asksServer": "Demande au serveur de versions la version la plus récente",
+      "asksNote": "Une requête au serveur de versions au démarrage de Font Fu, puis une par jour pendant qu’il tourne.",
+      "sendsNothing": "N’envoie rien sur toi ni sur tes polices",
+      "sendsNothingNote": "Aucun compte, et rien sur ta bibliothèque, n’accompagne la requête.",
+      "installsNothing": "N’installe rien de lui-même",
+      "installsNothingNote": "Quand une nouvelle version existe, tu vois ce qui a changé et tu décides. Une version majeure demande deux fois."
+    }
+  },
+  "duplicatesModule": {
+    "title": "Doublons",
+    "back": "Bibliothèque",
+    "backTitle": "Revenir à la bibliothèque (Esc)",
+    "navLabel": "Doublons",
+    "nav": {
+      "overview": "Vue d’ensemble",
+      "folders": "Dossiers",
+      "sets": "Groupes",
+      "plan": "Plan",
+      "history": "Historique",
+      "hidden": "Copies masquées",
+      "rules": "Langues et règles",
+      "decisions": "Décisions mémorisées"
+    },
+    "languages": {
+      "heading": "Mes langues de travail",
+      "none": "Aucune définie",
+      "link": "Modifier les langues",
+      "rules": "Règles pour la copie conservée"
+    },
+    "trash": {
+      "windows": "Corbeille",
+      "unix": "Corbeille"
+    },
+    "overview": {
+      "heading": {
+        "one": "{count} police a plus d’une copie",
+        "many": "{count} de polices ont plus d’une copie",
+        "other": "{count} polices ont plus d’une copie"
+      },
+      "files": {
+        "one": "{count} fichier en trop",
+        "many": "{count} de fichiers en trop",
+        "other": "{count} fichiers en trop"
+      },
+      "inFolders": {
+        "one": "dans {count} dossier",
+        "many": "dans {count} de dossiers",
+        "other": "dans {count} dossiers"
+      },
+      "rest": "jusqu’à {size}. Rien n’est supprimé tant que tu n’appliques pas un plan, et ce que tu supprimes va dans la {trash}.",
+      "none": "Aucune police n’a plus d’une copie.",
+      "noneBody": "Quand une analyse trouve une deuxième copie d’une police, elle apparaît ici.",
+      "noLanguages": "Définis tes langues de travail, pour qu’aucune copie qui est seule à couvrir l’une d’elles ne soit jamais proposée à la suppression.",
+      "setLanguages": "Définir les langues",
+      "identical": {
+        "one": "{count} copie identique",
+        "many": "{count} de copies identiques",
+        "other": "{count} copies identiques"
+      },
+      "identicalBody": "Le même fichier à plusieurs endroits. Une copie de chacun est conservée, et tes favoris, notes, étiquettes et collections y sont transférés.",
+      "review": "Examiner le plan",
+      "inPlan": "Dans le plan",
+      "frees": "libère {size}",
+      "toDecide": "À décider",
+      "otherVersion": "Une autre version",
+      "otherVersionBody": "Comparées selon tes langues de travail, puis selon la version. Chaque groupe montre ce que le fichier le plus récent gagne ou perd.",
+      "sameVersion": "Même version, autre fichier",
+      "sameVersionBody": "Le plus souvent la même police en OpenType et en TrueType. L’ordre des formats dans tes règles décide.",
+      "keepBoth": "Garder les deux",
+      "keepBothBody": "Aucune copie ne couvre tout ce que couvrent les autres dans tes langues. Aucune suppression n’est proposée.",
+      "protected": "protégé",
+      "fonts": {
+        "one": "{count} police",
+        "many": "{count} de polices",
+        "other": "{count} polices"
+      },
+      "fileCount": {
+        "one": "{count} fichier",
+        "many": "{count} de fichiers",
+        "other": "{count} fichiers"
+      },
+      "pairs": "Dossiers qui contiennent les mêmes polices",
+      "allPairs": {
+        "one": "La paire ({count})",
+        "many": "Les {count} de paires",
+        "other": "Les {count} paires"
+      },
+      "contained": "est contenu dans",
+      "shares": "partage la plupart de ses fichiers avec",
+      "shared": "{shared} fichiers sur {count}"
+    },
+    "queue": {
+      "heading": {
+        "one": "{count} groupe à décider",
+        "many": "{count} de groupes à décider",
+        "other": "{count} groupes à décider"
+      },
+      "label": "Groupes à décider",
+      "levels": "Niveau",
+      "all": "Tous",
+      "chip": "{name} · {count}",
+      "filters": "Filtres",
+      "source": "Source",
+      "anySource": "Toutes les sources",
+      "folder": "Dossier",
+      "folderPlaceholder": "Chemin complet d’un dossier",
+      "format": "Format",
+      "anyFormat": "Tous les formats",
+      "recommended": "Avec une recommandation",
+      "sort": "Ordre",
+      "byName": "par nom",
+      "byFrees": "par espace libéré",
+      "byCopies": "par copies",
+      "copies": {
+        "one": "{count} copie",
+        "many": "{count} de copies",
+        "other": "{count} copies"
+      },
+      "empty": "Il ne reste aucun groupe à décider.",
+      "emptyBody": "Chaque groupe est dans le plan, ou il n’y en a aucun à ce niveau.",
+      "emptyFiltered": "Aucun groupe ne correspond à ces filtres.",
+      "loading": "Chargement…",
+      "level": {
+        "identical": "Identique",
+        "sameVersion": "Même version",
+        "otherVersion": "Une autre version",
+        "formatsDiffer": "Même version · {formats}"
+      },
+      "family": {
+        "one": "Les copies d’une famille : {count} groupe",
+        "many": "Les copies d’une famille : {count} de groupes",
+        "other": "Les copies d’une famille : {count} groupes"
+      },
+      "allSets": "Afficher tous les groupes"
+    },
+    "set": {
+      "region": "Groupe de doublons {name}",
+      "copies": {
+        "one": "{count} copie",
+        "many": "{count} de copies",
+        "other": "{count} copies"
+      },
+      "position": "groupe {n} sur {total}",
+      "compare": "Comparer deux copies",
+      "recommended": "Garder",
+      "recommendedTitle": "La copie que les règles recommandent",
+      "outcome": "Ce qu’il advient de {name}",
+      "keep": "Garder",
+      "hide": "Masquer",
+      "stays": "Reste",
+      "noVersion": "Sans version",
+      "glyphs": {
+        "one": "{count} glyphe",
+        "many": "{count} de glyphes",
+        "other": "{count} glyphes"
+      },
+      "missing": "{name} manquant",
+      "covered": "{name}",
+      "favorite": "Favori",
+      "tags": {
+        "one": "{count} étiquette",
+        "many": "{count} d’étiquettes",
+        "other": "{count} étiquettes"
+      },
+      "collections": {
+        "one": "{count} collection",
+        "many": "{count} de collections",
+        "other": "{count} collections"
+      },
+      "notDuplicates": "Pas des doublons",
+      "keepAll": "Tout garder",
+      "add": "Ajouter au plan et continuer",
+      "leaving": {
+        "one": "{count} fichier vers la {trash}",
+        "many": "{count} de fichiers vers la {trash}",
+        "other": "{count} fichiers vers la {trash}"
+      },
+      "hiding": {
+        "one": "{count} masqué",
+        "many": "{count} masqués",
+        "other": "{count} masqués"
+      },
+      "noKeeper": "Garde au moins une copie.",
+      "keys": "Touches : ↑ ↓ groupe · 1–9 garder une copie · T, H, K sort de la copie active · B tout garder · N pas des doublons · C comparer · Enter ajouter",
+      "compareKey": "C",
+      "notDuplicatesKey": "N",
+      "keepAllKey": "B",
+      "addKey": "Enter"
+    },
+    "compare": {
+      "title": "Comparer {a} avec {b}",
+      "close": "Fermer la comparaison",
+      "same": "Les copies contiennent les mêmes données.",
+      "first": "Première copie",
+      "second": "Deuxième copie",
+      "copyOption": "{n}. {name} · {version}",
+      "sampleLabel": "Texte d’exemple",
+      "yourSample": "Ton texte",
+      "unreadable": "Cette copie n’a pas pu être lue.",
+      "notCompared": "Les copies ne sont pas comparées, car l’une d’elles n’a pas pu être lue.",
+      "locl": "locl",
+      "loclTitle": "A des formes localisées (locl) pour cette langue",
+      "inDraft": "Dans le plan : {choice}",
+      "choice": {
+        "keep": "garder",
+        "hide": "masquer"
+      },
+      "keepThis": "Garder celle-ci",
+      "keepThisName": "Garder celle-ci : {name}",
+      "hideName": "Masquer : {name}",
+      "keepBoth": "Garder les deux",
+      "containerOnly": "Seul le conteneur diffère : le fichier {a} et le fichier {b} contiennent la même police.",
+      "languages": "Langues",
+      "onlyCovers": "Seule {name} couvre entièrement {languages}.",
+      "onlyLocl": "Seule {name} a des formes localisées (locl) pour {languages}.",
+      "glyphs": "Glyphes",
+      "glyphsOnly": {
+        "one": "{count} glyphe uniquement dans {name} :",
+        "many": "{count} de glyphes uniquement dans {name} :",
+        "other": "{count} glyphes uniquement dans {name} :"
+      },
+      "more": {
+        "one": "+{count} autre",
+        "many": "+{count} autres",
+        "other": "+{count} autres"
+      },
+      "featuresAxes": "Fonctionnalités et axes",
+      "featuresOnly": "Fonctionnalités uniquement dans {name}",
+      "axesOnly": "Axes uniquement dans {name}",
+      "metrics": "Métriques",
+      "verticalMetrics": "Les métriques verticales diffèrent : l’interligne change.",
+      "unitsPerEm": "Les unités par em diffèrent.",
+      "advanceWidths": {
+        "one": "{count} glyphe a une autre largeur.",
+        "many": "{count} de glyphes ont une autre largeur.",
+        "other": "{count} glyphes ont une autre largeur."
+      },
+      "mayReflow": "Un texte composé avec une copie peut se recomposer autrement avec l’autre.",
+      "otherData": "Les glyphes, métriques, fonctionnalités, axes et langues sont identiques. D’autres données de la police diffèrent : {tables}."
+    },
+    "plan": {
+      "heading": "Le plan",
+      "note": "Rien ne bouge tant que tu n’appliques pas le plan.",
+      "identicalIn": {
+        "one": "{count} copie identique est dans le plan.",
+        "many": "{count} de copies identiques sont dans le plan.",
+        "other": "{count} copies identiques sont dans le plan."
+      },
+      "identicalOut": "Les copies identiques ne sont pas dans le plan.",
+      "addIdentical": "Ajouter les copies identiques",
+      "removeIdentical": "Retirer les copies identiques",
+      "decisions": "Tes décisions",
+      "empty": "Le plan est encore vide.",
+      "takeBack": "Retirer",
+      "takeBackName": "Retirer {name}",
+      "clear": "Recommencer",
+      "kind": {
+        "copies": {
+          "one": "{count} copie part",
+          "many": "{count} de copies partent",
+          "other": "{count} copies partent"
+        },
+        "keepAll": "Tout garder",
+        "notDuplicates": "Pas des doublons"
+      },
+      "pairs": "Dossiers",
+      "pairLine": {
+        "one": "Garder {keep} : {count} copie identique dans {remove} part",
+        "many": "Garder {keep} : {count} de copies identiques dans {remove} partent",
+        "other": "Garder {keep} : {count} copies identiques dans {remove} partent"
+      },
+      "review": "Ce que fait le plan",
+      "planning": "Planification…",
+      "trashGroup": {
+        "one": "{count} fichier va dans la {trash}",
+        "many": "{count} de fichiers vont dans la {trash}",
+        "other": "{count} fichiers vont dans la {trash}"
+      },
+      "hideGroup": {
+        "one": "{count} fichier est masqué",
+        "many": "{count} de fichiers sont masqués",
+        "other": "{count} fichiers sont masqués"
+      },
+      "hideNote": "Un fichier masqué reste où il est.",
+      "stayGroup": {
+        "one": "{count} fichier reste",
+        "many": "{count} de fichiers restent",
+        "other": "{count} fichiers restent"
+      },
+      "stays": {
+        "keeper": "Les copies que tu gardes",
+        "myLanguages": "La seule copie pour l’une de tes langues",
+        "keepBoth": "Chaque copie est gardée",
+        "lastCopy": "La dernière copie d’une police",
+        "active": "Copies actives",
+        "system": "Dans un dossier de polices du système",
+        "keptByOtherSet": "Gardé pour une autre police du même fichier",
+        "notThere": "N’est plus là",
+        "outsideScope": "Hors du dossier que tu nettoies",
+        "onlyHere": "Aucune copie dans le dossier conservé",
+        "otherLevel": "Une autre version dans le dossier conservé"
+      },
+      "answers": {
+        "one": "{count} groupe a une réponse, aucun fichier ne bouge",
+        "many": "{count} de groupes ont une réponse, aucun fichier ne bouge",
+        "other": "{count} groupes ont une réponse, aucun fichier ne bouge"
+      },
+      "answersNote": "Mémorisés, pour ne plus être listés.",
+      "conflicts": "Valeurs différentes",
+      "conflictsNote": "Une copie qui part a une autre valeur que la copie que tu gardes. La valeur de la copie conservée reste, sauf si tu prends l’autre.",
+      "field": {
+        "rating": "Note",
+        "license": "Licence",
+        "notes": "Remarques"
+      },
+      "stars": {
+        "one": "{count} étoile",
+        "many": "{count} d’étoiles",
+        "other": "{count} étoiles"
+      },
+      "seats": {
+        "one": "{count} poste",
+        "many": "{count} de postes",
+        "other": "{count} postes"
+      },
+      "noLicense": "Aucune licence",
+      "keepValue": "Garder {value}",
+      "takeValue": "Prendre {value} de {file}",
+      "frees": "Libère {size}",
+      "applyTrash": {
+        "one": "Placer {count} fichier dans la {trash}",
+        "many": "Placer {count} de fichiers dans la {trash}",
+        "other": "Placer {count} fichiers dans la {trash}"
+      },
+      "applyBoth": "Placer {trashed} dans la {trash} et masquer {hidden}",
+      "applyHide": "Masquer {hidden}",
+      "applyAnswers": {
+        "one": "Mémoriser {count} réponse",
+        "many": "Mémoriser {count} de réponses",
+        "other": "Mémoriser {count} réponses"
+      },
+      "progressLabel": "Application du plan",
+      "progress": "{done} fichiers sur {total}",
+      "cancel": "Annuler",
+      "cancelling": "Arrêt après ce fichier…",
+      "resultLabel": "Ce qu’a fait le nettoyage",
+      "doneTitle": "Terminé.",
+      "cancelledTitle": "Annulé.",
+      "cancelledNote": "Les fichiers après le dernier traité restent où ils sont.",
+      "moved": {
+        "one": "{count} fichier placé dans la {trash}",
+        "many": "{count} de fichiers placés dans la {trash}",
+        "other": "{count} fichiers placés dans la {trash}"
+      },
+      "hiddenCount": {
+        "one": "{count} fichier masqué",
+        "many": "{count} de fichiers masqués",
+        "other": "{count} fichiers masqués"
+      },
+      "skipped": {
+        "one": "{count} fichier non déplacé",
+        "many": "{count} de fichiers non déplacés",
+        "other": "{count} fichiers non déplacés"
+      },
+      "undo": "Annuler",
+      "undoLabel": "Annuler {name}",
+      "seeHistory": "Voir dans l’historique"
+    },
+    "history": {
+      "empty": "Aucun nettoyage pour l’instant.",
+      "files": {
+        "one": "{count} fichier",
+        "many": "{count} de fichiers",
+        "other": "{count} fichiers"
+      },
+      "sets": {
+        "one": "{count} police",
+        "many": "{count} de polices",
+        "other": "{count} polices"
+      },
+      "trashed": {
+        "one": "{count} dans la {trash}",
+        "many": "{count} dans la {trash}",
+        "other": "{count} dans la {trash}"
+      },
+      "hidden": {
+        "one": "{count} masqué",
+        "many": "{count} masqués",
+        "other": "{count} masqués"
+      },
+      "running": "En cours",
+      "undone": "Annulé",
+      "cancelled": "Interrompu",
+      "status": {
+        "planned": "Prévu",
+        "trashed": "Dans la {trash}",
+        "restored": "Remis en place",
+        "skipped": "Non déplacé",
+        "failed": "Impossible à restaurer"
+      },
+      "hiddenStatus": {
+        "trashed": "Masqué",
+        "restored": "Affiché à nouveau"
+      },
+      "undoSession": "Tout annuler",
+      "undoSessionLabel": "Tout annuler pour {name}",
+      "undoFile": "Remettre en place",
+      "undoFileLabel": "Remettre {file} en place",
+      "retry": "Réessayer"
+    },
+    "hidden": {
+      "empty": "Aucune copie masquée.",
+      "body": "Une copie que tu masques reste où elle est et quitte la bibliothèque.",
+      "at": "Masquée le {date}",
+      "kept": "{file} est conservé",
+      "otherFile": "Un autre fichier se trouve maintenant à cet emplacement.",
+      "show": "Afficher à nouveau",
+      "showLabel": "Afficher {file} à nouveau"
+    },
+    "folders": {
+      "heading": "Dossiers qui contiennent les mêmes polices",
+      "lead": "Décide pour tout un dossier d’un coup. « Garder ce côté » prévoit la suppression des copies identiques de l’autre côté, et rien d’autre.",
+      "listLabel": "Paires de dossiers, le plus grand gain d’abord",
+      "containedIn": "{a} est contenu dans {b}",
+      "and": "{a} et {b} partagent des polices",
+      "contained": "Contenu",
+      "share": "{share} en commun",
+      "frees": "Jusqu’à {size} à libérer",
+      "open": "Afficher les fichiers",
+      "openName": "Afficher les fichiers de {name}",
+      "fullPath": "Afficher le chemin complet",
+      "shortPath": "Raccourcir le chemin",
+      "show": "Afficher dans le gestionnaire de fichiers",
+      "inOther": {
+        "one": "{shared} fichier sur {count} est dans l’autre dossier",
+        "many": "{shared} fichiers sur {count} sont dans l’autre dossier",
+        "other": "{shared} fichiers sur {count} sont dans l’autre dossier"
+      },
+      "onlyHere": {
+        "one": "{count} seulement ici",
+        "many": "{count} seulement ici",
+        "other": "{count} seulement ici"
+      },
+      "keep": "Garder ce côté",
+      "keepName": "Garder ce côté : {name}",
+      "protected": {
+        "sourceRoot": "Un dossier que tu as ajouté n’est jamais supprimé en entier",
+        "systemFolder": "Rien n’est jamais supprimé d’un dossier de polices du système",
+        "libraryFolder": "Le dossier de la bibliothèque n’est jamais supprimé en entier"
+      },
+      "covers": {
+        "one": "Dans le plan : la {count} copie identique dans {folder} ({size}) va dans la {trash}. Rien d’autre.",
+        "many": "Dans le plan : les {count} de copies identiques dans {folder} ({size}) vont dans la {trash}. Rien d’autre.",
+        "other": "Dans le plan : les {count} copies identiques dans {folder} ({size}) vont dans la {trash}. Rien d’autre."
+      },
+      "takeBackName": "Retirer {name}",
+      "otherLevels": {
+        "one": "{count} autre police est dans les deux dossiers sous un autre fichier. Elle reste dans la file des groupes.",
+        "many": "{count} d’autres polices sont dans les deux dossiers sous un autre fichier. Elles restent dans la file des groupes.",
+        "other": "{count} autres polices sont dans les deux dossiers sous un autre fichier. Elles restent dans la file des groupes."
+      },
+      "backToPairs": "Toutes les paires de dossiers",
+      "files": {
+        "both": {
+          "one": "Dans les deux dossiers : {count} fichier",
+          "many": "Dans les deux dossiers : {count} de fichiers",
+          "other": "Dans les deux dossiers : {count} fichiers"
+        },
+        "differ": {
+          "one": "Dans les deux, non identiques : {count} fichier",
+          "many": "Dans les deux, non identiques : {count} de fichiers",
+          "other": "Dans les deux, non identiques : {count} fichiers"
+        },
+        "onlyA": {
+          "one": "Seulement dans {a} : {count} fichier",
+          "many": "Seulement dans {a} : {count} de fichiers",
+          "other": "Seulement dans {a} : {count} fichiers"
+        },
+        "onlyB": {
+          "one": "Seulement dans {b} : {count} fichier",
+          "many": "Seulement dans {b} : {count} de fichiers",
+          "other": "Seulement dans {b} : {count} fichiers"
+        },
+        "none": "Aucun fichier.",
+        "more": "Afficher plus"
+      },
+      "empty": "Aucun dossier ne contient les mêmes polices."
+    },
+    "rules": {
+      "heading": "Mes langues de travail",
+      "body": "Une copie qui est seule à couvrir l’une de ces langues n’est jamais proposée à la suppression.",
+      "none": "Aucune langue n’est définie.",
+      "change": "Modifie-les dans Paramètres › Langues"
+    },
+    "policy": {
+      "heading": "Quelle copie garder",
+      "body": "Les règles choisissent la copie à garder dans un groupe. Une copie qui gagne une règle gagne le groupe ; en cas d’égalité, la règle suivante décide.",
+      "rulesLabel": "Règles, la plus importante d’abord",
+      "guard": {
+        "title": "Protection des langues",
+        "on": "Toujours active",
+        "body": "Une copie qui est la seule à couvrir l’une de tes langues n’est jamais proposée à la suppression.",
+        "notSet": "Définis tes langues dans Paramètres › Langues, pour que la protection puisse les préserver."
+      },
+      "rule": {
+        "myLanguages": "Couvre davantage de mes langues",
+        "myLanguagesLocl": "A des formes locales (locl) pour davantage de mes langues",
+        "newestVersion": "Version la plus récente",
+        "format": "Format, dans mon ordre",
+        "variable": "Variable plutôt que statique",
+        "mostGlyphs": "Le plus de glyphes",
+        "preferredFolder": "Dans un dossier que je préfère",
+        "libraryFolder": "Dans le dossier de la bibliothèque",
+        "userMetadata": "Porte davantage de mes favoris, notes, étiquettes, remarques, collections et ensembles",
+        "activeOrRequested": "Active, ou demandée par un document",
+        "path": "En dernier : le chemin, de A à Z. Cette règle termine toujours la liste, pour que le résultat ne dépende jamais du hasard."
+      },
+      "use": "Utiliser la règle « {name} »",
+      "formats": {
+        "open": {
+          "one": "{count} format",
+          "many": "{count} de formats",
+          "other": "{count} formats"
+        },
+        "label": "Formats, le meilleur d’abord",
+        "remove": "Retirer {name}",
+        "add": "Ajouter un format",
+        "rest": "Un format absent de cette liste passe après tous ceux qu’elle contient."
+      },
+      "folders": {
+        "open": {
+          "one": "{count} dossier",
+          "many": "{count} de dossiers",
+          "other": "{count} dossiers"
+        },
+        "label": "Dossiers préférés, le meilleur d’abord",
+        "remove": "Retirer {name}",
+        "add": "Ajouter un dossier…",
+        "pick": "Choisir un dossier préféré",
+        "none": "Aucun dossier n’est défini."
+      },
+      "preview": {
+        "keeper": {
+          "one": "Avec ces règles, {count} groupe obtient une copie conservée,",
+          "many": "Avec ces règles, {count} de groupes obtiennent une copie conservée,",
+          "other": "Avec ces règles, {count} groupes obtiennent une copie conservée,"
+        },
+        "keepBoth": {
+          "one": "{count} groupe est en « garder les deux »,",
+          "many": "{count} de groupes sont en « garder les deux »,",
+          "other": "{count} groupes sont en « garder les deux »,"
+        },
+        "changed": {
+          "one": "et {count} recommandation change.",
+          "many": "et {count} de recommandations changent.",
+          "other": "et {count} recommandations changent."
+        }
+      },
+      "save": "Enregistrer",
+      "default": "Revenir aux valeurs par défaut",
+      "unsaved": "Pas encore enregistré",
+      "saved": "Les règles sont enregistrées.",
+      "defaultLoaded": "Les règles par défaut sont chargées. Enregistre pour les garder."
+    },
+    "commands": {
+      "find": "Trouver les doublons",
+      "showCopies": "Afficher les copies de {name}"
+    },
+    "mark": {
+      "copies": {
+        "one": "{count} copie",
+        "many": "{count} de copies",
+        "other": "{count} copies"
+      },
+      "title": "Afficher les copies de {name}"
+    },
+    "decisions": {
+      "answer": {
+        "keepBoth": "Garder les deux",
+        "notDuplicates": "Pas des doublons"
+      },
+      "outdated": "Une copie a changé depuis : le groupe est de nouveau listé.",
+      "takeBackLabel": "Retirer la réponse pour {name}",
+      "empty": "Aucune décision mémorisée.",
+      "body": "Un groupe auquel tu réponds « garder les deux » ou « pas des doublons » n’est plus listé."
+    }
+  },
+  "reorder": {
+    "move": "Déplacer {name}",
+    "hint": "Fais glisser, ou appuie sur les flèches Haut et Bas pour déplacer",
+    "moved": "{name} déplacé à la position {position} sur {count}."
+  },
+  "duplicatesNotice": {
+    "label": "Copies trouvées",
+    "added": {
+      "one": "{folder} ajouté · {count} police",
+      "many": "{folder} ajouté · {count} de polices",
+      "other": "{folder} ajouté · {count} polices"
+    },
+    "copies": {
+      "one": "{count} fichier est une copie d’une police que tu as déjà",
+      "many": "{count} de fichiers sont des copies de polices que tu as déjà",
+      "other": "{count} fichiers sont des copies de polices que tu as déjà"
+    },
+    "review": "Examiner",
+    "dismiss": "Ignorer"
+  }
+}
