@@ -2,7 +2,7 @@
 // Settings › Appearance (board 15): the colour themes as `ThemeCard`s in one row, light or dark
 // as three choice cards with small figures, the interface size (E58.8) as three choice cards,
 // and the language as a setting row. Every choice saves and applies at once.
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import type { InterfaceSize, Language, SettingsUpdate, Theme } from '../../api/types';
 import { CATALOGS, LOCALES, resolveLocale, t, type Catalog } from '../../i18n';
 import { useSettingsStore } from '../../stores/settings';
@@ -94,6 +94,10 @@ const sizes = computed<ChoiceCard<InterfaceSize>[]>(() => {
 
 const sizeGroup = ref<HTMLElement | null>(null);
 
+/** Stops waiting for the resize a size choice causes; also when the section closes first. */
+let stopSettling: (() => void) | undefined;
+onBeforeUnmount(() => stopSettling?.());
+
 /**
  * Saves the size; the shell (or, in browser mode, the page) applies it at once. The whole
  * page then reflows at the new size, so the chosen card is kept in view and keeps the focus:
@@ -112,8 +116,14 @@ async function chooseSize(size: InterfaceSize): Promise<void> {
     if (document.activeElement !== card) card.focus({ preventScroll: true });
   };
   requestAnimationFrame(() => requestAnimationFrame(settle));
+  stopSettling?.();
   window.addEventListener('resize', settle, { once: true });
-  window.setTimeout(() => window.removeEventListener('resize', settle), 1000);
+  const timer = window.setTimeout(() => stopSettling?.(), 1000);
+  stopSettling = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('resize', settle);
+    stopSettling = undefined;
+  };
 }
 
 function chooseLanguage(value: string): void {

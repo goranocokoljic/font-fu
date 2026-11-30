@@ -713,6 +713,9 @@ describe('Settings window', () => {
     expect(document.documentElement.style.getPropertyValue('--fm-interface-factor')).toBe('1.25');
     expect(document.activeElement).toBe(large.element);
     // The keyboard: an arrow moves the choice, saves it and keeps the focus on the card.
+    // Watch the resize listener and the one-second timer this choice starts.
+    const addListener = vi.spyOn(window, 'addEventListener');
+    const startTimer = vi.spyOn(window, 'setTimeout');
     await large.trigger('keydown', { key: 'ArrowRight' });
     await flushPromises();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -720,7 +723,26 @@ describe('Settings window', () => {
     expect((await client.getSettings()).interfaceSize).toBe('extraLarge');
     expect(document.activeElement).toBe(extra.element);
     expect(document.documentElement.style.getPropertyValue('--fm-interface-factor')).toBe('1.5');
-    wrapper.unmount();
+    // Closing the section within the second it waits for the resize stops the wait: that
+    // listener and that timer do not outlive the window (a late timer ran after the test
+    // environment was gone on the Linux runner).
+    const settle = addListener.mock.calls.find(([type]) => type === 'resize')?.[1];
+    const timerAt = startTimer.mock.calls.findIndex(([, ms]) => ms === 1000);
+    const timer = startTimer.mock.results[timerAt]?.value as unknown;
+    addListener.mockRestore();
+    startTimer.mockRestore();
+    expect(settle, 'the choice waits for the resize').toBeTypeOf('function');
+    expect(timerAt, 'and stops waiting after a second').toBeGreaterThanOrEqual(0);
+    const clearTimer = vi.spyOn(window, 'clearTimeout');
+    const removeListener = vi.spyOn(window, 'removeEventListener');
+    try {
+      wrapper.unmount();
+      expect(removeListener).toHaveBeenCalledWith('resize', settle);
+      expect(clearTimer).toHaveBeenCalledWith(timer);
+    } finally {
+      clearTimer.mockRestore();
+      removeListener.mockRestore();
+    }
     document.documentElement.style.removeProperty('--fm-interface-factor');
     document.documentElement.style.zoom = '';
   });
