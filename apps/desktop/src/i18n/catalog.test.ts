@@ -197,8 +197,15 @@ describe('French (E59.7)', () => {
     const names =
       /\{\w+\}|Font Fu|Font Switch|Adobe Fonts|fonts\.adobe\.com|\w+ Font Licen[cs]e|fm duplicates/g;
     const all = fr.map(([, text]) => text.replace(names, '')).join('\n');
-    for (const english of [/\bfonts?\b/i, /\bweight\b/i, /\bduplicates?\b/i, /\btags?\b/i])
-      expect(all).not.toMatch(english);
+    // "face": one face of a family is a "style" in the glossary (fr), never "face".
+    for (const english of [
+      /\bfonts?\b/i,
+      /\bfaces?\b/i,
+      /\bweight\b/i,
+      /\bduplicates?\b/i,
+      /\btags?\b/i,
+    ])
+      expect(all, String(english)).not.toMatch(english);
     for (const word of [
       'police',
       'graisse',

@@ -1289,12 +1289,12 @@
     },
     "outcome": {
       "system": "Non activée : une police système a le même nom PostScript ({path}).",
-      "active": "Non activée : une autre police active a le même nom PostScript (face {face})."
+      "active": "Non activée : une autre police active a le même nom PostScript (style {face})."
     },
     "clash": {
       "title": "Nom de police déjà utilisé",
       "system": "Une police système utilise déjà le nom PostScript {name} ({path}).",
-      "active": "Une autre police active utilise déjà le nom PostScript {name} (face {face}).",
+      "active": "Une autre police active utilise déjà le nom PostScript {name} (style {face}).",
       "keep": "Conserver l’existante",
       "replace": "Remplacer pour cette session"
     },
@@ -1330,7 +1330,7 @@
       "title": "Fichier",
       "path": "Chemin",
       "format": "Format",
-      "faceInFile": "Face dans le fichier",
+      "faceInFile": "Style dans le fichier",
       "size": "Taille",
       "bytes": "{size} octets",
       "hash": "Empreinte"
