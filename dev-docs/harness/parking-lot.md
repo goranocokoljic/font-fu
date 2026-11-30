@@ -671,3 +671,6 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.9 #743] apps/desktop/e2e/screens.spec.ts — no story screenshot opens the inspector, so the inspector below 1,100 px cannot be judged in a new language (seen again).
 - [E59.10 #744] apps/desktop/src/i18n/catalog.test.ts:243 — the Italian and Portuguese glossary ban lists miss variable and stylistic (and smart for pt-br).
 - [E59.10 #744] apps/desktop/e2e/screens.spec.ts — the family-info, family-rail, row-actions and language-menu screens stay English with an FM_SCREENS_SESSION language, so the inspector is never captured in the story's language.
+- [E59.11 #745] apps/desktop/src/components/SourcesSidebar.vue:99 — a long source name beside its badge is cut off ("Fontovi…", Serbian too), and the row's title shows the path, not the name.
+- [E59.11 #745] apps/desktop/e2e/screens.spec.ts — the family-info, row-actions, dots-menu and developer @screens specs ignore FM_SCREENS_LOCALE, so those screenshots stay English (seen again).
+- [E59.11 #745] apps/desktop/src/components/DuplicatesFolders.vue:391 — en.json's partitive messages (`duplicatesModule.folders.inOther`, `home.rendersText.tail` at WallCountLine.vue:192) pick the verb's form from {count}, the total, not from {shared}/{covered}: "1 od 2 datoteke nalaze se".
