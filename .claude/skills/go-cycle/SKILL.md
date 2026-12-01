@@ -74,7 +74,7 @@ GOCYCLE_METRIC: <kind> | key=value key=value
 
 1. You would change an **existing** `fm-api` request/response type (rename,
    remove, retype, make a field required) and the story's epic is not in
-   `contract_epics` of `go-harness.config.json` (E1, E25, E59). Adding new types or
+   `contract_epics` of `go-harness.config.json` (E1, E25, E59, E60). Adding new types or
    new `Option<T>` / `#[serde(default)]` fields is normal work, not a stop.
 2. You need a dependency (crate or npm package) that the spec's library table
    does not list, or that `cargo-deny` rejects. Ask; do not add it.

@@ -32,7 +32,7 @@ behind the `FontActivator` trait and the app-paths helpers.
    live in `fm-platform` and are documented in the ADR, never hidden in `cfg` branches
    elsewhere.
 6. **`fm-api` is a public contract from v1.0.** Changing a request/response type outside
-   epics E1, E25 and E59 needs a human decision — stop and ask.
+   epics E1, E25, E59 and E60 needs a human decision — stop and ask.
 7. **Offline and private by default.** No network call without a user action; telemetry is
    off unless the config flag is on; no accounts.
 8. **Keep the budgets.** Cold start < 1 s, 10k-font first scan < 10 s, search < 50 ms,

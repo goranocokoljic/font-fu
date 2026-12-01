@@ -2815,7 +2815,7 @@
             "the lists can be sorted by rating through the sort the search request already has (an added value): highest first, families without a rating last, ties by name; search stays under 50 ms on the reference library and the bench job passes",
             "a change of rating is announced through the typed `Event` enum as library changes are, so an open list shows it without a poll; the counts of `minRating` follow as they do today",
             "the CLI and MCP give the rating wherever they list families or faces as JSON, and `fm` can rate a family; one test each; MockApi and the TypeScript mock follow",
-            "the ADR that covers user metadata records that a rating is shown and set per family, kept per face, and that a face indexed later into a rated family has none until the family is rated again (rule 6: Goran, 1 Dec 2026); the pull request waits for the owner's merge because it adds to fm-api types"
+            "the ADR that covers user metadata records that a rating is shown and set per family, kept per face, and that a face indexed later into a rated family has none until the family is rated again (rule 6: Goran, 1 Dec 2026); E60 is in `contract_epics` (Goran, 1 Dec 2026), so the harness merges this story itself"
           ]
         },
         {
