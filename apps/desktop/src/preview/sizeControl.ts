@@ -13,6 +13,20 @@ export interface SizeBounds {
 /** The hero's size on the family page. */
 export const HERO_SIZE: SizeBounds = { min: 48, max: 240, step: 4, default: 132 };
 
+/** The size of the Styles section's rows on the family page (E60.5). */
+export const STYLES_SIZE: SizeBounds = { min: 16, max: 120, step: 2, default: 38 };
+
+/**
+ * The three columns of the Text section (E60.6), in their fixed order: captions, body, lead.
+ * Each runs 8 to 72 px in steps of 1; only the default differs.
+ */
+export const TEXT_SIZES: readonly SizeBounds[] = [12, 17, 24].map((d) => ({
+  min: 8,
+  max: 72,
+  step: 1,
+  default: d,
+}));
+
 /** `value` inside the range and on a step from `min`; not a finite number → the default. */
 export function clampSize(value: unknown, bounds: SizeBounds): number {
   const n = typeof value === 'number' ? value : Number.NaN;

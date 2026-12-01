@@ -249,11 +249,18 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   the specimen moves it a step at a time (`SizeControl.vue`, bounds in
   `preview/sizeControl.ts`); the
   Styles section's stands at the end of its own line, after Named and Ramp (16 to 120 px,
-  default 38). In Text each column's size is a small field with a minus and a plus button in
-  the column's label (8 to 72 px; defaults 12, 17, 24); "Reset sizes" stands before Paper and
-  Ink only while a size is off its default, and the ink block follows the middle column. The
-  sizes are view preferences, the same for every family, in true pixels at every interface
-  size.
+  default 38). Text (E60.6): each column's label starts with its size, a small
+  `UiNumberField` (minus, the number, plus) with "px" after it, and ends with the column's role
+  ("captions, UI", "body", "lead, pull quote"). Typing a number and Enter, the buttons and the
+  up and down arrows change that column alone, 8 to 72 px in steps of 1 (defaults 12, 17, 24,
+  `TEXT_SIZES`); the columns keep their order whatever the numbers are, and `opsz` follows
+  each column's size. The measure is counted in `ch` at the first column's size; the ink block
+  shows the middle column's size and its label says it. When the sizes make three columns too
+  wide even at the default measure, the columns stack one under the other, each no wider than
+  the section, instead of cutting text; a longer measure alone still scrolls the row sideways.
+  "Reset sizes", a quiet text button, stands before Paper and Ink only while a size is off its
+  default and puts the three back. The sizes are view preferences, the same for every family,
+  in true pixels at every interface size.
 - **Ratings in lists (board 18, E60.1 to E60.3):** a rating is the family's: rating a family
   rates all its styles, a family shows one rating (the highest of its faces) and a style row
   shows none. One component, `UiRating`: five stars, filled in the text colour and empty in the

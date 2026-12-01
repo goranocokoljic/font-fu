@@ -56,7 +56,7 @@ use fm_api::export::{
 use fm_api::layout::{
     DuplicateLayoutRequest, ExportLayoutPngRequest, Layout, LayoutBounds, LayoutEntry, LayoutRef,
     LayoutService, LayoutVersion, RestoreLayoutRequest, RevertLayoutRequest, SaveLayoutRequest,
-    SavedLayout,
+    SavedLayout, SetLayoutWidthLockRequest,
 };
 use fm_api::library::{
     AddSourceRequest, AppInfo, CompareCopiesRequest, CopyComparison, DragFiles, DragFilesRequest,
@@ -2257,6 +2257,10 @@ impl LayoutService for CoreApi {
 
     fn layout_width(&self, layout: Layout) -> ApiResult<Option<f32>> {
         Ok(layout::layout_width(&layout))
+    }
+
+    fn set_layout_width_lock(&self, req: SetLayoutWidthLockRequest) -> ApiResult<Layout> {
+        Ok(layout::set_width_lock(req.layout, req.locked, req.width_px))
     }
 
     fn export_layout_png(&self, req: ExportLayoutPngRequest) -> ApiResult<String> {

@@ -260,6 +260,38 @@ describe('text layouts store', () => {
     expect(store.draft!.widthPx).toBe(160);
   });
 
+  it('unlocking keeps the fixed width; locking without a number returns to it (E60.7)', async () => {
+    const { store } = fresh();
+    await store.open('book');
+    await store.setWidthLock(true, 812);
+    await store.setWidthLock(false);
+    expect(store.draft).toMatchObject({ widthLocked: false, widthPx: 812 });
+    await store.setWidthLock(true);
+    expect(store.draft).toMatchObject({ widthLocked: true, widthPx: 812 });
+    await vi.waitFor(() => expect(store.width).toBe(812));
+    // A number given with the lock still wins.
+    await store.setWidthLock(true, 640);
+    expect(store.draft!.widthPx).toBe(640);
+  });
+
+  it('Characters and Waterfall start at Fit; a first lock without a number is readable (E60.7)', async () => {
+    const { client, store } = fresh();
+    const presets = await client.layoutPresets();
+    expect(presets.filter((p) => p.widthLocked !== false).map((p) => p.preset)).toEqual([
+      'book',
+      'columns',
+      'magazine',
+      'quote',
+    ]);
+    await store.open('waterfall');
+    expect(store.widthLocked).toBe(false);
+    await vi.waitFor(() => expect(store.width).toBeNull());
+    await store.setWidthLock(true);
+    expect(store.draft).toMatchObject({ widthLocked: true, widthPx: null });
+    // Waterfall's body block is the 72 pt line: 33 em of it.
+    await vi.waitFor(() => expect(store.width).toBeCloseTo(72 * (96 / 72) * 33, 3));
+  });
+
   it('a larger body block gives a wider readable width', async () => {
     const { store } = fresh();
     await store.open('book');

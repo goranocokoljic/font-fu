@@ -1,21 +1,28 @@
 <script setup lang="ts">
 // The Text section of the family page (E42.4): the same passage at three sizes, at the user's line
-// length and leading, on paper or ink, with the body size on the opposite ground below. The columns
-// share one width, the measure at the caption size, as on the board: at the default all three show
-// side by side, and a longer measure scrolls the row sideways instead of leaving the slider dead.
-import { computed, useId } from 'vue';
+// length and leading, on paper or ink, with the middle column's size on the opposite ground below.
+// The columns share one width, the measure at the first column's size, as on the board: at the
+// default all three show side by side, and a longer measure scrolls the row sideways instead of
+// leaving the slider dead. Each column's size is the user's (E60.6, board 17): a small field in
+// its label, 8 to 72 px; sizes too wide for three columns stack them instead.
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { FaceDetail } from '../api/types';
-import { t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import {
-  BODY_PX,
+  INK_COLUMN,
   LEADING,
   MEASURE,
-  READING_SIZES,
+  READING_ROLES,
   readingPassage,
   readingVariation,
+  stacksColumns,
 } from '../preview/readingTest';
+import { TEXT_SIZES } from '../preview/sizeControl';
 import { useAxesStore } from '../stores/axes';
 import { useFamilyPageStore, type TextGround } from '../stores/familyPage';
+import { useFamilySizesStore } from '../stores/familySizes';
+import UiButton from './ui/UiButton.vue';
+import UiNumberField from './ui/UiNumberField.vue';
 import UiSegmentedControl from './ui/UiSegmentedControl.vue';
 
 const props = defineProps<{
@@ -29,6 +36,7 @@ const props = defineProps<{
 
 const page = useFamilyPageStore();
 const axesSet = useAxesStore();
+const sizes = useFamilySizesStore();
 const uid = useId();
 
 const passage = computed(() => readingPassage(props.text));
@@ -44,13 +52,22 @@ function textStyle(px: number) {
   };
 }
 
-/** Sets `ch` for the columns inside: the face at the caption size. */
-const rowStyle = computed(() => ({ ...props.faceStyle, fontSize: `${READING_SIZES[0].px}px` }));
+/** The three columns in their fixed order, each with its role, its bounds and the user's size. */
+const columns = computed(() =>
+  READING_ROLES.map((role, i) => {
+    const bounds = TEXT_SIZES[i]!;
+    return { index: i, role, bounds, px: sizes.text[i] ?? bounds.default };
+  }),
+);
+const inkPx = computed(() => columns.value[INK_COLUMN]!.px);
+
+/** Sets `ch` for the columns inside: the face at the first column's size. */
+const rowStyle = computed(() => ({ ...props.faceStyle, fontSize: `${columns.value[0]!.px}px` }));
 const columnWidth = computed(() => `${page.textMeasure}ch`);
 /**
  * A column's label is chrome and grows with the interface size; its passage takes the
  * size back (E58.7). The measure is set inside the surface that takes it back, in the
- * face at the caption size, so the column is the measure in true pixels.
+ * face at the first column's size, so the column is the measure in true pixels.
  */
 const measureStyle = computed(() => ({ ...rowStyle.value, width: columnWidth.value }));
 
@@ -62,6 +79,44 @@ const grounds = computed<{ value: TextGround; label: string }[]>(() => [
 ]);
 
 const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
+
+function setSize(column: number, value: number | ''): void {
+  if (value !== '') sizes.setText(column, value);
+}
+
+/**
+ * Whether the columns stack (`stacksColumns`), measured from the row and the first column in
+ * screen pixels, again whenever either changes size.
+ */
+const row = ref<HTMLElement | null>(null);
+const stacked = ref(false);
+function measureRow(): void {
+  const el = row.value;
+  const column = el?.querySelector<HTMLElement>('.measure');
+  if (!el || !column) return;
+  const rowPx = el.getBoundingClientRect().width;
+  const scale = el.offsetWidth > 0 ? rowPx / el.offsetWidth : 1;
+  const gap = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
+  stacked.value = stacksColumns(
+    column.getBoundingClientRect().width,
+    page.textMeasure,
+    rowPx,
+    gap * scale,
+  );
+}
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  const el = row.value;
+  if (el && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(measureRow);
+    observer.observe(el);
+    const column = el.querySelector('.measure');
+    if (column) observer.observe(column);
+  }
+  measureRow();
+});
+onBeforeUnmount(() => observer?.disconnect());
+watch(() => [page.textMeasure, ...sizes.text], measureRow, { flush: 'post' });
 </script>
 
 <template>
@@ -96,6 +151,14 @@ const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
         @input="page.textLeading = slid($event)"
       />
       <output :for="`${uid}-leading`">{{ leadingLabel }}</output>
+      <UiButton
+        v-if="sizes.textOffDefault"
+        class="reset"
+        data-testid="family-text-reset"
+        @click="sizes.resetText()"
+      >
+        {{ t('family.textResetSizes') }}
+      </UiButton>
       <UiSegmentedControl
         v-model="page.textGround"
         class="ground"
@@ -105,7 +168,9 @@ const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
     </div>
     <!-- Focusable so the keyboard can scroll it; FamilyView leaves the arrow keys to it. -->
     <div
+      ref="row"
       class="row"
+      :class="{ stacked }"
       role="group"
       tabindex="0"
       data-keeps-arrows
@@ -113,19 +178,39 @@ const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
       :aria-label="t('family.textColumns')"
       :style="rowStyle"
     >
-      <div v-for="size in READING_SIZES" :key="size.px" class="column">
-        <p class="label">
-          <span>{{ t('family.textSize', { size: size.px }) }}</span>
-          <span>{{ t(`family.textRoles.${size.role}`) }}</span>
-        </p>
+      <div
+        v-for="column in columns"
+        :key="column.role"
+        class="column"
+        data-testid="family-text-column"
+      >
+        <div class="label">
+          <span class="size">
+            <UiNumberField
+              class="number"
+              data-testid="family-text-size"
+              :aria-label="
+                t('family.textSizeField', { role: t(`family.textRoles.${column.role}`) })
+              "
+              :min="column.bounds.min"
+              :max="column.bounds.max"
+              :step="column.bounds.step"
+              :model-value="column.px"
+              @commit="setSize(column.index, $event)"
+            />
+            <span aria-hidden="true">{{ t('sizeControl.unit') }}</span>
+          </span>
+          <span class="role">{{ t(`family.textRoles.${column.role}`) }}</span>
+        </div>
         <div class="measure fm-true-size" :style="measureStyle">
           <p
             class="passage fm-true-size"
             dir="auto"
             data-testid="family-text-passage"
-            :data-px="size.px"
+            :data-px="column.px"
+            :data-column="column.index"
             :class="{ loading: !faceStyle }"
-            :style="textStyle(size.px)"
+            :style="textStyle(column.px)"
           >
             {{ passage }}
           </p>
@@ -133,13 +218,13 @@ const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
       </div>
     </div>
     <div class="ink" data-testid="family-text-ink">
-      <p class="ink-label">{{ t('family.textInverted') }}</p>
+      <p class="ink-label">{{ t('family.textInverted', { size: formatNumber(inkPx) }) }}</p>
       <p
         class="passage fm-true-size"
         dir="auto"
         data-testid="family-text-ink-passage"
         :class="{ loading: !faceStyle }"
-        :style="[textStyle(BODY_PX), { width: columnWidth }]"
+        :style="[textStyle(inkPx), { width: columnWidth }]"
       >
         {{ passage }}
       </p>
@@ -179,8 +264,13 @@ const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
   color: var(--fm-fg);
   font-variant-numeric: tabular-nums;
 }
+/* "Reset sizes" stands before Paper and Ink, at the end of the line with them. */
+.reset,
 .ground {
   margin-inline-start: auto;
+}
+.reset + .ground {
+  margin-inline-start: 0;
 }
 .row {
   display: flex;
@@ -192,11 +282,22 @@ const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
 .column {
   flex: none;
 }
+/* Sizes too wide for three columns: one under the other, each no wider than the row, so the
+   text wraps instead of running out of sight. */
+.row.stacked {
+  flex-direction: column;
+}
+.row.stacked .column,
+.row.stacked .measure {
+  max-width: 100%;
+}
 /* The chrome's font: the row carries the face only to size the columns. */
 .label {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--fm-space-3);
+  gap: var(--fm-space-1) var(--fm-space-3);
   margin: 0 0 var(--fm-space-2);
   color: var(--fm-muted);
   font-family: var(--fm-font-ui);
@@ -205,8 +306,22 @@ const slid = (e: Event) => Number((e.target as HTMLInputElement).value);
   font-variation-settings: normal;
   font-variant-numeric: tabular-nums;
 }
+.size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fm-space-1);
+}
+.number {
+  width: 88px;
+  color: var(--fm-fg);
+}
+.role {
+  text-align: end;
+}
+/* A long word at a large size breaks instead of running into the next column. */
 .passage {
   margin: 0;
+  overflow-wrap: break-word;
 }
 .ink {
   padding: var(--fm-space-4);

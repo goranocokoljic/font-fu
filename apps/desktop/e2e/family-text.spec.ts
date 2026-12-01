@@ -106,13 +106,14 @@ test.describe('the three columns', () => {
     await expect(columns).toHaveCount(3);
     for (const [i, [px, role]] of (
       [
-        [12, 'captions'],
+        [12, 'captions, UI'],
         [17, 'body'],
-        [24, 'lead'],
+        [24, 'lead, pull quote'],
       ] as const
     ).entries()) {
       const label = columns.nth(i).locator('.label');
-      await expect(label).toContainText(`${px} px`);
+      await expect(label.getByRole('textbox')).toHaveValue(String(px));
+      await expect(label).toContainText('px');
       await expect(label).toContainText(role);
       await expect(passage(page, px)).toHaveCSS('font-size', `${px}px`);
       await expect(passage(page, px)).toHaveCSS('line-height', `${px * 1.45}px`);

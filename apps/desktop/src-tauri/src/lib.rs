@@ -23,6 +23,7 @@ use fm_api::export::{ExportService, LicenseInventoryRequest};
 use fm_api::layout::{
     DuplicateLayoutRequest, ExportLayoutPngRequest, Layout, LayoutBounds, LayoutEntry, LayoutRef,
     LayoutVersion, RestoreLayoutRequest, RevertLayoutRequest, SaveLayoutRequest, SavedLayout,
+    SetLayoutWidthLockRequest,
 };
 use fm_api::library::{
     AddSourceRequest, AppInfo, CompareCopiesRequest, CopyComparison, DragFiles, DragFilesRequest,
@@ -762,6 +763,15 @@ async fn restore_layout(
 #[tauri::command]
 async fn layout_width(state: State<'_, AppState>, req: Layout) -> ApiResult<Option<f32>> {
     call(&state, move |api| api.layout_width(req)).await
+}
+
+/// The layout with its width locked or unlocked (E60.7).
+#[tauri::command]
+async fn set_layout_width_lock(
+    state: State<'_, AppState>,
+    req: SetLayoutWidthLockRequest,
+) -> ApiResult<Layout> {
+    call(&state, move |api| api.set_layout_width_lock(req)).await
 }
 
 /// Renders a saved layout to a new PNG in the export folder (E45.5).
@@ -1940,6 +1950,7 @@ pub fn setup_state<R: Runtime>(builder: tauri::Builder<R>, state: AppState) -> t
             layout_history,
             restore_layout,
             layout_width,
+            set_layout_width_lock,
             export_layout_png,
             list_comparisons,
             get_comparison,

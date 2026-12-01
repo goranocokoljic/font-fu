@@ -2400,13 +2400,14 @@
     "textPaper": "Carta",
     "textInk": "Inchiostro",
     "textColumns": "Il brano in tre dimensioni",
-    "textSize": "{size} px",
+    "textSizeField": "Dimensione della colonna {role}, in pixel",
+    "textResetSizes": "Ripristina le dimensioni",
     "textRoles": {
-      "captions": "didascalie",
+      "captions": "didascalie, interfaccia",
       "body": "testo",
-      "lead": "attacco"
+      "lead": "attacco, citazione"
     },
-    "textInverted": "L’altro sfondo · lo stesso testo alla dimensione del testo",
+    "textInverted": "L’altro sfondo · lo stesso testo alla dimensione del testo ({size} px)",
     "stylesList": "Stili di questa famiglia",
     "stylesView": "Mostra gli stili come",
     "namedStyles": "Stili con nome · {count}",

@@ -2,20 +2,24 @@
 // The Styles section of the family page (E42.3): one row per face plus the instances the user
 // pinned, or a ramp along one axis of the hero's face. The accent ring marks the row at the
 // hero's weight. The list is a grid with one tab stop: ↑/↓ move between rows, Space toggles a
-// face's activation, Enter (or a click) sets the hero to the row.
+// face's activation, Enter (or a click) sets the hero to the row. The Size control at the end of
+// the section's line (E60.5, board 17) sets the size every row's sample is drawn at, in true px.
 import { computed, nextTick, ref, watch } from 'vue';
 import { useClient } from '../api/client';
 import type { AxisValue, FaceDetail, FaceId, FaceSummary, VirtualStyle } from '../api/types';
 import { t } from '../i18n';
 import { rampAxes, rampStops, ringedStop, type RampStop } from '../preview/ramp';
+import { STYLES_SIZE } from '../preview/sizeControl';
 import { coordinateSettings, faceAxes, variationSettings } from '../preview/variations';
 import { NEAR_INSTANCE, useAxesStore } from '../stores/axes';
 import { useFeaturesStore } from '../stores/features';
 import { NAMED_STYLES, useFamilyPageStore } from '../stores/familyPage';
+import { useFamilySizesStore } from '../stores/familySizes';
 import { useToastStore } from '../stores/toast';
 import CompareToggle from './CompareToggle.vue';
 import CopyCss from './CopyCss.vue';
 import FamilySample from './FamilySample.vue';
+import SizeControl from './SizeControl.vue';
 import UiBadge from './ui/UiBadge.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 import UiPopover from './ui/UiPopover.vue';
@@ -33,6 +37,9 @@ const page = useFamilyPageStore();
 const axesSet = useAxesStore();
 const features = useFeaturesStore();
 const toast = useToastStore();
+const sizes = useFamilySizesStore();
+/** The rows' sample size: the user's, the same for every family (E60.5). */
+const sampleStyle = computed(() => ({ fontSize: `${sizes.styles}px` }));
 
 const heroAxes = computed(() => props.detail?.axes ?? []);
 const ramps = computed(() => rampAxes(heroAxes.value));
@@ -278,15 +285,25 @@ async function deleteMenuPin(): Promise<void> {
 
 <template>
   <div class="family-styles">
-    <div v-if="views.length" class="head">
+    <!-- The section's own line: Named and Ramp with their hint, then Size at its end (board 17). -->
+    <div class="head">
       <UiSegmentedControl
+        v-if="views.length"
         :model-value="view"
         :options="views"
         :label="t('family.stylesView')"
         wrap
         @update:model-value="page.stylesView = $event"
       />
-      <p class="hint">{{ hint }}</p>
+      <p v-if="views.length" class="hint">{{ hint }}</p>
+      <SizeControl
+        class="styles-size"
+        data-testid="family-styles-size"
+        :model-value="sizes.styles"
+        :bounds="STYLES_SIZE"
+        :target="t('family.sections.styles')"
+        @update:model-value="sizes.setStyles"
+      />
     </div>
     <div
       ref="grid"
@@ -327,6 +344,7 @@ async function deleteMenuPin(): Promise<void> {
             :text="text"
             :variation="row.variation"
             :features="heroFeatures"
+            :style="sampleStyle"
           />
           <span v-if="!row.stop" class="hover-actions">
             <CopyCss
@@ -395,6 +413,7 @@ async function deleteMenuPin(): Promise<void> {
 }
 .hint {
   margin: 0;
+  margin-inline-end: auto;
   color: var(--fm-muted);
   font-size: var(--fm-text-sm);
 }
@@ -448,9 +467,13 @@ async function deleteMenuPin(): Promise<void> {
 .sample > * {
   grid-area: 1 / 1;
 }
+/* The size is the Size control's (E60.5); the row grows with it and never drops below 72 px. */
 .row-sample {
-  font-size: 38px;
   line-height: 1.3;
+}
+.styles-size {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
 }
 .hover-actions {
   display: flex;

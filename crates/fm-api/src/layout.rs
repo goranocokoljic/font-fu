@@ -292,6 +292,21 @@ pub struct DuplicateLayoutRequest {
     pub name: Option<String>,
 }
 
+/// Locks or unlocks a layout's width (E60.7).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SetLayoutWidthLockRequest {
+    /// The layout to change.
+    pub layout: Layout,
+    /// Lock (a fixed width) or unlock (the text follows the window).
+    pub locked: bool,
+    /// The width to lock at in CSS pixels; it wins over the layout's own. None
+    /// returns to the width the layout was fixed at, or the readable width when
+    /// it was never fixed. Ignored when unlocking.
+    #[serde(default)]
+    pub width_px: Option<f32>,
+}
+
 /// Goes back to the saved file, or a preset back to its shipped original.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -403,6 +418,10 @@ pub trait LayoutService {
     /// or a readable line length at the body block's size when it has none;
     /// none when the width is unlocked and follows the window (E12.4).
     fn layout_width(&self, layout: Layout) -> ApiResult<Option<f32>>;
+    /// The layout with its width locked or unlocked, clamped (E60.7). Unlocking
+    /// keeps the fixed width; locking without a number returns to it, or to the
+    /// readable width for a layout never fixed; a number given with the lock wins.
+    fn set_layout_width_lock(&self, req: SetLayoutWidthLockRequest) -> ApiResult<Layout>;
     /// Renders a saved layout to a new PNG in the app's export folder with the
     /// core rasterizer, and answers the file's absolute path. An existing
     /// export is never replaced.

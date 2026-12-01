@@ -237,12 +237,19 @@ pub fn preset(preset: LayoutPreset) -> Layout {
         preset: Some(preset),
         name: preset_name(preset).to_owned(),
         blocks,
-        width_locked: true,
+        width_locked: starts_locked(preset),
         width_px: None,
         page: None,
         context: None,
         roles: Vec::new(),
     }
+}
+
+/// A preset with body text starts locked at the readable width; Characters and
+/// Waterfall have none (a readable measure of their largest line means nothing:
+/// Waterfall's would be about 3,170 px), so they start following the window (E60.7).
+fn starts_locked(preset: LayoutPreset) -> bool {
+    !matches!(preset, LayoutPreset::Characters | LayoutPreset::Waterfall)
 }
 
 /// The six presets, in [`PRESETS`] order.
@@ -309,6 +316,23 @@ pub fn clamp_layout(layout: Layout) -> Layout {
         page: layout.page.map(clamp_page),
         ..layout
     }
+}
+
+/// The layout with its width locked or unlocked (E60.7). A finite `width_px`
+/// given with the lock wins; without one the layout returns to the width it was
+/// fixed at, or to the readable width when it was never fixed. Unlocking keeps
+/// the fixed width for the next lock (a number given with it is ignored). The
+/// result is clamped ([`clamp_layout`]).
+pub fn set_width_lock(layout: Layout, locked: bool, width_px: Option<f32>) -> Layout {
+    let width_px = match width_px.filter(|w| w.is_finite()) {
+        Some(w) if locked => Some(w),
+        _ => layout.width_px,
+    };
+    clamp_layout(Layout {
+        width_locked: locked,
+        width_px,
+        ..layout
+    })
 }
 
 /// The body block: the one with the most text; the first of those on a tie.
@@ -579,11 +603,72 @@ mod tests {
 
     #[test]
     fn presets_start_locked_at_the_readable_width() {
+        // Presets with body text start locked at the readable width; the two
+        // without (Characters, Waterfall) start following the window.
         for l in presets() {
-            assert!(l.width_locked, "{}", l.name);
+            let p = l.preset.expect("preset");
             assert_eq!(l.width_px, None, "{}", l.name);
-            assert_eq!(layout_width(&l), Some(readable_width_px(&l)), "{}", l.name);
+            match p {
+                LayoutPreset::Characters | LayoutPreset::Waterfall => {
+                    assert!(!l.width_locked, "{}", l.name);
+                    assert_eq!(layout_width(&l), None, "{}", l.name);
+                }
+                _ => {
+                    assert!(l.width_locked, "{}", l.name);
+                    assert_eq!(layout_width(&l), Some(readable_width_px(&l)), "{}", l.name);
+                }
+            }
         }
+        let locked: Vec<_> = presets().into_iter().filter(|l| l.width_locked).collect();
+        assert_eq!(locked.len(), 4);
+    }
+
+    #[test]
+    fn unlocking_keeps_the_fixed_width_and_locking_without_a_number_returns_to_it() {
+        let mut l = preset(LayoutPreset::Book);
+        l = set_width_lock(l, true, Some(812.0));
+        assert_eq!(layout_width(&l), Some(812.0));
+        l = set_width_lock(l, false, None);
+        assert!(!l.width_locked);
+        assert_eq!(layout_width(&l), None);
+        assert_eq!(l.width_px, Some(812.0));
+        // A number given with an unlock does not replace the fixed width.
+        l = set_width_lock(l, false, Some(300.0));
+        assert_eq!(l.width_px, Some(812.0));
+        l = set_width_lock(l, true, None);
+        assert!(l.width_locked);
+        assert_eq!(layout_width(&l), Some(812.0));
+    }
+
+    #[test]
+    fn locking_a_layout_never_fixed_without_a_number_gives_the_readable_width() {
+        let l = set_width_lock(preset(LayoutPreset::Waterfall), true, None);
+        assert!(l.width_locked);
+        assert_eq!(l.width_px, None);
+        assert_eq!(layout_width(&l), Some(readable_width_px(&l)));
+        // A number that is not one counts as no number.
+        let l = set_width_lock(preset(LayoutPreset::Characters), true, Some(f32::NAN));
+        assert_eq!(l.width_px, None);
+        assert_eq!(layout_width(&l), Some(readable_width_px(&l)));
+    }
+
+    #[test]
+    fn a_number_given_with_the_lock_wins_over_the_fixed_width_and_is_clamped() {
+        let mut l = preset(LayoutPreset::Book);
+        l.width_px = Some(812.0);
+        l.width_locked = false;
+        let l = set_width_lock(l, true, Some(640.0));
+        assert_eq!(layout_width(&l), Some(640.0));
+        assert_eq!(l.width_px, Some(640.0));
+        let l = set_width_lock(l, true, Some(5.0));
+        assert_eq!(l.width_px, Some(WIDTH_PX.min));
+        // The blocks are clamped too, as clamp_layout does.
+        let mut big = preset(LayoutPreset::Quote);
+        big.blocks[0].size_pt = 1.0e6;
+        assert_eq!(
+            set_width_lock(big, true, None).blocks[0].size_pt,
+            SIZE_PT.max
+        );
     }
 
     #[test]

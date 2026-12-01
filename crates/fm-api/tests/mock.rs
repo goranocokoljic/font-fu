@@ -2761,9 +2761,14 @@ fn layout_presets_are_the_six_in_picker_order_and_clamp_keeps_ranges() {
 fn layout_presets_start_locked_at_a_readable_width_that_follows_the_body_block() {
     let api = api();
     for p in api.layout_presets().expect("presets") {
-        assert!(p.width_locked, "{}", p.name);
+        // E60.7: the presets without body text start following the window.
+        let fit = matches!(
+            p.preset,
+            Some(LayoutPreset::Characters | LayoutPreset::Waterfall)
+        );
+        assert_eq!(p.width_locked, !fit, "{}", p.name);
         assert_eq!(p.width_px, None, "{}", p.name);
-        assert!(api.layout_width(p).expect("width").is_some());
+        assert_eq!(api.layout_width(p).expect("width").is_some(), !fit);
     }
     let book = api.layout_presets().expect("presets").remove(0);
     // Book's body is 11 pt: 33 em at 4/3 px per point.

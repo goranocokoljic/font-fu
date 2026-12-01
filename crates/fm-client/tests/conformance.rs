@@ -254,7 +254,8 @@ fn every_route_gives_the_same_result_and_error_as_the_mock() {
     same!(seen, d, c; revert_layout, json!({ "id": "via-http" }));
     same!(seen, d, c; layout_history, json!({ "id": "via-http" }));
     same!(seen, d, c; restore_layout, json!({ "id": "via-http", "number": 1 }));
-    same!(seen, d, c; layout_width, layout);
+    same!(seen, d, c; layout_width, layout.clone());
+    same!(seen, d, c; set_layout_width_lock, json!({ "layout": layout, "locked": true, "widthPx": 640 }));
     same!(seen, d, c; export_layout_png, json!({
         "layout": "none", "scale": 1, "surface": "paper", "font": { "face": 1 }
     }));

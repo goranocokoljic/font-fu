@@ -41,7 +41,7 @@ use crate::layout::{
     BlockAlign, BlockOverflow, BlockRange, BlockRole, ColumnRange, DuplicateLayoutRequest,
     ExportLayoutPngRequest, Layout, LayoutBounds, LayoutEntry, LayoutPage, LayoutPreset, LayoutRef,
     LayoutRole, LayoutVersion, RestoreLayoutRequest, RevertLayoutRequest, SaveLayoutRequest,
-    SavedLayout, StudioContext, TextBlock,
+    SavedLayout, SetLayoutWidthLockRequest, StudioContext, TextBlock,
 };
 use crate::library::{
     AddSourceRequest, AppInfo, CompareCopiesRequest, ComparedCopy, CopyComparison, CopyDifferences,
@@ -5959,7 +5959,8 @@ fn mock_preset(preset: LayoutPreset) -> Layout {
         preset: Some(preset),
         name: name.to_owned(),
         blocks,
-        width_locked: true,
+        // `fm_core::layout::preset`: the presets without body text follow the window (E60.7).
+        width_locked: !matches!(preset, LayoutPreset::Characters | LayoutPreset::Waterfall),
         width_px: None,
         page: None,
         context: None,
@@ -6425,6 +6426,20 @@ impl LayoutService for MockApi {
                 id.strip_prefix("studio-").unwrap_or(id)
             });
         Ok(format!("/mock/exports/{headline}-{body}-{context}.png"))
+    }
+
+    /// `fm_core::layout::set_width_lock`: a finite number given with the lock
+    /// wins; otherwise the fixed width the layout keeps.
+    fn set_layout_width_lock(&self, req: SetLayoutWidthLockRequest) -> ApiResult<Layout> {
+        let width_px = match req.width_px.filter(|w| w.is_finite()) {
+            Some(w) if req.locked => Some(w),
+            _ => req.layout.width_px,
+        };
+        self.clamp_layout(Layout {
+            width_locked: req.locked,
+            width_px,
+            ..req.layout
+        })
     }
 
     /// `fm_core::layout::layout_width`: 33 em at the body block's size (the

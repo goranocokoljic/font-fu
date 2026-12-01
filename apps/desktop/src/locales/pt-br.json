@@ -2400,13 +2400,14 @@
     "textPaper": "Papel",
     "textInk": "Tinta",
     "textColumns": "O trecho em três tamanhos",
-    "textSize": "{size} px",
+    "textSizeField": "Tamanho da coluna {role}, em pixels",
+    "textResetSizes": "Redefinir tamanhos",
     "textRoles": {
-      "captions": "legendas",
+      "captions": "legendas, interface",
       "body": "corpo",
-      "lead": "abertura"
+      "lead": "abertura, citação em destaque"
     },
-    "textInverted": "O outro fundo · o mesmo texto no tamanho do corpo",
+    "textInverted": "O outro fundo · o mesmo texto no tamanho do corpo ({size} px)",
     "stylesList": "Estilos desta família",
     "stylesView": "Mostrar os estilos como",
     "namedStyles": "Estilos nomeados · {count}",
