@@ -683,3 +683,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E60.4 #769] apps/desktop/src/components/ui/UiNumberField.vue:115 — the field's − and + buttons are tabindex="-1"; keyboard users step with ArrowUp/ArrowDown in the input instead (looks deliberate, never decided in an ADR).
 - [E60.5 #770] apps/desktop/src/components/FamilyStyles.vue — board 17 puts the hint ("The instances the designer named") before the Named/Ramp switch; the head puts the switch first (since E42.3).
 - [E60.5 #770] dev-docs/design/redesign/2-family-styles.png — the repo has no automated board comparison (no toHaveScreenshot/pixelmatch); criteria that cite a board are checked by eye from screenshots.
+- [E60.6 #771] apps/desktop/src/components/ui/UiNumberField.vue:84 — the commit-and-revert path for an empty or non-numeric value has no component-level test.
+- [E60.6 #771] apps/desktop/src/styles/theme.css:561 — `.surface-light` / `.surface-dark` do not set `--fm-control-border`, so a field's border on Paper/Ink takes the app theme's colour; it passes 3:1 today on all four theme/ground pairs, by luck rather than design.
