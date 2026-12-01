@@ -691,3 +691,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E60.3 #768] apps/desktop/src/components/FontTable.vue:668 — the table has no column-resize handle, so "resized like the others" holds only because no column can be resized.
 - [E60.3 #768] apps/desktop/src/list/rows.ts:118 — `rowLabel` announces a family row's name, style count and activation only; a screen-reader user moving by row in the table hears no other column (rating, manufacturer, …).
 - [E60.8 #773] apps/desktop/src/components/ui/UiSegmentedControl.vue:137 — the pressed segment's box-shadow is not transitioned while its background is, so both segments look selected for ~120 ms after a click (cosmetic).
+- [E60.9 #774] apps/desktop/src/components/LayoutBlock.vue:82 — `held` clears only when the block's size and line height equal the gesture's; a core clamp to other values leaves the stale held size, now shown on the size chip through `live`.
+- [E60.9 #774] apps/desktop/src/components/FontLayout.vue:279 — a block-settings popover closed by a scroll focuses the chip without `preventScroll`, so the pane scrolls back to the block.

@@ -1,0 +1,18 @@
+{
+  "id": "focus-moved-into-a-teleported-popover-must-handle-tab-at-its",
+  "title": "Focus moved into a teleported popover must handle Tab at its edges",
+  "category": "accessibility",
+  "rule": "When a component moves the focus into a `UiPopover` (or any layer teleported to <body>), handle Tab on the last tab stop and Shift+Tab on the first: close the layer and focus its anchor (as FamilyStyles' menu does). Otherwise the focus leaves the layer for the end or start of the page while the layer stays open, and its Escape handler no longer runs. Build the tab-stop list from the layer's DOM, skipping tabindex -1 and disabled controls, and add a Playwright step that tabs past the last control and asserts the layer is closed and the anchor focused.",
+  "rationale": "E60.9 (#774): the block settings popover took the focus but handled only Escape; Tab past 'Cut off' left the page with the popover still open.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    774
+  ],
+  "file_globs": [
+    "apps/desktop/src/components/**/*.vue"
+  ],
+  "first_seen": "2026-12-01T22:49:01.552Z",
+  "last_seen": "2026-12-01T22:49:01.552Z"
+}
