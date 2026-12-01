@@ -76,6 +76,14 @@ keeps, and the branch and pull request conventions. Everyone who takes part foll
 [Code of Conduct](CODE_OF_CONDUCT.md). Coding agents: read [CLAUDE.md](CLAUDE.md).
 Decisions are in [docs/adr](docs/adr/).
 
+### Translations
+
+Font Fu speaks English, German, Spanish, French, Italian, Portuguese (Brazil and
+Portugal), Serbian (Latin) and Croatian. The Spanish, French, Italian and both Portuguese
+translations were not read by a native speaker. Corrections are welcome: you do not need
+to build the app, and [apps/desktop/src/locales](apps/desktop/src/locales/README.md) says
+how to fix a sentence.
+
 ## License
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
