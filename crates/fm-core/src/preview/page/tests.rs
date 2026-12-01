@@ -184,8 +184,9 @@ fn the_golden_inputs_are_the_core_presets() {
         assert_eq!(entry["id"], preset_id(p));
         let layout: Layout = serde_json::from_value(entry["layout"].clone()).unwrap();
         assert_eq!(layout, preset(p), "regenerate fixtures/layouts");
-        let width = entry["widthPx"].as_f64().unwrap() as f32;
-        assert_eq!(Some(width), crate::layout::layout_width(&layout));
+        // Null for a preset that starts following the window (E60.7).
+        let width = entry["widthPx"].as_f64().map(|w| w as f32);
+        assert_eq!(width, crate::layout::layout_width(&layout));
     }
 }
 

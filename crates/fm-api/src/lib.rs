@@ -374,6 +374,7 @@ pub fn types() -> specta::Types {
         layout::SaveLayoutRequest,
         layout::DuplicateLayoutRequest,
         layout::RevertLayoutRequest,
+        layout::SetLayoutWidthLockRequest,
         layout::LayoutVersion,
         layout::RestoreLayoutRequest,
         layout::LayoutSurface,

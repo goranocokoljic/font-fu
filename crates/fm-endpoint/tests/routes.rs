@@ -309,6 +309,10 @@ fn bodies(served: &Served) -> BTreeMap<&'static str, String> {
         ("restore_layout", r#"{"id":"via-http","number":1}"#.into()),
         ("layout_width", layout.to_string()),
         (
+            "set_layout_width_lock",
+            serde_json::json!({ "layout": layout, "locked": true, "widthPx": 640 }).to_string(),
+        ),
+        (
             "export_layout_png",
             r#"{"layout":"none","scale":1,"surface":"paper","font":{"face":1}}"#.into(),
         ),

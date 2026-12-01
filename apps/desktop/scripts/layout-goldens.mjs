@@ -46,7 +46,7 @@ function pageHtml({ widthPx, layout }, fontUrl) {
 html, body { margin: 0; background: #ffffff; color: #1a1a1a; }
 .page { box-sizing: border-box; width: ${PAGE.width}px; height: ${PAGE.height}px;
   padding: ${MARGIN_PX}px; overflow: hidden; font-family: Golden; }
-.row { max-width: ${widthPx}px; margin-inline: auto; }
+.row { max-width: ${widthPx == null ? 'none' : `${widthPx}px`}; margin-inline: auto; }
 .block { column-gap: 2em; column-fill: balance; overflow-wrap: break-word; }
 .paragraph { margin-top: 0; }
 .block.clip { overflow: hidden; }
