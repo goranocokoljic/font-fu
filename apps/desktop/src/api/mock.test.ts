@@ -645,3 +645,45 @@ describe('MockApi find similar (E54.11)', () => {
     expect(unmeasured.message).toContain('cannot be compared');
   });
 });
+
+describe('MockApi family rating (E60.1)', () => {
+  it('rates every face of a family, shows the highest, sorts and announces it', async () => {
+    const client = createMockClient({ extraFaces: 1, stylesPerFamily: 3 });
+    const rows = (await client.listFamilies({})).items;
+    const sample = rows.find((f) => f.name === 'Sample 1')!;
+    const inter = rows.find((f) => f.name === 'Inter')!;
+    expect(sample.rating ?? null).toBeNull();
+    const faces = (await client.getFamily(sample.id)).faces.map((f) => f.id);
+    expect(faces.length).toBeGreaterThan(1);
+    const events: unknown[] = [];
+    await client.onEvent((e) => events.push(e));
+
+    // A face and a family named twice: each face is changed and announced once.
+    await client.updateUserMeta({
+      faces: [faces[0]!, faces[0]!],
+      families: [sample.id, sample.id],
+      rating: 3,
+    });
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'libraryChanged', updated: faces }),
+    );
+    const family = await client.getFamily(sample.id);
+    expect(family.summary.rating).toBe(3);
+    expect(family.faces.map((f) => f.rating)).toEqual(faces.map(() => 3));
+
+    const interFace = (await client.getFamily(inter.id)).faces[0]!.id;
+    await client.updateUserMeta({ faces: [interFace], rating: 5 });
+    const sorted = (await client.listFamilies({ order: { by: 'rating', descending: true } })).items;
+    expect(sorted.slice(0, 2).map((f) => [f.name, f.rating])).toEqual([
+      ['Inter', 5],
+      ['Sample 1', 3],
+    ]);
+    expect(sorted.slice(2).every((f) => f.rating == null)).toBe(true);
+
+    await client.updateUserMeta({ faces: [], families: [sample.id], rating: 0 });
+    expect((await client.getFamily(sample.id)).summary.rating ?? null).toBeNull();
+    await expect(
+      client.updateUserMeta({ faces: [], families: [9999], rating: 1 }),
+    ).rejects.toMatchObject({ key: 'family.notFound' });
+  });
+});

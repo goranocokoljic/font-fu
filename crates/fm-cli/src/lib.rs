@@ -116,6 +116,15 @@ pub enum Command {
         #[arg(long, value_name = "FOUNDRY")]
         unmerge: Option<String>,
     },
+    /// Rate a family: every style it has now gets the stars; 0 clears
+    /// them. Prints the family with its rating.
+    Rate {
+        /// The family (a family name or any font argument).
+        family: String,
+        /// 1 to 5 stars, or 0 to clear the rating.
+        #[arg(value_parser = clap::value_parser!(u8).range(0..=5))]
+        stars: u8,
+    },
     /// Show a face: names, styles, axes, features, scripts and license.
     Info {
         /// A face id or a font name.
@@ -392,6 +401,9 @@ pub fn run_with_input(
             })
         }
         Command::Info { font } => output.print(commands::info(api, font), output::info),
+        Command::Rate { family, stars } => {
+            output.print(commands::rate(api, family, *stars), output::rated)
+        }
         Command::Coverage {
             font,
             text,

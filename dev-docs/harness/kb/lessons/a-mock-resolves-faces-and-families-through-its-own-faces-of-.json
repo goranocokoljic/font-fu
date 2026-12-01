@@ -1,0 +1,19 @@
+{
+  "id": "a-mock-resolves-faces-and-families-through-its-own-faces-of-",
+  "title": "A mock resolves faces and families through its own faces_of helper",
+  "category": "correctness",
+  "rule": "When a MockApi method (crates/fm-api/src/mock.rs or apps/desktop/src/api/mock.ts) takes faces and whole families, resolve them with the mock's existing helper (`faces_of` in Rust, `facesOf` in TypeScript), never with an inline loop. The helper checks every id, keeps each face once and keeps the order fm-core's `Index::faces_of` gives, so the event the mock sends matches the core's. Test it by naming a face and a family twice and asserting each face appears once in `LibraryChanged.updated`.",
+  "rationale": "E60.1 (#766): MockApi::update_user_meta copied faces_of inline without its dedupe, so a family named twice was announced twice, unlike fm-core.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    766
+  ],
+  "file_globs": [
+    "crates/fm-api/src/mock.rs",
+    "apps/desktop/src/api/mock.ts"
+  ],
+  "first_seen": "2026-12-01T02:47:59.797Z",
+  "last_seen": "2026-12-01T02:47:59.797Z"
+}

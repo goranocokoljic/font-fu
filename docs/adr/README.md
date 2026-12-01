@@ -35,5 +35,6 @@ that contradicts one needs a new ADR that supersedes it, not a quiet workaround.
 | [0028](0028-language-order.md) | One order of languages: the user's, the most used (`data/charsets/order.json`), then A to Z; the system's language leads while none is set | Accepted |
 | [0029](0029-interface-size.md) | Interface size: the webview's own zoom; every surface that shows a font takes it back on screen | Accepted |
 | [0030](0030-languages-of-the-app.md) | Languages of the app: the catalogs and their tags, one plural table checked against `Intl.PluralRules`, what "System" finds, the seven `Language` values | Accepted |
+| [0031](0031-ratings-per-family.md) | Ratings: shown and set per family (the highest of its faces), kept per face; a face indexed later is unrated until the family is rated again | Accepted |
 
 Format: Context, Decision, Consequences. Decided on 2026-10-14 with the specification.

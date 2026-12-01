@@ -17,7 +17,7 @@ use fm_api::activation::{ActivateRequest, ActivationMode, ConflictPolicy, Target
 use fm_api::common::Page;
 use fm_api::library::ListDuplicateSetsRequest;
 use fm_api::mock::MockApi;
-use fm_api::organization::CreateCollectionRequest;
+use fm_api::organization::{CreateCollectionRequest, UserMetaUpdate};
 use fm_api::search::{PairingRequest, SimilarRequest};
 use fm_api::settings::{McpConfirmationAnswer, McpGrantUpdate};
 use fm_api::workflows::BriefRequest;
@@ -84,6 +84,32 @@ async fn an_rmcp_client_lists_the_twenty_one_tools_with_object_schemas() {
         json!("integer"),
         "get_font takes a face id"
     );
+    client.close().await;
+}
+
+/// E60.1: the family and face rows the tools return carry the rating.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_fonts_and_get_font_give_the_rating() {
+    let (api, client) = mock(Arc::new(AllowAll)).await;
+    let inter = face_of(&client, "inter").await;
+    let found = client.ok("search_fonts", json!({ "query": "inter" })).await;
+    assert_eq!(
+        found["families"][0]["family"]["rating"],
+        Value::Null,
+        "{found}"
+    );
+    let family = api.get_face(FaceId(inter)).expect("face").face.family;
+    api.update_user_meta(UserMetaUpdate {
+        families: vec![family],
+        rating: Some(4),
+        ..UserMetaUpdate::default()
+    })
+    .expect("rate");
+
+    let found = client.ok("search_fonts", json!({ "query": "inter" })).await;
+    assert_eq!(found["families"][0]["family"]["rating"], 4, "{found}");
+    let font = client.ok("get_font", json!({ "face_id": inter })).await;
+    assert_eq!(font["face"]["rating"], 4, "{font}");
     client.close().await;
 }
 

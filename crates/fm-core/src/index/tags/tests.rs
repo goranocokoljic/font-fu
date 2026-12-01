@@ -241,6 +241,7 @@ fn favorite_rating_and_notes_are_set_kept_and_cleared() {
     assert_eq!(meta(&index, regular), None);
 
     let update = |favorite, rating, notes: Option<&str>| UserMetaUpdate {
+        families: Vec::new(),
         faces: vec![regular, inter],
         favorite,
         rating,
@@ -275,6 +276,7 @@ fn bad_user_meta_updates_are_refused_and_change_nothing() {
     let code = |index: &mut Index, faces: Vec<FaceId>, rating| {
         index
             .update_user_meta(&UserMetaUpdate {
+                families: Vec::new(),
                 faces,
                 favorite: Some(true),
                 rating,
@@ -305,6 +307,7 @@ fn tags_favorites_and_ratings_filter_and_count_as_soon_as_they_change() {
     let set = |index: &mut Index, face, favorite, rating| {
         index
             .update_user_meta(&UserMetaUpdate {
+                families: Vec::new(),
                 faces: vec![face],
                 favorite: Some(favorite),
                 rating: Some(rating),
@@ -472,4 +475,170 @@ fn index_name(index: &Index, id: TagId) -> String {
         .find(|t| t.id == id)
         .map(|t| t.name)
         .expect("tag")
+}
+
+/// The rating of each family `list_families` gives, by name, A to Z.
+fn family_ratings(index: &Index) -> Vec<(String, Option<u8>)> {
+    index
+        .list_families(&fm_api::library::ListFamiliesRequest::default())
+        .expect("list")
+        .items
+        .into_iter()
+        .map(|f| (f.name, f.rating))
+        .collect()
+}
+
+fn rate(
+    index: &mut Index,
+    faces: Vec<FaceId>,
+    families: Vec<FamilyId>,
+    rating: u8,
+) -> FmResult<Vec<FaceId>> {
+    index.update_user_meta(&UserMetaUpdate {
+        faces,
+        families,
+        rating: Some(rating),
+        ..UserMetaUpdate::default()
+    })
+}
+
+#[test]
+fn rating_a_family_rates_every_face_it_has_with_the_named_faces() {
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    let bold = face(&index, "Roboto-Bold");
+    let inter = face(&index, "Inter-Regular");
+    let serif = face(&index, "SourceSerif-Regular");
+    let roboto = FamilyId(regular.0);
+    // Search once first, so the cached rows must follow the write.
+    assert_eq!(family_ratings(&index)[1], ("Roboto".into(), None));
+
+    let changed = rate(&mut index, vec![inter], vec![roboto], 4).expect("rate");
+    assert_eq!(changed, [inter, regular, bold]);
+    for f in [regular, bold, inter] {
+        assert_eq!(meta(&index, f).and_then(|m| m.1), Some(4), "{f:?}");
+    }
+    assert_eq!(meta(&index, serif), None);
+    assert_eq!(
+        family_ratings(&index),
+        [
+            ("Inter".into(), Some(4)),
+            ("Roboto".into(), Some(4)),
+            ("Source Serif".into(), None)
+        ]
+    );
+    let family = index.family(roboto).expect("family");
+    assert_eq!(family.summary.rating, Some(4));
+    assert!(family.faces.iter().all(|f| f.rating == Some(4)));
+    let counts = index
+        .search(&SearchRequest::default())
+        .expect("search")
+        .counts
+        .expect("counts");
+    assert_eq!(count(&counts.min_rating, &4), 2); // Inter and Roboto
+    assert_eq!(count(&counts.min_rating, &5), 0);
+
+    // 0 through the family clears every face of it.
+    rate(&mut index, Vec::new(), vec![roboto], 0).expect("clear");
+    assert_eq!(meta(&index, regular).and_then(|m| m.1), None);
+    assert_eq!(meta(&index, bold).and_then(|m| m.1), None);
+    assert_eq!(meta(&index, inter).and_then(|m| m.1), Some(4));
+}
+
+#[test]
+fn a_family_shows_the_highest_rating_of_its_faces() {
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    let bold = face(&index, "Roboto-Bold");
+    rate(&mut index, vec![regular], Vec::new(), 2).expect("rate");
+    rate(&mut index, vec![bold], Vec::new(), 5).expect("rate");
+    assert_eq!(family_ratings(&index)[1], ("Roboto".into(), Some(5)));
+    rate(&mut index, vec![bold], Vec::new(), 0).expect("clear");
+    assert_eq!(family_ratings(&index)[1], ("Roboto".into(), Some(2)));
+    let faces = index.family(FamilyId(regular.0)).expect("family").faces;
+    let ratings: Vec<_> = faces.iter().map(|f| (f.id, f.rating)).collect();
+    assert_eq!(ratings, [(regular, Some(2)), (bold, None)]);
+}
+
+#[test]
+fn a_family_rating_with_an_unknown_family_or_face_writes_nothing() {
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    let inter = face(&index, "Inter-Regular");
+    let roboto = FamilyId(regular.0);
+    let bold = face(&index, "Roboto-Bold");
+    // A face id that is not a family's id is not a family.
+    let refused = rate(&mut index, vec![inter], vec![roboto, FamilyId(bold.0)], 3);
+    assert_eq!(refused.map_err(|e| e.code()), Err(ErrorCode::NotFound));
+    let refused = rate(&mut index, vec![FaceId(9999)], vec![roboto], 3);
+    assert_eq!(refused.map_err(|e| e.code()), Err(ErrorCode::NotFound));
+    let refused = rate(&mut index, Vec::new(), vec![roboto], 6);
+    assert_eq!(
+        refused.map_err(|e| e.code()),
+        Err(ErrorCode::InvalidRequest)
+    );
+    for f in [regular, inter, bold] {
+        assert_eq!(meta(&index, f), None, "{f:?}");
+    }
+    // Naming neither changes nothing, as before families could be named.
+    assert_eq!(
+        rate(&mut index, Vec::new(), Vec::new(), 3).expect("empty"),
+        []
+    );
+    assert!(family_ratings(&index).iter().all(|(_, r)| r.is_none()));
+}
+
+#[test]
+fn families_sort_by_rating_highest_first_unrated_last_ties_by_name() {
+    use fm_api::library::{FamilyOrder, FamilySortKey, ListFamiliesRequest};
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    let inter = face(&index, "Inter-Regular");
+    rate(&mut index, vec![inter], Vec::new(), 3).expect("rate");
+    rate(&mut index, Vec::new(), vec![FamilyId(regular.0)], 3).expect("rate");
+    let order = Some(FamilyOrder {
+        by: FamilySortKey::Rating,
+        descending: true,
+    });
+    let searched: Vec<String> = index
+        .search(&SearchRequest {
+            order,
+            ..SearchRequest::default()
+        })
+        .expect("search")
+        .families
+        .into_iter()
+        .map(|h| h.family.name)
+        .collect();
+    assert_eq!(searched, ["Inter", "Roboto", "Source Serif"]);
+    rate(&mut index, vec![regular], Vec::new(), 5).expect("rate");
+    let listed: Vec<String> = index
+        .list_families(&ListFamiliesRequest {
+            order,
+            ..ListFamiliesRequest::default()
+        })
+        .expect("list")
+        .items
+        .into_iter()
+        .map(|f| f.name)
+        .collect();
+    assert_eq!(listed, ["Roboto", "Inter", "Source Serif"]);
+}
+
+#[test]
+fn a_face_indexed_later_into_a_rated_family_is_unrated() {
+    let (mut index, source) = library();
+    let regular = face(&index, "Roboto-Regular");
+    let roboto = FamilyId(regular.0);
+    rate(&mut index, Vec::new(), vec![roboto], 4).expect("rate");
+    let mut files: Vec<_> = LIBRARY.iter().map(|(f, s)| file(f, s)).collect();
+    files.push(file("Roboto", "Italic"));
+    index.persist_files(source, &files).expect("persist");
+    let italic = face(&index, "Roboto-Italic");
+    assert_eq!(meta(&index, italic), None);
+    let family = index.family(roboto).expect("family");
+    assert_eq!(family.summary.rating, Some(4));
+    let rating = |id| family.faces.iter().find(|f| f.id == id).map(|f| f.rating);
+    assert_eq!(rating(italic), Some(None));
+    assert_eq!(rating(regular), Some(Some(4)));
 }

@@ -674,6 +674,14 @@ pub fn exported(exported: &ExportWebResponse, out: &mut dyn Write) -> io::Result
     Ok(())
 }
 
+/// `fm rate`: the family and its rating.
+pub fn rated(family: &FamilySummary, out: &mut dyn Write) -> io::Result<()> {
+    match family.rating {
+        Some(stars) => writeln!(out, "{}: {stars} of 5 stars", family.name),
+        None => writeln!(out, "{}: not rated", family.name),
+    }
+}
+
 /// `fm specimen`: where the specimen went.
 pub fn specimen(written: &SpecimenResponse, out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "Wrote the specimen to {}", written.path)

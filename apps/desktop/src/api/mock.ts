@@ -1939,7 +1939,18 @@ function familySummary(faces: FaceSummary[], details: FaceDetail[]): FamilySumma
       : active > 0
         ? 'session'
         : null,
+    // The highest rating among its faces (E60.1); absent when none is rated.
+    rating: details.reduce<number | undefined>(
+      (best, d) => (d.rating != null && d.rating > (best ?? 0) ? d.rating : best),
+      undefined,
+    ),
   };
+}
+
+/** Sets a face's rating on its detail and on its list row (E60.1); `null` clears it. */
+function rate(d: FaceDetail, stars: number | null | undefined): void {
+  d.rating = stars ?? null;
+  d.face.rating = stars ?? undefined;
 }
 
 /** `a` and `b` split into digit runs (compared as numbers) and other text. */
@@ -1995,6 +2006,8 @@ function sortValue(f: FamilySummary, by: FamilySortKey): string | number | null 
             .sort()
             .join('\u0001')
         : null;
+    case 'rating':
+      return f.rating ?? null;
   }
 }
 
@@ -3505,6 +3518,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     const f = faces.find((x) => x.face.id === Number(id));
     if (f && stars != null) f.rating = stars;
   }
+  // The list rows carry the rating too (E60.1).
+  for (const f of faces) rate(f, f.rating);
   // The files the library shows, as fm-core reads them for the duplicate sets: one
   // per path, its faces in collection order. Every sample face is in source 1.
   const pairRoots = (): PairRoot[] =>
@@ -4810,15 +4825,16 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         }),
       };
     },
+    // A family's change applies to every face it has now, with `faces` (E60.1).
     updateUserMeta: async (req) => {
       if (req.rating != null && req.rating > 5) throw coded('rating.outOfRange');
-      const targets = req.faces.map(faceOrThrow);
+      const targets = facesOf(req.faces, req.families ?? []).map(faceOrThrow);
       for (const d of targets) {
         if (req.favorite != null) d.favorite = req.favorite;
-        if (req.rating != null) d.rating = req.rating || null;
+        if (req.rating != null) rate(d, req.rating || null);
         if (req.notes != null) d.notes = req.notes || null;
       }
-      changed(req.faces);
+      changed(targets.map((d) => d.face.id));
     },
     // The family's notes live on each of its faces' details here.
     updateFamilyNotes: async (req) => {
@@ -5319,7 +5335,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         )!;
         const kept = faces.find((x) => x.face.id === c.keptFace);
         if (!kept) continue;
-        if (conflict.other.kind === 'rating') kept.rating = conflict.other.stars;
+        if (conflict.other.kind === 'rating') rate(kept, conflict.other.stars);
         if (conflict.other.kind === 'notes') kept.notes = conflict.other.text;
       }
       const job = ++nextId;

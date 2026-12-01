@@ -209,6 +209,7 @@ impl Fx {
     ) {
         self.index()
             .update_user_meta(&UserMetaUpdate {
+                families: Vec::new(),
                 faces: vec![face],
                 favorite,
                 rating,

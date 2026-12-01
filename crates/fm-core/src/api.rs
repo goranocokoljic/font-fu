@@ -1698,8 +1698,8 @@ impl OrganizationService for CoreApi {
     }
 
     fn update_user_meta(&self, req: UserMetaUpdate) -> ApiResult<()> {
-        self.lock().update_user_meta(&req)?;
-        self.updated(&req.faces);
+        let faces = self.lock().update_user_meta(&req)?;
+        self.updated(&faces);
         Ok(())
     }
 
