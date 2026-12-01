@@ -166,3 +166,68 @@ test('the shortcut sheet and the command palette list the rating', async ({ page
   await page.getByRole('combobox', { name: 'Search commands' }).fill('clear the rating');
   await expect(page.getByRole('option', { name: /Clear the rating/ })).toBeVisible();
 });
+
+/** Waits until nothing has moved for three frames: the views crossfade when they switch. */
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let still = 0;
+        const frame = () => {
+          const moving = document
+            .getAnimations()
+            .some((a) => a.playState === 'running' || a.pending);
+          still = moving ? 0 : still + 1;
+          if (still >= 3) resolve();
+          else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }),
+  );
+}
+
+test.describe('@screens', () => {
+  const dir = process.env.FM_SCREENS_DIR;
+  test.skip(!dir, 'FM_SCREENS_DIR is not set');
+  for (const [width, height] of [
+    [1280, 800],
+    [1000, 700],
+  ] as const) {
+    test(`board 18: stars in List, Grid and Waterfall at ${width}x${height}`, async ({ page }) => {
+      await open(page);
+      // A longer library than the default three families.
+      await page.goto('/?mockFaces=4#/');
+      await page.setViewportSize({ width, height });
+      const rows = tree(page).getByRole('treeitem');
+      for (const [i, n] of [
+        [0, 5],
+        [1, 4],
+        [3, 2],
+      ] as const) {
+        await rows.nth(i).hover();
+        await stars(rows.nth(i))
+          .getByRole('button', { name: `${n} star` })
+          .click();
+        await expect(stars(rows.nth(i))).toHaveAttribute('aria-label', `Rated ${n} of 5`);
+      }
+      // An unrated row under the pointer shows five empty stars.
+      await rows.nth(2).hover();
+      await settled(page);
+      await page.screenshot({ path: `${dir}/ratings-list-${width}x${height}.png` });
+      await modeButton(page, 'Grid').click();
+      // The pointer on the third card (a hover() waits for the card itself to take it).
+      const card = (await page
+        .getByRole('listbox', { name: 'Font grid' })
+        .getByRole('option')
+        .nth(2)
+        .boundingBox())!;
+      await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+      await settled(page);
+      await page.screenshot({ path: `${dir}/ratings-grid-${width}x${height}.png` });
+      await modeButton(page, 'Waterfall').click();
+      await page.mouse.move(0, 0);
+      await settled(page);
+      await page.screenshot({ path: `${dir}/ratings-waterfall-${width}x${height}.png` });
+    });
+  }
+});
