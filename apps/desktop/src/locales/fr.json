@@ -2399,13 +2399,14 @@
     "textPaper": "Papier",
     "textInk": "Encre",
     "textColumns": "Le passage en trois tailles",
-    "textSize": "{size} px",
+    "textSizeField": "Taille de la colonne {role}, en pixels",
+    "textResetSizes": "Rétablir les tailles",
     "textRoles": {
-      "captions": "légendes",
+      "captions": "légendes, interface",
       "body": "texte courant",
-      "lead": "chapeau"
+      "lead": "chapeau, citation"
     },
-    "textInverted": "L’autre fond · le même texte à la taille du texte courant",
+    "textInverted": "L’autre fond · le même texte à la taille du texte courant ({size} px)",
     "stylesList": "Styles de cette famille",
     "stylesView": "Afficher les styles en",
     "namedStyles": "Styles nommés · {count}",

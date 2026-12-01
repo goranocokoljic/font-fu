@@ -3,16 +3,15 @@ import type { Axis, AxisValue } from '../api/types';
 import { PARAGRAPH } from './sampleText';
 import { variationSettings } from './variations';
 
-/** The three columns, smallest first; `role` names the label in `family.textRoles`. */
-export const READING_SIZES = [
-  { px: 12, role: 'captions' },
-  { px: 17, role: 'body' },
-  { px: 24, role: 'lead' },
-] as const;
-/** The size the ink block shows. */
-export const BODY_PX = 17;
+/**
+ * The roles of the three columns, in their fixed order; each names a label in
+ * `family.textRoles`. The sizes are the user's (`TEXT_SIZES`, the family sizes store).
+ */
+export const READING_ROLES = ['captions', 'body', 'lead'] as const;
+/** The column whose size the ink block shows: the body. */
+export const INK_COLUMN = 1;
 
-/** Line length in `ch` at the caption size. At the default, three columns fit a 1,000 px window. */
+/** Line length in `ch` at the first column's size. At the default, three columns fit a 1,000 px window. */
 export const MEASURE = { min: 40, max: 90, step: 1, default: 45 } as const;
 /** Line height, unitless. */
 export const LEADING = { min: 1.1, max: 1.8, step: 0.05, default: 1.45 } as const;
@@ -40,4 +39,21 @@ export function readingVariation(axes: Axis[], moved: readonly AxisValue[], px: 
   const high = opsz.max ?? px;
   const value = Math.min(high, Math.max(low, px));
   return variationSettings(axes, [{ tag: 'opsz', value }, ...moved]);
+}
+
+/**
+ * Whether the three columns stack, one under the other (E60.6). They stack when the sizes make
+ * them too wide: even at the default measure, three columns of the first column's size and the
+ * gaps between them are wider than the row. A longer measure alone still scrolls the row.
+ * `columnPx` is the width of a column at `measure`; all widths are in px.
+ */
+export function stacksColumns(
+  columnPx: number,
+  measure: number,
+  rowPx: number,
+  gapPx: number,
+): boolean {
+  if (!(columnPx > 0 && measure > 0 && rowPx > 0)) return false;
+  const atDefault = (columnPx * MEASURE.default) / measure;
+  return 3 * atDefault + 2 * gapPx > rowPx + 0.5;
 }

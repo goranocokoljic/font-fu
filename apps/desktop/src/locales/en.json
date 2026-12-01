@@ -2345,13 +2345,14 @@
     "textPaper": "Paper",
     "textInk": "Ink",
     "textColumns": "The passage at three sizes",
-    "textSize": "{size} px",
+    "textSizeField": "Size of the {role} column, in pixels",
+    "textResetSizes": "Reset sizes",
     "textRoles": {
-      "captions": "captions",
+      "captions": "captions, UI",
       "body": "body",
-      "lead": "lead"
+      "lead": "lead, pull quote"
     },
-    "textInverted": "The other ground · the same text at the body size",
+    "textInverted": "The other ground · the same text at the body size ({size} px)",
     "stylesList": "Styles of this family",
     "stylesView": "Show the styles as",
     "namedStyles": "Named styles · {count}",

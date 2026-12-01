@@ -3,11 +3,13 @@ import type { Axis } from '../api/types';
 import {
   LEADING,
   MEASURE,
-  READING_SIZES,
+  READING_ROLES,
   readingPassage,
   readingVariation,
   STOCK_PASSAGE,
+  stacksColumns,
 } from './readingTest';
+import { TEXT_SIZES } from './sizeControl';
 import { LOREM, PARAGRAPH } from './sampleText';
 
 const axis = (tag: string, min: number, max: number, def: number): Axis => ({
@@ -45,12 +47,14 @@ describe('the variation at a size', () => {
   const opsz = axis('opsz', 9, 144, 14);
   const wght = axis('wght', 100, 900, 400);
 
-  it('sets opsz to each column size', () => {
-    expect(READING_SIZES.map((s) => readingVariation([opsz], [], s.px))).toEqual([
+  it('sets opsz to each column size, the defaults and any size the user picks', () => {
+    expect(TEXT_SIZES.map((s) => readingVariation([opsz], [], s.default))).toEqual([
       '"opsz" 12',
       '"opsz" 17',
       '"opsz" 24',
     ]);
+    expect(readingVariation([opsz], [], 41)).toBe('"opsz" 41');
+    expect(readingVariation([opsz], [], 8)).toBe('"opsz" 9');
   });
 
   it('holds opsz at the end of an axis that does not reach the size', () => {
@@ -80,5 +84,27 @@ describe('the sliders', () => {
     expect(LEADING.default).toBe(1.45);
     const steps = (LEADING.default - LEADING.min) / LEADING.step;
     expect(steps).toBeCloseTo(Math.round(steps));
+  });
+});
+
+describe('the three columns (E60.6)', () => {
+  it('keep their roles in a fixed order', () => {
+    expect(READING_ROLES).toEqual(['captions', 'body', 'lead']);
+  });
+
+  it('stack only when the sizes make three columns too wide, not a longer measure', () => {
+    // A 270 px column at the default measure, gaps of 24 px: 3 × 270 + 48 = 858 px.
+    expect(stacksColumns(270, 45, 900, 24)).toBe(false);
+    expect(stacksColumns(270, 45, 858, 24)).toBe(false);
+    expect(stacksColumns(270, 45, 850, 24)).toBe(true);
+    // The same sizes at a measure of 90: the column is twice as wide, the row scrolls instead.
+    expect(stacksColumns(540, 90, 900, 24)).toBe(false);
+    // A first column three times larger: 810 px at the default measure, too wide.
+    expect(stacksColumns(810, 45, 1200, 24)).toBe(true);
+  });
+
+  it('do not stack before the row and the column have a width', () => {
+    expect(stacksColumns(0, 45, 900, 24)).toBe(false);
+    expect(stacksColumns(270, 45, 0, 24)).toBe(false);
   });
 });
