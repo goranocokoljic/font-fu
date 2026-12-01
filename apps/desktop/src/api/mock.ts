@@ -147,6 +147,7 @@ import {
   type SampleText,
   type SizeBasis,
   type SizeFactor,
+  type SetLayoutWidthLockRequest,
   type SetupAnswer,
   type SetupStep,
   type Source,
@@ -2426,7 +2427,13 @@ export const MOCK_LAYOUT_PRESETS: readonly Layout[] = (
       ),
     },
   ] as Layout[]
-).map((l) => ({ ...l, widthLocked: true, widthPx: null, roles: [] }));
+).map((l) => ({
+  ...l,
+  // `fm_core::layout::preset`: the presets without body text follow the window (E60.7).
+  widthLocked: l.preset !== 'characters' && l.preset !== 'waterfall',
+  widthPx: null,
+  roles: [],
+}));
 
 const pageOf = (
   name: string,
@@ -2667,6 +2674,17 @@ export const MOCK_WIDTH_PX = { min: 160, max: 20_000 };
 function mockWidthPx(width: number | null | undefined): number | null {
   if (width === null || width === undefined || !Number.isFinite(width)) return null;
   return Math.min(MOCK_WIDTH_PX.max, Math.max(MOCK_WIDTH_PX.min, width));
+}
+
+/**
+ * `fm_core::layout::set_width_lock`: a finite number given with the lock wins; otherwise the
+ * fixed width the layout keeps. Clamped as `clampLayout`.
+ */
+export function mockSetLayoutWidthLock(req: SetLayoutWidthLockRequest): Layout {
+  const given = req.widthPx ?? null;
+  const widthPx =
+    req.locked && given !== null && Number.isFinite(given) ? given : (req.layout.widthPx ?? null);
+  return mockClampLayout({ ...req.layout, widthLocked: req.locked, widthPx });
 }
 
 /**
@@ -4254,6 +4272,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     clampLayout: async (req) => mockClampLayout(req),
     layoutBounds: async () => structuredClone(MOCK_LAYOUT_BOUNDS),
     layoutWidth: async (req) => mockLayoutWidth(req),
+    setLayoutWidthLock: async (req) => mockSetLayoutWidthLock(structuredClone(req)),
     ...createMockLayouts((id) => find(id)?.face.familyName ?? null),
     ...createMockCatalogs(
       options.catalog,

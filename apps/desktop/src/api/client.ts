@@ -100,6 +100,7 @@ import type {
   RestoreLayoutRequest,
   ExportLayoutPngRequest,
   RevertLayoutRequest,
+  SetLayoutWidthLockRequest,
   SavedLayout,
   SaveLayoutRequest,
   MoveCollectionRequest,
@@ -319,6 +320,12 @@ export interface FmClient {
   restoreLayout(req: RestoreLayoutRequest): Promise<SavedLayout>;
   /** The width in CSS px the layout's text is set at; null when unlocked (follows the window). */
   layoutWidth(req: Layout): Promise<number | null>;
+  /**
+   * The layout with its width locked or unlocked (E60.7): unlocking keeps the fixed width,
+   * locking without a number returns to it (the readable width when never fixed), a number
+   * given with the lock wins.
+   */
+  setLayoutWidthLock(req: SetLayoutWidthLockRequest): Promise<Layout>;
   /** Renders a saved layout to a new PNG in the export folder; answers the file's path. */
   exportLayoutPng(req: ExportLayoutPngRequest): Promise<string>;
   /** Every online catalog (E22.1), on or off, with the state of its cache. */
@@ -614,6 +621,7 @@ export const tauriClient: FmClient = {
   layoutHistory: (req) => invoke<LayoutVersion[]>('layout_history', { req }),
   restoreLayout: (req) => invoke<SavedLayout>('restore_layout', { req }),
   layoutWidth: (req) => invoke<number | null>('layout_width', { req }),
+  setLayoutWidthLock: (req) => invoke<Layout>('set_layout_width_lock', { req }),
   exportLayoutPng: (req) => invoke<string>('export_layout_png', { req }),
   listCatalogs: () => invoke<Catalog[]>('list_catalogs'),
   setCatalogEnabled: (req) => invoke<Catalog>('set_catalog_enabled', { req }),

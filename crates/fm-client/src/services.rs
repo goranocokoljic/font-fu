@@ -186,6 +186,7 @@ service!(LayoutService {
     layout_history(req: LayoutRef) -> Vec<LayoutVersion>;
     restore_layout(req: RestoreLayoutRequest) -> SavedLayout;
     layout_width(layout: Layout) -> Option<f32>;
+    set_layout_width_lock(req: SetLayoutWidthLockRequest) -> Layout;
     export_layout_png(req: ExportLayoutPngRequest) -> String;
 });
 

@@ -26,8 +26,11 @@
           "tracking": 0.0
         }
       ],
+      "context": null,
       "name": "Book",
+      "page": null,
       "preset": "book",
+      "roles": [],
       "widthLocked": true,
       "widthPx": null
     },
@@ -60,8 +63,11 @@
           "tracking": 0.0
         }
       ],
+      "context": null,
       "name": "Columns",
+      "page": null,
       "preset": "columns",
+      "roles": [],
       "widthLocked": true,
       "widthPx": null
     },
@@ -105,8 +111,11 @@
           "tracking": 0.0
         }
       ],
+      "context": null,
       "name": "Magazine",
+      "page": null,
       "preset": "magazine",
+      "roles": [],
       "widthLocked": true,
       "widthPx": null
     },
@@ -139,8 +148,11 @@
           "tracking": 100.0
         }
       ],
+      "context": null,
       "name": "Quote",
+      "page": null,
       "preset": "quote",
+      "roles": [],
       "widthLocked": true,
       "widthPx": null
     },
@@ -184,12 +196,15 @@
           "tracking": 50.0
         }
       ],
+      "context": null,
       "name": "Characters",
+      "page": null,
       "preset": "characters",
-      "widthLocked": true,
+      "roles": [],
+      "widthLocked": false,
       "widthPx": null
     },
-    "widthPx": 1584.0
+    "widthPx": null
   },
   {
     "id": "waterfall",
@@ -284,11 +299,14 @@
           "tracking": 0.0
         }
       ],
+      "context": null,
       "name": "Waterfall",
+      "page": null,
       "preset": "waterfall",
-      "widthLocked": true,
+      "roles": [],
+      "widthLocked": false,
       "widthPx": null
     },
-    "widthPx": 3168.0
+    "widthPx": null
   }
 ]

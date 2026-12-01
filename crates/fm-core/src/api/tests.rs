@@ -3825,13 +3825,19 @@ fn layout_width_is_the_core_width_and_the_mock_matches_it() {
     let mock = fm_api::mock::MockApi::new();
     let presets = lib.api.layout_presets().expect("presets");
     // The UI's MockApi (browser mode, e2e) must lay out at the same widths as the core.
-    for p in &presets {
-        let want = layout::layout_width(p);
-        assert!(want.is_some(), "{} starts locked", p.name);
-        assert_eq!(lib.api.layout_width(p.clone()).expect("width"), want);
-        let got = mock.layout_width(p.clone()).expect("mock width");
+    let mock_presets = mock.layout_presets().expect("mock presets");
+    assert_eq!(mock_presets.len(), presets.len());
+    for (p, m) in presets.iter().zip(&mock_presets) {
+        // The presets start as the mock's do, locked or following the window (E60.7).
+        assert_eq!(m.width_locked, p.width_locked, "{}", p.name);
+        let locked = layout::set_width_lock(p.clone(), true, None);
+        let want = layout::layout_width(&locked);
+        assert!(want.is_some(), "{} locks", p.name);
+        assert_eq!(lib.api.layout_width(locked.clone()).expect("width"), want);
+        let got = mock.layout_width(locked).expect("mock width");
         assert!((got.unwrap() - want.unwrap()).abs() < 0.01, "{}", p.name);
     }
+    assert_eq!(presets.iter().filter(|p| p.width_locked).count(), 4);
     let mut edge = presets[0].clone();
     for w in [None, Some(5.0), Some(900.0), Some(1.0e9), Some(f32::NAN)] {
         edge.width_px = w;
@@ -3849,6 +3855,90 @@ fn layout_width_is_the_core_width_and_the_mock_matches_it() {
     edge.width_locked = false;
     assert_eq!(lib.api.layout_width(edge.clone()).expect("core"), None);
     assert_eq!(mock.layout_width(edge).expect("mock"), None);
+}
+
+#[test]
+fn the_width_lock_is_the_cores_and_the_mock_matches_it() {
+    use fm_api::layout::SetLayoutWidthLockRequest;
+    let lib = Lib::new("api-layout-width-lock");
+    let mock = fm_api::mock::MockApi::new();
+    let book = lib.api.layout_presets().expect("presets").remove(0);
+    let mut fixed = book.clone();
+    fixed.width_px = Some(812.0);
+    let cases = [
+        // (layout, locked, number) -> the width px it keeps
+        (book.clone(), true, None, None),
+        (book.clone(), true, Some(640.0), Some(640.0)),
+        (fixed.clone(), false, Some(300.0), Some(812.0)),
+        (fixed.clone(), true, None, Some(812.0)),
+        (fixed.clone(), true, Some(5.0), Some(160.0)),
+        (fixed, true, Some(f32::NAN), Some(812.0)),
+    ];
+    for (layout, locked, width_px, want) in cases {
+        let req = SetLayoutWidthLockRequest {
+            layout,
+            locked,
+            width_px,
+        };
+        let core = lib.api.set_layout_width_lock(req.clone()).expect("core");
+        let m = mock.set_layout_width_lock(req).expect("mock");
+        assert_eq!(core.width_locked, locked, "{width_px:?}");
+        assert_eq!(core.width_px, want, "{width_px:?}");
+        assert_eq!(m, core, "{width_px:?}");
+    }
+}
+
+#[test]
+fn a_preset_file_the_user_has_is_kept_and_reset_gives_the_new_start() {
+    use fm_api::layout::{LayoutPreset, LayoutRef, RevertLayoutRequest};
+    let lib = Lib::new("api-layout-preset-start");
+    // The file as an older version wrote it, before the app first lists the
+    // layouts: Waterfall locked at the readable width.
+    let mut old = layout::preset(LayoutPreset::Waterfall);
+    assert!(!old.width_locked, "a new Waterfall starts at Fit");
+    old.width_locked = true;
+    let dir = lib.paths.layouts_dir();
+    std::fs::create_dir_all(&dir).expect("dir");
+    std::fs::write(
+        dir.join("waterfall.json"),
+        serde_json::to_string_pretty(&old).expect("json"),
+    )
+    .expect("old file");
+    lib.api.list_layouts().expect("list");
+    let fresh = lib
+        .api
+        .get_layout(LayoutRef {
+            id: "characters".into(),
+        })
+        .expect("characters");
+    assert!(
+        !fresh.layout.width_locked,
+        "a preset written now starts at Fit"
+    );
+    let kept = lib
+        .api
+        .get_layout(LayoutRef {
+            id: "waterfall".into(),
+        })
+        .expect("read");
+    assert!(kept.layout.width_locked, "the user's file is not rewritten");
+    let reset = lib
+        .api
+        .revert_layout(RevertLayoutRequest {
+            id: "waterfall".into(),
+            to_original: true,
+        })
+        .expect("reset");
+    assert!(!reset.layout.width_locked, "Reset gives the new start");
+    assert_eq!(reset.layout.width_px, None);
+    let book = lib
+        .api
+        .revert_layout(RevertLayoutRequest {
+            id: "book".into(),
+            to_original: true,
+        })
+        .expect("reset book");
+    assert!(book.layout.width_locked);
 }
 
 #[test]

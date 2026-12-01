@@ -162,21 +162,17 @@ function textLayoutsSetup() {
   const widthLocked = computed(() => draft.value?.widthLocked !== false);
 
   /**
-   * Locks or unlocks the draft's width. Locking keeps `widthPx`, the width the text has on
-   * screen at that moment, so later window resizes do not change it; unlocking keeps the
-   * chosen width in the layout for the next lock. The width goes through the core's
-   * `clampLayout`.
+   * Locks or unlocks the draft's width through the core's `setLayoutWidthLock` (E60.7):
+   * unlocking keeps the fixed width, locking without `widthPx` returns to it (the readable
+   * width when never fixed), and a `widthPx` given with the lock wins.
    */
   async function setWidthLock(locked: boolean, widthPx: number | null = null): Promise<void> {
     const layout = draft.value;
     if (!layout) return;
-    const asked: Layout = {
-      ...layout,
-      blocks: [],
-      widthLocked: locked,
-      widthPx: locked && widthPx !== null ? widthPx : (layout.widthPx ?? null),
-    };
-    const clamped = await run(() => useClient().clampLayout(asked));
+    const asked: Layout = { ...toRaw(layout), blocks: [] };
+    const clamped = await run(() =>
+      useClient().setLayoutWidthLock({ layout: asked, locked, widthPx }),
+    );
     if (!clamped || draft.value !== layout) return;
     layout.widthLocked = clamped.widthLocked ?? true;
     layout.widthPx = clamped.widthPx ?? null;

@@ -212,6 +212,7 @@ routes! {
     layout_history(req),
     restore_layout(req),
     layout_width(layout),
+    set_layout_width_lock(req),
     export_layout_png(req),
     // comparisons
     list_comparisons(),

@@ -4926,6 +4926,20 @@ export type SetExport = {
 /**  A project set: fonts activated together. */
 export type SetId = number;
 
+/**  Locks or unlocks a layout's width (E60.7). */
+export type SetLayoutWidthLockRequest = {
+	/**  The layout to change. */
+	layout: Layout,
+	/**  Lock (a fixed width) or unlock (the text follows the window). */
+	locked: boolean,
+	/**
+	 *  The width to lock at in CSS pixels; it wins over the layout's own. None
+	 *  returns to the width the layout was fixed at, or the readable width when
+	 *  it was never fixed. Ignored when unlocking.
+	 */
+	widthPx?: number | null,
+};
+
 /**  Pause or resume a source. */
 export type SetSourcePausedRequest = {
 	/**  The source. */
