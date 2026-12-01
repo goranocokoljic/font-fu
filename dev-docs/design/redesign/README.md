@@ -12,7 +12,7 @@ Boards 1, 2 and 3 have several states. Each state is a Tweak, so an export is re
 3. **Share › Export** the board as PNG at 2× and save it under the file name in the table.
 4. Put the files in this folder; fill in the export date at the bottom.
 
-Boards 4, 5 and 6 have one state each: export them as they are. Board 7 (Compare) has three states, set by its height, mode and toast tweaks; board 8 (Letters) has four, set by its state tweak; boards 9–11 have one, three and one. Board 12 (Preview options) is 1120 px wide, so its exports are 2240 px; its two popover files are the popover alone, cropped (848 px). Board 14 (Duplicates) has nine states, set by its state tweak; its second board, the ways in, has one state and is 1280 px wide, so its export is 2560 px. Board 15 (Settings) has eight states and board 16 (Problems) two, each set by its state tweak. Boards 17 (file `PolishFamily`), 18 (`PolishRatings`) and 19 (`PolishLayout`) are in the canvas's last row, "Polish: sizes, ratings, the Layout pane (E60)": board 17 has two states (its section tweak: Styles, Text; leave the two size tweaks at 132 and 38), board 18 one, board 19 four (its state tweak).
+Boards 4, 5 and 6 have one state each: export them as they are. Board 7 (Compare) has three states, set by its height, mode and toast tweaks; board 8 (Letters) has four, set by its state tweak; boards 9–11 have one, three and one. Board 12 (Preview options) is 1120 px wide, so its exports are 2240 px; its two popover files are the popover alone, cropped (848 px). Board 14 (Duplicates) has nine states, set by its state tweak; its second board, the ways in, has one state and is 1280 px wide, so its export is 2560 px. Board 15 (Settings) has eight states and board 16 (Problems) two, each set by its state tweak. Boards 17 (file `PolishFamily`), 18 (`PolishRatings`) and 19 (`PolishLayout`) are in the canvas's last row, "Polish: sizes, ratings, the Layout pane (E60)": board 17 has two states (its section tweak: Styles, Text; leave the two size tweaks at 132 and 38), board 18 one, board 19 four (its state tweak). Board 20 (file `Filters`) stands in the same row and has three states (its state tweak).
 
 ## The files
 
@@ -90,9 +90,12 @@ Boards 4, 5 and 6 have one state each: export them as they are. Board 7 (Compare
 | `19-layout-fit.png` | 19 | state = Fit | Fit pressed, the field faded, the page as wide as the pane, no handles | E60.8 |
 | `19-layout-block-settings.png` | 19 | state = Block settings open | the popover from the body block's chip: Size and spacing, Paragraph, Layout | E60.9 |
 | `19-layout-tips.png` | 19 | state = Tips open | the floating "Working on the page" list under the tips button | E60.10 |
+| `20-filters.png` | 20 · Filters | state = Features folded | the drawer open over the sidebar: head with "3 chosen", groups divided by hairlines, pill chips, Features folded, the foot with the result and the two buttons; "Clear all" after the last chip of the top line | E61.2, E61.3, E61.4 |
+| `20-filters-features-open.png` | 20 | state = Features open | Features open: the named features, "Stylistic sets and variants" folded under them | E61.4 |
+| `20-filters-naming.png` | 20 | state = Naming the smart collection | the foot as the name field with Cancel and Save | E61.3 |
 
 A UI story is reviewed against its image, not against the previous screenshot. The boards show
 the light theme at 1440 wide; the dark theme, compact density and narrow windows follow the
 design-system rules in dev-docs/redesign/DESIGN.md.
 
-Export date: 2026-11-10 (`8-letters-like.png`: 2026-11-11; `2-family-waterfall.png`: 2026-11-15; board 12: 2026-11-17; board 13: 2026-11-18; board 14: 2026-11-20; boards 15 and 16 and `14-duplicates-entry.png` again: 2026-11-26; boards 17, 18 and 19: 2026-12-01).
+Export date: 2026-11-10 (`8-letters-like.png`: 2026-11-11; `2-family-waterfall.png`: 2026-11-15; board 12: 2026-11-17; board 13: 2026-11-18; board 14: 2026-11-20; boards 15 and 16 and `14-duplicates-entry.png` again: 2026-11-26; boards 17, 18 and 19: 2026-12-01; board 20: 2026-12-02).

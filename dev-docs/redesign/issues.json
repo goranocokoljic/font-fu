@@ -2977,6 +2977,99 @@
           ]
         }
       ]
+    },
+    {
+      "id": "E61",
+      "title": "Filters polished: a drawer with real buttons and Features folded, Clear all in the top line, and no Letters in the catalogs",
+      "phase": 3,
+      "track": "ui",
+      "milestone": "Launch",
+      "depends": [
+        "E60"
+      ],
+      "labels": [
+        "launch"
+      ],
+      "summary": "Four things the owner hit (1 Dec 2026); board 20 of the concept canvas is the target for the filters. (1) The catalog views (Google Fonts, Fontshare, Adobe) offer the Letters sample and 'Match by letters', but the letter shapes are known only for fonts in the library: in a catalog the picker narrows the library's search, not the catalog's list, so it does nothing there. It goes from the catalog views. (2) In the filters drawer 'Clear filters' and 'Save as smart collection' are two quiet text links at the top (`.link` in FilterChips.vue). They become real buttons in a foot that does not scroll away. (3) Clearing every filter needs the drawer. A 'Clear all' button stands after the last chip of the top line. (4) The drawer is a plain stack of labels and chips, and Features always shows its named features with only 'Stylistic sets and variants' behind an expander. The drawer gets a head, hairlines between the groups, pill chips and a count of what is chosen; Features is one folded row, folded by default, with 'Stylistic sets and variants' folded inside it as today. Every story is frontend only: no fm-api type and no core logic changes (if a story finds it needs one, stop and ask).",
+      "stories": [
+        {
+          "id": "E61.1",
+          "title": "No Letters in the catalog views",
+          "size": "S",
+          "track": "ui",
+          "depends": [],
+          "criteria": [
+            "in a catalog view (`CATALOG_VIEW`: Google Fonts, Fontshare, Adobe Fonts) the sample menu of the toolbar and of Preview options does not list Letters, the letters in the field are not buttons and no letter picker opens; the library's views are not changed",
+            "the command 'Match by letters…' and its shortcut are off while a catalog view is shown: the command palette does not offer it there, and the shortcut sheet says it is for the library",
+            "a catalog view that was left on Letters (a saved view preference from before) shows the pangram in the catalog's language, and the saved value is put right once; the library's own Letters preset and its letters are untouched by this",
+            "which samples a view offers is decided in one place (beside `SAMPLE_KINDS` or in `preview/applicability.ts`), not by a test of the view's name inside a component; a unit test covers the library and the catalog",
+            "the rule of E51.4 (a view mode a catalog cannot show is off, never hidden) is about the view switch and stays; DESIGN.md says that a sample a view cannot show is left out of the menu, because a menu's length moves nothing in the toolbar",
+            "strings no longer used are removed from every catalog; a Playwright spec on the mock opens a catalog, reads the sample menu and the command palette, and starts one with Letters saved; `catalog-toolbar.spec` and the a11y specs pass"
+          ]
+        },
+        {
+          "id": "E61.2",
+          "title": "Clear all in the top line, after the last filter",
+          "size": "S",
+          "track": "ui",
+          "depends": [],
+          "criteria": [
+            "board 20: while any filter is on (a chip of any kind: a facet, a language, a letter shape, a foundry, 'only', 'Renders your text'), a text button 'Clear all' stands after the last chip of the top line, after '+N' when chips are spilled; with no filter on it is not there and nothing keeps its room",
+            "it does what the drawer's Clear all does, through the same function: every filter off, the count line's switch too; the focus then goes to the Filters button, as it does when a chip is removed",
+            "it always fits: the measure that decides how many chips the row shows (`chipsThatFit`) counts its width, so chips spill into '+N' before the button is cut off; a unit test for the measure with the button",
+            "it is underlined text in the text colour, not a chip, so it does not read as one more filter; its accessible name says how many filters it clears ('Clear all 3 filters')",
+            "the command palette gains 'Clear all filters', enabled while a filter is on",
+            "strings in every catalog; a Playwright spec on the mock sets three filters, clears them from the top line with the drawer closed, and checks the button is gone and the list is whole again; `filters.spec` and the a11y specs pass in both themes"
+          ]
+        },
+        {
+          "id": "E61.3",
+          "title": "The filters drawer redesigned, with Clear all and Save as smart collection as buttons in its foot",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E61.2"
+          ],
+          "criteria": [
+            "board 20, state 'Features folded': the drawer is 344 px wide; its head reads 'Filters', then 'N chosen' in the quiet colour while a filter is on, then the close button; the body scrolls between the head and the foot",
+            "each group (Activation, Class, Language, Slant, and the rest in today's order) is its small-caps label and its chips, divided from the next by a hairline; a group with a filter on says 'N chosen' at the end of its label line; the chips are pills of one height with the count in the quiet colour, a chosen one filled with the accent as today; 'N more…' of Language stays a quiet text button after the chips",
+            "`UiDrawer` gains a `foot` slot that stays at the drawer's bottom edge with a hairline above it; other drawers are not changed",
+            "the foot's first line is the result, from the list's own count: 'N families match' and 'of M' at its end; it follows every change live and is a polite status for a screen reader",
+            "under it two `UiButton`s: 'Clear all' (secondary, at the start, disabled while no filter is on) and 'Save as smart collection' (primary, takes the rest of the width, disabled with its hint while no filter is chosen that a smart collection can keep); the two text links at the drawer's top are removed",
+            "state 'Naming the smart collection': Save turns the foot's buttons into the name field with its label, Cancel and Save; the field has the focus, Enter saves, Escape cancels and gives the focus back to the button; an error stands under the field with its code (E59.4); after a save the result line says 'Saved “name” as a smart collection.' and the sidebar lists it, as today",
+            "nothing about what a filter does changes: the same stores, the same requests; the drawer still opens from the Filters button and from '+N', slides as the motion table says and is usable at 667 × 467 CSS px and at 150 per cent interface size (the foot never covers the last group: the body scrolls)",
+            "strings in every catalog; DESIGN.md's rule for the filters drawer is written; `FilterChips` tests are updated; a Playwright spec on the mock clears from the foot, saves a smart collection by name and sees it in the sidebar; the a11y and contrast specs pass in both themes; it matches board 20 within the tolerance REVIEW.md sets"
+          ]
+        },
+        {
+          "id": "E61.4",
+          "title": "Features is one folded group, folded by default",
+          "size": "S",
+          "track": "ui",
+          "depends": [
+            "E61.3"
+          ],
+          "criteria": [
+            "board 20: Features is one row with a chevron, its label and the number of features at its end; a press, Enter or Space opens it; it is folded when the drawer opens for the first time and its state is a view preference kept across restarts",
+            "state 'Features open': under the row stand the named features as chips, and under them 'Stylistic sets and variants' as its own folded row, as it works today, also folded by default",
+            "a chosen feature is never hidden: while Features (or the inner row) is folded and one of its features is chosen, the row says 'N chosen' and the chosen chips stay shown under it",
+            "the two rows are the same component and look alike (`UiFoldButton` or what Settings uses to fold), with `aria-expanded` and `aria-controls`; the old `.expander` style goes",
+            "a Playwright spec on the mock opens the drawer, finds Features folded, opens it, chooses a feature, folds it and still sees the chip; reopening the app keeps the state; the a11y specs pass"
+          ]
+        },
+        {
+          "id": "E61.5",
+          "title": "Board 20: the exports",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [],
+          "criteria": [
+            "dev-docs/design/redesign/ gains, exported at 2×: `20-filters.png` (state = Features folded), `20-filters-features-open.png` (state = Features open) and `20-filters-naming.png` (state = Naming the smart collection); the README table already lists them, the export date is filled in",
+            "the owner confirms the two things the board adds that were not asked for: the result line in the drawer's foot and 'N chosen' beside a group"
+          ]
+        }
+      ]
     }
   ]
 }
