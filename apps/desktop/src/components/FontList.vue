@@ -267,6 +267,16 @@ watch(
 
 const ratings = useRatingsStore();
 
+/** The row under the pointer: an unrated family shows its five empty stars there (E60.2). */
+const pointed = ref<string | null>(null);
+/**
+ * Stars exist only where they can show: a rated family, the row under the pointer and the
+ * cursor row (CSS then shows the last two only on hover or focus). A style row has none.
+ */
+const hasStars = (row: ListRow, id: string): boolean =>
+  row.kind === 'family' &&
+  (row.family.rating != null || row.key === pointed.value || id === activeId.value);
+
 /** A star of a family row: rates the family (or clears it); the row is not selected. */
 function rate(row: ListRow, stars: number): void {
   void ratings.rateFamilies([row.family.id], stars);
@@ -320,6 +330,8 @@ function onToggle(row: ListRow): void {
         draggable="true"
         @click="onRowClick(item.row, $event)"
         @pointerdown="fontSwitch.prime(item.row)"
+        @pointermove="pointed = item.row.key"
+        @pointerleave="pointed = null"
         @dragstart="onRowDrag(item.row, $event)"
       >
         <span class="gutter" data-testid="row-gutter" aria-hidden="true"
@@ -391,7 +403,7 @@ function onToggle(row: ListRow): void {
             <span v-if="item.row.virtual" class="count">{{ t('list.pinned') }}</span>
             <span v-else class="weight" data-testid="row-weight">{{ item.face.weight }}</span>
           </template>
-          <template v-if="item.row.kind === 'family'" #end>
+          <template v-if="hasStars(item.row, item.id)" #end>
             <UiRating
               class="rating"
               data-testid="row-rating"

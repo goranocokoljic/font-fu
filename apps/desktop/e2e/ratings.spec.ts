@@ -32,6 +32,8 @@ const interRow = (page: Page) =>
     .getByRole('treeitem', { name: /^Inter, 1 style/ })
     .first();
 const stars = (scope: Locator) => scope.getByTestId('row-rating');
+/** The row's stars when they show a rating: none for an unrated row, shown or not. */
+const rated = (scope: Locator) => scope.locator('[data-testid="row-rating"][data-rated="true"]');
 
 /** The row's height and where its sample text starts. */
 async function geometry(row: Locator): Promise<{ height: number; sampleTop: number }> {
@@ -112,6 +114,39 @@ test('rates a family in List, sees it in Grid, Waterfall and on its page, and cl
   await expect(stars(interRow(page))).toHaveAttribute('aria-label', 'Not rated');
 });
 
+test('an expanded style row shows no stars of its own, in List and Waterfall', async ({ page }) => {
+  await open(page);
+  await page.goto('/?mockFaces=2&mockStyles=3#/');
+  const family = tree(page).locator('[role="treeitem"][aria-level="1"][aria-expanded]').first();
+  const key = (await family.getAttribute('data-key'))!;
+  await family.hover();
+  await stars(family).getByRole('button', { name: '3 stars' }).click();
+  await expect(stars(family)).toHaveAttribute('aria-label', 'Rated 3 of 5');
+  // Open the family: its styles are listed under it.
+  await family.click();
+  await page.keyboard.press('ArrowRight');
+  await expect(family).toHaveAttribute('aria-expanded', 'true');
+  const styles = tree(page).locator('[role="treeitem"][aria-level="2"]');
+  await expect(styles.first()).toBeVisible();
+  expect(await styles.count()).toBeGreaterThan(1);
+  await styles.first().hover();
+  await expect(styles.first().locator('.sample').first()).toBeVisible();
+  await expect(styles.getByTestId('row-rating')).toHaveCount(0);
+  await expect(stars(family)).toHaveAttribute('aria-label', 'Rated 3 of 5');
+
+  // The Waterfall shows the open family's styles as blocks of their own: no stars there either.
+  await modeButton(page, 'Waterfall').click();
+  const fall = page.getByRole('tree', { name: 'Font waterfall' });
+  const blocks = fall.locator('[role="treeitem"][aria-level="2"]');
+  await expect(blocks.first()).toBeVisible();
+  await blocks.first().hover();
+  await expect(blocks.getByTestId('row-rating')).toHaveCount(0);
+  await expect(fall.locator(`[data-key="${key}"]`).getByTestId('row-rating')).toHaveAttribute(
+    'aria-label',
+    'Rated 3 of 5',
+  );
+});
+
 test('keys 1 to 5 rate the selected families and 0 clears, with the focus in a font view', async ({
   page,
 }) => {
@@ -131,8 +166,8 @@ test('keys 1 to 5 rate the selected families and 0 clears, with the focus in a f
   await expect(modeButton(page, 'List')).toHaveAttribute('aria-pressed', 'true');
 
   await page.keyboard.press('0');
-  await expect(stars(first)).toHaveAttribute('aria-label', 'Not rated');
-  await expect(stars(second)).toHaveAttribute('aria-label', 'Not rated');
+  await expect(rated(first)).toHaveCount(0);
+  await expect(rated(second)).toHaveCount(0);
 
   // In a text field the keys type.
   const search = page.getByRole('searchbox').first();
@@ -140,7 +175,7 @@ test('keys 1 to 5 rate the selected families and 0 clears, with the focus in a f
   await page.keyboard.press('5');
   await expect(search).toHaveValue('5');
   await search.fill('');
-  await expect(stars(first)).toHaveAttribute('aria-label', 'Not rated');
+  await expect(rated(first)).toHaveCount(0);
 
   // Grid takes the keys too.
   await modeButton(page, 'Grid').click();
