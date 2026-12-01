@@ -640,7 +640,8 @@
   },
   "textLayout": {
     "groupView": "Affichage",
-    "actionWidthLock": "Verrouiller ou déverrouiller la largeur de la mise en page",
+    "actionWidthFit": "Largeur de la mise en page : ajuster au panneau",
+    "actionWidthFixed": "Largeur de la mise en page : fixe",
     "region": "Mise en page",
     "regionNamed": "Mise en page {name}",
     "loadFailed": "Impossible de charger cette police.",
@@ -675,7 +676,10 @@
       "duplicated": "Dupliquée sous « {name} ».",
       "wasReset": "Préréglage d’origine rétabli.",
       "restored": "Version {number} restaurée."
-    }
+    },
+    "edgeStart": "Largeur de la page, bord gauche",
+    "edgeEnd": "Largeur de la page, bord droit",
+    "edgeValue": "{width} px"
   },
   "blocks": {
     "block": "Bloc",
@@ -956,11 +960,11 @@
       "pane": "Panneau de mise en page",
       "fonts": "Polices",
       "fontsTitle": "Afficher la liste des polices par-dessus la mise en page",
-      "prev": "Police précédente",
-      "next": "Police suivante",
       "width": "Largeur",
-      "widthPx": "{width} px",
-      "widthAuto": "Fenêtre"
+      "widthFit": "Ajuster",
+      "widthFixed": "Fixe",
+      "widthField": "Largeur de la mise en page en pixels",
+      "px": "px"
     },
     "unreadable": "{name} (illisible)",
     "compareTitle": "Ouvrir Comparer ; {chord} lance une nouvelle comparaison avec la police sélectionnée",

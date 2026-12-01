@@ -402,8 +402,8 @@ describe('FontLayout block properties (E12.3)', () => {
     w.unmount();
   });
 
-  describe('width lock', () => {
-    async function locking() {
+  describe('width (E12.4, E60.8)', () => {
+    async function locking(extra: Record<string, unknown> = {}) {
       setActivePinia(createPinia());
       setClient(createMockClient());
       const store = useTextLayoutsStore();
@@ -414,41 +414,181 @@ describe('FontLayout block properties (E12.3)', () => {
           face: inter,
           width: 500,
           setWidthLock: store.setWidthLock,
+          ...extra,
         },
         attachTo: document.body,
       });
       await flushPromises();
       return { w, store };
     }
-    const lock = (w: Awaited<ReturnType<typeof locking>>['w']) =>
-      w.get('[data-testid="layout-width-lock"]');
-    const page = (w: Awaited<ReturnType<typeof locking>>['w']) =>
-      w.get('[data-testid="layout-page"]').element as HTMLElement;
+    type W = Awaited<ReturnType<typeof locking>>['w'];
+    const lock = (w: W) => w.get('[data-testid="layout-width-lock"]');
+    const page = (w: W) => w.get('[data-testid="layout-page"]').element as HTMLElement;
 
-    it('is a labelled toggle button that sets the text at the locked width', async () => {
-      const { w } = await locking();
+    it('in the Studio is a labelled toggle button that sets the text at the locked width', async () => {
+      const { w, store } = await locking({ bare: true });
       expect(lock(w).element.tagName).toBe('BUTTON');
       expect(lock(w).attributes('aria-label')).toBe('Lock width');
       expect(lock(w).attributes('aria-pressed')).toBe('true');
       expect(page(w).classList.contains('locked')).toBe(true);
       expect(page(w).style.getPropertyValue('--fm-layout-width')).toBe('500px');
-      w.unmount();
-    });
-
-    it('unlocks and locks again through the store; the palette lists it', async () => {
-      const { w, store } = await locking();
-      const commands = useCommandsStore();
-      expect(commands.actions.some((a) => a.id === 'view.layoutWidthLock')).toBe(true);
       await lock(w).trigger('click');
       await flushPromises();
       expect(store.draft!.widthLocked).toBe(false);
+      w.unmount();
+    });
+
+    it('has no width button outside the Studio: the Layout pane has its Width control', async () => {
+      const { w } = await locking();
+      expect(w.find('[data-testid="layout-width-lock"]').exists()).toBe(false);
+      w.unmount();
+    });
+
+    it('the palette has Fit and Fixed; Fixed returns to the width the layout kept', async () => {
+      const { w, store } = await locking();
+      const commands = useCommandsStore();
+      const ids = commands.actions.map((a) => a.id);
+      expect(ids).toContain('view.layoutWidthFit');
+      expect(ids).toContain('view.layoutWidthFixed');
+      expect(ids).not.toContain('view.layoutWidthLock');
+      await store.setWidthLock(true, 640);
       await w.setProps({ layout: store.draft });
-      expect(lock(w).attributes('aria-pressed')).toBe('false');
+      expect(commands.run('view.layoutWidthFit')).toBe(true);
+      await flushPromises();
+      expect(store.draft!.widthLocked).toBe(false);
+      expect(store.draft!.widthPx).toBe(640);
+      await w.setProps({ layout: store.draft });
       expect(page(w).classList.contains('locked')).toBe(false);
-      expect(commands.run('view.layoutWidthLock')).toBe(true);
+      expect(commands.run('view.layoutWidthFixed')).toBe(true);
       await flushPromises();
       expect(store.draft!.widthLocked).toBe(true);
+      expect(store.draft!.widthPx).toBe(640);
       w.unmount();
+    });
+
+    it('the first Fixed of a layout never fixed sends the width on screen; later ones none', async () => {
+      setActivePinia(createPinia());
+      const calls: [boolean, number | null][] = [];
+      const layout: Layout = { ...preset('book'), widthLocked: false, widthPx: null };
+      const w = mount(FontLayout, {
+        props: {
+          layout,
+          face: inter,
+          width: null,
+          setWidthLock: async (locked: boolean, px: number | null) => {
+            calls.push([locked, px]);
+          },
+        },
+        attachTo: document.body,
+      });
+      await flushPromises();
+      const cell = w.get('.cell').element as HTMLElement;
+      cell.getBoundingClientRect = () => ({ width: 612.7 }) as DOMRect;
+      const commands = useCommandsStore();
+      expect(commands.run('view.layoutWidthFixed')).toBe(true);
+      await flushPromises();
+      expect(calls).toEqual([[true, 612]]);
+      await w.setProps({ layout: { ...layout, widthPx: 700 } });
+      expect(commands.run('view.layoutWidthFixed')).toBe(true);
+      await flushPromises();
+      expect(calls[1]).toEqual([true, null]);
+      w.unmount();
+    });
+
+    describe('the page edges (framed)', () => {
+      const framed = (setWidthLock: (l: boolean, px: number | null) => Promise<void>) =>
+        locking({ framed: true, bounds: MOCK_LAYOUT_BOUNDS, setWidthLock });
+      const edge = (w: W, side: 'start' | 'end') => w.get(`[data-testid="layout-edge-${side}"]`);
+      /** jsdom has no PointerEvent; a MouseEvent with a pointerId does. */
+      function pointer(target: Element, type: string, x: number): void {
+        const e = new MouseEvent(type, { clientX: x, button: 0, bubbles: true });
+        Object.defineProperty(e, 'pointerId', { value: 1 });
+        target.dispatchEvent(e);
+      }
+      const range = MOCK_LAYOUT_BOUNDS.widthPx!;
+
+      it('are named separators with the core range, only while the width is fixed', async () => {
+        const { w } = await framed(async () => undefined);
+        for (const side of ['start', 'end'] as const) {
+          const e = edge(w, side);
+          expect(e.attributes('role')).toBe('separator');
+          expect(e.attributes('tabindex')).toBe('0');
+          expect(e.attributes('aria-valuemin')).toBe(String(range.min));
+          expect(e.attributes('aria-valuemax')).toBe(String(range.max));
+          expect(e.attributes('aria-valuenow')).toBe('500');
+        }
+        expect(edge(w, 'start').attributes('aria-label')).toBe('Page width, left edge');
+        expect(edge(w, 'end').attributes('aria-label')).toBe('Page width, right edge');
+        expect(w.emitted('shown-width')!.at(-1)).toEqual([500]);
+        await w.setProps({ layout: { ...preset('book'), widthLocked: false } });
+        expect(w.find('[data-testid="layout-edge-end"]').exists()).toBe(false);
+        // Without the core's width range there is nothing to clamp to: no edges.
+        await w.setProps({
+          layout: preset('book'),
+          bounds: { ...MOCK_LAYOUT_BOUNDS, widthPx: null },
+        });
+        expect(w.find('[data-testid="layout-edge-end"]').exists()).toBe(false);
+        w.unmount();
+      });
+
+      it('a drag shows the width live, centred, and saves it once when it ends', async () => {
+        const calls: (number | null)[] = [];
+        const { w } = await framed(async (_l, px) => {
+          calls.push(px);
+        });
+        const end = edge(w, 'end').element;
+        pointer(end, 'pointerdown', 100);
+        pointer(end, 'pointermove', 130);
+        await flushPromises();
+        // 30 px outward on one edge is 60 px of width: both sides move.
+        expect(page(w).style.getPropertyValue('--fm-layout-width')).toBe('560px');
+        expect(w.emitted('shown-width')!.at(-1)).toEqual([560]);
+        pointer(end, 'pointermove', 140);
+        await flushPromises();
+        expect(calls).toEqual([]);
+        pointer(end, 'pointerup', 140);
+        await flushPromises();
+        expect(calls).toEqual([580]);
+        w.unmount();
+      });
+
+      it('Escape during a drag puts the width back and saves nothing', async () => {
+        const calls: (number | null)[] = [];
+        const { w } = await framed(async (_l, px) => {
+          calls.push(px);
+        });
+        const start = edge(w, 'start').element;
+        pointer(start, 'pointerdown', 100);
+        pointer(start, 'pointermove', 80);
+        await flushPromises();
+        expect(page(w).style.getPropertyValue('--fm-layout-width')).toBe('540px');
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        expect(page(w).style.getPropertyValue('--fm-layout-width')).toBe('500px');
+        pointer(start, 'pointerup', 80);
+        await flushPromises();
+        expect(calls).toEqual([]);
+        w.unmount();
+      });
+
+      it('the arrow keys move the edge they are on, Shift ten steps', async () => {
+        const calls: (number | null)[] = [];
+        const { w } = await framed(async (_l, px) => {
+          calls.push(px);
+        });
+        const step = range.step!;
+        await edge(w, 'end').trigger('keydown', { key: 'ArrowRight' });
+        await flushPromises();
+        expect(calls).toEqual([500 + step]);
+        // The core's width comes back; the next key starts from it.
+        await w.setProps({ width: 500 + step });
+        // The start edge moved right: narrower, by ten steps with Shift.
+        await edge(w, 'start').trigger('keydown', { key: 'ArrowRight', shiftKey: true });
+        await edge(w, 'end').trigger('keydown', { key: 'ArrowUp' });
+        await flushPromises();
+        expect(calls).toEqual([500 + step, 500 + step - 10 * step]);
+        w.unmount();
+      });
     });
 
     it('has no lock button without a way to change the lock', async () => {
@@ -487,7 +627,7 @@ describe('FontLayout block properties (E12.3)', () => {
     }
   });
 
-  it('with unnamed, leaves the face name to the parent and keeps its help and lock (E50.3)', async () => {
+  it('with unnamed, leaves the face name to the parent and keeps its help (E50.3)', async () => {
     const named = await show('book');
     expect(named.get('.head').text()).toContain(inter.familyName);
     named.unmount();
@@ -505,7 +645,8 @@ describe('FontLayout block properties (E12.3)', () => {
     await flushPromises();
     expect(w.find('.head .name').exists()).toBe(false);
     expect(w.find('.head .style').exists()).toBe(false);
-    expect(w.find('[data-testid="layout-width-lock"]').exists()).toBe(true);
+    // The width is the Layout pane's control now (E60.8), not a button on the page.
+    expect(w.find('[data-testid="layout-width-lock"]').exists()).toBe(false);
     expect(w.find('.head button[aria-controls]').exists()).toBe(true);
     w.unmount();
   });

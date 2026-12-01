@@ -279,10 +279,21 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
 - **The Layout pane (board 19, E60.7 to E60.10; replaces the width button and the arrows of
   board 9):** the pane's bar reads face, Preset, Width, then at its end the tips button and
   Open in Studio. Width is a `UiSegmentedControl`, Fit or Fixed, with a `UiNumberField` in px:
-  Fit follows the pane (the field faded, typing in it switches to Fixed); Fixed keeps the
-  number, and going back to Fixed returns to the layout's own width, never the window's. In
-  Fixed the page's two side edges are drag handles; the page stays centred. There are no
-  previous and next buttons: the list beside the pane moves. Every block has a size chip at
+  Fit follows the pane and the field shows that width, faded; typing in it (or a step)
+  switches to Fixed at the number typed. Fixed keeps the number; going back to Fixed returns
+  to the layout's own width, never the window's, and only a layout never fixed takes the
+  width it has on screen (ADR 0032). The text stands on a white sheet on the neutral ground
+  (`--fm-studio-ground`), the size chips on the ground beside it. In Fixed the sheet's two
+  side edges are handles (`role="separator"`, named "Page width, left/right edge"): a drag
+  changes the width and the sheet stays centred, the field follows live, the width is saved
+  once when the drag ends and Escape puts it back; Left and Right move the edge the focus is
+  on by the core's step, ten with Shift. The range and the step are the core's
+  (`layoutBounds().widthPx`), never numbers in a component. A sheet wider than the pane
+  scrolls sideways and its start can always be reached. The command palette has "Layout
+  width: fit the pane" and "Layout width: fixed". There are no previous and next buttons: the
+  list beside the pane moves, and the narrow window keeps its Fonts button. The Studio is
+  unchanged: a context page has its own size and no width control, and a Studio panel without
+  a page keeps its floating `width` lock. Every block has a size chip at
   its start that is in view whenever the block is, whatever the page's width; it opens the
   block's settings in a `UiPopover` after the pattern of Preview options: a title, Reset,
   then Size and spacing, Paragraph and Layout under small-caps headings divided by hairlines,

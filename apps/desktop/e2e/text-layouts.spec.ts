@@ -145,14 +145,18 @@ test('the mode switch and the preset picker work from the keyboard and the palet
 
   // The toolbar never changes shape (E50.2): Tab goes from the mode buttons past Compare (off
   // with nothing pinned) to the size slider, no density toggle between them (E51.5), and the
-  // labelled picker is in the layout pane's head (E50.3). With no row under the cursor yet,
-  // Previous font is off, so Tab goes from the picker to Next font, then Studio.
+  // labelled picker is in the layout pane's head (E50.3). Tab goes from the picker through the
+  // Width (Fit, Fixed, the field; E60.8) to Studio: no previous and next buttons.
   await modeButton(page, 'Layout').focus();
   await page.keyboard.press('Tab');
   await expect(page.locator('header.toolbar').getByLabel('Size slider')).toBeFocused();
   await picker(page).focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Next font' })).toBeFocused();
+  await expect(widthMode(page, 'Fit')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(widthMode(page, 'Fixed')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(widthField(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Open in Studio' })).toBeFocused();
 
@@ -446,7 +450,13 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-const widthLock = (page: Page) => page.getByRole('button', { name: 'Lock width', exact: true });
+/** Fit or Fixed in the Layout pane's Width (E60.8). */
+const widthMode = (page: Page, name: 'Fit' | 'Fixed') =>
+  page
+    .getByRole('toolbar', { name: 'Layout pane' })
+    .getByRole('group', { name: 'Width' })
+    .getByRole('button', { name, exact: true });
+const widthField = (page: Page) => page.getByRole('textbox', { name: 'Layout width in pixels' });
 /** The rendered width of the text column of the first block, in CSS px. */
 const columnWidth = (region: Locator) =>
   blocks(region)
@@ -479,23 +489,24 @@ test('by default the layout is a readable width, centered, and a wider window do
   await modeButton(page, 'Layout').click();
   const book = layout(page, 'Book');
   await expect(book).toHaveAttribute('data-state', 'ready');
-  await expect(widthLock(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(widthMode(page, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
   // About 65–75 characters on a line of the 11 pt body block (its first line is indented).
   const chars = await charsOnALine(book, 1);
   expect(chars).toBeGreaterThanOrEqual(63);
   expect(chars).toBeLessThanOrEqual(77);
   const narrow = await columnWidth(book);
-  // Centered: as much room on the left of the text as on the right.
-  const page1 = await book.getByTestId('layout-page').boundingBox();
+  // Centered in the pane: as much room on the left of the text as on the right.
+  const pane = await book.evaluate((e) => ({
+    x: e.getBoundingClientRect().left,
+    w: e.clientWidth,
+  }));
   const cell = await blocks(book).nth(1).boundingBox();
-  const left = cell!.x - page1!.x;
-  const right = page1!.x + page1!.width - (cell!.x + cell!.width);
+  const left = cell!.x - pane.x;
+  const right = pane.x + pane.w - (cell!.x + cell!.width);
   expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
 
   await page.setViewportSize({ width: 2400, height: 800 });
-  await expect
-    .poll(() => book.getByTestId('layout-page').evaluate((e) => e.clientWidth))
-    .toBeGreaterThan(1200);
+  await expect.poll(() => book.evaluate((e) => e.clientWidth)).toBeGreaterThan(1200);
   expect(await columnWidth(book)).toBeCloseTo(narrow, 0);
   expect(await charsOnALine(book, 1)).toBe(chars);
 });
@@ -510,17 +521,18 @@ test('unlocking follows the window; locking again keeps the width it had through
   await expect(book).toHaveAttribute('data-state', 'ready');
   const locked = await columnWidth(book);
 
-  await widthLock(page).click();
-  await expect(widthLock(page)).toHaveAttribute('aria-pressed', 'false');
-  await expect.poll(() => columnWidth(book)).toBeGreaterThan(locked + 100);
+  await widthMode(page, 'Fit').click();
+  await expect(widthMode(page, 'Fit')).toHaveAttribute('aria-pressed', 'true');
+  // Wider than the readable width (the sheet's margins and the chips' columns take their room).
+  await expect.poll(() => columnWidth(book)).toBeGreaterThan(locked + 50);
   const wide = await columnWidth(book);
   await page.setViewportSize({ width: 1900, height: 800 });
   await expect.poll(() => columnWidth(book)).toBeGreaterThan(wide + 200);
   const atLock = await columnWidth(book);
 
   // Locked again: the width of that moment, kept through a narrower and a wider window.
-  await widthLock(page).click();
-  await expect(widthLock(page)).toHaveAttribute('aria-pressed', 'true');
+  await widthMode(page, 'Fixed').click();
+  await expect(widthMode(page, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
   // At the same window size the text keeps its width: it does not reflow.
   expect(Math.abs((await columnWidth(book)) - atLock)).toBeLessThanOrEqual(1);
   await page.setViewportSize({ width: 2300, height: 800 });
@@ -534,34 +546,60 @@ test('unlocking follows the window; locking again keeps the width it had through
   await expect(action(page, 'Save')).toBeDisabled();
 });
 
-test('the width lock works from the keyboard and the command palette', async ({ page }) => {
+test('Fit and Fixed work from the keyboard and the command palette (E60.8)', async ({ page }) => {
   await open(page);
   await modeButton(page, 'Layout').click();
   await expect(layout(page, 'Book')).toHaveAttribute('data-state', 'ready');
-  const lock = widthLock(page);
-  await lock.focus();
-  await expect(lock).toBeFocused();
+  await widthMode(page, 'Fit').focus();
   await page.keyboard.press('Enter');
-  await expect(lock).toHaveAttribute('aria-pressed', 'false');
+  await expect(widthMode(page, 'Fit')).toHaveAttribute('aria-pressed', 'true');
+  await widthMode(page, 'Fixed').focus();
   await page.keyboard.press('Space');
-  await expect(lock).toHaveAttribute('aria-pressed', 'true');
+  await expect(widthMode(page, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
 
+  // The palette's one 'lock width' entry is two: Fit and Fixed.
   await page.keyboard.press('ControlOrMeta+k');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
-  await page.keyboard.type('Lock or unlock the layout width');
-  await expect(palette.getByRole('option').first()).toContainText(
-    'Lock or unlock the layout width',
-  );
+  await page.keyboard.type('Layout width: fit the pane');
+  await expect(palette.getByRole('option').first()).toContainText('Layout width: fit the pane');
   await page.keyboard.press('Enter');
-  await expect(lock).toHaveAttribute('aria-pressed', 'false');
+  await expect(widthMode(page, 'Fit')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('Layout width: fixed');
+  await expect(palette.getByRole('option').first()).toContainText('Layout width: fixed');
+  await page.keyboard.press('Enter');
+  await expect(widthMode(page, 'Fixed')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('Lock or unlock the layout width');
+  await expect(
+    palette.getByRole('option').filter({ hasText: 'Lock or unlock the layout width' }),
+  ).toHaveCount(0);
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`the width lock button is outlined at 3:1 or more (${scheme})`, async ({ page }) => {
+  test(`the width field and the page edges reach 3:1 (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1800, height: 800 });
     await open(page);
     await modeButton(page, 'Layout').click();
-    expect(await borderContrast(widthLock(page))).toBeGreaterThanOrEqual(3);
+    expect(await borderContrast(page.getByTestId('layout-width-field'))).toBeGreaterThanOrEqual(3);
+    // The grip of an edge against the sheet it lies on.
+    const grip = page.getByTestId('layout-edge-end').locator('.grip');
+    const ratio = await grip.evaluate((el) => {
+      const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+      const lum = (c: string) => {
+        const [r, g, b] = rgb(c).map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const paper = el.closest('[data-testid="layout-page"]')!.querySelector('.paper')!;
+      const a = lum(getComputedStyle(el).backgroundColor);
+      const b = lum(getComputedStyle(paper).backgroundColor);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(3);
   });
 }
 
@@ -609,7 +647,9 @@ test('dragging a block sizes it sideways and spaces its lines up and down; Escap
   });
 
   const box = (await block.boundingBox())!;
-  const x = box.x + box.width / 2;
+  // Near the block's start: the page starts at the pane's start (E60.8), its middle may be
+  // further than the pane shows.
+  const x = box.x + 60;
   const y = box.y + 10;
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -627,9 +667,9 @@ test('dragging a block sizes it sideways and spaces its lines up and down; Escap
 
   // Escape during a drag puts the starting values back.
   const b3 = (await block.boundingBox())!;
-  await page.mouse.move(b3.x + b3.width / 2, b3.y + 10);
+  await page.mouse.move(b3.x + 60, b3.y + 10);
   await page.mouse.down();
-  await page.mouse.move(b3.x + b3.width / 2 + 100, b3.y - 40, { steps: 6 });
+  await page.mouse.move(b3.x + 60 + 100, b3.y - 40, { steps: 6 });
   await expect(sizeBadge(block)).toHaveText('106 pt · 1.95');
   await page.keyboard.press('Escape');
   await page.mouse.up();
@@ -641,7 +681,7 @@ test('dragging a block sizes it sideways and spaces its lines up and down; Escap
 
   // Clamped to the core's bounds: 8 pt and a line height of 0.1 at the least.
   const b2 = (await block.boundingBox())!;
-  const x2 = b2.x + b2.width / 2;
+  const x2 = b2.x + 60;
   const y2 = b2.y + 5;
   await page.mouse.move(x2, y2);
   await page.mouse.down();

@@ -639,7 +639,8 @@
   },
   "textLayout": {
     "groupView": "View",
-    "actionWidthLock": "Lock or unlock the layout width",
+    "actionWidthFit": "Layout width: fit the pane",
+    "actionWidthFixed": "Layout width: fixed",
     "region": "Layout",
     "regionNamed": "{name} layout",
     "loadFailed": "This font could not be loaded.",
@@ -674,7 +675,10 @@
       "duplicated": "Duplicated as “{name}”.",
       "wasReset": "Reset to the original preset.",
       "restored": "Version {number} restored."
-    }
+    },
+    "edgeStart": "Page width, left edge",
+    "edgeEnd": "Page width, right edge",
+    "edgeValue": "{width} px"
   },
   "blocks": {
     "block": "Block",
@@ -948,11 +952,11 @@
       "pane": "Layout pane",
       "fonts": "Fonts",
       "fontsTitle": "Show the font list over the layout",
-      "prev": "Previous font",
-      "next": "Next font",
       "width": "Width",
-      "widthPx": "{width} px",
-      "widthAuto": "Window"
+      "widthFit": "Fit",
+      "widthFixed": "Fixed",
+      "widthField": "Layout width in pixels",
+      "px": "px"
     },
     "unreadable": "{name} (cannot be read)",
     "compareTitle": "Open Compare; {chord} starts a new comparison with the selected font",

@@ -640,7 +640,8 @@
   },
   "textLayout": {
     "groupView": "Vista",
-    "actionWidthLock": "Bloquear ou desbloquear a largura do layout",
+    "actionWidthFit": "Largura do layout: ajustar ao painel",
+    "actionWidthFixed": "Largura do layout: fixa",
     "region": "Layout",
     "regionNamed": "Layout {name}",
     "loadFailed": "Não foi possível carregar este tipo de letra.",
@@ -675,7 +676,10 @@
       "duplicated": "Duplicado como «{name}».",
       "wasReset": "Reposta a predefinição original.",
       "restored": "Versão {number} restaurada."
-    }
+    },
+    "edgeStart": "Largura da página, lado esquerdo",
+    "edgeEnd": "Largura da página, lado direito",
+    "edgeValue": "{width} px"
   },
   "blocks": {
     "block": "Bloco",
@@ -956,11 +960,11 @@
       "pane": "Painel do layout",
       "fonts": "Tipos de letra",
       "fontsTitle": "Mostrar a lista de tipos de letra sobre o layout",
-      "prev": "Tipo de letra anterior",
-      "next": "Tipo de letra seguinte",
       "width": "Largura",
-      "widthPx": "{width} px",
-      "widthAuto": "Janela"
+      "widthFit": "Ajustar",
+      "widthFixed": "Fixa",
+      "widthField": "Largura do layout em píxeis",
+      "px": "px"
     },
     "unreadable": "{name} (não pode ser lido)",
     "compareTitle": "Abrir a comparação; {chord} inicia uma nova comparação com o tipo de letra selecionado",

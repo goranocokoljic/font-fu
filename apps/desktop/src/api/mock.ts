@@ -2638,6 +2638,7 @@ export const MOCK_LAYOUT_BOUNDS: LayoutBounds = {
   paragraphSpacingPt: { min: 0, max: 600, default: 0, step: 1, perPx: 0.5 },
   firstLineIndentEm: { min: 0, max: 20, default: 0, step: 0.5, perPx: 0.05 },
   columns: { min: 1, max: 3 },
+  widthPx: { min: 160, max: 20_000, default: 160, step: 10, perPx: 2 },
 };
 
 /** Clamps like `fm_core::layout`; a value that is not a finite number takes the default. */

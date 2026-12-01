@@ -102,6 +102,11 @@ pub const WIDTH_PX: Bounds = Bounds {
     max: 20_000.0,
     default: 160.0,
 };
+/// One arrow-key press on an edge of a fixed page (E60.8): 10 px of width.
+pub const WIDTH_PX_STEP: f32 = 10.0;
+/// One pixel of drag on an edge of a fixed page: the page stays centred, so
+/// both edges move and the width grows by two.
+pub const WIDTH_PX_PER_PX: f32 = 2.0;
 
 /// Every preset, in the order the UI offers them.
 pub const PRESETS: [LayoutPreset; 6] = [
@@ -298,6 +303,7 @@ pub fn bounds() -> LayoutBounds {
             min: *COLUMNS.start(),
             max: *COLUMNS.end(),
         },
+        width_px: Some(range(WIDTH_PX, WIDTH_PX_STEP, WIDTH_PX_PER_PX)),
     }
 }
 

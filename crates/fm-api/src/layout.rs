@@ -196,6 +196,12 @@ pub struct LayoutBounds {
     pub first_line_indent_em: BlockRange,
     /// Columns a block flows into.
     pub columns: ColumnRange,
+    /// A fixed layout width in CSS pixels (E60.8): the Layout pane's Width field, its
+    /// page edges and their arrow keys stay inside it. `perPx` is the width one pixel of
+    /// drag on one edge adds (the page stays centred, so both sides move). None from a
+    /// core older than E60.8.
+    #[serde(default)]
+    pub width_px: Option<BlockRange>,
 }
 
 /// A layout: a list of text blocks, top to bottom.

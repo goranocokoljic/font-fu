@@ -3666,6 +3666,13 @@ fn layout_bounds_are_the_core_ranges_and_the_mock_matches_them() {
     let bounds = lib.api.layout_bounds().expect("bounds");
     assert_eq!(bounds, layout::bounds());
     assert_eq!(bounds.size_pt.max, 600.0);
+    // The Layout pane's Width (E60.8) clamps where `clamp_layout` does.
+    let width = bounds.width_px.expect("a width range");
+    assert_eq!(
+        (width.min, width.max),
+        (layout::WIDTH_PX.min, layout::WIDTH_PX.max)
+    );
+    assert!(width.step > 0.0 && width.per_px > 0.0);
     // The UI's MockApi (browser mode, e2e) must offer the same ranges as the core.
     let mock = fm_api::mock::MockApi::new();
     assert_eq!(mock.layout_bounds().expect("mock bounds"), bounds);

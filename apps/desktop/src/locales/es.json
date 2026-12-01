@@ -640,7 +640,8 @@
   },
   "textLayout": {
     "groupView": "Vista",
-    "actionWidthLock": "Bloquear o desbloquear la anchura de la composición",
+    "actionWidthFit": "Anchura de la composición: ajustar al panel",
+    "actionWidthFixed": "Anchura de la composición: fija",
     "region": "Composición",
     "regionNamed": "Composición {name}",
     "loadFailed": "No se pudo cargar esta fuente.",
@@ -675,7 +676,10 @@
       "duplicated": "Duplicada como “{name}”.",
       "wasReset": "Restablecida al preajuste original.",
       "restored": "Versión {number} restaurada."
-    }
+    },
+    "edgeStart": "Anchura de la página, borde izquierdo",
+    "edgeEnd": "Anchura de la página, borde derecho",
+    "edgeValue": "{width} px"
   },
   "blocks": {
     "block": "Bloque",
@@ -956,11 +960,11 @@
       "pane": "Panel de composición",
       "fonts": "Fuentes",
       "fontsTitle": "Mostrar la lista de fuentes sobre la composición",
-      "prev": "Fuente anterior",
-      "next": "Fuente siguiente",
       "width": "Anchura",
-      "widthPx": "{width} px",
-      "widthAuto": "Ventana"
+      "widthFit": "Ajustar",
+      "widthFixed": "Fija",
+      "widthField": "Anchura de la composición en píxeles",
+      "px": "px"
     },
     "unreadable": "{name} (no se puede leer)",
     "compareTitle": "Abrir Comparar; {chord} inicia una nueva comparación con la fuente seleccionada",
