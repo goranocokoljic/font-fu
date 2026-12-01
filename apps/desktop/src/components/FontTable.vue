@@ -8,8 +8,14 @@
 // the Columns menu (TableColumnsMenu, a ⋯ at the end of the header row) hides and
 // moves them by keyboard. The order of the families comes from the API
 // (`ListFamiliesRequest.order`).
+//
+// The Rating column (E60.3, board 18) shows a family's stars (UiRating, as the list does,
+// E60.2): a click rates the family and does not select the row. An unrated family shows a quiet
+// dash, and its five empty stars only under the pointer or at the cursor. A style row shows
+// nothing there: a rating is the family's.
 import UiBadge from './ui/UiBadge.vue';
 import UiChevron from './ui/UiChevron.vue';
+import UiRating from './ui/UiRating.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { ACTIONS, chordOf, formatChord } from '../keyboard/keymap';
 import type { FaceId } from '../api/types';
@@ -38,6 +44,7 @@ import { useFontListStore } from '../stores/fontList';
 import { useFontDragStore } from '../stores/fontDrag';
 import { useFontSwitchStore } from '../stores/fontSwitch';
 import { useLibraryStore } from '../stores/library';
+import { useRatingsStore } from '../stores/ratings';
 import { useViewsStore } from '../stores/views';
 import { t } from '../i18n';
 import ActivationDot from './ActivationDot.vue';
@@ -69,6 +76,7 @@ const fontSwitch = useFontSwitchStore();
 const fontDrag = useFontDragStore();
 const library = useLibraryStore();
 const views = useViewsStore();
+const ratings = useRatingsStore();
 
 /** Row and header height in CSS px. */
 const rowPx = TABLE_ROW_PX;
@@ -198,6 +206,25 @@ function onRowClick(row: ListRow, e: MouseEvent): void {
   viewport.value?.focus({ preventScroll: true });
 }
 
+// ---- The Rating column. ----
+
+/** The row under the pointer: an unrated family shows its five empty stars there. */
+const pointed = ref<string | null>(null);
+/**
+ * Stars exist only where they can show: a rated family, the row under the pointer and the
+ * cursor row (CSS shows the last two only on hover or focus, in place of the dash). A style row
+ * has neither.
+ */
+const hasStars = (row: ListRow, id: string): boolean =>
+  row.kind === 'family' &&
+  (row.family.rating != null || row.key === pointed.value || id === activeId.value);
+
+/** A star of a family row: rates the family (or clears it); the row is not selected. */
+function rate(row: ListRow, stars: number): void {
+  void ratings.rateFamilies([row.family.id], stars);
+  viewport.value?.focus({ preventScroll: true });
+}
+
 function onToggle(row: ListRow): void {
   if (row.kind === 'family') list.toggleExpanded(row.family.id);
   viewport.value?.focus({ preventScroll: true });
@@ -314,6 +341,8 @@ function cellOf(row: ListRow, id: ColumnId): Cell {
       return { text: (fam.tags ?? []).join(', ') };
     case 'notes':
       return { text: fam.notes ?? '' };
+    case 'rating':
+      return { text: fam.rating ? String(fam.rating) : '' };
   }
 }
 </script>
@@ -409,6 +438,8 @@ function cellOf(row: ListRow, id: ColumnId): Cell {
             draggable="true"
             @click="onRowClick(item.row, $event)"
             @pointerdown="fontSwitch.prime(item.row)"
+            @pointermove="pointed = item.row.key"
+            @pointerleave="pointed = pointed === item.row.key ? null : pointed"
             @dragstart="onRowDrag(item.row, $event)"
           >
             <div
@@ -451,6 +482,27 @@ function cellOf(row: ListRow, id: ColumnId): Cell {
                   :scope="item.row.kind === 'family' ? 'family' : 'face'"
                   @toggle="viewport?.focus({ preventScroll: true })"
                 />
+              </template>
+              <template v-else-if="col.id === 'rating'">
+                <template v-if="item.row.kind === 'family'">
+                  <UiRating
+                    v-if="hasStars(item.row, item.id)"
+                    class="rating"
+                    data-testid="cell-rating"
+                    size="sm"
+                    :focusable="false"
+                    :value="item.row.family.rating"
+                    @rate="rate(item.row, $event)"
+                  />
+                  <span
+                    v-if="item.row.family.rating == null"
+                    class="unrated"
+                    data-testid="cell-unrated"
+                  >
+                    <span aria-hidden="true">—</span>
+                    <span class="sr-only">{{ t('info.user.notRated') }}</span>
+                  </span>
+                </template>
               </template>
               <template v-else-if="isWeightLine(col.id)">
                 <span class="line" aria-hidden="true">
@@ -691,6 +743,26 @@ span.sort {
 }
 .mark.italic {
   background-color: var(--fm-bg);
+}
+/* The Rating column (E60.3): a rated family's stars always show; an unrated one's only under
+   the pointer or at the cursor, where they take the place of its quiet dash (board 18). */
+/* The stars take no height in their line (UiRating sm), so the cell takes the row's. */
+.td.col-rating {
+  align-self: stretch;
+}
+.rating[data-rated='false'] {
+  display: none;
+}
+.tr:hover .rating,
+.viewport:focus .tr.cursor .rating {
+  display: inline-flex;
+}
+.tr:hover .rating ~ .unrated,
+.viewport:focus .tr.cursor .rating ~ .unrated {
+  display: none;
+}
+.unrated {
+  color: var(--fm-muted);
 }
 /* A dragged row stays in place, faded, while its ghost travels (E44.2). */
 .tr.origin {

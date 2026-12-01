@@ -42,6 +42,7 @@ test("table mode shows the spec's columns for every family", async ({ page }) =>
     /Format/,
     /Version/,
     /Manufacturer/,
+    /Rating/,
     /Location/,
     /License/,
     /Date added/,

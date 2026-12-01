@@ -900,7 +900,8 @@
         "location": "location",
         "license": "license",
         "added": "date added",
-        "tags": "tags"
+        "tags": "tags",
+        "rating": "rating"
       },
       "byLike": "Sorted by",
       "like": "{glyph} like {family}",
@@ -1677,6 +1678,7 @@
     "added": "Date added",
     "tags": "Tags",
     "notes": "Notes",
+    "rating": "Rating",
     "badge": {
       "variable": "Variable",
       "color": "Color",

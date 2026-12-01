@@ -50,8 +50,11 @@ field has the usual keys. Right-click a text field (or press the `Menu` key or
 Keys without `Ctrl` do not work while you type in a text box, so you can type an "a"
 in the search box.
 
-The stars at the end of a family's name line (at the top of a card in the grid) do the same
-with the pointer: click a star to rate the family, click its rating again to remove it.
+The stars at the end of a family's name line (at the top of a card in the grid, in the Rating
+column of the table) do the same with the pointer: click a star to rate the family, click its
+rating again to remove it. In the table, a family without a rating shows a dash; move the
+pointer over it to see the stars. Click the Rating header to sort: the first click puts the
+highest rating first, the second click the lowest. Families without a rating are always last.
 
 ## View modes
 

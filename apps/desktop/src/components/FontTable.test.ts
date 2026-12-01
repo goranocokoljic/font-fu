@@ -95,6 +95,7 @@ describe('FontTable', () => {
       'Format',
       'Version',
       'Manufacturer',
+      'Rating',
       'Location',
       'License',
       'Date added',
@@ -298,9 +299,9 @@ describe('TableColumnsMenu', () => {
     });
     await menu.get('button').trigger('click');
     const box = menu.get(
-      'input[type="checkbox"]#' + CSS.escape(menu.findAll('input')[8]!.element.id),
+      'input[type="checkbox"]#' + CSS.escape(menu.findAll('input')[9]!.element.id),
     );
-    expect(menu.findAll('label')[8]!.text()).toBe('Location');
+    expect(menu.findAll('label')[9]!.text()).toBe('Location');
     await box.setValue(false);
     await flushPromises();
     expect(headers(t).join()).not.toContain('Location');

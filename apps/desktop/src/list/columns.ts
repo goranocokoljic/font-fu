@@ -25,6 +25,7 @@ export type ColumnId =
   | 'format'
   | 'version'
   | 'manufacturer'
+  | 'rating'
   | 'location'
   | 'license'
   | 'added'
@@ -41,6 +42,8 @@ export interface Column {
   width: number;
   /** The name column always shows. */
   hideable: boolean;
+  /** The first click on the header sorts descending (the rating: highest first). */
+  descendingFirst: boolean;
 }
 
 /** A column whose label follows the UI language (`columns.<id>`). */
@@ -48,7 +51,7 @@ const column = (
   id: ColumnId,
   sortKey: FamilySortKey | null,
   width: number,
-  hideable = true,
+  { hideable = true, descendingFirst = false } = {},
 ): Column => ({
   id,
   get label() {
@@ -57,18 +60,22 @@ const column = (
   sortKey,
   width,
   hideable,
+  descendingFirst,
 });
 
 /** The spec's columns, in their default order. */
 export const COLUMNS: readonly Column[] = [
   column('activation', 'activation', 40),
-  column('name', 'name', 240, false),
+  column('name', 'name', 240, { hideable: false }),
   column('styleCount', 'styleCount', 72),
   column('weightLine', 'weight', 140),
   column('weightRange', 'weight', 96),
   column('format', 'format', 132),
   column('version', 'version', 120),
   column('manufacturer', 'manufacturer', 140),
+  // The family's stars (E60.3, board 18): five 24 px targets and the cell's padding. The first
+  // click sorts the highest rated first; unrated families come last either way (the API).
+  column('rating', 'rating', 144, { descendingFirst: true }),
   column('location', 'location', 200),
   column('license', 'license', 96),
   column('added', 'dateAdded', 112),
@@ -119,8 +126,12 @@ export function normalizeTable(raw: unknown): TableConfig {
   const order: ColumnId[] = [];
   for (const id of Array.isArray(r.order) ? r.order : [])
     if (isColumnId(id) && !order.includes(id)) order.push(id);
+  // A column the saved order lacks (one added since it was saved) goes right after the column
+  // it follows by default, wherever the user put that one: the rating after the manufacturer.
   COLUMNS.forEach((c, i) => {
-    if (!order.includes(c.id)) order.splice(Math.min(i, order.length), 0, c.id);
+    if (order.includes(c.id)) return;
+    const after = i === 0 ? -1 : order.indexOf(COLUMNS[i - 1]!.id);
+    order.splice(after + 1, 0, c.id);
   });
   const hidden = (Array.isArray(r.hidden) ? r.hidden : []).filter(
     (id, i, all): id is ColumnId =>
@@ -160,18 +171,21 @@ export function toggleColumn(config: TableConfig, id: ColumnId): TableConfig {
 }
 
 /**
- * A header click: ascending, then descending, then back to the default order. A
- * column that does not sort leaves the order as it is.
+ * A header click: ascending, then descending, then back to the default order; the rating
+ * column starts descending (highest first), then ascending. A column that does not sort
+ * leaves the order as it is.
  */
 export function cycleSort(config: TableConfig, id: ColumnId): TableConfig {
-  if (!columnById(id).sortKey) return config;
+  const col = columnById(id);
+  if (!col.sortKey) return config;
+  const first = col.descendingFirst;
   const s = config.sort;
   const sort: TableSort | null =
     s?.column !== id
-      ? { column: id, descending: false }
-      : s.descending
+      ? { column: id, descending: first }
+      : s.descending !== first
         ? null
-        : { column: id, descending: true };
+        : { column: id, descending: !first };
   return { ...config, sort };
 }
 
