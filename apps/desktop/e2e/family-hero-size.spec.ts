@@ -103,6 +103,35 @@ test('Ctrl+wheel over the specimen changes the size by steps; reset shows off th
   await page.close();
 });
 
+test('a WebKit pinch (gesture events, as WKWebView sends them) scales the size from its start', async ({
+  browser,
+}) => {
+  const page = await pageAt(browser, 'default');
+  const send = (type: string, scale: number) =>
+    hero(page).evaluate(
+      (el, [t, s]) => {
+        const e = Object.assign(new Event(t as string, { cancelable: true }), { scale: s });
+        el.dispatchEvent(e);
+        return e.defaultPrevented;
+      },
+      [type, scale] as const,
+    );
+  // The pinch belongs to the hero: the webview does not zoom the page.
+  expect(await send('gesturestart', 1)).toBe(true);
+  expect(await send('gesturechange', 1.5)).toBe(true);
+  // 132 × 1.5 = 198, on the 4 px steps: 200.
+  await expect(field(page)).toHaveValue('200');
+  await expect(hero(page)).toHaveCSS('font-size', '200px');
+  // Each change scales from where the pinch started, not from the last value.
+  await send('gesturechange', 0.5);
+  await expect(field(page)).toHaveValue('68');
+  await send('gestureend', 0.5);
+  // After the end a stray change does nothing.
+  await send('gesturechange', 2);
+  await expect(field(page)).toHaveValue('68');
+  await page.close();
+});
+
 test('the size is the same for every family and kept across a reload', async ({ browser }) => {
   const page = await pageAt(browser, 'default');
   await field(page).fill('180');
