@@ -1,0 +1,19 @@
+{
+  "id": "a-thing-shown-under-the-pointer-or-the-focus-needs-a-test-fo",
+  "title": "A thing shown under the pointer or the focus needs a test for each way in",
+  "category": "testing",
+  "rule": "When a criterion or the code shows something 'under the pointer or the focus' (row actions, stars, a hint), test the keyboard path as well as the hover: park the pointer away (mouse.move(0, 0)), focus the list or grid, move the cursor with the arrow keys and assert the thing shows on the cursor row, then blur and assert it hides again. A hover-only test stays green when the focus condition in the template or its `:focus .cursor` CSS rule is removed; check that this mutation fails the test.",
+  "rationale": "E60.3 (#768): the table's Rating cell shows empty stars for an unrated family under the pointer or at the focused cursor; the Playwright spec only hovered, so dropping `|| id === activeId.value` from `hasStars` or the `.viewport:focus .tr.cursor` rules left every test green (TST-1).",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    768
+  ],
+  "file_globs": [
+    "apps/desktop/e2e/**/*.spec.ts",
+    "apps/desktop/src/components/**/*.vue"
+  ],
+  "first_seen": "2026-12-01T13:21:16.479Z",
+  "last_seen": "2026-12-01T13:21:16.479Z"
+}
