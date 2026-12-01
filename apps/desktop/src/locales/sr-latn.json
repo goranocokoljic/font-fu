@@ -640,7 +640,8 @@
   },
   "textLayout": {
     "groupView": "Prikaz",
-    "actionWidthLock": "Zaključaj ili otključaj širinu preloma",
+    "actionWidthFit": "Širina preloma: prilagodi oknu",
+    "actionWidthFixed": "Širina preloma: fiksna",
     "region": "Prelom",
     "regionNamed": "Prelom „{name}“",
     "loadFailed": "Ovaj font nije moguće učitati.",
@@ -675,7 +676,10 @@
       "duplicated": "Duplirano kao „{name}“.",
       "wasReset": "Vraćeno na originalni šablon.",
       "restored": "Verzija {number} je vraćena."
-    }
+    },
+    "edgeStart": "Širina stranice, leva ivica",
+    "edgeEnd": "Širina stranice, desna ivica",
+    "edgeValue": "{width} px"
   },
   "blocks": {
     "block": "Blok",
@@ -956,11 +960,11 @@
       "pane": "Okno preloma",
       "fonts": "Fontovi",
       "fontsTitle": "Prikaži listu fontova preko preloma",
-      "prev": "Prethodni font",
-      "next": "Sledeći font",
       "width": "Širina",
-      "widthPx": "{width} px",
-      "widthAuto": "Prozor"
+      "widthFit": "Prilagodi",
+      "widthFixed": "Fiksno",
+      "widthField": "Širina preloma u pikselima",
+      "px": "px"
     },
     "unreadable": "{name} (nije moguće pročitati)",
     "compareTitle": "Otvori poređenje; {chord} započinje novo poređenje sa izabranim fontom",

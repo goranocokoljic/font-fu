@@ -14,6 +14,7 @@ import DragGhost from '../components/DragGhost.vue';
 import FilterChips from '../components/FilterChips.vue';
 import FontGrid from '../components/FontGrid.vue';
 import FontLayout from '../components/FontLayout.vue';
+import LayoutWidthControl from '../components/LayoutWidthControl.vue';
 import LayoutActions from '../components/LayoutActions.vue';
 import LayoutSplit from '../components/LayoutSplit.vue';
 import FontList from '../components/FontList.vue';
@@ -23,7 +24,6 @@ import WallCountLine from '../components/WallCountLine.vue';
 import LibraryViewsSidebar from '../components/LibraryViewsSidebar.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiEmptyState from '../components/ui/UiEmptyState.vue';
-import UiIconButton from '../components/ui/UiIconButton.vue';
 import { hasChosenFilters } from '../search/chips';
 import { useSourcesStore } from '../stores/sources';
 import { useUpdatesStore } from '../stores/updates';
@@ -211,15 +211,17 @@ watch(
   { immediate: true },
 );
 
-/** The pane's width: the locked width the core set, else it follows the window. */
-const widthLabel = computed(() =>
-  textLayouts.widthLocked && textLayouts.width !== null
-    ? t('home.split.widthPx', { width: String(Math.round(textLayouts.width)) })
-    : t('home.split.widthAuto'),
-);
-// The pane's previous and next buttons move the list's cursor, as the arrow keys do.
-const canPrev = computed(() => fontList.cursorIndex > 0);
-const canNext = computed(() => fontList.cursorIndex < fontList.rows.length - 1);
+// The pane's Width (E60.8): Fit or Fixed and the width the page has, which the page reports.
+// Fit and Fixed go through the page, which knows the width on screen for a first Fixed.
+const layoutView = ref<InstanceType<typeof FontLayout> | null>(null);
+const shownWidth = ref<number | null>(null);
+function setWidthMode(fixed: boolean): void {
+  void layoutView.value?.setFixed(fixed);
+}
+/** A typed width: Fixed at that number; the core clamps it. */
+function setLayoutWidth(px: number): void {
+  void textLayouts.setWidthLock(true, px);
+}
 
 function showPreset(p: LayoutPreset): void {
   views.setPreset(ALL_FONTS_VIEW, p);
@@ -715,23 +717,14 @@ async function openFace(face: FaceId): Promise<void> {
                     @update:model-value="views.setLayout(ALL_FONTS_VIEW, $event)"
                   />
                 </label>
-                <p class="width" data-testid="layout-width">
-                  {{ t('home.split.width') }} <span class="width-value">{{ widthLabel }}</span>
-                </p>
-                <span class="steps">
-                  <UiIconButton
-                    icon="chevronUp"
-                    :label="t('home.split.prev')"
-                    :disabled="!canPrev"
-                    @click="fontList.moveBy(-1)"
-                  />
-                  <UiIconButton
-                    icon="chevronDown"
-                    :label="t('home.split.next')"
-                    :disabled="!canNext"
-                    @click="fontList.moveBy(1)"
-                  />
-                </span>
+                <LayoutWidthControl
+                  v-if="shownLayout && !shownLayout.page"
+                  :fixed="textLayouts.widthLocked"
+                  :width="shownWidth"
+                  :range="textLayouts.bounds?.widthPx ?? null"
+                  @mode="setWidthMode"
+                  @width="setLayoutWidth"
+                />
                 <UiButton
                   class="studio"
                   :disabled="!canOpenStudio"
@@ -743,17 +736,20 @@ async function openFace(face: FaceId): Promise<void> {
               </template>
               <LayoutActions @opened="(id) => views.setLayout(ALL_FONTS_VIEW, id)" />
               <FontLayout
+                ref="layoutView"
                 :layout="shownLayout"
                 :face="layoutFace"
                 editable
                 fade-face
                 unnamed
+                framed
                 :bounds="textLayouts.bounds"
                 :set-props="textLayouts.setBlockProps"
                 :width="textLayouts.width"
                 :set-width-lock="textLayouts.setWidthLock"
                 @edit-text="textLayouts.setBlockText"
                 @settled="layoutSettled"
+                @shown-width="shownWidth = $event"
               />
             </LayoutSplit>
             <FontGrid
@@ -880,13 +876,12 @@ async function openFace(face: FaceId): Promise<void> {
 .browse :deep([data-family-name]:hover) {
   text-decoration: underline;
 }
-/* The Layout pane's head (E50.3): the face, the preset, the width, prev/next, then the Studio
-   at its own end. */
+/* The Layout pane's head (E50.3, E60.8): the face, the preset, the width, then the Studio at
+   its own end. */
 .studio {
   margin-inline-start: auto;
 }
-.face,
-.width {
+.face {
   display: flex;
   align-items: baseline;
   gap: var(--fm-space-2);
@@ -896,17 +891,8 @@ async function openFace(face: FaceId): Promise<void> {
 .face-name {
   font-weight: 600;
 }
-.face-style,
-.width {
+.face-style {
   color: var(--fm-muted);
-}
-.width-value {
-  color: var(--fm-fg);
-  font-variant-numeric: tabular-nums;
-}
-.steps {
-  display: inline-flex;
-  gap: var(--fm-space-1);
 }
 .preset {
   display: flex;

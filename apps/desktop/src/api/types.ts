@@ -3550,6 +3550,13 @@ export type LayoutBounds = {
 	firstLineIndentEm: BlockRange,
 	/**  Columns a block flows into. */
 	columns: ColumnRange,
+	/**
+	 *  A fixed layout width in CSS pixels (E60.8): the Layout pane's Width field, its
+	 *  page edges and their arrow keys stay inside it. `perPx` is the width one pixel of
+	 *  drag on one edge adds (the page stays centred, so both sides move). None from a
+	 *  core older than E60.8.
+	 */
+	widthPx?: BlockRange | null,
 };
 
 /**  A layout template file in the layouts folder, as the list shows it (E12.5). */

@@ -6201,6 +6201,13 @@ const MOCK_LAYOUT_BOUNDS: LayoutBounds = LayoutBounds {
         per_px: 0.05,
     },
     columns: ColumnRange { min: 1, max: 3 },
+    width_px: Some(BlockRange {
+        min: MOCK_WIDTH_PX.0,
+        max: MOCK_WIDTH_PX.1,
+        default: MOCK_WIDTH_PX.0,
+        step: 10.0,
+        per_px: 2.0,
+    }),
 };
 
 impl LayoutService for MockApi {

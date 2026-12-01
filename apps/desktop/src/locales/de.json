@@ -639,7 +639,8 @@
   },
   "textLayout": {
     "groupView": "Ansicht",
-    "actionWidthLock": "Layoutbreite sperren oder freigeben",
+    "actionWidthFit": "Layoutbreite: an den Bereich anpassen",
+    "actionWidthFixed": "Layoutbreite: fest",
     "region": "Layout",
     "regionNamed": "Layout {name}",
     "loadFailed": "Diese Schrift konnte nicht geladen werden.",
@@ -674,7 +675,10 @@
       "duplicated": "Dupliziert als „{name}“.",
       "wasReset": "Auf die Originalvorlage zurückgesetzt.",
       "restored": "Version {number} wiederhergestellt."
-    }
+    },
+    "edgeStart": "Seitenbreite, linker Rand",
+    "edgeEnd": "Seitenbreite, rechter Rand",
+    "edgeValue": "{width} px"
   },
   "blocks": {
     "block": "Block",
@@ -948,11 +952,11 @@
       "pane": "Satzbild-Bereich",
       "fonts": "Schriften",
       "fontsTitle": "Die Schriftliste über dem Satzbild zeigen",
-      "prev": "Vorige Schrift",
-      "next": "Nächste Schrift",
       "width": "Breite",
-      "widthPx": "{width} px",
-      "widthAuto": "Fenster"
+      "widthFit": "Anpassen",
+      "widthFixed": "Fest",
+      "widthField": "Layoutbreite in Pixeln",
+      "px": "px"
     },
     "unreadable": "{name} (nicht lesbar)",
     "compareTitle": "Vergleich öffnen; {chord} beginnt einen neuen Vergleich mit der ausgewählten Schrift",

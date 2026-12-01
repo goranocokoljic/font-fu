@@ -137,17 +137,17 @@ test('the pane shows the cursor face: a click, ↓ and the pane buttons change i
   ).toBe('120ms');
   await expect(first).toHaveText('Kept heading');
 
-  // The pane's own buttons move the list's cursor too.
+  // The list's arrow keys move back and forth; the pane has no buttons of its own (E60.8).
   const afterDown = (await shownFamily(page).textContent())!;
-  await paneHead(page).getByRole('button', { name: 'Previous font' }).click();
+  await page.keyboard.press('ArrowUp');
   await expect(shownFamily(page)).toHaveText('JetBrains Mono');
-  await paneHead(page).getByRole('button', { name: 'Next font' }).click();
+  await page.keyboard.press('ArrowDown');
   await expect(shownFamily(page)).toHaveText(afterDown);
   await expect(cursorFamily(page)).toHaveText(afterDown);
   await expect(first).toHaveText('Kept heading');
 });
 
-test('the pane head holds the face, the preset, the width, prev/next and Open in Studio', async ({
+test('the pane head holds the face, the preset, the width and Open in Studio; no arrows', async ({
   page,
 }) => {
   await open(page);
@@ -155,9 +155,14 @@ test('the pane head holds the face, the preset, the width, prev/next and Open in
   const head = paneHead(page);
   await expect(head.getByTestId('layout-face')).toContainText(/\S+ · \d{3}/);
   await expect(head.getByRole('combobox', { name: 'Preset' })).toBeVisible();
-  await expect(head.getByTestId('layout-width')).toContainText(/Width \d+ px/);
-  await expect(head.getByRole('button', { name: 'Previous font' })).toBeVisible();
-  await expect(head.getByRole('button', { name: 'Next font' })).toBeVisible();
+  const width = head.getByRole('group', { name: 'Width' });
+  await expect(width.getByRole('button', { name: 'Fit' })).toBeVisible();
+  await expect(width.getByRole('button', { name: 'Fixed' })).toBeVisible();
+  await expect(head.getByRole('textbox', { name: 'Layout width in pixels' })).toHaveValue(/^\d+$/);
+  // The previous and next buttons are gone (E60.8), and so is the page's own width button.
+  await expect(head.getByRole('button', { name: 'Previous font' })).toHaveCount(0);
+  await expect(head.getByRole('button', { name: 'Next font' })).toHaveCount(0);
+  await expect(region(page).getByTestId('layout-width-lock')).toHaveCount(0);
   await expect(head.getByRole('button', { name: 'Open in Studio' })).toBeEnabled();
 });
 

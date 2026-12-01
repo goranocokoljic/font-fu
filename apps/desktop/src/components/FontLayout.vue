@@ -10,8 +10,18 @@
 // pinch or the arrow keys; the result goes through `setProps` like an editor change.
 //
 // The text is set at `width` CSS px, centered, when the layout's width is locked (E12.4);
-// unlocked it follows the window. With `setWidthLock`, the Lock width button (and its
-// command palette entry) toggles the lock; locking keeps the width the text has on screen.
+// unlocked it follows the window. With `setWidthLock`, the palette has Fit and Fixed (E60.8):
+// Fit unlocks, Fixed returns to the layout's own width, and the first Fixed of a layout never
+// fixed keeps the width the text has on screen. In the Studio (`bare`) the Lock width button
+// floating on the page toggles the lock and keeps the width on screen.
+//
+// `framed` is the Layout pane (E60.8): the text is set on a sheet on the neutral ground and the
+// block badges stand on the ground beside it. Fixed, the sheet's two side edges are handles: a
+// drag (or the arrow keys, Shift for ten steps) changes the width, the sheet stays centred, and
+// the width is saved once when the drag ends; Escape puts it back. The range and the steps are
+// the core's (`bounds.widthPx`). A fixed sheet wider than the pane scrolls sideways and its
+// start stays reachable: the page has a width, so its start margin is never negative.
+// `shown-width` reports the width the text has (the drag's while dragging), for the Width field.
 // A color palette chosen for the face's family (E16.3) applies through `font-palette`.
 //
 // With `blockFaces` (Pairing Studio, E24.2), a block can be set in a face of its own; the
@@ -53,6 +63,8 @@ import { specimenOf } from '../preview/tofu';
 import LayoutBlock from './LayoutBlock.vue';
 import { crossfade } from '../motion';
 import { localWidth } from '../preview/trueSize';
+import { DRAG_THRESHOLD_PX } from '../textLayout/gesture';
+import { dragWidth, keyWidth, type PageEdge } from '../textLayout/width';
 
 const props = defineProps<{
   /** The layout to show; null while the presets load. */
@@ -84,6 +96,8 @@ const props = defineProps<{
   fadeFace?: boolean;
   /** The parent's head names the face (the Layout split, E50.3): no name line of its own. */
   unnamed?: boolean;
+  /** The Layout pane (E60.8): a sheet on the ground, with edges to drag when the width is fixed. */
+  framed?: boolean;
 }>();
 defineSlots<{
   /** Controls for one block, beside its size badge. */
@@ -98,6 +112,8 @@ const emit = defineEmits<{
   settled: [];
   /** Block `index` was pressed or got the focus (with `roleMarks`). */
   select: [index: number];
+  /** The width in CSS px the text has now (`framed`): the drag's while an edge is dragged. */
+  'shown-width': [px: number];
 }>();
 
 type LoadState = 'loading' | 'ready' | 'failed';
@@ -253,35 +269,206 @@ const safeAreas = computed(() => {
 const locked = computed(() => sheet.value !== null || props.layout?.widthLocked !== false);
 const canLock = computed(() => Boolean(props.setWidthLock && props.layout && props.face));
 
-/** Locks the width the text column has now, or unlocks it. */
+/** The width the text column has on screen now; null before a render. Floored, so a lock at it
+ *  (same grid as now) fits the row it was measured in. In the paper's own pixels: it takes the
+ *  interface size back (E58.7), the lock is true pixels. */
+function screenWidth(): number | null {
+  const cell = page.value?.querySelector<HTMLElement>('.cell');
+  return cell && page.value ? Math.floor(localWidth(cell, page.value)) : null;
+}
+
+/** Locks the width the text column has now, or unlocks it (the Studio's button). */
 async function toggleWidthLock(): Promise<void> {
   if (!props.setWidthLock || !props.layout) return;
   if (locked.value) return props.setWidthLock(false, null);
-  const cell = page.value?.querySelector<HTMLElement>('.cell');
-  // Floored, so the locked track (same grid as now) fits the row it was measured in. In the
-  // paper's own pixels: it takes the interface size back (E58.7), the lock is true pixels.
-  const now = cell && page.value ? Math.floor(localWidth(cell, page.value)) : null;
-  return props.setWidthLock(true, now);
+  return props.setWidthLock(true, screenWidth());
 }
 
+/**
+ * Fit (unlock) or Fixed (E60.8). Fixed returns to the layout's own width (the core keeps it,
+ * ADR 0032); only a layout never fixed sends the width on screen now.
+ */
+async function setFixed(fixed: boolean): Promise<void> {
+  if (!props.setWidthLock || !props.layout || sheet.value) return;
+  if (!fixed) return locked.value ? props.setWidthLock(false, null) : undefined;
+  if (locked.value) return;
+  return props.setWidthLock(true, props.layout.widthPx == null ? screenWidth() : null);
+}
+defineExpose({ setFixed });
+
+const canFit = computed(() => canLock.value && sheet.value === null);
 // Getters: the palette shows the title in the language chosen now.
 useActions([
   {
-    id: 'view.layoutWidthLock',
+    id: 'view.layoutWidthFit',
     get title() {
-      return t('textLayout.actionWidthLock');
+      return t('textLayout.actionWidthFit');
     },
     get group() {
       return t('textLayout.groupView');
     },
-    enabled: () => canLock.value,
-    run: toggleWidthLock,
+    enabled: () => canFit.value && locked.value,
+    run: () => setFixed(false),
+  },
+  {
+    id: 'view.layoutWidthFixed',
+    get title() {
+      return t('textLayout.actionWidthFixed');
+    },
+    get group() {
+      return t('textLayout.groupView');
+    },
+    enabled: () => canFit.value && !locked.value,
+    run: () => setFixed(true),
   },
 ]);
 
+/** The width an edge drag shows before the core's comes back; null when none. */
+const dragged = ref<number | null>(null);
+/** The width the text is set at: a drag's, else the core's. */
+const shownWidth = computed(() => dragged.value ?? props.width ?? null);
+
 const pageStyle = computed(() =>
-  locked.value && props.width != null ? { '--fm-layout-width': `${props.width}px` } : undefined,
+  locked.value && shownWidth.value != null
+    ? { '--fm-layout-width': `${shownWidth.value}px` }
+    : undefined,
 );
+
+/** The sheet's edges are handles: fixed, in the Layout pane, with the core's width range. */
+const widthRange = computed(() => props.bounds?.widthPx ?? null);
+const hasEdges = computed(
+  () =>
+    Boolean(props.framed && props.setWidthLock && widthRange.value) &&
+    sheet.value === null &&
+    pageStyle.value !== undefined,
+);
+const isRtl = () => page.value !== null && getComputedStyle(page.value).direction === 'rtl';
+
+interface EdgeDrag {
+  edge: PageEdge;
+  x: number;
+  start: number;
+  moved: boolean;
+  target: HTMLElement;
+  pointer: number;
+  rtl: boolean;
+}
+let drag: EdgeDrag | null = null;
+
+/** Saves `px` as the fixed width; the drag's width shows until the core's comes back. */
+async function commitWidth(px: number): Promise<void> {
+  if (!props.setWidthLock) return;
+  if (px === props.width) {
+    dragged.value = null;
+    return;
+  }
+  dragged.value = px;
+  await props.setWidthLock(true, px);
+  // A width the core kept arrives through `width`; one it did not (an error) is put back.
+  if (!drag && (props.layout?.widthPx !== px || props.width === px)) dragged.value = null;
+}
+watch(
+  () => props.width,
+  () => {
+    if (!drag) dragged.value = null;
+  },
+);
+
+function onEdgeDown(e: PointerEvent, edge: PageEdge): void {
+  if (e.button !== 0 || props.width == null || drag) return;
+  const target = e.currentTarget as HTMLElement;
+  e.preventDefault();
+  target.focus({ preventScroll: true });
+  target.setPointerCapture?.(e.pointerId);
+  drag = {
+    edge,
+    x: e.clientX,
+    start: shownWidth.value ?? props.width,
+    moved: false,
+    target,
+    pointer: e.pointerId,
+    rtl: isRtl(),
+  };
+  window.addEventListener('keydown', onDragKey, true);
+}
+
+function onEdgeMove(e: PointerEvent): void {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+  drag.moved = true;
+  dragged.value = dragWidth(drag.start, dx, drag.edge, widthRange.value, drag.rtl);
+}
+
+function endDrag(): EdgeDrag | null {
+  const d = drag;
+  drag = null;
+  window.removeEventListener('keydown', onDragKey, true);
+  if (d?.target.hasPointerCapture?.(d.pointer)) d.target.releasePointerCapture(d.pointer);
+  return d;
+}
+
+/** The drag ends: its width is saved once. */
+function onEdgeUp(e: PointerEvent): void {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const d = endDrag();
+  const px = dragged.value;
+  if (d?.moved && px !== null) void commitWidth(px);
+  else dragged.value = null;
+}
+
+/** A drag that ends without its width (Escape, a lost pointer): the width is put back. */
+function cancelDrag(): void {
+  if (!drag) return;
+  endDrag();
+  dragged.value = null;
+}
+
+/** Escape during a drag puts the width back; nothing is saved. */
+function onDragKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape' || !drag) return;
+  e.preventDefault();
+  e.stopPropagation();
+  cancelDrag();
+}
+onBeforeUnmount(() => endDrag());
+
+/** Left and Right move the edge one step (ten with Shift); each press is saved. */
+function onEdgeKey(e: KeyboardEvent, edge: PageEdge): void {
+  if (drag || props.width == null) return;
+  const from = shownWidth.value ?? props.width;
+  const px = keyWidth(from, e.key, e.shiftKey, edge, widthRange.value, isRtl());
+  if (px === null) return;
+  e.preventDefault();
+  void commitWidth(px);
+}
+
+const edgeLabel = (edge: PageEdge) =>
+  t(edge === 'start' ? 'textLayout.edgeStart' : 'textLayout.edgeEnd');
+
+// The width the text has, for the pane's Width field: fixed, the drag's or the core's; following
+// the pane, measured whenever the page changes size.
+const measured = ref<number | null>(null);
+const observer =
+  props.framed && typeof ResizeObserver !== 'undefined'
+    ? new ResizeObserver(() => (measured.value = screenWidth()))
+    : undefined;
+watch(
+  page,
+  (el, _, onCleanup) => {
+    if (!el || !observer) return;
+    observer.observe(el);
+    measured.value = screenWidth();
+    onCleanup(() => observer?.unobserve(el));
+  },
+  { flush: 'post' },
+);
+onBeforeUnmount(() => observer?.disconnect());
+watchEffect(() => {
+  if (!props.framed) return;
+  const px = locked.value && shownWidth.value != null ? shownWidth.value : measured.value;
+  if (px != null) emit('shown-width', Math.round(px));
+});
 
 // A color palette chosen for the family applies to every block (`font-palette` inherits).
 const fontPaletteStyle = computed(() => {
@@ -320,7 +507,7 @@ function blockFamily(i: number): string {
   <section
     class="layout"
     tabindex="0"
-    :class="{ paged: sheet !== null }"
+    :class="{ paged: sheet !== null, framed: framed && sheet === null }"
     :aria-label="
       layout ? t('textLayout.regionNamed', { name: layout.name }) : t('textLayout.region')
     "
@@ -353,7 +540,7 @@ function blockFamily(i: number): string {
           @click="helpOpen = !helpOpen"
         />
         <UiIconButton
-          v-if="setWidthLock && !sheet"
+          v-if="setWidthLock && !sheet && bare"
           icon="width"
           :label="t('textLayout.lockWidth')"
           class="fm-no-print"
@@ -383,12 +570,48 @@ function blockFamily(i: number): string {
       <div
         ref="page"
         class="page fm-true-size"
-        :class="{ locked: pageStyle !== undefined, 'with-tools': hasTools, sheet: sheet !== null }"
+        :class="{
+          locked: pageStyle !== undefined,
+          'with-tools': hasTools,
+          sheet: sheet !== null,
+          framed: framed && sheet === null,
+        }"
         data-testid="layout-page"
         :data-page-width="sheet?.widthPx"
         :data-page-height="sheet?.heightPx"
         :style="[pageStyle, fontPaletteStyle, sheetStyle]"
       >
+        <!-- The Layout pane's sheet (E60.8): behind the text, its edges the width's handles. -->
+        <div
+          v-if="framed && sheet === null"
+          class="paper"
+          data-testid="layout-paper"
+          aria-hidden="true"
+        />
+        <template v-if="hasEdges">
+          <div
+            v-for="edge in ['start', 'end'] as const"
+            :key="edge"
+            class="edge fm-no-print"
+            :class="[edge, { dragging: dragged !== null }]"
+            role="separator"
+            tabindex="0"
+            aria-orientation="vertical"
+            :data-testid="`layout-edge-${edge}`"
+            :aria-label="edgeLabel(edge)"
+            :aria-valuenow="shownWidth ?? undefined"
+            :aria-valuemin="widthRange?.min ?? undefined"
+            :aria-valuemax="widthRange?.max ?? undefined"
+            :aria-valuetext="t('textLayout.edgeValue', { width: String(shownWidth ?? '') })"
+            @pointerdown="onEdgeDown($event, edge)"
+            @pointermove="onEdgeMove"
+            @pointerup="onEdgeUp"
+            @pointercancel="cancelDrag"
+            @keydown="onEdgeKey($event, edge)"
+          >
+            <span class="grip" />
+          </div>
+        </template>
         <div
           v-for="(area, i) in safeAreas"
           :key="`safe-${i}`"
@@ -566,6 +789,101 @@ function blockFamily(i: number): string {
     var(--fm-tools-width);
   justify-content: center;
 }
+/* The Layout pane (E60.8): the text on a sheet on the neutral ground; the badges stand on the
+   ground beside it. Columns: badges, the sheet's margin, the text, the margin, an empty column
+   of the badges' width so the text stays centred. */
+.layout.framed {
+  background-color: var(--fm-studio-ground);
+}
+.page.framed {
+  --fm-sheet-pad: var(--fm-space-8);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--fm-space-6) var(--fm-space-4);
+}
+.page.framed .row,
+.page.framed .row.with-badge,
+.page.framed.locked .row,
+.page.framed.locked .row.with-badge {
+  display: grid;
+  grid-template-columns:
+    var(--fm-tools-width) var(--fm-sheet-pad) minmax(0, 1fr) var(--fm-sheet-pad)
+    var(--fm-tools-width);
+  column-gap: 0;
+  align-items: start;
+  max-width: none;
+  margin-inline: 0;
+}
+.page.framed .row > .tools {
+  grid-column: 1;
+  padding-inline-end: var(--fm-space-2);
+}
+.page.framed .row > .cell {
+  grid-column: 3;
+}
+/* Fixed: the page has the width of its columns and is centred; wider than the pane it starts at
+   the pane's start (an auto margin is never negative) and the pane scrolls to its end. */
+.page.framed.locked {
+  width: calc(
+    var(--fm-layout-width) + 2 * var(--fm-sheet-pad) + 2 * var(--fm-tools-width) + 2 *
+      var(--fm-space-4)
+  );
+  margin-inline: auto;
+}
+.page.framed.locked .row,
+.page.framed.locked .row.with-badge {
+  grid-template-columns:
+    var(--fm-tools-width) var(--fm-sheet-pad) var(--fm-layout-width) var(--fm-sheet-pad)
+    var(--fm-tools-width);
+}
+.paper,
+.edge {
+  position: absolute;
+  inset-block: var(--fm-space-2);
+}
+.paper {
+  z-index: -1;
+  inset-inline: calc(var(--fm-space-4) + var(--fm-tools-width));
+  background-color: var(--fm-bg);
+  box-shadow: var(--fm-shadow-2);
+}
+/* An edge's handle: a strip across the sheet's edge, a grip at the height of the text, in the
+   muted text colour so it reaches 3:1 on the sheet and the ground (WCAG 1.4.11). */
+.edge {
+  z-index: 1;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.edge.start {
+  inset-inline-start: calc(var(--fm-space-4) + var(--fm-tools-width) - 6px);
+}
+.edge.end {
+  inset-inline-end: calc(var(--fm-space-4) + var(--fm-tools-width) - 6px);
+}
+.grip {
+  position: sticky;
+  inset-block-start: 40%;
+  display: block;
+  width: 4px;
+  height: 48px;
+  margin: 160px auto 0;
+  border-radius: 2px;
+  background-color: var(--fm-muted);
+  transition: background-color var(--fm-motion-fast) var(--fm-ease);
+}
+.edge:hover .grip,
+.edge.dragging .grip,
+.edge:focus-visible .grip {
+  background-color: var(--fm-accent);
+}
+.edge:focus-visible {
+  outline: 2px solid var(--fm-accent);
+  outline-offset: -2px;
+  border-radius: var(--fm-radius-sm);
+}
 .spacer {
   flex: 1;
 }
@@ -620,6 +938,29 @@ function blockFamily(i: number): string {
   }
   .page.locked .row,
   .page.locked .row.with-badge {
+    max-width: min(var(--fm-layout-width), 100%);
+    margin-inline: auto;
+  }
+  /* The Layout pane's sheet and ground are the screen's: on paper the text alone. */
+  .layout.framed {
+    background: none;
+  }
+  .paper {
+    display: none;
+  }
+  .page.framed,
+  .page.framed.locked {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+  }
+  .page.framed .row,
+  .page.framed .row.with-badge {
+    display: block;
+  }
+  .page.framed.locked .row,
+  .page.framed.locked .row.with-badge {
+    display: block;
     max-width: min(var(--fm-layout-width), 100%);
     margin-inline: auto;
   }

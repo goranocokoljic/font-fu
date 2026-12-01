@@ -640,7 +640,8 @@
   },
   "textLayout": {
     "groupView": "Vista",
-    "actionWidthLock": "Blocca o sblocca la larghezza del layout",
+    "actionWidthFit": "Larghezza del layout: adatta al riquadro",
+    "actionWidthFixed": "Larghezza del layout: fissa",
     "region": "Layout",
     "regionNamed": "Layout {name}",
     "loadFailed": "Non è stato possibile caricare questo font.",
@@ -675,7 +676,10 @@
       "duplicated": "Duplicato come «{name}».",
       "wasReset": "Ripristinato il preset originale.",
       "restored": "Versione {number} ripristinata."
-    }
+    },
+    "edgeStart": "Larghezza della pagina, bordo sinistro",
+    "edgeEnd": "Larghezza della pagina, bordo destro",
+    "edgeValue": "{width} px"
   },
   "blocks": {
     "block": "Blocco",
@@ -956,11 +960,11 @@
       "pane": "Riquadro del layout",
       "fonts": "Font",
       "fontsTitle": "Mostra l’elenco dei font sopra il layout",
-      "prev": "Font precedente",
-      "next": "Font successivo",
       "width": "Larghezza",
-      "widthPx": "{width} px",
-      "widthAuto": "Finestra"
+      "widthFit": "Adatta",
+      "widthFixed": "Fissa",
+      "widthField": "Larghezza del layout in pixel",
+      "px": "px"
     },
     "unreadable": "{name} (illeggibile)",
     "compareTitle": "Apri il confronto; {chord} avvia un nuovo confronto con il font selezionato",
