@@ -1202,7 +1202,8 @@
       "sidebar": "Sidebar",
       "settings": "Settings",
       "openFamily": "Open the family page",
-      "previewField": "Focus the preview field"
+      "previewField": "Focus the preview field",
+      "rate": "Rate the selection (0 clears)"
     }
   },
   "palette": {
@@ -1220,7 +1221,8 @@
       "quickCollection": "Quick Collection",
       "tags": "Tags",
       "compare": "Compare",
-      "activation": "Activation"
+      "activation": "Activation",
+      "rating": "Rating"
     }
   },
   "health": {
@@ -1395,7 +1397,6 @@
         "one": "{count} star",
         "other": "{count} stars"
       },
-      "clearRating": "Clear the rating",
       "ratingOf": "{rating} of 5",
       "notRated": "Not rated",
       "notes": "Notes",
@@ -3548,5 +3549,10 @@
     },
     "review": "Review",
     "dismiss": "Dismiss"
+  },
+  "rating": {
+    "rated": "Rated {rating} of 5",
+    "rate": "Rate {stars}",
+    "clear": "Clear the rating"
   }
 }

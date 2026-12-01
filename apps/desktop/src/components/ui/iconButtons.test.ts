@@ -1,8 +1,9 @@
 // E50.6: one icon size everywhere. Every icon-only button of the app is a UiIconButton (28 px
 // target, 16 px glyph), so no component may draw one of its own: a `<button>` or `<UiButton>`
 // whose content is only an icon (a UiIcon, an inline svg, or a lone symbol such as ×) fails
-// here. Three files are the exception: UiIconButton itself, and the segments of a segmented
-// control and the steppers of a number field, which are parts of one control, not buttons.
+// here. Four files are the exception: UiIconButton itself, and the segments of a segmented
+// control, the steppers of a number field and the stars of a rating (E60.2), which are parts
+// of one control, not buttons.
 // E54.9 adds the tooltip: the app's own `UiTooltip`, never a native `title`.
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +23,7 @@ const UI_PARTS = new Set([
   '/src/components/ui/UiIconButton.vue',
   '/src/components/ui/UiSegmentedControl.vue',
   '/src/components/ui/UiNumberField.vue',
+  '/src/components/ui/UiRating.vue',
 ]);
 
 /** A lone symbol that stands for an icon when it is all a button shows. */

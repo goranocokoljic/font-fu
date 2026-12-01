@@ -54,7 +54,8 @@ test.describe('opening a family page', () => {
       await setup(page, mode);
       await page.goto('/?mockLibrary=wall#/');
       const row = page.locator('[data-key="family:501"]').first();
-      await row.dblclick({ position: { x: 200, y: 20 } });
+      // On a card, left of the stars at its top end (E60.2).
+      await row.dblclick({ position: { x: mode === 'grid' ? 60 : 200, y: 20 } });
       await onFamilyPage(page);
       await expect(page).toHaveURL(/#\/family\/501$/);
       await page.keyboard.press('Escape');
@@ -214,7 +215,7 @@ test.describe('going back', () => {
       await page
         .locator(`[data-key="${key}"]`)
         .first()
-        .click({ position: { x: 200, y: 20 } });
+        .click({ position: { x: mode === 'grid' ? 60 : 200, y: 20 } });
       const before = await viewport.evaluate((el) => el.scrollTop);
       await page.keyboard.press('o');
       await onFamilyPage(page);

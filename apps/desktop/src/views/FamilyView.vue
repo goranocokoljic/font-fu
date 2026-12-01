@@ -22,6 +22,7 @@ import InspectorInfo from '../components/InspectorInfo.vue';
 import TaggingPanel from '../components/TaggingPanel.vue';
 import CompareSheet from '../components/CompareSheet.vue';
 import CompareToggle from '../components/CompareToggle.vue';
+import UiRating from '../components/ui/UiRating.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiEmptyState from '../components/ui/UiEmptyState.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
@@ -503,6 +504,13 @@ onBeforeUnmount(() => {
                 />
                 {{ t(`columns.state.${page.summary.activation}`) }}
               </span>
+              <!-- The family's rating after its activation state (E60.2), set as in the lists. -->
+              <UiRating
+                class="rating"
+                data-testid="family-rating"
+                :value="page.summary.rating"
+                @rate="page.rate($event)"
+              />
             </p>
             <SizeControl
               class="hero-size"

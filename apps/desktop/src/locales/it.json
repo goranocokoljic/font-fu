@@ -1214,7 +1214,8 @@
       "sidebar": "Barra laterale",
       "settings": "Impostazioni",
       "openFamily": "Apri la pagina della famiglia",
-      "previewField": "Vai al campo dell’anteprima"
+      "previewField": "Vai al campo dell’anteprima",
+      "rate": "Valuta la selezione (0 cancella)"
     }
   },
   "palette": {
@@ -1232,7 +1233,8 @@
       "quickCollection": "Raccolta rapida",
       "tags": "Tag",
       "compare": "Confronta",
-      "activation": "Attivazione"
+      "activation": "Attivazione",
+      "rating": "Valutazione"
     }
   },
   "health": {
@@ -1413,7 +1415,6 @@
         "many": "{count} di stelle",
         "other": "{count} stelle"
       },
-      "clearRating": "Cancella la valutazione",
       "ratingOf": "{rating} su 5",
       "notRated": "Non valutato",
       "notes": "Note",
@@ -3689,5 +3690,10 @@
     },
     "review": "Rivedi",
     "dismiss": "Ignora"
+  },
+  "rating": {
+    "rated": "Valutato {rating} su 5",
+    "rate": "Valuta: {stars}",
+    "clear": "Cancella la valutazione"
   }
 }

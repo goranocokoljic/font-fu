@@ -86,6 +86,12 @@ export const useFontListStore = defineStore('fontList', () => {
   );
 
   /**
+   * The families of the selected rows, in list order, each once: a style row stands for its
+   * family. Keys 1 to 5 rate them (E60.2): a rating is the family's (ADR 0031).
+   */
+  const selectedFamilies = computed(() => [...new Set(selectedRows.value.map((r) => r.family.id))]);
+
+  /**
    * The faces the selected rows stand for, in list order, at most `limit`: a style row's own
    * face, a family row's first shown face (its styles are read when not loaded yet). The
    * selection bar's Compare and Studio act on them (E44.1).
@@ -341,6 +347,7 @@ export const useFontListStore = defineStore('fontList', () => {
     cursorFace,
     selectedCount,
     selectedRows,
+    selectedFamilies,
     facesOfKeys,
     selectedFaces,
     isSelected,

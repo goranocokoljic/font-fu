@@ -22,6 +22,10 @@
 // ask for no thumbnails or faces and show their empty frame; once it settles, the
 // cards on screen ask.
 //
+// A family card shows the family's stars at its top end (E60.2, board 18), beside the corner
+// with the compare icon, so out of the option like it: a click rates and does not select the
+// card; with the focus on the wall, 1 to 5 and 0 rate the selected families.
+//
 // Selection (E44.1, board `4-drag.png`): a click selects one card, Shift-click a range,
 // Ctrl/Cmd-click toggles one. A drag on the wall's empty ground draws a box; every card it
 // touches is selected (with Shift or Ctrl/Cmd, added to the selection). The box is checked
@@ -35,6 +39,7 @@
 // Preview options (17 px / 1.45 by default), 18 px padding, the cards' chrome. A line's
 // rows share a height, so the list stays virtualized.
 import UiBadge from './ui/UiBadge.vue';
+import UiRating from './ui/UiRating.vue';
 import UiChevron from './ui/UiChevron.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { ACTIONS, chordOf, formatChord } from '../keyboard/keymap';
@@ -74,6 +79,7 @@ import { useSearchStore } from '../stores/search';
 import { useDuplicateSummaryStore } from '../stores/duplicateSummary';
 import { useRouter } from 'vue-router';
 import { likeThisLabel } from '../search/like';
+import { useRatingsStore } from '../stores/ratings';
 import { useFontListStore } from '../stores/fontList';
 import { useFontDragStore } from '../stores/fontDrag';
 import { useFontSwitchStore } from '../stores/fontSwitch';
@@ -572,6 +578,14 @@ function onKeyDown(e: KeyboardEvent): void {
 }
 
 /** Dragging a card onto a collection adds it, or the whole selection when the card is in it. */
+const ratings = useRatingsStore();
+
+/** A star of a family card: rates the family (or clears it); the card is not selected. */
+function rate(row: ListRow, stars: number): void {
+  void ratings.rateFamilies([row.family.id], stars);
+  viewport.value?.focus({ preventScroll: true });
+}
+
 function onCardDrag(row: ListRow, e: DragEvent): void {
   fontSwitch.startDrag(e, dragKeys(list.selection.selected, row.key), row);
 }
@@ -688,6 +702,7 @@ function onToggle(row: ListRow): void {
     :data-layout="layoutKey"
     role="listbox"
     tabindex="0"
+    data-font-view
     :aria-label="t('grid.label')"
     aria-multiselectable="true"
     :aria-activedescendant="activeId"
@@ -846,6 +861,15 @@ function onToggle(row: ListRow): void {
               {{ glyph }}
             </button>
           </div>
+          <UiRating
+            v-if="item.row.kind === 'family'"
+            class="card-rating"
+            data-testid="card-rating"
+            size="sm"
+            :focusable="false"
+            :value="item.row.family.rating"
+            @rate="rate(item.row, $event)"
+          />
           <CompareToggle
             class="card-compare"
             data-testid="card-compare"
@@ -1066,6 +1090,24 @@ function onToggle(row: ListRow): void {
 .card-compare:focus-visible,
 .card-compare.in-set {
   opacity: 1;
+}
+/* The family's stars (board 18, E60.2) at the card's top end, before the compare icon's
+   place. A rated family always shows them; an unrated one on the card's hover or focus. */
+.card-rating {
+  position: absolute;
+  /* The stars' centre (their margin box has no height), level with the compare icon's. */
+  top: calc(var(--fm-space-1) + 16px);
+  inset-inline-end: calc(var(--fm-space-1) + 32px);
+  pointer-events: auto;
+}
+.card-rating[data-rated='false'] {
+  visibility: hidden;
+}
+.slot:hover + .corner .card-rating,
+.slot:focus-within + .corner .card-rating,
+.viewport:focus .corner.cursor .card-rating,
+.card-rating:hover {
+  visibility: visible;
 }
 /* 'Fonts with an R like this' (E49.9): the Letters card's letters at its top start, shown like
    the compare icon. The keyboard uses L on the cursor card. */

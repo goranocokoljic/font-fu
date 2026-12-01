@@ -62,6 +62,7 @@ import { useLibraryViewsStore } from '../stores/libraryViews';
 import { ALL_FONTS_VIEW, listPreview, usePreviewStore } from '../stores/preview';
 import { useQuickCollectionStore } from '../stores/quickCollection';
 import { useQuickLookStore } from '../stores/quickLook';
+import { useRatingsStore } from '../stores/ratings';
 import { useCatalogsStore } from '../stores/catalogs';
 import { useDuplicateSummaryStore } from '../stores/duplicateSummary';
 import { useSearchStore } from '../stores/search';
@@ -84,6 +85,7 @@ const library = useLibraryStore();
 const activation = useActivationStore();
 const preview = usePreviewStore();
 const fontList = useFontListStore();
+const ratings = useRatingsStore();
 const views = useViewsStore();
 const search = useSearchStore();
 const collections = useCollectionsStore();
@@ -475,6 +477,20 @@ useActions([
     enabled: () => sets.current != null && activation.count > 0 && !activation.busy,
     run: () => (sets.current ? activation.deactivateAllExcept(sets.current.id) : undefined),
   },
+  // With the focus in a font view, 1 to 5 rate the selected families and 0 clears (E60.2).
+  ...([1, 2, 3, 4, 5, 0] as const).map((n) => ({
+    id: ACTIONS.rate(n),
+    get title() {
+      return n
+        ? t('rating.rate', { stars: t('info.user.stars', { count: n }) })
+        : t('rating.clear');
+    },
+    get group() {
+      return t('palette.groups.rating');
+    },
+    enabled: () => fontList.selectedFamilies.length > 0,
+    run: () => ratings.rateFamilies(fontList.selectedFamilies, n),
+  })),
   // Keys 1–5 switch the view mode, in the order of the toolbar buttons.
   ...VIEW_MODES.map((m, i) => ({
     id: ACTIONS.viewMode((i + 1) as 1 | 2 | 3 | 4 | 5),

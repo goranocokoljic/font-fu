@@ -61,6 +61,8 @@ const groups = computed<
         icon: ACTION_ICONS[ACTIONS.compare],
       },
       { label: t('shortcuts.rows.quick'), keys: [chord(ACTIONS.quickCollection)] },
+      // With the focus in a font view (E60.2).
+      { label: t('shortcuts.rows.rate'), keys: ['1–5', chord(ACTIONS.rate(0))] },
       {
         label: t('shortcuts.rows.tag'),
         keys: [chord(ACTIONS.tag)],

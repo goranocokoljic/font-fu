@@ -1214,7 +1214,8 @@
       "sidebar": "Barra lateral",
       "settings": "Configuración",
       "openFamily": "Abrir la página de la familia",
-      "previewField": "Ir al campo de vista previa"
+      "previewField": "Ir al campo de vista previa",
+      "rate": "Valorar la selección (0 la borra)"
     }
   },
   "palette": {
@@ -1232,7 +1233,8 @@
       "quickCollection": "Colección rápida",
       "tags": "Etiquetas",
       "compare": "Comparar",
-      "activation": "Activación"
+      "activation": "Activación",
+      "rating": "Valoración"
     }
   },
   "health": {
@@ -1413,7 +1415,6 @@
         "many": "{count} de estrellas",
         "other": "{count} estrellas"
       },
-      "clearRating": "Borrar la valoración",
       "ratingOf": "{rating} de 5",
       "notRated": "Sin valorar",
       "notes": "Notas",
@@ -3689,5 +3690,10 @@
     },
     "review": "Revisar",
     "dismiss": "Descartar"
+  },
+  "rating": {
+    "rated": "Valorada con {rating} de 5",
+    "rate": "Valorar: {stars}",
+    "clear": "Borrar la valoración"
   }
 }

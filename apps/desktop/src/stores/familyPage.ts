@@ -17,6 +17,7 @@ import { LEADING, MEASURE } from '../preview/readingTest';
 import { useActivationStore } from './activation';
 import { useFontListStore } from './fontList';
 import { useLibraryStore } from './library';
+import { useRatingsStore } from './ratings';
 import { parseFaceId, useSelectionStore } from './selection';
 import { useToastStore } from './toast';
 import { useVirtualStylesStore } from './virtualStyles';
@@ -241,6 +242,19 @@ export const useFamilyPageStore = defineStore('familyPage', () => {
     }
   }
 
+  /**
+   * Rates the family shown, 1 to 5 stars, or clears its rating with 0 (E60.2): every face it
+   * has now (ADR 0031). The library lists the new rating from the change event; the page's own
+   * detail is read again for a family the list does not show.
+   */
+  async function rate(stars: number): Promise<void> {
+    const family = id.value;
+    if (family === null) return;
+    if (await useRatingsStore().rateFamilies([family], stars)) {
+      if (id.value === family) await read(family);
+    }
+  }
+
   /** Favorites every face of the family, or none. The first face tells the current state. */
   async function toggleFavorite(): Promise<void> {
     const all = faces.value.map((f) => f.id);
@@ -285,5 +299,6 @@ export const useFamilyPageStore = defineStore('familyPage', () => {
     toggleFace,
     deletePin,
     toggleFavorite,
+    rate,
   };
 });

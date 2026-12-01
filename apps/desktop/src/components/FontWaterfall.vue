@@ -5,6 +5,7 @@
 // Blocks have a fixed height, so the view virtualizes like the list (keyed by
 // slot) and shares its cursor, selection and keyboard model. While it moves fast
 // (E35.8, `list/settle.ts`) blocks start no loads; once it settles, they load.
+// A family block's name line ends with the family's stars (E60.2), as in the list.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { FaceId } from '../api/types';
 import { useScrollAnchor } from '../list/anchor';
@@ -25,6 +26,8 @@ import { t } from '../i18n';
 import ActivationDot from './ActivationDot.vue';
 import FontPreviewRow from './FontPreviewRow.vue';
 import UiChevron from './ui/UiChevron.vue';
+import UiRating from './ui/UiRating.vue';
+import { useRatingsStore } from '../stores/ratings';
 
 const props = withDefaults(
   defineProps<{
@@ -164,6 +167,14 @@ function onRowClick(row: ListRow, e: MouseEvent): void {
   viewport.value?.focus({ preventScroll: true });
 }
 
+const ratings = useRatingsStore();
+
+/** A star of a family block: rates the family (or clears it); the block is not selected. */
+function rate(row: ListRow, stars: number): void {
+  void ratings.rateFamilies([row.family.id], stars);
+  viewport.value?.focus({ preventScroll: true });
+}
+
 function onToggle(row: ListRow): void {
   if (row.kind === 'family') list.toggleExpanded(row.family.id);
   viewport.value?.focus({ preventScroll: true });
@@ -176,6 +187,7 @@ function onToggle(row: ListRow): void {
     class="viewport"
     role="tree"
     tabindex="0"
+    data-font-view
     :aria-label="t('waterfall.label')"
     aria-multiselectable="true"
     :aria-activedescendant="activeId"
@@ -233,6 +245,15 @@ function onToggle(row: ListRow): void {
           <span v-if="item.row.kind === 'family'" class="count">{{
             styleCount(item.row.family.styleCount)
           }}</span>
+          <UiRating
+            v-if="item.row.kind === 'family'"
+            class="rating"
+            data-testid="row-rating"
+            size="sm"
+            :focusable="false"
+            :value="item.row.family.rating"
+            @rate="rate(item.row, $event)"
+          />
         </header>
         <template v-if="item.face">
           <FontPreviewRow
@@ -336,6 +357,28 @@ function onToggle(row: ListRow): void {
   width: 24px;
   color: var(--fm-muted);
   cursor: pointer;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.count {
+  flex: none;
+}
+/* The family's stars end the name line (board 18, E60.2), shown like the list's. */
+.rating {
+  margin-inline-start: auto;
+  font-weight: 400;
+}
+.rating[data-rated='false'] {
+  visibility: hidden;
+}
+.slot:hover .rating,
+.viewport:focus .slot.cursor .rating,
+.slot:focus-within .rating {
+  visibility: visible;
 }
 .slot.face .head .name {
   padding-inline-start: 16px;

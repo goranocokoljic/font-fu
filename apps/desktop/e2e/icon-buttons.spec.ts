@@ -73,6 +73,7 @@ test('every icon button is at least 28 × 28: rows, cards, compare, family page,
   await expect(sheet).toBeHidden();
 
   // The Table: the compare icon of every row.
+  await page.getByRole('main', { name: 'Fonts' }).focus(); // in a font view, digits rate (E60.2)
   await page.keyboard.press('3');
   const table = page.getByRole('treegrid', { name: 'Font table' });
   await expect(table).toBeVisible();
