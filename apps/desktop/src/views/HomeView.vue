@@ -879,9 +879,8 @@ async function openFace(face: FaceId): Promise<void> {
 .browse :deep([data-family-name]:hover) {
   text-decoration: underline;
 }
-/* The Layout pane's head (E50.3, E60.8): the face, the preset, the width, then the Studio at
-   its own end. */
-/* The tips and Open in Studio sit at the end of the pane's bar (board 19). */
+/* The Layout pane's head (E50.3, E60.8, E60.10): the face, the preset, the width, then the
+   tips and the Studio at its own end (board 19). */
 .tips {
   margin-inline-start: auto;
 }
