@@ -2399,13 +2399,14 @@
     "textPaper": "Papir",
     "textInk": "Mastilo",
     "textColumns": "Odlomak u tri veličine",
-    "textSize": "{size} px",
+    "textSizeField": "Veličina kolone {role}, u pikselima",
+    "textResetSizes": "Vrati veličine",
     "textRoles": {
-      "captions": "potpisi",
+      "captions": "potpisi, interfejs",
       "body": "osnovni tekst",
-      "lead": "uvodni tekst"
+      "lead": "uvodni tekst, istaknuti citat"
     },
-    "textInverted": "Druga podloga · isti tekst u veličini osnovnog teksta",
+    "textInverted": "Druga podloga · isti tekst u veličini osnovnog teksta ({size} px)",
     "stylesList": "Stilovi ove porodice",
     "stylesView": "Prikaži stilove kao",
     "namedStyles": "Imenovani stilovi · {count}",

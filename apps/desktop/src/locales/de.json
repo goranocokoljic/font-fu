@@ -2345,13 +2345,14 @@
     "textPaper": "Papier",
     "textInk": "Tinte",
     "textColumns": "Der Text in drei Größen",
-    "textSize": "{size} px",
+    "textSizeField": "Größe der Spalte {role}, in Pixeln",
+    "textResetSizes": "Größen zurücksetzen",
     "textRoles": {
-      "captions": "Bildunterschriften",
+      "captions": "Bildunterschriften, UI",
       "body": "Fließtext",
-      "lead": "Vorspann"
+      "lead": "Vorspann, Zitat"
     },
-    "textInverted": "Der andere Grund · derselbe Text in Fließtextgröße",
+    "textInverted": "Der andere Grund · derselbe Text in Fließtextgröße ({size} px)",
     "stylesList": "Schnitte dieser Familie",
     "stylesView": "Schnitte anzeigen als",
     "namedStyles": "Benannte Schnitte · {count}",
