@@ -27,8 +27,15 @@ const props = withDefaults(
      * runs.
      */
     over?: boolean;
+    /**
+     * An element the layer stays inside (E60.9: a block's settings stay in the Layout pane):
+     * it is kept within the element's box, as it is within the window, wherever both allow.
+     */
+    within?: HTMLElement | null;
+    /** The tallest the layer grows, in px, before its content scrolls (default 320). */
+    maxHeight?: number;
   }>(),
-  { matchWidth: false, at: null, over: false },
+  { matchWidth: false, at: null, over: false, within: null, maxHeight: 320 },
 );
 // `placed`: the layer is visible, so an owner that moves the focus into it can do so now.
 const emit = defineEmits<{ close: []; placed: [] }>();
@@ -40,7 +47,6 @@ const style = ref<Record<string, string>>({});
 const GAP = 4;
 const MARGIN = 8;
 const MIN_HEIGHT = 96;
-const MAX_HEIGHT = 320;
 
 function place(): void {
   const anchor = props.anchor;
@@ -49,16 +55,27 @@ function place(): void {
   if (!el || !r) return;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const below = vh - r.bottom - GAP - MARGIN;
-  const above = r.top - GAP - MARGIN;
+  // The box the layer stays in: the window, or the part of `within` inside it.
+  const w = props.within?.getBoundingClientRect();
+  const box = {
+    left: Math.max(0, w?.left ?? 0),
+    right: Math.min(vw, w?.right ?? vw),
+    top: Math.max(0, w?.top ?? 0),
+    bottom: Math.min(vh, w?.bottom ?? vh),
+  };
+  const below = box.bottom - r.bottom - GAP - MARGIN;
+  const above = r.top - box.top - GAP - MARGIN;
   const wanted = el.scrollHeight;
   // Open upwards only when the layer does not fit below and there is more room above.
   const flip = wanted > below && above > below;
-  const maxHeight = Math.max(MIN_HEIGHT, Math.min(wanted, MAX_HEIGHT, flip ? above : below));
+  const maxHeight = Math.max(MIN_HEIGHT, Math.min(wanted, props.maxHeight, flip ? above : below));
   const width = Math.max(el.offsetWidth, props.matchWidth ? r.width : 0);
   const rtl = getComputedStyle(anchor ?? document.documentElement).direction === 'rtl';
   const wantedLeft = rtl ? r.right - width : r.left;
-  const left = Math.min(Math.max(MARGIN, wantedLeft), Math.max(MARGIN, vw - width - MARGIN));
+  const left = Math.min(
+    Math.max(box.left + MARGIN, wantedLeft),
+    Math.max(box.left + MARGIN, box.right - width - MARGIN),
+  );
   const s: Record<string, string> = { left: `${left}px`, maxHeight: `${maxHeight}px` };
   if (props.matchWidth) s.minWidth = `${r.width}px`;
   if (flip) s.bottom = `${vh - r.top + GAP}px`;

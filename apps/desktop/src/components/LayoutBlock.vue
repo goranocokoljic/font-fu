@@ -19,6 +19,10 @@
 //
 // The characters in `missing` (the face lacks them) are drawn as tofu (E43.4), never in a
 // fallback font.
+//
+// While a gesture runs (and until the parent's block shows its result), `live` reports the
+// size the block is shown at; the parent's size chip shows it (E60.9), so the block draws no
+// badge of its own. `live` with null: the block shows its own size again.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { LayoutBounds, TextBlock } from '../api/types';
 import { formatNumber, t } from '../i18n';
@@ -29,7 +33,6 @@ import {
   dragSize,
   keySize,
   pinchSize,
-  sizeLabel,
   wheelScale,
   type BlockSize,
 } from '../textLayout/gesture';
@@ -50,7 +53,12 @@ const props = defineProps<{
   describedby?: string;
 }>();
 
-const emit = defineEmits<{ edit: [text: string]; change: [change: BlockProps] }>();
+const emit = defineEmits<{
+  edit: [text: string];
+  change: [change: BlockProps];
+  /** The size in pt a gesture shows now; null when the block shows its own again. */
+  live: [sizePt: number | null];
+}>();
 
 /** How long a pinch rests before its size is committed. */
 const PINCH_COMMIT_MS = 200;
@@ -100,7 +108,10 @@ const paragraphStyle = computed(() => ({
 }));
 
 const paragraphs = computed(() => props.block.text.split('\n'));
-const badge = computed(() => sizeLabel(shown.value));
+watch(
+  () => (live.value ?? held.value)?.sizePt ?? null,
+  (size) => emit('live', size),
+);
 const ariaLabel = computed(() => {
   if (!resizable.value) return props.editable ? props.label : undefined;
   const { sizePt, lineHeight } = shown.value;
@@ -380,9 +391,6 @@ function onFieldKey(e: KeyboardEvent): void {
         </p>
       </template>
     </div>
-    <span v-if="resizable" class="badge" data-testid="size-badge" aria-hidden="true">
-      {{ badge }}
-    </span>
   </div>
 </template>
 
@@ -417,27 +425,6 @@ function onFieldKey(e: KeyboardEvent): void {
 .block.clip .paragraph {
   overflow: hidden;
   white-space: nowrap;
-}
-/* The size badge shows while the block is hovered, focused or being resized. */
-.badge {
-  position: absolute;
-  top: 0;
-  inset-inline-end: 0;
-  z-index: var(--fm-z-raised);
-  padding: 1px 6px;
-  border: 1px solid var(--fm-border-strong);
-  border-radius: var(--fm-radius-sm);
-  background-color: var(--fm-surface);
-  color: var(--fm-fg);
-  font: var(--fm-text-xs)/1.4 var(--fm-font-ui);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-}
-.host:hover .badge,
-.block:focus-visible + .badge,
-.block.live + .badge {
-  opacity: 1;
 }
 .edit {
   display: block;

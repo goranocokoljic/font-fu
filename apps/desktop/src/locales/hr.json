@@ -684,7 +684,6 @@
   "blocks": {
     "block": "Blok",
     "label": "Blok {n}",
-    "close": "Zatvori svojstva bloka",
     "properties": "Svojstva: {label}",
     "sizePt": "{size} pt",
     "badge": "{size} pt · {lineHeight}",
@@ -692,15 +691,27 @@
     "roleDescription": "tekstni blok promjenjive veličine",
     "editTitle": "Dvaput klikni ili pritisni Enter za uređivanje teksta",
     "textLabel": "Tekst: {label}",
+    "slider": "Klizač: {field}",
+    "groups": {
+      "sizeSpacing": "Veličina i razmak",
+      "paragraph": "Odlomak",
+      "layout": "Raspored"
+    },
+    "units": {
+      "pt": "pt",
+      "lineHeight": "×",
+      "tracking": "‰",
+      "em": "em"
+    },
     "fields": {
       "size": "Veličina",
       "lineHeight": "Prored",
       "tracking": "Tracking",
-      "paragraphSpacing": "Razmak odlomaka",
+      "paragraphSpacing": "Razmak iza",
       "firstLineIndent": "Uvlaka prvog retka",
       "columns": "Stupci",
       "alignment": "Poravnanje",
-      "overflow": "Višak teksta"
+      "overflow": "Dugi retci"
     },
     "aligns": {
       "start": "Početak",

@@ -306,7 +306,16 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('a size badge beside each block opens its properties editor; changes show at once', async ({
+/** A number of a block's settings (E60.9): the field at the row's end, named by its label. */
+const numberField = (editor: Locator, name: string) =>
+  editor.getByRole('textbox', { name, exact: true });
+/** A segment of a block's settings: Columns, Align or Long lines. */
+const segment = (editor: Locator, group: string, name: string) =>
+  editor
+    .getByRole('group', { name: group, exact: true })
+    .getByRole('button', { name, exact: true });
+
+test('a size chip at each block opens its settings in a popover; changes show at once', async ({
   page,
 }) => {
   await open(page);
@@ -319,14 +328,14 @@ test('a size badge beside each block opens its properties editor; changes show a
   await expect(badges).toHaveCount(await blocks(mag).count());
   const others = await blocks(mag).evaluateAll((bs) => bs.map((b) => getComputedStyle(b).fontSize));
 
-  // Click opens the editor of that block.
+  // Click opens the settings of that block.
   const badge = mag.getByRole('button', { name: /^Block 2 properties, / });
   await badge.click();
   const editor = page.getByRole('dialog', { name: 'Block 2 properties' });
   await expect(editor).toBeVisible();
   await expect(badge).toHaveAttribute('aria-expanded', 'true');
 
-  const size = editor.getByLabel('Size');
+  const size = numberField(editor, 'Size');
   await size.fill('30');
   await size.press('Enter');
   await expect(blocks(mag).nth(1)).toHaveCSS('font-size', '40px');
@@ -339,26 +348,26 @@ test('a size badge beside each block opens its properties editor; changes show a
   await size.fill('30');
   await size.press('Enter');
 
-  await selectOption(editor.getByLabel('Columns'), '3');
+  await segment(editor, 'Columns', '3').click();
   await expect(blocks(mag).nth(1)).toHaveCSS('column-count', '3');
   await expect(blocks(mag).nth(1)).toHaveCSS('column-fill', 'balance');
-  await selectOption(editor.getByLabel('Alignment'), 'end');
+  await segment(editor, 'Align', 'End').click();
   await expect(blocks(mag).nth(1)).toHaveCSS('text-align', 'end');
-  await selectOption(editor.getByLabel('Overflow'), 'clip');
+  await segment(editor, 'Long lines', 'Cut off').click();
   await expect(blocks(mag).nth(1)).toHaveAttribute('data-overflow', 'clip');
-  const lh = editor.getByLabel('Line height');
+  const lh = numberField(editor, 'Line height');
   await lh.fill('2');
   await lh.press('Enter');
   await expect(blocks(mag).nth(1)).toHaveCSS('line-height', '80px');
-  const tr = editor.getByLabel('Tracking');
+  const tr = numberField(editor, 'Tracking');
   await tr.fill('100');
   await tr.press('Enter');
   await expect(blocks(mag).nth(1)).toHaveCSS('letter-spacing', '4px');
-  const ps = editor.getByLabel('Paragraph spacing');
+  const ps = numberField(editor, 'Space after');
   await ps.fill('6');
   await ps.press('Enter');
   await expect(blocks(mag).nth(1).locator('p').first()).toHaveCSS('margin-bottom', '8px');
-  const ind = editor.getByLabel('First-line indent');
+  const ind = numberField(editor, 'First-line indent');
   await ind.fill('1');
   await ind.press('Enter');
   await expect(blocks(mag).nth(1).locator('p').first()).toHaveCSS('text-indent', '40px');
@@ -368,7 +377,7 @@ test('a size badge beside each block opens its properties editor; changes show a
   expect(after.filter((_, i) => i !== 1)).toEqual(others.filter((_, i) => i !== 1));
 });
 
-test('the properties editor works from the keyboard; Escape returns focus to the badge', async ({
+test('the block settings work from the keyboard; Escape, a press outside or the chip close them', async ({
   page,
 }) => {
   await open(page);
@@ -382,57 +391,41 @@ test('the properties editor works from the keyboard; Escape returns focus to the
   const editor = page.getByRole('dialog', { name: 'Block 1 properties' });
   await expect(editor).toBeVisible();
 
-  // Every control has a label and Tab reaches each in turn.
-  const names = [
-    'Size',
-    'Line height',
-    'Tracking',
-    'Paragraph spacing',
-    'First-line indent',
-    'Columns',
-    'Alignment',
-    'Overflow',
-  ];
-  await expect(editor.getByLabel('Size')).toBeFocused();
-  for (const name of names.slice(1)) {
-    await page.keyboard.press('Tab');
-    await expect(editor.getByLabel(name, { exact: true })).toBeFocused();
-  }
-  await page.keyboard.press('Tab');
-  const close = editor.getByRole('button', { name: 'Close block properties' });
-  await expect(close).toBeFocused();
-  // E57.8: the × stands in the editor's top corner, at the end of the line.
-  const box = (await close.boundingBox())!;
-  const panel = (await editor.boundingBox())!;
-  expect(box.y - panel.y).toBeLessThan(12);
-  expect(panel.x + panel.width - (box.x + box.width)).toBeLessThan(12);
-  await expect(close).toHaveAttribute('aria-keyshortcuts', 'Escape');
-
-  // The keyboard steps a number by the core's step (1 pt of size). A closed select is not
-  // stepped here: on macOS an arrow key opens its menu instead of changing the value.
-  for (let i = 0; i < names.length; i++) await page.keyboard.press('Shift+Tab');
-  const size = editor.getByLabel('Size');
+  // The size field has the focus; the keyboard steps it by the core's step (1 pt).
+  const size = numberField(editor, 'Size');
   await expect(size).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(size).toHaveValue('25');
   await expect(blocks(book).first()).toHaveAttribute('data-size', '25');
   await expect(badge).toHaveText('25 pt');
+  // Tab reaches the next row's slider, then its field.
+  await page.keyboard.press('Tab');
+  await expect(editor.getByRole('slider', { name: 'Line height slider' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(numberField(editor, 'Line height')).toBeFocused();
 
   await page.keyboard.press('Escape');
   await expect(editor).toBeHidden();
   await expect(badge).toBeFocused();
   await expect(badge).toHaveAttribute('aria-expanded', 'false');
 
-  // The × closes it the same way: the focus goes back to the badge.
+  // A press outside closes it the same way.
   await page.keyboard.press('Enter');
   await expect(editor).toBeVisible();
-  await editor.getByRole('button', { name: 'Close block properties' }).click();
+  await page.getByTestId('layout-face').click();
+  await expect(editor).toBeHidden();
+  await expect(badge).toBeFocused();
+
+  // So does the chip again.
+  await badge.click();
+  await expect(editor).toBeVisible();
+  await badge.click();
   await expect(editor).toBeHidden();
   await expect(badge).toBeFocused();
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`the size badge and the properties fields are outlined at 3:1 or more (${scheme})`, async ({
+  test(`the size chip and the settings fields are outlined at 3:1 or more (${scheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -442,10 +435,10 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(await borderContrast(badge)).toBeGreaterThanOrEqual(3);
     await badge.click();
     const editor = page.getByRole('dialog', { name: 'Block 1 properties' });
-    for (const name of ['Size', 'Columns', 'Alignment', 'Overflow']) {
-      expect(await borderContrast(editor.getByLabel(name, { exact: true }))).toBeGreaterThanOrEqual(
-        3,
-      );
+    for (const field of ['sizePt', 'lineHeight', 'tracking']) {
+      expect(
+        await borderContrast(editor.locator(`[data-field="${field}"] .num`)),
+      ).toBeGreaterThanOrEqual(3);
     }
   });
 }
@@ -615,15 +608,19 @@ async function quoteLayout(page: Page) {
   return quote;
 }
 
-/** The live size badge that sits over a block. */
-const sizeBadge = (block: Locator) => block.locator('xpath=..').getByTestId('size-badge');
+/** The size chip at a block's start: it shows the size live while the block is resized (E60.9). */
+const sizeBadge = (block: Locator) =>
+  block.locator('xpath=ancestor::div[contains(@class, "row")][1]').getByTestId('block-size-badge');
 
-/** The block's badge text and its computed size (px) and line height (multiple of the size). */
+/** The block's chip text and its computed size (px) and line height (multiple of the size). */
 const readBlock = (block: Locator) =>
   block.evaluate((el) => {
     const s = getComputedStyle(el);
     return {
-      badge: el.parentElement?.querySelector('[data-testid="size-badge"]')?.textContent?.trim(),
+      badge: el
+        .closest('.row')
+        ?.querySelector('[data-testid="block-size-badge"]')
+        ?.textContent?.trim(),
       fontPx: Math.round(parseFloat(s.fontSize) * 100) / 100,
       lineHeight: Math.round((parseFloat(s.lineHeight) / parseFloat(s.fontSize)) * 100) / 100,
     };
@@ -637,7 +634,7 @@ test('dragging a block sizes it sideways and spaces its lines up and down; Escap
   const quote = await quoteLayout(page);
   const block = blocks(quote).first();
   expect(await readBlock(block)).toEqual({
-    badge: '36 pt · 1.15',
+    badge: '36 pt',
     fontPx: pt(36),
     lineHeight: 1.15,
   });
@@ -656,11 +653,11 @@ test('dragging a block sizes it sideways and spaces its lines up and down; Escap
   await page.mouse.move(x + 20, y, { steps: 4 });
   await page.mouse.move(x + 40, y, { steps: 4 });
   // The badge and the text follow while the button is held.
-  await expect(sizeBadge(block)).toHaveText('56 pt · 1.15');
+  await expect(sizeBadge(block)).toHaveText('56 pt');
   await page.mouse.move(x + 40, y - 30, { steps: 4 });
   await page.mouse.up();
   expect(await readBlock(block)).toEqual({
-    badge: '56 pt · 1.45',
+    badge: '56 pt',
     fontPx: pt(56),
     lineHeight: 1.45,
   });
@@ -670,11 +667,11 @@ test('dragging a block sizes it sideways and spaces its lines up and down; Escap
   await page.mouse.move(b3.x + 60, b3.y + 10);
   await page.mouse.down();
   await page.mouse.move(b3.x + 60 + 100, b3.y - 40, { steps: 6 });
-  await expect(sizeBadge(block)).toHaveText('106 pt · 1.95');
+  await expect(sizeBadge(block)).toHaveText('106 pt');
   await page.keyboard.press('Escape');
   await page.mouse.up();
   expect(await readBlock(block)).toEqual({
-    badge: '56 pt · 1.45',
+    badge: '56 pt',
     fontPx: pt(56),
     lineHeight: 1.45,
   });
@@ -687,13 +684,13 @@ test('dragging a block sizes it sideways and spaces its lines up and down; Escap
   await page.mouse.down();
   await page.mouse.move(x2 - 300, y2 + 400, { steps: 8 });
   await page.mouse.up();
-  expect(await readBlock(block)).toMatchObject({ badge: '8 pt · 0.10', fontPx: pt(8) });
+  expect(await readBlock(block)).toMatchObject({ badge: '8 pt', fontPx: pt(8) });
 
   // Live text in the same face all along: no font file was fetched again.
   expect(loads).toEqual([]);
   await expect(quote).toHaveAttribute('data-state', 'ready');
   // The other block kept its values.
-  expect(await readBlock(blocks(quote).nth(1))).toMatchObject({ badge: '12 pt · 1.30' });
+  expect(await readBlock(blocks(quote).nth(1))).toMatchObject({ badge: '12 pt' });
 });
 
 test('a focused block resizes from the keyboard and has an accessible name', async ({ page }) => {
@@ -710,7 +707,7 @@ test('a focused block resizes from the keyboard and has an accessible name', asy
   await page.keyboard.press('ArrowUp');
   await expect(block).toBeFocused();
   expect(await readBlock(block)).toEqual({
-    badge: '47 pt · 1.20',
+    badge: '47 pt',
     fontPx: pt(47),
     lineHeight: 1.2,
   });
@@ -754,5 +751,5 @@ test('double-click edits a block in place; Escape cancels, Ctrl/Cmd+Enter and cl
   await expect(field).toHaveCount(0);
   expect((await shown()).map((t) => t.trim())).toEqual(['Kept by a click']);
   // The double-clicks did not resize anything.
-  expect(await readBlock(block)).toMatchObject({ badge: '12 pt · 1.30' });
+  expect(await readBlock(block)).toMatchObject({ badge: '12 pt' });
 });

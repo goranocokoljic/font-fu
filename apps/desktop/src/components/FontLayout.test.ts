@@ -12,10 +12,10 @@ import {
 } from '../api/mock';
 import type { Layout, LayoutBounds, LayoutPreset } from '../api/types';
 import { useCommandsStore } from '../stores/commands';
-import { pickOption, selectOptions } from './ui/testing';
 import { useTextLayoutsStore } from '../stores/textLayouts';
 import { FaceLoader, setFaceLoader, type FontFaceSetLike } from '../preview/faceLoader';
 import FontLayout from './FontLayout.vue';
+import LayoutBlock from './LayoutBlock.vue';
 
 class FakeFace {
   constructor(
@@ -253,10 +253,10 @@ describe('FontLayout', () => {
   });
 });
 
-describe('FontLayout block properties (E12.3)', () => {
+describe('FontLayout block settings (E12.3, E60.9)', () => {
   /**
    * The store and the component on a client whose core may have its own, narrower bounds,
-   * so a test proves the editor uses the bounds the core hands out and not ranges of its own.
+   * so a test proves the settings use the bounds the core hands out and not ranges of their own.
    */
   async function editor(bounds: LayoutBounds = MOCK_LAYOUT_BOUNDS) {
     setActivePinia(createPinia());
@@ -274,6 +274,7 @@ describe('FontLayout block properties (E12.3)', () => {
         editable: true,
         bounds: store.bounds,
         setProps: store.setBlockProps,
+        saved: store.saved?.layout ?? null,
       },
       attachTo: document.body,
     });
@@ -282,38 +283,99 @@ describe('FontLayout block properties (E12.3)', () => {
   }
 
   type W = Awaited<ReturnType<typeof editor>>['w'];
-  const badges = (w: W) => w.findAll('[data-testid="block-size-badge"]');
+  const chips = (w: W) => w.findAll('[data-testid="block-size-badge"]');
+  /** The open settings: a popover in <body>, never inside the page. */
+  const dialog = () => document.body.querySelector<HTMLElement>('[data-testid="block-properties"]');
+  const row = (field: string) => dialog()!.querySelector<HTMLElement>(`[data-field="${field}"]`)!;
+  const numberInput = (field: string) => row(field).querySelector<HTMLInputElement>('input.in')!;
+  const slider = (field: string) =>
+    row(field).querySelector<HTMLInputElement>('input[type="range"]')!;
 
-  async function setField(w: W, name: string, value: string) {
-    const f = w.get(`[data-testid="block-properties"] [name="${name}"]`);
-    if (f.attributes('role') === 'combobox') await pickOption(f, value);
-    else await f.setValue(value);
+  async function open(w: W, i: number) {
+    await chips(w)[i]!.trigger('click');
     await flushPromises();
-    return f.element as HTMLInputElement;
+    expect(dialog()).not.toBeNull();
   }
 
-  it("shows a size badge beside each block that opens that block's editor", async () => {
+  /** Types `value` in a number field and commits it, or presses a segment. */
+  async function setField(field: string, value: string) {
+    const input = row(field).querySelector<HTMLInputElement>('input.in');
+    if (input) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+    } else {
+      row(field).querySelector<HTMLButtonElement>(`button[data-value="${value}"]`)!.click();
+    }
+    await flushPromises();
+    return input;
+  }
+
+  it("puts a size chip at each block's start that opens that block's settings in a popover", async () => {
     const { w, store } = await editor();
-    expect(badges(w)).toHaveLength(store.draft!.blocks.length);
-    expect(badges(w)[0]!.text()).toBe(`${store.draft!.blocks[0]!.sizePt} pt`);
-    await badges(w)[1]!.trigger('click');
-    const dialog = w.get('[data-testid="block-properties"]');
-    expect(dialog.attributes('aria-label')).toBe('Block 2 properties');
-    expect(badges(w)[1]!.attributes('aria-expanded')).toBe('true');
+    expect(chips(w)).toHaveLength(store.draft!.blocks.length);
+    expect(chips(w)[0]!.text()).toBe(`${store.draft!.blocks[0]!.sizePt} pt`);
+    // The chip is before the block in the row: at its start.
+    const first = w.findAll('.row')[0]!.element;
+    expect(first.firstElementChild!.contains(chips(w)[0]!.element)).toBe(true);
+    await open(w, 1);
+    expect(dialog()!.getAttribute('aria-label')).toBe('Block 2 properties');
+    expect(chips(w)[1]!.attributes('aria-expanded')).toBe('true');
+    // A layer of its own: opening it puts nothing into the page, so no text moves.
+    expect(dialog()!.closest('.ui-popover')).not.toBeNull();
+    expect(w.get('[data-testid="layout-page"]').element.contains(dialog())).toBe(false);
     w.unmount();
   });
 
-  it('sets every property and the block shows it at once', async () => {
+  it('is built as board 19: a title, Reset, three groups; sliders with a field and unit, segments', async () => {
+    const { w } = await editor();
+    await open(w, 1);
+    const d = dialog()!;
+    expect(d.querySelector('.title')!.textContent).toBe('Block 2');
+    expect(d.querySelector('[data-testid="block-reset"]')!.textContent!.trim()).toBe('Reset');
+    expect([...d.querySelectorAll('h3')].map((h) => h.textContent)).toEqual([
+      'Size and spacing',
+      'Paragraph',
+      'Layout',
+    ]);
+    const groups = [...d.querySelectorAll('section')].map((s) =>
+      [...s.querySelectorAll<HTMLElement>('[data-field]')].map((r) => r.dataset.field),
+    );
+    expect(groups).toEqual([
+      ['sizePt', 'lineHeight', 'tracking'],
+      ['paragraphSpacingPt', 'firstLineIndentEm'],
+      ['columns', 'align', 'overflow'],
+    ]);
+    for (const field of ['sizePt', 'lineHeight', 'tracking', 'paragraphSpacingPt']) {
+      const r = row(field);
+      expect(r.querySelector('input[type="range"]')).not.toBeNull();
+      // The field at the row's end, its unit after it; the field is named by its label.
+      const input = numberInput(field);
+      expect(r.querySelector(`label[for="${input.id}"]`)!.textContent).not.toBe('');
+      expect(r.lastElementChild!.classList.contains('unit')).toBe(true);
+    }
+    expect(row('sizePt').querySelector('.unit')!.textContent).toBe('pt');
+    expect(row('tracking').querySelector('.unit')!.textContent).toBe('‰');
+    for (const field of ['columns', 'align', 'overflow']) {
+      expect(row(field).querySelector('.segmented[role="group"]')).not.toBeNull();
+    }
+    expect(
+      [...row('overflow').querySelectorAll('button')].map((b) => b.textContent!.trim()),
+    ).toEqual(['Wrap', 'Cut off']);
+    w.unmount();
+  });
+
+  it('sets every property through the core and the block and the chip show it at once', async () => {
     const { w, store } = await editor();
-    await badges(w)[2]!.trigger('click');
-    await setField(w, 'sizePt', '30');
-    await setField(w, 'lineHeight', '1.6');
-    await setField(w, 'tracking', '40');
-    await setField(w, 'paragraphSpacingPt', '9');
-    await setField(w, 'firstLineIndentEm', '2');
-    await setField(w, 'columns', '3');
-    await setField(w, 'align', 'end');
-    await setField(w, 'overflow', 'clip');
+    await open(w, 2);
+    await setField('sizePt', '30');
+    await setField('lineHeight', '1.6');
+    await setField('tracking', '40');
+    await setField('paragraphSpacingPt', '9');
+    await setField('firstLineIndentEm', '2');
+    await setField('columns', '3');
+    await setField('align', 'end');
+    await setField('overflow', 'clip');
     expect(store.draft!.blocks[2]).toMatchObject({
       sizePt: 30,
       lineHeight: 1.6,
@@ -335,39 +397,51 @@ describe('FontLayout block properties (E12.3)', () => {
     const p = (block.find('p').element as HTMLElement).style;
     expect(p.marginBottom).toBe('9pt');
     expect(p.textIndent).toBe('2em');
-    expect(badges(w)[2]!.text()).toBe('30 pt');
+    expect(chips(w)[2]!.text()).toBe('30 pt');
+    // The segments and the slider show what the block has now.
+    expect(row('columns').querySelector('[aria-pressed="true"]')!.getAttribute('data-value')).toBe(
+      '3',
+    );
+    expect(slider('sizePt').value).toBe('30');
+    // A slider step goes through the core too.
+    const s = slider('sizePt');
+    s.value = '40';
+    s.dispatchEvent(new Event('input'));
+    await flushPromises();
+    expect(store.draft!.blocks[2]!.sizePt).toBe(40);
+    expect(numberInput('sizePt').value).toBe('40');
     w.unmount();
   });
 
-  it('clamps out-of-range input to the bounds the core hands out, not its own', async () => {
+  it('takes its limits and steps from the core and shows the value the core answered', async () => {
     const narrow: LayoutBounds = {
       ...MOCK_LAYOUT_BOUNDS,
       sizePt: { min: 10, max: 72, default: 16, step: 2, perPx: 1 },
       columns: { min: 1, max: 2 },
     };
     const { w, store } = await editor(narrow);
-    await badges(w)[0]!.trigger('click');
-    const size = w.get('[data-testid="block-properties"] [name="sizePt"]');
-    expect(size.attributes()).toMatchObject({ min: '10', max: '72', step: '2' });
-    const columns = await selectOptions(w.get('[name="columns"]'));
-    expect(columns.map(([, label]) => label)).toEqual(['1', '2']);
-    const field = await setField(w, 'sizePt', '500');
+    await open(w, 0);
+    expect(slider('sizePt')).toMatchObject({ min: '10', max: '72', step: '2' });
+    expect(
+      [...row('columns').querySelectorAll('button')].map((b) => b.textContent!.trim()),
+    ).toEqual(['1', '2']);
+    const field = (await setField('sizePt', '500'))!;
     expect(store.draft!.blocks[0]!.sizePt).toBe(72);
     expect(field.value).toBe('72');
     // Again past the edge: the block stays at the edge and the field shows it, not "900".
-    expect((await setField(w, 'sizePt', '900')).value).toBe('72');
-    expect((await setField(w, 'sizePt', '1')).value).toBe('10');
-    expect((await setField(w, 'sizePt', '')).value).toBe('16');
+    expect((await setField('sizePt', '900'))!.value).toBe('72');
+    expect((await setField('sizePt', '1'))!.value).toBe('10');
+    expect((await setField('sizePt', ''))!.value).toBe('16');
     w.unmount();
   });
 
   it('a change affects only the edited block', async () => {
     const { w, store } = await editor();
     const others = JSON.parse(JSON.stringify(store.draft!.blocks.filter((_, i) => i !== 1)));
-    await badges(w)[1]!.trigger('click');
-    await setField(w, 'sizePt', '44');
-    await setField(w, 'align', 'justify');
-    await setField(w, 'columns', '2');
+    await open(w, 1);
+    await setField('sizePt', '44');
+    await setField('align', 'justify');
+    await setField('columns', '2');
     expect(store.draft!.blocks[1]).toMatchObject({ sizePt: 44, align: 'justify', columns: 2 });
     expect(store.draft!.blocks.filter((_, i) => i !== 1)).toEqual(others);
     const sizes = w.findAll('[data-testid="layout-block"]').map((b) => b.attributes('data-size'));
@@ -378,25 +452,69 @@ describe('FontLayout block properties (E12.3)', () => {
     w.unmount();
   });
 
-  it('labels every control; Escape closes the editor and focuses the badge again', async () => {
-    const { w } = await editor();
-    await badges(w)[0]!.trigger('click');
+  it('Reset puts the block back to how the layout was last saved', async () => {
+    const { w, store } = await editor();
+    const saved = JSON.parse(JSON.stringify(store.saved!.layout.blocks[1]!));
+    await open(w, 1);
+    await setField('sizePt', '44');
+    await setField('columns', '2');
+    await setField('overflow', 'clip');
+    expect(store.draft!.blocks[1]).toMatchObject({ sizePt: 44, columns: 2, overflow: 'clip' });
+    dialog()!.querySelector<HTMLButtonElement>('[data-testid="block-reset"]')!.click();
     await flushPromises();
-    const dialog = w.get('[data-testid="block-properties"]');
-    for (const c of dialog.findAll('input, [role="combobox"]')) {
-      const id = c.attributes('id');
-      expect(id).toBeTruthy();
-      expect(dialog.find(`label[for="${id}"]`).text()).not.toBe('');
-    }
-    expect(document.activeElement).toBe(dialog.find('input').element);
-    await dialog.trigger('keydown', { key: 'Escape' });
-    await flushPromises();
-    expect(w.find('[data-testid="block-properties"]').exists()).toBe(false);
-    expect(document.activeElement).toBe(badges(w)[0]!.element);
+    expect(store.draft!.blocks[1]).toEqual(saved);
+    expect(numberInput('sizePt').value).toBe(String(saved.sizePt));
     w.unmount();
   });
 
-  it('shows no badge without the core bounds', async () => {
+  it('focuses its first field; Escape, a press outside or the chip again closes it and focuses the chip', async () => {
+    const { w } = await editor();
+    await open(w, 0);
+    expect(document.activeElement).toBe(numberInput('sizePt'));
+    dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(chips(w)[0]!.element);
+
+    await open(w, 0);
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await flushPromises();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(chips(w)[0]!.element);
+
+    await open(w, 0);
+    await chips(w)[0]!.trigger('click');
+    await flushPromises();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(chips(w)[0]!.element);
+    w.unmount();
+  });
+
+  it('one popover at a time: another chip moves it to its block', async () => {
+    const { w } = await editor();
+    await open(w, 0);
+    await open(w, 2);
+    expect(document.body.querySelectorAll('[data-testid="block-properties"]')).toHaveLength(1);
+    expect(dialog()!.getAttribute('aria-label')).toBe('Block 3 properties');
+    expect(chips(w).map((c) => c.attributes('aria-expanded'))).toEqual(
+      chips(w).map((_, i) => String(i === 2)),
+    );
+    w.unmount();
+  });
+
+  it('the chip shows the live size while its block is dragged or pinched (E60.9)', async () => {
+    const { w, store } = await editor();
+    const block = w.findAllComponents(LayoutBlock)[1]!;
+    block.vm.$emit('live', 52.04);
+    await flushPromises();
+    expect(chips(w)[1]!.text()).toBe('52 pt');
+    block.vm.$emit('live', null);
+    await flushPromises();
+    expect(chips(w)[1]!.text()).toBe(`${store.draft!.blocks[1]!.sizePt} pt`);
+    w.unmount();
+  });
+
+  it('shows no chip without the core bounds', async () => {
     const w = await show('book');
     expect(w.find('[data-testid="block-size-badge"]').exists()).toBe(false);
     w.unmount();

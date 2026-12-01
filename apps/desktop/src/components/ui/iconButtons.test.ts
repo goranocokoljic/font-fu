@@ -392,7 +392,6 @@ describe('× closes (E57.8)', () => {
     ['/src/views/ProblemsView.vue', 'problems.close', true],
     ['/src/views/ConflictsView.vue', 'conflicts.close', true],
     ['/src/components/DuplicateCompare.vue', 'duplicatesModule.compare.close', true],
-    ['/src/components/BlockProperties.vue', 'blocks.close', true],
     ['/src/components/ProjectSetsSidebar.vue', 'sets.dismissLabel', false],
   ])('%s closes with the × named by %s', (path, key, esc) => {
     const source = sources[path]!;
