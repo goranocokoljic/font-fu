@@ -903,6 +903,7 @@ fn collections_tags_meta_and_sets() {
     assert_eq!(api.get_face(FaceId(2)).unwrap().tags, ["brand"]);
 
     api.update_user_meta(UserMetaUpdate {
+        families: Vec::new(),
         faces: vec![FaceId(1)],
         favorite: Some(true),
         rating: Some(4),
@@ -4792,4 +4793,75 @@ fn the_mock_previews_a_keeper_policy_without_saving_it() {
         })
         .unwrap_err();
     assert_eq!(err.code, ErrorCode::InvalidRequest);
+}
+
+/// E60.1: a family is rated through `families`, shows its highest face
+/// rating, sorts by it and announces the change for every face it rates.
+#[test]
+fn a_family_rating_rates_its_faces_sorts_and_is_announced() {
+    let api = api();
+    let families = |order: Option<FamilyOrder>| -> Vec<(String, Option<u8>)> {
+        api.list_families(ListFamiliesRequest {
+            order,
+            ..ListFamiliesRequest::default()
+        })
+        .unwrap()
+        .items
+        .into_iter()
+        .map(|f| (f.name, f.rating))
+        .collect()
+    };
+    let serif = families(None)
+        .iter()
+        .position(|(n, _)| n == "Source Serif 4")
+        .unwrap();
+    let serif_id = api
+        .list_families(ListFamiliesRequest::default())
+        .unwrap()
+        .items[serif]
+        .id;
+    let faces: Vec<FaceId> = api
+        .get_family(serif_id)
+        .unwrap()
+        .faces
+        .iter()
+        .map(|f| f.id)
+        .collect();
+    let events = api.subscribe();
+    api.update_user_meta(UserMetaUpdate {
+        families: vec![serif_id],
+        rating: Some(3),
+        ..UserMetaUpdate::default()
+    })
+    .unwrap();
+    let got: Vec<Event> = events.try_iter().collect();
+    assert!(
+        matches!(&got[..], [Event::LibraryChanged { updated, .. }] if *updated == faces),
+        "{got:?}"
+    );
+    let family = api.get_family(serif_id).unwrap();
+    assert_eq!(family.summary.rating, Some(3));
+    assert!(family.faces.iter().all(|f| f.rating == Some(3)));
+
+    api.update_user_meta(UserMetaUpdate {
+        faces: vec![FaceId(1)],
+        rating: Some(5),
+        ..UserMetaUpdate::default()
+    })
+    .unwrap();
+    let order = Some(FamilyOrder {
+        by: FamilySortKey::Rating,
+        descending: true,
+    });
+    let sorted = families(order);
+    assert_eq!(sorted[0], ("Inter".to_owned(), Some(5)));
+    assert_eq!(sorted[1], ("Source Serif 4".to_owned(), Some(3)));
+    assert!(sorted[2..].iter().all(|(_, r)| r.is_none()), "{sorted:?}");
+
+    let unknown = api.update_user_meta(UserMetaUpdate {
+        families: vec![FamilyId(9999)],
+        rating: Some(1),
+        ..UserMetaUpdate::default()
+    });
+    assert_eq!(unknown.unwrap_err().code, ErrorCode::NotFound);
 }

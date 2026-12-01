@@ -878,6 +878,7 @@ fn face(
                 is_variable: variable,
                 active: None,
                 health,
+                rating: None,
             },
             path: path.into(),
             collection_index: 0,
@@ -1189,6 +1190,7 @@ impl State {
     fn summary(&self, f: &MockFace) -> FaceSummary {
         let mut s = f.detail.face.clone();
         s.active = self.active.get(&s.id).map(|a| a.mode);
+        s.rating = f.detail.rating;
         s
     }
 
@@ -1291,6 +1293,7 @@ impl State {
                 .iter()
                 .filter_map(|f| self.active.get(&f.detail.face.id).map(|a| a.mode))
                 .max_by_key(|m| matches!(m, ActivationMode::Permanent)),
+            rating: faces.iter().filter_map(|f| f.detail.rating).max(),
         }
     }
 
@@ -4424,16 +4427,24 @@ impl OrganizationService for MockApi {
         for id in &req.faces {
             st.face(*id)?;
         }
+        let mut faces = req.faces.clone();
+        for family in &req.families {
+            st.family(*family)?;
+            let members: Vec<FaceId> = st.family_faces(*family).map(|f| f.detail.face.id).collect();
+            faces.extend(members.into_iter().filter(|id| !req.faces.contains(id)));
+        }
+        faces.dedup();
         for f in st
             .faces
             .iter_mut()
-            .filter(|f| req.faces.contains(&f.detail.face.id))
+            .filter(|f| faces.contains(&f.detail.face.id))
         {
             if let Some(v) = req.favorite {
                 f.detail.favorite = v;
             }
             if let Some(r) = req.rating {
                 f.detail.rating = (r > 0).then_some(r);
+                f.detail.face.rating = f.detail.rating;
             }
             if let Some(n) = &req.notes {
                 f.detail.notes = (!n.is_empty()).then(|| n.clone());
@@ -4444,7 +4455,7 @@ impl OrganizationService for MockApi {
             source: None,
             added: Vec::new(),
             removed: Vec::new(),
-            updated: req.faces,
+            updated: faces,
         });
         Ok(())
     }

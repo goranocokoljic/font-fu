@@ -723,6 +723,7 @@ fn a_hidden_copy_leaves_the_library_and_shows_again_with_its_merge_taken_back() 
     let kept = face_of(&lib.root.join(COPIED[0]));
     lib.api
         .update_user_meta(UserMetaUpdate {
+            families: Vec::new(),
             faces: vec![copy],
             favorite: Some(true),
             rating: None,
@@ -1150,6 +1151,7 @@ fn the_plan_carries_the_metadata_conflicts_and_undo_takes_the_merge_back() {
         .expect("kept row")
         .faces[0];
     let meta = |faces: Vec<FaceId>, favorite: Option<bool>, rating: u8| UserMetaUpdate {
+        families: Vec::new(),
         faces,
         favorite,
         rating: Some(rating),

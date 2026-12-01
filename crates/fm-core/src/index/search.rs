@@ -848,6 +848,7 @@ fn summary(faces: &[&Row], cache: &SearchCache) -> FamilySummary {
             .iter()
             .filter_map(|f| f.active)
             .max_by_key(|m| matches!(m, ActivationMode::Permanent)),
+        rating: faces.iter().filter_map(|f| f.facts.rating).max(),
     }
 }
 

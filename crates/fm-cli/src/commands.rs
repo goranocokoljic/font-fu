@@ -20,7 +20,7 @@ use fm_api::library::{
     ImportMode, ListDuplicateSetsRequest, ListFamiliesRequest, Problem, ProblemKind,
     ResolveFontRequest, ScanRequest, Source,
 };
-use fm_api::organization::{ImportSetResponse, ProjectSet, SetExport};
+use fm_api::organization::{ImportSetResponse, ProjectSet, SetExport, UserMetaUpdate};
 use fm_api::preview::PreviewRequest;
 use fm_api::search::{
     CoverageReport, CoverageRequest, FamilyHit, Filters, SearchRequest, SimilarAnswer,
@@ -198,6 +198,19 @@ pub fn faces(api: &dyn Api, font: &str) -> Result<Vec<FaceSummary>, Failure> {
         faces.extend(api.get_family(family)?.faces);
     }
     Ok(faces)
+}
+
+/// `fm rate <family> <stars>`: rates every face the family has now (0
+/// clears the rating); the family's row after it. A font argument that
+/// names several families is `InvalidRequest`, as `fm export` refuses it.
+pub fn rate(api: &dyn Api, family: &str, stars: u8) -> Result<FamilySummary, Failure> {
+    let family = one_family(api, family)?;
+    api.update_user_meta(UserMetaUpdate {
+        families: vec![family],
+        rating: Some(stars),
+        ..UserMetaUpdate::default()
+    })?;
+    Ok(api.get_family(family)?.summary)
 }
 
 /// `fm search` flags as `SearchRequest` filters.

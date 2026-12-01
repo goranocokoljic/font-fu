@@ -2146,6 +2146,8 @@ export type FaceSummary = {
 	active: ActivationMode | null,
 	/**  Usable or not. */
 	health: Health,
+	/**  The user's rating of the face (E60.1), 1 to 5; absent when not rated. */
+	rating?: number | null,
 };
 
 /**  A family with its faces, sorted by weight, then width, then slant. */
@@ -2274,7 +2276,12 @@ export type FamilySortKey =
 /**  When the family was added, oldest first. */
 "dateAdded" | 
 /**  Tags. */
-"tags";
+"tags" | 
+/**
+ *  The family's rating (E60.1): its highest-rated face. With
+ *  `descending` the highest comes first; unrated families come last.
+ */
+"rating";
 
 /**  One row of the family list. */
 export type FamilySummary = {
@@ -2320,6 +2327,11 @@ export type FamilySummary = {
 	 *  face is active. The activation dot draws it.
 	 */
 	activeMode?: ActivationMode | null,
+	/**
+	 *  The family's rating (E60.1): the highest rating among its faces,
+	 *  1 to 5; absent when no face is rated.
+	 */
+	rating?: number | null,
 };
 
 /**  The group a registered OpenType feature is listed under. */
@@ -5804,6 +5816,12 @@ export type UpdateSupport = {
 export type UserMetaUpdate = {
 	/**  The faces. */
 	faces: FaceId[],
+	/**
+	 *  Whole families (E60.1): the change applies to every face each has
+	 *  now, together with `faces`, in one transaction. A face indexed into
+	 *  the family later does not get it.
+	 */
+	families?: FamilyId[],
 	/**  Favorite or not. */
 	favorite?: boolean | null,
 	/**  1–5 stars; 0 clears the rating. */

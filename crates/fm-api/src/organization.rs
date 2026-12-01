@@ -316,6 +316,11 @@ pub struct UntagFacesRequest {
 pub struct UserMetaUpdate {
     /// The faces.
     pub faces: Vec<FaceId>,
+    /// Whole families (E60.1): the change applies to every face each has
+    /// now, together with `faces`, in one transaction. A face indexed into
+    /// the family later does not get it.
+    #[serde(default)]
+    pub families: Vec<FamilyId>,
     /// Favorite or not.
     #[serde(default)]
     pub favorite: Option<bool>,

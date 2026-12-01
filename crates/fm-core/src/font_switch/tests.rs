@@ -70,6 +70,7 @@ fn a_non_utf8_posix_name_keeps_its_bytes() {
 #[test]
 fn the_payload_carries_the_names_and_the_url() {
     let face = FaceSummary {
+        rating: None,
         id: FaceId(7),
         family: FamilyId(2),
         family_name: "Inter".into(),

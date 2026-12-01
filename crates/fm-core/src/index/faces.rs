@@ -615,6 +615,7 @@ fn read_row(row: &Row<'_>) -> FmResult<FaceRow> {
         name(row.get(22).map_err(e)?).and_then(|v| serde_json::from_value(v).ok());
     let open_license: Option<OpenLicense> =
         name(row.get(23).map_err(e)?).and_then(|v| serde_json::from_value(v).ok());
+    let rating: Option<u8> = row.get(20).map_err(e)?;
     Ok(FaceRow {
         summary: FaceSummary {
             id,
@@ -629,6 +630,7 @@ fn read_row(row: &Row<'_>) -> FmResult<FaceRow> {
             is_variable: row.get(7).map_err(e)?,
             active: mode,
             health,
+            rating,
         },
         parsed,
         file: FaceLocation {
@@ -643,7 +645,7 @@ fn read_row(row: &Row<'_>) -> FmResult<FaceRow> {
         foundry: row.get(17).map_err(e)?,
         designer: row.get(18).map_err(e)?,
         favorite: row.get(19).map_err(e)?,
-        rating: row.get(20).map_err(e)?,
+        rating,
         notes: row.get(21).map_err(e)?,
         license_type,
         open_license,
@@ -695,6 +697,7 @@ mod default_face_tests {
 
     fn face(id: u32, weight: u16, width: u16, slant: Slant) -> FaceSummary {
         FaceSummary {
+            rating: None,
             id: FaceId(id),
             family: FamilyId(1),
             family_name: "F".into(),

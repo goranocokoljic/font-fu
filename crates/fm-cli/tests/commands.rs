@@ -274,6 +274,46 @@ fn list_prints_the_families_or_the_faces_of_one() {
 }
 
 #[test]
+fn rate_rates_a_family_and_the_lists_give_the_rating_as_json() {
+    let api = MockApi::new();
+    let (exit, out, err) = fm_on(&api, &["rate", "Source Serif 4", "4"]);
+    assert_eq!((exit, err.as_str()), (Exit::Success, ""));
+    assert_eq!(out, "Source Serif 4: 4 of 5 stars\n");
+
+    let (exit, out, _) = fm_on(&api, &["--json", "list"]);
+    assert_eq!(exit, Exit::Success);
+    let v = json(&out);
+    let ratings: Vec<(&str, Value)> = v
+        .as_array()
+        .expect("families")
+        .iter()
+        .map(|f| (f["name"].as_str().expect("name"), f["rating"].clone()))
+        .collect();
+    assert_eq!(ratings[0], ("Inter", Value::Null));
+    assert_eq!(ratings[3], ("Source Serif 4", Value::from(4)));
+
+    let (_, out, _) = fm_on(&api, &["--json", "list", "--family", "Source Serif 4"]);
+    let faces = json(&out);
+    let faces = faces.as_array().expect("faces");
+    assert_eq!(faces.len(), 3);
+    assert!(faces.iter().all(|f| f["rating"] == 4), "{faces:?}");
+
+    let (_, out, _) = fm_on(&api, &["--json", "search", "Source Serif"]);
+    assert_eq!(json(&out)[0]["family"]["rating"], 4);
+
+    let (exit, out, _) = fm_on(&api, &["--json", "rate", "Source Serif 4", "0"]);
+    assert_eq!(exit, Exit::Success);
+    assert_eq!(json(&out)["rating"], Value::Null);
+    let (_, out, _) = fm_on(&api, &["list", "--family", "Source Serif 4"]);
+    assert!(out.contains("SourceSerif4-Bold"), "{out}");
+
+    // 6 stars is a usage error before the API is asked.
+    assert!(Cli::try_parse_from(["fm", "rate", "Source Serif 4", "6"]).is_err());
+    let (exit, _, _) = fm_on(&api, &["rate", "No Such Family", "3"]);
+    assert_eq!(exit, Exit::NotFound);
+}
+
+#[test]
 fn search_flags_become_the_request_filters() {
     let cli = Cli::try_parse_from([
         "fm",

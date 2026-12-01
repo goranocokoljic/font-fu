@@ -203,6 +203,9 @@ pub enum FamilySortKey {
     DateAdded,
     /// Tags.
     Tags,
+    /// The family's rating (E60.1): its highest-rated face. With
+    /// `descending` the highest comes first; unrated families come last.
+    Rating,
 }
 
 /// An order for the family list: a key and a direction. Families without a
@@ -304,6 +307,7 @@ impl FamilyOrder {
                 tags.sort();
                 SortValue::Text(tags.join("\u{1}"))
             }),
+            FamilySortKey::Rating => f.rating.map(|r| SortValue::Number(r.into())),
         }
     }
 }
@@ -472,6 +476,10 @@ pub struct FamilySummary {
     /// face is active. The activation dot draws it.
     #[serde(default)]
     pub active_mode: Option<ActivationMode>,
+    /// The family's rating (E60.1): the highest rating among its faces,
+    /// 1 to 5; absent when no face is rated.
+    #[serde(default)]
+    pub rating: Option<u8>,
 }
 
 /// One style on a family's weight line.
@@ -512,6 +520,9 @@ pub struct FaceSummary {
     pub active: Option<ActivationMode>,
     /// Usable or not.
     pub health: Health,
+    /// The user's rating of the face (E60.1), 1 to 5; absent when not rated.
+    #[serde(default)]
+    pub rating: Option<u8>,
 }
 
 /// A family with its faces, sorted by weight, then width, then slant.
@@ -2555,6 +2566,7 @@ mod tests {
             tags: Vec::new(),
             notes: None,
             active_mode: None,
+            rating: None,
         }
     }
 
@@ -2592,6 +2604,45 @@ mod tests {
             [1, 2, 3]
         );
         assert_eq!(sorted(FamilySortKey::StyleCount, true, rows), [1, 2, 3]);
+    }
+
+    #[test]
+    fn rating_sorts_highest_first_unrated_last_ties_by_name() {
+        let rated = |id, name, rating| FamilySummary {
+            rating,
+            ..row(id, name, None)
+        };
+        let rows = vec![
+            rated(1, "Delta", None),
+            rated(2, "Charlie", Some(3)),
+            rated(3, "bravo", Some(5)),
+            rated(4, "Alpha", Some(3)),
+            rated(5, "Echo", Some(1)),
+        ];
+        assert_eq!(
+            sorted(FamilySortKey::Rating, true, rows.clone()),
+            [3, 4, 2, 5, 1]
+        );
+        assert_eq!(sorted(FamilySortKey::Rating, false, rows), [5, 4, 2, 3, 1]);
+    }
+
+    #[test]
+    fn summaries_without_a_rating_still_read() {
+        let mut face = serde_json::json!({
+            "id": 1, "family": 1, "familyName": "A", "style": "Regular",
+            "postscriptName": "A-Regular", "weight": 400, "width": 5,
+            "slant": "upright", "format": "ttf", "isVariable": false,
+            "active": null, "health": {"kind": "ok"}
+        });
+        let read: FaceSummary = serde_json::from_value(face.clone()).unwrap();
+        assert_eq!(read.rating, None);
+        face["rating"] = 4.into();
+        let read: FaceSummary = serde_json::from_value(face).unwrap();
+        assert_eq!(read.rating, Some(4));
+        let mut family = serde_json::to_value(row(1, "A", None)).unwrap();
+        family.as_object_mut().unwrap().remove("rating");
+        let read: FamilySummary = serde_json::from_value(family).unwrap();
+        assert_eq!(read.rating, None);
     }
 
     #[test]

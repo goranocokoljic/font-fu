@@ -222,18 +222,21 @@ impl Index {
     }
 
     /// Sets favorite, rating (1–5 stars; 0 clears it) and notes (empty
-    /// clears them) on faces; fields left out stay as they are. A rating
-    /// above 5 is `InvalidRequest`; an unknown face `NotFound`. Setting a
+    /// clears them) on faces and on every face whole families have now
+    /// (E60.1), in one transaction; fields left out stay as they are.
+    /// Returns the faces changed. A rating above 5 is `InvalidRequest`; an
+    /// unknown face or family `NotFound`, and nothing is written. Setting a
     /// field dismisses its sidecar conflicts on those faces.
-    pub fn update_user_meta(&mut self, req: &UserMetaUpdate) -> FmResult<()> {
+    pub fn update_user_meta(&mut self, req: &UserMetaUpdate) -> FmResult<Vec<FaceId>> {
         if req.rating.is_some_and(|r| r > 5) {
             return Err(FmError::of(ErrorKey::RatingOutOfRange));
         }
+        let faces = self.faces_of(&req.faces, &req.families)?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
-        ensure_faces(&tx, &req.faces)?;
+        ensure_faces(&tx, &faces)?;
         {
             let mut write = tx.prepare(UPDATE_META).map_err(|e| db_error(&e))?;
-            for FaceId(face) in &req.faces {
+            for FaceId(face) in &faces {
                 write
                     .execute(params![face, req.favorite, req.rating, req.notes])
                     .map_err(|e| db_error(&e))?;
@@ -249,7 +252,7 @@ impl Index {
         }
         tx.commit().map_err(|e| db_error(&e))?;
         self.mirror_sidecars();
-        Ok(())
+        Ok(faces)
     }
 }
 

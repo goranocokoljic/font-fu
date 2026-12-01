@@ -2109,6 +2109,54 @@ fn activation_goes_through_the_activator_and_is_announced() {
 // --- organization --------------------------------------------------------
 
 #[test]
+fn rating_a_family_is_announced_for_every_face_it_rates() {
+    let (lib, _, _) = Lib::scanned("api-family-rating");
+    let summary = lib
+        .api
+        .list_families(ListFamiliesRequest {
+            page: Page {
+                offset: 0,
+                limit: 1000,
+            },
+            ..ListFamiliesRequest::default()
+        })
+        .expect("families")
+        .items
+        .into_iter()
+        .find(|f| f.style_count > 1)
+        .expect("a family with two styles");
+    assert_eq!(summary.rating, None);
+    let mut faces: Vec<FaceId> = lib
+        .api
+        .get_family(summary.id)
+        .expect("family")
+        .faces
+        .iter()
+        .map(|f| f.id)
+        .collect();
+    assert!(faces.len() > 1);
+
+    let rx = lib.api.subscribe();
+    lib.api
+        .update_user_meta(UserMetaUpdate {
+            faces: Vec::new(),
+            families: vec![summary.id],
+            rating: Some(4),
+            ..UserMetaUpdate::default()
+        })
+        .expect("rate");
+    let Ok(Event::LibraryChanged { mut updated, .. }) = rx.recv_timeout(WAIT) else {
+        panic!("no LibraryChanged");
+    };
+    updated.sort_unstable();
+    faces.sort_unstable();
+    assert_eq!(updated, faces);
+    assert_eq!(lib.family(&summary.name).rating, Some(4));
+    let family = lib.api.get_family(summary.id).expect("family");
+    assert!(family.faces.iter().all(|f| f.rating == Some(4)));
+}
+
+#[test]
 fn collections_tags_metadata_and_sets_use_the_index() {
     let (lib, _, _) = Lib::scanned("api-organization");
     let family = lib.family("Barlow");
@@ -2150,6 +2198,7 @@ fn collections_tags_metadata_and_sets_use_the_index() {
     assert_eq!(lib.family("Barlow").tags, ["Poster"]);
     lib.api
         .update_user_meta(UserMetaUpdate {
+            families: Vec::new(),
             faces: vec![face],
             favorite: Some(true),
             rating: Some(4),
@@ -8435,6 +8484,7 @@ fn duplicate_set_copies_carry_their_facts_and_two_copies_compare() {
 
     lib.api
         .update_user_meta(UserMetaUpdate {
+            families: Vec::new(),
             faces: vec![full],
             favorite: Some(true),
             rating: Some(4),
