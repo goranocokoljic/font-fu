@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { HERO_SIZE, clampSize } from '../preview/sizeControl';
+import { HERO_SIZE, STYLES_SIZE, clampSize } from '../preview/sizeControl';
 
 /** The localStorage key of the family page's sizes (a view preference). */
 export const FAMILY_SIZES_STORAGE_KEY = 'fm.familySizes.v1';
@@ -9,12 +9,14 @@ export const FAMILY_SIZES_STORAGE_KEY = 'fm.familySizes.v1';
 export interface FamilySizes {
   /** The hero's (E60.4). */
   hero: number;
+  /** The Styles section's rows, named and ramp alike (E60.5). */
+  styles: number;
 }
 
 /** A saved set, repaired: a bad or missing size takes its default. */
 export function normalizeFamilySizes(raw: unknown): FamilySizes {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<string, unknown>>;
-  return { hero: clampSize(r.hero, HERO_SIZE) };
+  return { hero: clampSize(r.hero, HERO_SIZE), styles: clampSize(r.styles, STYLES_SIZE) };
 }
 
 function storage(): Storage | undefined {
@@ -40,10 +42,14 @@ function readSaved(): FamilySizes {
 export const useFamilySizesStore = defineStore('familySizes', () => {
   const saved = readSaved();
   const hero = ref(saved.hero);
+  const styles = ref(saved.styles);
 
   function save(): void {
     try {
-      storage()?.setItem(FAMILY_SIZES_STORAGE_KEY, JSON.stringify({ hero: hero.value }));
+      storage()?.setItem(
+        FAMILY_SIZES_STORAGE_KEY,
+        JSON.stringify({ hero: hero.value, styles: styles.value }),
+      );
     } catch {
       // Storage unavailable: the size still holds for this session.
     }
@@ -57,5 +63,13 @@ export const useFamilySizesStore = defineStore('familySizes', () => {
     save();
   }
 
-  return { hero, setHero };
+  /** Sets the size of the Styles rows, kept inside its range and on a step. */
+  function setStyles(value: number): void {
+    const next = clampSize(value, STYLES_SIZE);
+    if (next === styles.value) return;
+    styles.value = next;
+    save();
+  }
+
+  return { hero, styles, setHero, setStyles };
 });

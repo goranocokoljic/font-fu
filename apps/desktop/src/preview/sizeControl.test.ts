@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HERO_SIZE, clampSize, pinchSize, wheelSize } from './sizeControl';
+import { HERO_SIZE, STYLES_SIZE, clampSize, pinchSize, wheelSize } from './sizeControl';
 
 describe('the Size control of the family page', () => {
   it('runs the hero from 48 to 240 px with 132 as the default', () => {
@@ -35,5 +35,13 @@ describe('the Size control of the family page', () => {
     expect(pinchSize(100, 1.5, HERO_SIZE)).toBe(152);
     expect(pinchSize(132, 0.1, HERO_SIZE)).toBe(48);
     expect(pinchSize(132, 10, HERO_SIZE)).toBe(240);
+  });
+
+  it('runs the Styles rows from 16 to 120 px with 38 as the default (E60.5)', () => {
+    expect(STYLES_SIZE).toMatchObject({ min: 16, max: 120, default: 38 });
+    for (const v of [STYLES_SIZE.min, STYLES_SIZE.default, STYLES_SIZE.max]) {
+      expect(clampSize(v, STYLES_SIZE)).toBe(v);
+    }
+    expect(clampSize(Number.NaN, STYLES_SIZE)).toBe(38);
   });
 });
