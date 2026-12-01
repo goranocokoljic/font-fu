@@ -2281,6 +2281,15 @@
     "waiting": "{version} will be installed when you quit.",
     "installNow": "Install now"
   },
+  "sizeControl": {
+    "group": "Size of {target}",
+    "label": "Size",
+    "slider": "Size of {target}",
+    "field": "Size of {target} in pixels",
+    "value": "{size} pixels",
+    "unit": "px",
+    "reset": "Reset the size to {size} px"
+  },
   "family": {
     "library": "Library",
     "position": "{position} of {total}",

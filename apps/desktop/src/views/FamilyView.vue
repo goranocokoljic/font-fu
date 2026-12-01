@@ -35,6 +35,8 @@ import { sampleText } from '../preview/sampleText';
 import { useSpecimen } from '../preview/useSpecimen';
 import SpecimenText from '../components/SpecimenText';
 import MissingGlyphs from '../components/MissingGlyphs.vue';
+import SizeControl from '../components/SizeControl.vue';
+import { HERO_SIZE, pinchSize, wheelSize } from '../preview/sizeControl';
 import { useWeightScrub } from '../preview/useWeightScrub';
 import { variationSettings } from '../preview/variations';
 import { familyDotState } from '../list/activation';
@@ -52,6 +54,7 @@ import { usePalettesStore } from '../stores/palettes';
 import { ALL_FONTS_VIEW, usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
 import { useDuplicateSummaryStore } from '../stores/duplicateSummary';
+import { useFamilySizesStore } from '../stores/familySizes';
 import { parseFaceId, useSelectionStore } from '../stores/selection';
 import { useSimilarStore } from '../stores/similar';
 import { useTaggingStore } from '../stores/tagging';
@@ -168,6 +171,50 @@ const specimenStyle = computed(() => {
     fontPalette: palettes.fontPaletteOf(ALL_FONTS_VIEW, face),
   };
 });
+
+// The hero's size (E60.4, board 17): the user's, the same for every family, in true px (the
+// specimen is `fm-true-size`). `opsz` follows it through the browser's automatic optical
+// sizing, as before. Ctrl+wheel (a trackpad pinch in WebView2) and a WebKit pinch over the
+// specimen change it in the control's steps.
+const sizes = useFamilySizesStore();
+const heroStyle = computed(() => ({ ...specimenStyle.value, fontSize: `${sizes.hero}px` }));
+
+function onHeroWheel(e: WheelEvent): void {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  sizes.setHero(wheelSize(sizes.hero, e.deltaY, HERO_SIZE));
+}
+
+/** WebKit (WKWebView) reports a pinch as gesture events with a running `scale`. */
+interface GestureLike extends Event {
+  scale: number;
+}
+let pinchStart: number | null = null;
+function onGestureStart(e: Event): void {
+  e.preventDefault();
+  pinchStart = sizes.hero;
+}
+function onGestureChange(e: Event): void {
+  if (pinchStart === null) return;
+  e.preventDefault();
+  sizes.setHero(pinchSize(pinchStart, (e as GestureLike).scale, HERO_SIZE));
+}
+function onGestureEnd(e: Event): void {
+  if (pinchStart === null) return;
+  e.preventDefault();
+  pinchStart = null;
+}
+const heroEl = ref<HTMLElement | null>(null);
+const GESTURES: [string, (e: Event) => void][] = [
+  ['gesturestart', onGestureStart],
+  ['gesturechange', onGestureChange],
+  ['gestureend', onGestureEnd],
+];
+watch(heroEl, (el, old) => {
+  GESTURES.forEach(([n, f]) => old?.removeEventListener(n, f));
+  GESTURES.forEach(([n, f]) => el?.addEventListener(n, f));
+});
+onBeforeUnmount(() => GESTURES.forEach(([n, f]) => heroEl.value?.removeEventListener(n, f)));
 /** The page's preview text: the rail's language when one is chosen (E42.9), else the user's. */
 const specimen = computed(() => {
   if (!page.face) return '';
@@ -457,12 +504,23 @@ onBeforeUnmount(() => {
                 {{ t(`columns.state.${page.summary.activation}`) }}
               </span>
             </p>
+            <SizeControl
+              class="hero-size"
+              data-testid="family-hero-size"
+              :model-value="sizes.hero"
+              :bounds="HERO_SIZE"
+              :target="t('family.hero')"
+              resettable
+              @update:model-value="sizes.setHero"
+            />
           </div>
           <p
+            ref="heroEl"
             class="specimen fm-true-size"
             data-testid="family-specimen"
             :class="{ loading: !heldFamily, scrubbable: scrubAxis }"
-            :style="specimenStyle"
+            :style="heroStyle"
+            @wheel="onHeroWheel"
             @pointerdown="scrub.onPointerDown"
             @pointermove="scrub.onPointerMove"
             @pointerup="scrub.onPointerEnd"
@@ -647,6 +705,11 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: var(--fm-space-1) var(--fm-space-3);
 }
+/* Size at the end of the title line (board 17); with no room it wraps under the title. */
+.hero-size {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+}
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -665,7 +728,6 @@ onBeforeUnmount(() => {
 .specimen {
   overflow: hidden;
   margin: var(--fm-space-3) 0;
-  font-size: 132px;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;

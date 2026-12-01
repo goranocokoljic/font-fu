@@ -1,0 +1,19 @@
+{
+  "id": "an-input-path-only-webkit-sends-needs-a-test-that-dispatches",
+  "title": "An input path only WebKit sends needs a test that dispatches its events in Chromium",
+  "category": "platform-parity",
+  "rule": "When a component handles input that only one webview produces (WebKit gesturestart/gesturechange/gestureend for a macOS trackpad pinch, next to Ctrl+wheel for WebView2), add a test that dispatches those events synthetically (cancelable Event with the needed fields, e.g. scale) on the real element and asserts defaultPrevented and the resulting state. Playwright runs Chromium only, so testing the Chromium path and the arithmetic alone leaves the macOS wiring unguarded.",
+  "rationale": "E60.4 (#769): the hero's pinch was wired for WebKit gesture events, but only Ctrl+wheel and the pinchSize arithmetic were tested; breaking the listener registration left every test green while the macOS pinch did nothing.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    769
+  ],
+  "file_globs": [
+    "apps/desktop/src/**/*.vue",
+    "apps/desktop/e2e/**/*.ts"
+  ],
+  "first_seen": "2026-12-01T03:10:14.270Z",
+  "last_seen": "2026-12-01T03:10:14.270Z"
+}

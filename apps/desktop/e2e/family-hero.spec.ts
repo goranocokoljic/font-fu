@@ -86,7 +86,9 @@ test('moving the slider moves the hero, the Styles rows and the rail in the same
   const seen = await page.evaluate(() => {
     const read = (id: string) =>
       (document.querySelector(`[data-testid="${id}"]`) as HTMLElement).style.fontVariationSettings;
-    const slider = document.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const slider = document.querySelector<HTMLInputElement>(
+      '[data-testid="family-axes"] input[type="range"]',
+    )!;
     slider.value = '640';
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     // Vue flushes in a microtask: this reads before the browser could paint another frame.

@@ -244,7 +244,10 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
 - **Sizes on the family page (board 17, E60.4 to E60.6):** every size a specimen is drawn at
   on the family page is the user's. One control, "Size": a slider with a `UiNumberField` in px
   after it, as Preview options pairs them. The hero's stands at the end of the title line (48
-  to 240 px, default 132) with a small reset button that shows only off the default; the
+  to 240 px in steps of 4, default 132) with a small reset button that shows only off the
+  default, wraps under the title when the line has no room, and Ctrl + wheel (a pinch) over
+  the specimen moves it a step at a time (`SizeControl.vue`, bounds in
+  `preview/sizeControl.ts`); the
   Styles section's stands at the end of its own line, after Named and Ramp (16 to 120 px,
   default 38). In Text each column's size is a small field with a minus and a plus button in
   the column's label (8 to 72 px; defaults 12, 17, 24); "Reset sizes" stands before Paper and
