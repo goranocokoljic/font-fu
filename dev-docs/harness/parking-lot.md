@@ -680,3 +680,4 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 ## 2026-12-01
 
 - [E60.4 #769] .github/workflows/ci.yml:99 — the `frontend` job has `timeout-minutes: 20` but needs 16 to 18.5 min on main (e2e alone 12.9 min for 926 tests); a slower runner cancels it with no test failed (PR #777 run 46556498078: cancelled at 20 min, 945 tests, ~1.5x slower throughout).
+- [E60.4 #769] apps/desktop/src/components/ui/UiNumberField.vue:115 — the field's − and + buttons are tabindex="-1"; keyboard users step with ArrowUp/ArrowDown in the input instead (looks deliberate, never decided in an ADR).
