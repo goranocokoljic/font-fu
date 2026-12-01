@@ -681,3 +681,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 
 - [E60.4 #769] .github/workflows/ci.yml:99 — the `frontend` job has `timeout-minutes: 20` but needs 16 to 18.5 min on main (e2e alone 12.9 min for 926 tests); a slower runner cancels it with no test failed (PR #777 run 46556498078: cancelled at 20 min, 945 tests, ~1.5x slower throughout).
 - [E60.4 #769] apps/desktop/src/components/ui/UiNumberField.vue:115 — the field's − and + buttons are tabindex="-1"; keyboard users step with ArrowUp/ArrowDown in the input instead (looks deliberate, never decided in an ADR).
+- [E60.2 #767] apps/desktop/src/stores/selection.ts:88 — the selection store reloads only on `activationChanged`; a user-meta change made elsewhere (CLI, MCP, a bulk action) never refreshes Info.
+- [E60.2 #767] apps/desktop/src/components/FontList.test.ts:136 — "does not leak font faces while 1,000 families scroll past" takes ~29.3 s of its 30 s timeout in a full local Vitest run, on main too; it times out under load.
