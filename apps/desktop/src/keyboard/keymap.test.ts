@@ -9,6 +9,7 @@ import {
   chordOf,
   formatChord,
   matches,
+  modLabel,
   yieldsToFocus,
   type Chord,
 } from './keymap';
@@ -195,6 +196,11 @@ describe('chord labels', () => {
     expect(formatChord({ key: 'a', shift: true }, true)).toBe('⇧A');
     expect(formatChord({ key: 'space' }, false)).toBe('Space');
     expect(formatChord({ key: ',', mod: true }, false)).toBe('Ctrl+,');
+  });
+
+  it('names the modifier alone for the system (the Layout tips, E60.10)', () => {
+    expect(modLabel(false)).toBe('Ctrl');
+    expect(modLabel(true)).toBe('⌘');
   });
 
   it('lists both modifiers for assistive technology', () => {

@@ -15,6 +15,7 @@ import FilterChips from '../components/FilterChips.vue';
 import FontGrid from '../components/FontGrid.vue';
 import FontLayout from '../components/FontLayout.vue';
 import LayoutWidthControl from '../components/LayoutWidthControl.vue';
+import LayoutTips from '../components/LayoutTips.vue';
 import LayoutActions from '../components/LayoutActions.vue';
 import LayoutSplit from '../components/LayoutSplit.vue';
 import FontList from '../components/FontList.vue';
@@ -725,6 +726,7 @@ async function openFace(face: FaceId): Promise<void> {
                   @mode="setWidthMode"
                   @width="setLayoutWidth"
                 />
+                <LayoutTips class="tips" editable />
                 <UiButton
                   class="studio"
                   :disabled="!canOpenStudio"
@@ -879,7 +881,8 @@ async function openFace(face: FaceId): Promise<void> {
 }
 /* The Layout pane's head (E50.3, E60.8): the face, the preset, the width, then the Studio at
    its own end. */
-.studio {
+/* The tips and Open in Studio sit at the end of the pane's bar (board 19). */
+.tips {
   margin-inline-start: auto;
 }
 .face {
