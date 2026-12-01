@@ -4424,16 +4424,7 @@ impl OrganizationService for MockApi {
             return Err(ApiError::of(ErrorKey::RatingOutOfRange));
         }
         let mut st = self.state();
-        for id in &req.faces {
-            st.face(*id)?;
-        }
-        let mut faces = req.faces.clone();
-        for family in &req.families {
-            st.family(*family)?;
-            let members: Vec<FaceId> = st.family_faces(*family).map(|f| f.detail.face.id).collect();
-            faces.extend(members.into_iter().filter(|id| !req.faces.contains(id)));
-        }
-        faces.dedup();
+        let faces = faces_of(&st, &req.faces, &req.families)?;
         for f in st
             .faces
             .iter_mut()

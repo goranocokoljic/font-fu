@@ -4828,8 +4828,10 @@ fn a_family_rating_rates_its_faces_sorts_and_is_announced() {
         .map(|f| f.id)
         .collect();
     let events = api.subscribe();
+    // A face and a family named twice: each face is changed and announced once.
     api.update_user_meta(UserMetaUpdate {
-        families: vec![serif_id],
+        faces: vec![faces[0], faces[0]],
+        families: vec![serif_id, serif_id],
         rating: Some(3),
         ..UserMetaUpdate::default()
     })

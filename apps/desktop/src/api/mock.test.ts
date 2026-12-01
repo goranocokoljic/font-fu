@@ -658,7 +658,12 @@ describe('MockApi family rating (E60.1)', () => {
     const events: unknown[] = [];
     await client.onEvent((e) => events.push(e));
 
-    await client.updateUserMeta({ faces: [], families: [sample.id], rating: 3 });
+    // A face and a family named twice: each face is changed and announced once.
+    await client.updateUserMeta({
+      faces: [faces[0]!, faces[0]!],
+      families: [sample.id, sample.id],
+      rating: 3,
+    });
     expect(events).toContainEqual(
       expect.objectContaining({ type: 'libraryChanged', updated: faces }),
     );

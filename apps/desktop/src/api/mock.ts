@@ -4828,12 +4828,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // A family's change applies to every face it has now, with `faces` (E60.1).
     updateUserMeta: async (req) => {
       if (req.rating != null && req.rating > 5) throw coded('rating.outOfRange');
-      const targets = req.faces.map(faceOrThrow);
-      for (const family of req.families ?? []) {
-        const details = byFamily.get(family);
-        if (!details) throw coded('family.notFound', { id: family });
-        for (const d of details) if (!targets.includes(d)) targets.push(d);
-      }
+      const targets = facesOf(req.faces, req.families ?? []).map(faceOrThrow);
       for (const d of targets) {
         if (req.favorite != null) d.favorite = req.favorite;
         if (req.rating != null) rate(d, req.rating || null);
