@@ -745,6 +745,7 @@ async function openFace(face: FaceId): Promise<void> {
                 framed
                 :bounds="textLayouts.bounds"
                 :set-props="textLayouts.setBlockProps"
+                :saved="textLayouts.saved?.layout ?? null"
                 :width="textLayouts.width"
                 :set-width-lock="textLayouts.setWidthLock"
                 @edit-text="textLayouts.setBlockText"

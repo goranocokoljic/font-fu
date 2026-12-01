@@ -353,9 +353,10 @@ test('the palette opens Pairing Studio; Save and Export in the toolbar; Escape c
 
   // A block property edit uses the core's ranges, like Layout mode.
   await panel.getByRole('button', { name: /^Block 1 properties/ }).click();
-  await expect(panel.getByRole('dialog', { name: 'Block 1 properties' })).toBeVisible();
+  // The same popover as the Layout pane's (E60.9): a layer in <body>, anchored to the chip.
+  await expect(page.getByRole('dialog', { name: 'Block 1 properties' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(panel.getByRole('dialog', { name: 'Block 1 properties' })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Block 1 properties' })).toBeHidden();
   await expect(panel).toBeVisible();
 
   // Escape on the panel closes it; the library's Layout mode shows the saved file.

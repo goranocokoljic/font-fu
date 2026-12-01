@@ -684,7 +684,6 @@
   "blocks": {
     "block": "Bloc",
     "label": "Bloc {n}",
-    "close": "Fermer les propriétés du bloc",
     "properties": "Propriétés de {label}",
     "sizePt": "{size} pt",
     "badge": "{size} pt · {lineHeight}",
@@ -692,15 +691,27 @@
     "roleDescription": "bloc de texte redimensionnable",
     "editTitle": "Double-clique ou appuie sur Enter pour modifier le texte",
     "textLabel": "Texte de {label}",
+    "slider": "Curseur {field}",
+    "groups": {
+      "sizeSpacing": "Taille et espacement",
+      "paragraph": "Paragraphe",
+      "layout": "Mise en page"
+    },
+    "units": {
+      "pt": "pt",
+      "lineHeight": "×",
+      "tracking": "‰",
+      "em": "em"
+    },
     "fields": {
       "size": "Taille",
       "lineHeight": "Interligne",
       "tracking": "Approche",
-      "paragraphSpacing": "Espacement des paragraphes",
+      "paragraphSpacing": "Espace après",
       "firstLineIndent": "Retrait de première ligne",
       "columns": "Colonnes",
       "alignment": "Alignement",
-      "overflow": "Débordement"
+      "overflow": "Lignes longues"
     },
     "aligns": {
       "start": "Début",
@@ -710,7 +721,7 @@
     },
     "overflows": {
       "wrap": "Renvoyer à la ligne",
-      "clip": "Rogner"
+      "clip": "Couper"
     }
   },
   "compare": {

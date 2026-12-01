@@ -92,5 +92,7 @@ export const ICONS = {
   alignStart: '<path d="M3 4.5h10M3 8h6M3 11.5h8"/>',
   alignCenter: '<path d="M3 4.5h10M5 8h6M4 11.5h8"/>',
   alignEnd: '<path d="M3 4.5h10M7 8h6M5 11.5h8"/>',
+  // A layout block's Justify (E60.9, board 19): three lines of the full width.
+  alignJustify: '<path d="M3 4.5h10M3 8h10M3 11.5h10"/>',
 } as const;
 export type IconName = keyof typeof ICONS;

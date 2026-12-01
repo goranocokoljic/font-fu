@@ -298,7 +298,12 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   block's settings in a `UiPopover` after the pattern of Preview options: a title, Reset,
   then Size and spacing, Paragraph and Layout under small-caps headings divided by hairlines,
   sliders with a number field and unit at the row's end, segmented controls for Columns,
-  Align and Long lines. The tips ("Working on the page") are a floating list under their
+  Align and Long lines (E60.9). In a pane narrower than the page the chips stay at the pane's
+  start edge, over the page. The popover floats: it moves no text, stays inside the pane, and
+  Escape, a press outside or the chip again closes it and gives the focus back to the chip;
+  one is open at a time. Reset returns the block to the layout as last saved. While a block is
+  dragged or pinched its chip shows the size live; the block has no second badge. The Studio's
+  blocks open the same popover from their chips. The tips ("Working on the page") are a floating list under their
   button. Nothing in the pane moves when a popover or the tips open.
 - **Letters (match by letters, board 8, E49):** the letters in the preview field are the
   controls: a letter that has traits carries a hairline underline, a letter with a value

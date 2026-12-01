@@ -683,7 +683,6 @@
   "blocks": {
     "block": "Block",
     "label": "Block {n}",
-    "close": "Blockeigenschaften schließen",
     "properties": "Eigenschaften von {label}",
     "sizePt": "{size} pt",
     "badge": "{size} pt · {lineHeight}",
@@ -691,15 +690,27 @@
     "roleDescription": "größenveränderbarer Textblock",
     "editTitle": "Doppelklicke oder drücke Enter, um den Text zu bearbeiten",
     "textLabel": "Text von {label}",
+    "slider": "{field}-Regler",
+    "groups": {
+      "sizeSpacing": "Größe und Abstand",
+      "paragraph": "Absatz",
+      "layout": "Layout"
+    },
+    "units": {
+      "pt": "pt",
+      "lineHeight": "×",
+      "tracking": "‰",
+      "em": "em"
+    },
     "fields": {
       "size": "Größe",
       "lineHeight": "Zeilenabstand",
       "tracking": "Laufweite",
-      "paragraphSpacing": "Absatzabstand",
+      "paragraphSpacing": "Abstand danach",
       "firstLineIndent": "Erstzeileneinzug",
       "columns": "Spalten",
       "alignment": "Ausrichtung",
-      "overflow": "Überlauf"
+      "overflow": "Lange Zeilen"
     },
     "aligns": {
       "start": "Anfang",

@@ -47,7 +47,8 @@ function show(b: TextBlock = block) {
 type W = ReturnType<typeof show>;
 const blk = (w: W) => w.get('[data-testid="layout-block"]');
 const el = (w: W) => blk(w).element as HTMLElement;
-const badge = (w: W) => w.find('[data-testid="size-badge"]').text();
+/** The size the block last reported for its chip (E60.9); null: its own again. */
+const liveSize = (w: W) => w.emitted<[number | null]>('live')?.at(-1)?.[0];
 /**
  * A pointer event (jsdom has no PointerEvent; a MouseEvent with a pointerId does). The
  * primary button is held from pointerdown to pointerup unless `buttons` says otherwise.
@@ -80,7 +81,9 @@ describe('LayoutBlock direct manipulation (E12.2)', () => {
     runFrame();
     await w.vm.$nextTick();
     expect(el(w).style.fontSize).toBe('56pt');
-    expect(badge(w)).toBe('56 pt · 1.20');
+    // The parent's chip shows the live size; the block draws no badge of its own (E60.9).
+    expect(liveSize(w)).toBe(56);
+    expect(w.find('[data-testid="size-badge"]').exists()).toBe(false);
     await point(w, 'pointermove', 140, 70);
     runFrame();
     await w.vm.$nextTick();
@@ -88,6 +91,10 @@ describe('LayoutBlock direct manipulation (E12.2)', () => {
     expect(w.emitted('change')).toBeUndefined();
     await point(w, 'pointerup', 140, 70);
     expect(w.emitted('change')).toEqual([[{ sizePt: 56, lineHeight: 1.5 }]]);
+    // The result stays on the chip until the parent's block shows it.
+    expect(liveSize(w)).toBe(56);
+    await w.setProps({ block: { ...block, sizePt: 56, lineHeight: 1.5 } });
+    expect(liveSize(w)).toBeNull();
   });
 
   it('a drag is clamped to the fm-core bounds', async () => {
@@ -188,12 +195,12 @@ describe('LayoutBlock direct manipulation (E12.2)', () => {
 
   it('without bounds the block is read-only', async () => {
     const w = mount(LayoutBlock, { props: { block, fontFamily: 'serif', bounds: null } });
-    expect(w.find('[data-testid="size-badge"]').exists()).toBe(false);
     await point(w, 'pointerdown', 0, 0);
     await point(w, 'pointermove', 200, 0);
     await point(w, 'pointerup', 200, 0);
     await blk(w).trigger('keydown', { key: 'ArrowRight' });
     expect(w.emitted('change')).toBeUndefined();
+    expect(w.emitted('live')).toBeUndefined();
   });
 
   it('double-click edits the text in place: Escape cancels, Ctrl+Enter and blur keep it', async () => {
@@ -265,7 +272,7 @@ describe('LayoutBlock direct manipulation (E12.2)', () => {
     await point(w, 'pointercancel', 140, 100);
     expect(el(w).style.fontSize).toBe('36pt');
     expect(el(w).style.lineHeight).toBe('1.2');
-    expect(badge(w)).toBe('36 pt · 1.20');
+    expect(liveSize(w)).toBeNull();
     expect(frames).toHaveLength(0);
     // Moving on after the cancel does nothing.
     await point(w, 'pointermove', 200, 100);

@@ -684,7 +684,6 @@
   "blocks": {
     "block": "Bloco",
     "label": "Bloco {n}",
-    "close": "Fechar propriedades do bloco",
     "properties": "Propriedades de {label}",
     "sizePt": "{size} pt",
     "badge": "{size} pt · {lineHeight}",
@@ -692,15 +691,27 @@
     "roleDescription": "bloco de texto redimensionável",
     "editTitle": "Clique duas vezes ou pressione Enter para editar o texto",
     "textLabel": "Texto de {label}",
+    "slider": "Controle de {field}",
+    "groups": {
+      "sizeSpacing": "Tamanho e espaçamento",
+      "paragraph": "Parágrafo",
+      "layout": "Layout"
+    },
+    "units": {
+      "pt": "pt",
+      "lineHeight": "×",
+      "tracking": "‰",
+      "em": "em"
+    },
     "fields": {
       "size": "Tamanho",
       "lineHeight": "Entrelinha",
       "tracking": "Tracking",
-      "paragraphSpacing": "Espaço entre parágrafos",
+      "paragraphSpacing": "Espaço depois",
       "firstLineIndent": "Recuo da primeira linha",
       "columns": "Colunas",
-      "alignment": "Alinhamento",
-      "overflow": "Excesso"
+      "alignment": "Alinhar",
+      "overflow": "Linhas longas"
     },
     "aligns": {
       "start": "Início",

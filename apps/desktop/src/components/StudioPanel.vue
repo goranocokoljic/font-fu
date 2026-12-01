@@ -231,6 +231,7 @@ onMounted(() => {
         editable
         :bounds="layouts.bounds"
         :set-props="layouts.setBlockProps"
+        :saved="layouts.saved?.layout ?? null"
         :width="layouts.width"
         :set-width-lock="layouts.setWidthLock"
         bare

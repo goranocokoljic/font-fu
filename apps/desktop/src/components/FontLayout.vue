@@ -4,10 +4,13 @@
 // shared face loader (asset protocol), so every block is live text in the
 // webview, never a rasterized image. Switching presets swaps the blocks; the
 // face stays loaded. With `editable`, each block's text can be edited in place;
-// the parent keeps the draft. With `bounds` and `setProps`, a size badge beside each block
-// opens its properties editor (E12.3) on click or Enter; Escape closes it and returns
-// focus to the badge. With the same two, each block is resized in place (E12.2) by drag,
-// pinch or the arrow keys; the result goes through `setProps` like an editor change.
+// the parent keeps the draft. With `bounds` and `setProps`, a size chip at each block's start
+// opens its settings (E12.3) in a popover anchored to it (E60.9) on click or Enter; the popover
+// floats over the page, so no text moves, and stays inside the pane. Escape, a press outside or
+// the chip again closes it and returns the focus to the chip; one is open at a time. Reset in
+// it returns the block to `saved`. With the same two, each block is resized in place (E12.2) by
+// drag, pinch or the arrow keys; the result goes through `setProps` like a settings change, and
+// the chip shows the size live while the gesture runs.
 //
 // The text is set at `width` CSS px, centered, when the layout's width is locked (E12.4);
 // unlocked it follows the window. With `setWidthLock`, the palette has Fit and Fixed (E60.8):
@@ -16,7 +19,8 @@
 // floating on the page toggles the lock and keeps the width on screen.
 //
 // `framed` is the Layout pane (E60.8): the text is set on a sheet on the neutral ground and the
-// block badges stand on the ground beside it. Fixed, the sheet's two side edges are handles: a
+// block chips stand on the ground beside it. A chip stays in view whenever its block is (E60.9):
+// in a pane narrower than the page it stays at the pane's start edge, over the page. Fixed, the sheet's two side edges are handles: a
 // drag (or the arrow keys, Shift for ten steps) changes the width, the sheet stays centred, and
 // the width is saved once when the drag ends; Escape puts it back. The range and the steps are
 // the core's (`bounds.widthPx`). A fixed sheet wider than the pane scrolls sideways and its
@@ -35,7 +39,8 @@
 // CSS pixels, at 100 %, on a neutral ground with a soft shadow; the text keeps the page's inner
 // width (`width`, from the core) and the width lock has nothing to do. Safe-area guides are drawn
 // as dashed frames. A block's controls sit outside the sheet's edge and show while the pointer
-// or the focus is on the block, so the page reads like the page.
+// or the focus is on the block, so the page reads like the page. In the Layout pane (`framed`)
+// such a layout's chips show at rest and stay in view as the pane scrolls, like any block's (E60.9).
 //
 // With `roleMarks` (the Studio's roles, E45.2), a block with a role carries no mark at rest; on
 // hover its role's name shows in the margin and a hairline ring around it. A press or the focus
@@ -53,6 +58,7 @@ import type { FaceId, FaceSummary, Layout, LayoutBounds, TextBlock } from '../ap
 import type { BlockProps } from '../stores/textLayouts';
 import BlockProperties from './BlockProperties.vue';
 import UiIconButton from './ui/UiIconButton.vue';
+import UiPopover from './ui/UiPopover.vue';
 import { t } from '../i18n';
 import { faceFamily, useFaceLoader } from '../preview/faceLoader';
 import { useActions } from '../stores/commands';
@@ -77,6 +83,8 @@ const props = defineProps<{
   bounds?: LayoutBounds | null;
   /** Changes one block's properties; answers the block as the core clamped it. */
   setProps?: (index: number, change: BlockProps) => Promise<TextBlock | null>;
+  /** The layout as last saved: a block's settings Reset returns the block to it. */
+  saved?: Layout | null;
   /** The width in CSS px the text is set at; null follows the window. */
   width?: number | null;
   /** Locks the width (at `widthPx`, the text's width on screen now) or unlocks it. */
@@ -119,6 +127,8 @@ const emit = defineEmits<{
 type LoadState = 'loading' | 'ready' | 'failed';
 
 const page = ref<HTMLDivElement | null>(null);
+/** The pane: a block's settings stay inside it. */
+const pane = ref<HTMLElement | null>(null);
 
 const loader = useFaceLoader();
 const state = ref<LoadState>('loading');
@@ -204,9 +214,22 @@ watch(
   },
 );
 
-/** The block whose properties editor is open. */
+/** The block whose settings popover is open. */
 const editing = ref<number | null>(null);
 const badges = ref<HTMLButtonElement[]>([]);
+const settings = ref<InstanceType<typeof BlockProperties> | null>(null);
+const badgeOf = (i: number | null) =>
+  i === null ? null : (badges.value.find((b) => b.dataset.index === String(i)) ?? null);
+/** The chip the open popover hangs from. */
+const anchor = computed(() => badgeOf(editing.value));
+/** The size each block shows while a gesture runs (its chip shows it); none at rest. */
+const liveSizes = ref<Record<number, number>>({});
+function setLive(i: number, size: number | null): void {
+  const next = { ...liveSizes.value };
+  if (size === null) delete next[i];
+  else next[i] = size;
+  liveSizes.value = next;
+}
 const hasEditor = computed(() => Boolean(props.bounds && props.setProps));
 const hasTools = computed(() => Boolean(slots['block-tools'] || props.roleMarks));
 
@@ -225,21 +248,48 @@ function resize(i: number, change: BlockProps): void {
 
 watch(
   () => props.layout,
-  () => (editing.value = null),
+  () => {
+    editing.value = null;
+    liveSizes.value = {};
+  },
 );
 
+/** The chip opens its block's settings, or closes them when they are open. */
 function toggle(i: number): void {
-  editing.value = editing.value === i ? null : i;
+  if (editing.value === i) close(i);
+  else editing.value = i;
 }
 
-function close(i: number): void {
+/** Closes the settings; the focus goes back to the chip. */
+function close(i: number | null = editing.value): void {
   editing.value = null;
-  void nextTick(() => badges.value.find((b) => b.dataset.index === String(i))?.focus());
+  void nextTick(() => badgeOf(i)?.focus());
 }
 
-/** "12 pt", without float noise. */
-function sizeLabel(block: TextBlock): string {
-  return t('blocks.sizePt', { size: Number((block.sizePt ?? 0).toFixed(1)) });
+/** What keeps the focus a press gave it: a control, or a block to drag or edit. */
+const CONTROL =
+  'button, input, select, textarea, a[href], [contenteditable="true"], [role="combobox"], ' +
+  '[role="slider"], [role="separator"], [role="option"], [role="treeitem"], ' +
+  '[data-testid="layout-block"]';
+
+/**
+ * A press outside closes the settings. The press itself then moves the focus: to a control it
+ * landed on, which keeps it, or to no control (the page, a region the list can be focused by),
+ * and then the chip takes it back.
+ */
+function closeOutside(): void {
+  const chip = badgeOf(editing.value);
+  editing.value = null;
+  setTimeout(() => {
+    const now = document.activeElement;
+    if (!now?.closest(CONTROL)) chip?.focus();
+  });
+}
+
+/** "12 pt", without float noise: the size a gesture shows, else the block's. */
+function sizeLabel(block: TextBlock, i: number): string {
+  const size = liveSizes.value[i] ?? block.sizePt ?? 0;
+  return t('blocks.sizePt', { size: Number(size.toFixed(1)) });
 }
 
 const blockLabel = (i: number) => t('blocks.label', { n: i + 1 });
@@ -505,9 +555,14 @@ function blockFamily(i: number): string {
 
 <template>
   <section
+    ref="pane"
     class="layout"
     tabindex="0"
-    :class="{ paged: sheet !== null, framed: framed && sheet === null }"
+    :class="{
+      paged: sheet !== null,
+      framed: framed && sheet === null,
+      'pane-sheet': framed && sheet !== null,
+    }"
     :aria-label="
       layout ? t('textLayout.regionNamed', { name: layout.name }) : t('textLayout.region')
     "
@@ -575,6 +630,7 @@ function blockFamily(i: number): string {
           'with-tools': hasTools,
           sheet: sheet !== null,
           framed: framed && sheet === null,
+          'pane-sheet': framed && sheet !== null,
         }"
         data-testid="layout-page"
         :data-page-width="sheet?.widthPx"
@@ -634,40 +690,33 @@ function blockFamily(i: number): string {
           @focusin="selectBlock(i)"
         >
           <div v-if="hasEditor || hasTools" class="tools fm-no-print">
-            <span
-              v-if="roleMarks?.[i]"
-              class="role-mark"
-              data-testid="block-role-mark"
-              aria-hidden="true"
-            >
-              {{ roleMarks[i] }}
-            </span>
-            <button
-              v-if="hasEditor"
-              ref="badges"
-              type="button"
-              class="badge"
-              data-testid="block-size-badge"
-              :data-index="i"
-              :aria-label="t('textLayout.badgeLabel', { n: i + 1, size: sizeLabel(block) })"
-              aria-haspopup="dialog"
-              :aria-expanded="editing === i"
-              @click="toggle(i)"
-            >
-              {{ sizeLabel(block) }}
-            </button>
-            <slot name="block-tools" :index="i" :block="block" :label="blockLabel(i)" />
+            <div class="stack">
+              <span
+                v-if="roleMarks?.[i]"
+                class="role-mark"
+                data-testid="block-role-mark"
+                aria-hidden="true"
+              >
+                {{ roleMarks[i] }}
+              </span>
+              <button
+                v-if="hasEditor"
+                ref="badges"
+                type="button"
+                class="badge"
+                data-testid="block-size-badge"
+                :data-index="i"
+                :aria-label="t('textLayout.badgeLabel', { n: i + 1, size: sizeLabel(block, i) })"
+                aria-haspopup="dialog"
+                :aria-expanded="editing === i"
+                @click="toggle(i)"
+              >
+                {{ sizeLabel(block, i) }}
+              </button>
+              <slot name="block-tools" :index="i" :block="block" :label="blockLabel(i)" />
+            </div>
           </div>
           <div class="cell" :data-index="i">
-            <BlockProperties
-              v-if="hasEditor && editing === i"
-              class="fm-no-print"
-              :block="block"
-              :bounds="bounds!"
-              :label="blockLabel(i)"
-              :apply="(change) => setProps!(i, change)"
-              @close="close(i)"
-            />
             <LayoutBlock
               :block="block"
               :font-family="blockFamily(i)"
@@ -682,10 +731,32 @@ function blockFamily(i: number): string {
               :describedby="hasEditor ? hintId : undefined"
               @edit="(text) => emit('edit-text', i, text)"
               @change="(change) => resize(i, change)"
+              @live="(size) => setLive(i, size)"
             />
           </div>
         </div>
       </div>
+      <!-- One block's settings (E60.9): a layer in <body>, so opening it moves no text. -->
+      <UiPopover
+        v-if="hasEditor"
+        :open="editing !== null && anchor !== null && Boolean(layout.blocks[editing])"
+        :anchor="anchor"
+        :within="pane"
+        :max-height="560"
+        @placed="settings?.focusFirst()"
+        @close="closeOutside"
+      >
+        <BlockProperties
+          v-if="editing !== null && layout.blocks[editing]"
+          ref="settings"
+          :block="layout.blocks[editing]!"
+          :bounds="bounds!"
+          :label="blockLabel(editing)"
+          :saved="saved?.blocks[editing] ?? null"
+          :apply="(change) => setProps!(editing!, change)"
+          @close="close()"
+        />
+      </UiPopover>
       <p
         v-if="sheet && bare"
         class="sheet-hint fm-no-print"
@@ -816,12 +887,31 @@ function blockFamily(i: number): string {
   max-width: none;
   margin-inline: 0;
 }
-.page.framed .row > .tools {
-  grid-column: 1;
-  padding-inline-end: var(--fm-space-2);
-}
 .page.framed .row > .cell {
   grid-column: 3;
+  grid-row: 1;
+}
+/* A chip in view whenever its block is (E60.9): the tools span the whole row (a sticky grid
+   item could not leave its own column), so the stack inside can stay at the pane's start edge,
+   over the page, when the page is wider than the pane, and at its top while the block runs on.
+   Only the stack takes the pointer; the rest of the row's width stays the page's. */
+.page.framed .row > .tools {
+  z-index: 2;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-self: stretch;
+  margin-top: 0;
+  pointer-events: none;
+}
+.page.framed .row > .tools > .stack {
+  position: sticky;
+  inset-inline-start: 0;
+  inset-block-start: var(--fm-space-2);
+  box-sizing: border-box;
+  width: var(--fm-tools-width);
+  margin-top: 2px;
+  padding-inline-end: var(--fm-space-2);
+  pointer-events: auto;
 }
 /* Fixed: the page has the width of its columns and is centred; wider than the pane it starts at
    the pane's start (an auto margin is never negative) and the pane scrolls to its end. */
@@ -888,12 +978,15 @@ function blockFamily(i: number): string {
   flex: 1;
 }
 .tools {
+  min-width: 0;
+  margin-top: 2px;
+}
+.stack {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
   min-width: 0;
-  margin-top: 2px;
 }
 .badge {
   padding: 1px 6px;
@@ -908,6 +1001,8 @@ function blockFamily(i: number): string {
 .badge[aria-expanded='true'] {
   color: var(--fm-fg);
   border-color: var(--fm-accent);
+  /* Board 19: the open chip has an accent ring; a shadow, so the chip keeps its size. */
+  box-shadow: 0 0 0 1px var(--fm-accent);
 }
 .badge:focus-visible {
   outline: 2px solid var(--fm-accent);
@@ -1017,6 +1112,32 @@ function blockFamily(i: number): string {
 .page.sheet .row:focus-within .tools,
 .page.sheet .tools:has([aria-expanded='true']) {
   opacity: 1;
+}
+/* A layout with a page in the Layout pane (E60.9): the chips show at rest and stay in view
+   whenever their block is, as on a sheet without a page. The tools are in the flow, of no
+   height, at the row's start, pulled out over the ground beside the sheet; sticky, they stay at
+   the pane's start edge, over the page, when the pane scrolls the page away. The pane has no
+   block tools beside the chip, so the ground keeps the chips' narrow column. */
+.layout.paged.pane-sheet {
+  --fm-tools-width-sheet: 5em;
+}
+.page.sheet.pane-sheet .tools {
+  position: sticky;
+  /* A sticky box keeps clear of the scroller's padding: this one goes back over the ground's
+     start padding (`.layout.paged`), so it stops at the pane's very edge. */
+  inset-inline: calc(-1 * (var(--fm-tools-width-sheet) + var(--fm-space-6))) auto;
+  inset-block-start: var(--fm-space-2);
+  z-index: 2;
+  height: 0;
+  margin-inline: calc(
+      -1 * (var(--sheet-margin, 0px) + var(--fm-space-4) + var(--fm-tools-width-sheet))
+    )
+    0;
+  overflow: visible;
+  opacity: 1;
+}
+.page.sheet.pane-sheet .stack {
+  padding-inline-end: var(--fm-space-2);
 }
 /* Roles (E45.2): no mark at rest; hover shows the mark and a hairline ring, selection the
    accent ring, and the mark stays. */
