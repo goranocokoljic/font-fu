@@ -2785,6 +2785,198 @@
           ]
         }
       ]
+    },
+    {
+      "id": "E60",
+      "title": "Polish before launch: sizes you can change on the family page, the rating where the fonts are listed, and a Layout pane with a real width control",
+      "phase": 3,
+      "track": "ui",
+      "milestone": "Launch",
+      "depends": [
+        "E59"
+      ],
+      "labels": [
+        "launch"
+      ],
+      "summary": "Seven things the owner hit while using the app (1 Dec 2026); boards 17, 18 and 19 of the concept canvas are the targets. (1) The family page draws its hero at a fixed 132 px, the rows of Styles at 38 px and the three columns of Text at 12, 17 and 24 px (`READING_SIZES`); none can be changed. Each gets a size the user sets. (2) A rating is seen only in Info. The lists show it and take it: five stars at the end of the name line in List and Waterfall, top right in Grid, a column in Table. A rating is the family's (decided 1 Dec 2026): rating a family rates all its styles and a family shows one rating; the core keeps it per face as today. (3) The Layout pane's width is a toggle button at the end of the page's head, and turning it on again locks the width the window happens to have. It becomes a control in the pane's bar: Fit or Fixed, a pixel field, and the page's edges to drag. (4) In some presets the size label of a block cannot be clicked. What the code says (read 1 Dec 2026): the label stands in a column at the start of the page; a preset starts locked at its 'readable' width, 33 em of the block with the most text, which for Waterfall is 33 em of 72 pt, about 3,170 px; the page is centred, so the column lies outside the pane at the start, where nothing scrolls to. The labels now stay in view whatever the width. (5) The block editor that opens from the label is a bordered strip of bare fields that pushes the text down; it becomes a popover built like Preview options (board 12). (6) The info button's sentence pushes the page down; it becomes a floating list. (7) The pane's previous and next arrows go: the list beside the pane does that. Rule 6: E60.1 adds optional fields to `FamilySummary`, `FaceSummary` and `UserMetaUpdate` and a sort value; nothing is removed or renamed, and asking for this epic is the human decision the rule wants.",
+      "stories": [
+        {
+          "id": "E60.1",
+          "title": "The rating in the lists' data, and a rating for a whole family",
+          "size": "M",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [],
+          "criteria": [
+            "`FaceSummary` gains `rating` (1 to 5, absent when not rated) and `FamilySummary` gains `rating`: the highest rating among the family's faces, absent when none is rated; both added with `#[serde(default)]`, nothing removed or renamed, and `pnpm gen:types` only adds lines",
+            "`UserMetaUpdate` gains `families`, added with `#[serde(default)]`: the change applies to every face the named families have now, in one transaction, together with the faces of `faces`; 0 clears, as today; a request that names neither a face nor a family is refused as it is today",
+            "the lists can be sorted by rating through the sort the search request already has (an added value): highest first, families without a rating last, ties by name; search stays under 50 ms on the reference library and the bench job passes",
+            "a change of rating is announced through the typed `Event` enum as library changes are, so an open list shows it without a poll; the counts of `minRating` follow as they do today",
+            "the CLI and MCP give the rating wherever they list families or faces as JSON, and `fm` can rate a family; one test each; MockApi and the TypeScript mock follow",
+            "the ADR that covers user metadata records that a rating is shown and set per family, kept per face, and that a face indexed later into a rated family has none until the family is rated again (rule 6: Goran, 1 Dec 2026); the pull request waits for the owner's merge because it adds to fm-api types"
+          ]
+        },
+        {
+          "id": "E60.2",
+          "title": "Stars where the fonts are listed: List, Grid, Waterfall, the Layout list and the family page",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E60.1"
+          ],
+          "criteria": [
+            "a new `UiRating` draws five stars from a value and emits a choice: a click on a star rates, a click on the rating the font already has clears it; it is one group for a screen reader ('Rated 4 of 5'), each star a button with its name, reachable by keyboard; the stars of Info (`InspectorInfo`) become this component",
+            "board 18: in List, in Waterfall and in the list beside the Layout pane the stars stand at the end of the name line, before the row's hover actions; in Grid at the top right of the card, on the name's line; a long name is cut with an ellipsis before it reaches them",
+            "a rated row always shows its five stars, filled in the text colour and empty in the quiet one (no second accent); a row without a rating shows nothing at rest and five empty stars while the pointer or the focus is on it; the row's height and the preview's position are the same with and without stars",
+            "a family row shows and sets the family's rating (`families` of E60.1); an expanded style row shows no stars of its own; the family page's title line shows the family's rating after the activation state and sets it the same way",
+            "with the focus in a font view, the keys 1 to 5 rate the selected families and 0 clears them; the shortcut sheet and the command palette list it; the keys do nothing while a text field has the focus",
+            "a click on a star does not select the row, open the family or start a drag; the list is still virtualized and scrolling the 10k reference library keeps the wall's 60 fps budget",
+            "strings in every catalog; DESIGN.md gets the rule for ratings in lists; Vitest for `UiRating`; a Playwright spec on the mock rates a family in List, sees it in Grid and Waterfall and on the family page, and clears it; the a11y and contrast specs pass in both themes; it matches board 18 within the tolerance REVIEW.md sets"
+          ]
+        },
+        {
+          "id": "E60.3",
+          "title": "A Rating column in the table",
+          "size": "S",
+          "track": "ui",
+          "depends": [
+            "E60.2"
+          ],
+          "criteria": [
+            "`ColumnId` gains `rating`: a column of `UiRating`, shown by default after the foundry, that can be hidden, moved and resized like the others (`TableColumnsMenu`); a saved table setup from before gains it once, at its default place",
+            "a click on its header sorts by rating through the core's sort (E60.1), highest first, then lowest first; no component sorts rows itself",
+            "an unrated row shows a quiet dash at rest and five empty stars under the pointer or the focus; rating from the cell works as in E60.2",
+            "strings in every catalog; a Playwright spec on the mock sorts by the column, hides it and shows it again; it matches board 18's Table panel"
+          ]
+        },
+        {
+          "id": "E60.4",
+          "title": "Family page: the size of the hero",
+          "size": "S",
+          "track": "ui",
+          "depends": [],
+          "criteria": [
+            "board 17: at the end of the hero's title line stands 'Size', a slider with a `UiNumberField` in px after it, as Preview options pairs them: 48 to 240 px, default 132; the slider and the field show the same value and the field saves on `commit`; when the title line has no room the control wraps under it and nothing is cut off",
+            "the hero is drawn at that size at once, in true pixels at every interface size (the shared true-size piece of E58.7); a variable family's `opsz` follows as it does today; dragging the specimen sideways still scrubs the weight",
+            "Ctrl + wheel over the specimen (a pinch on a trackpad) changes the size in the control's steps; a small reset button beside the field shows only while the size is not 132 and puts it back",
+            "the size is a view preference: the same for every family, kept across restarts like the other preview settings, not a setting in config.json and not a request to fm-api",
+            "strings in every catalog; DESIGN.md's family page rules get the control; a Playwright spec on the mock sets a size by the field and by the slider and reads the specimen's computed font size, at the default interface size and at 150 per cent; the a11y specs pass"
+          ]
+        },
+        {
+          "id": "E60.5",
+          "title": "Family page: the size of the Styles rows",
+          "size": "S",
+          "track": "ui",
+          "depends": [
+            "E60.4"
+          ],
+          "criteria": [
+            "board 17, section Styles: the same Size control (the component of E60.4, not a copy) stands at the end of the section's own line, after Named and Ramp: 16 to 120 px, default 38",
+            "every row of the named styles and every step of the ramp is drawn at that size in true pixels; a row grows with its sample and is never lower than today's 72 px; the name and weight column keeps its width",
+            "the size is a view preference of its own, apart from the hero's, the same for every family, kept across restarts",
+            "a Playwright spec on the mock sets the size and reads a row's computed font size and height in both views; the board comparison of `2-family-styles.png` still passes at the default"
+          ]
+        },
+        {
+          "id": "E60.6",
+          "title": "Family page: the three sizes of Text",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E60.4"
+          ],
+          "criteria": [
+            "board 17, section Text: the size in each column's label is a small field with a minus and a plus button and 'px' after it; typing a number and Enter, the buttons, and the up and down arrow keys in the field change that column alone; 8 to 72 px in steps of 1; the label's role ('captions, UI', 'body', 'lead, pull quote') stays",
+            "the three sizes replace the constants `READING_SIZES` and `BODY_PX` as view preferences with the defaults 12, 17 and 24; the columns keep their order whatever the numbers are; `opsz` follows each column's size as `readingVariation` does today",
+            "the ink block shows the middle column's size and its label says the size; the measure is still counted in `ch` at the first column's size, and a set of sizes too wide for three columns stacks the columns instead of cutting text",
+            "'Reset sizes' stands before Paper and Ink only while a size is not its default, and puts the three back",
+            "strings in every catalog; DESIGN.md's rule for the Text section is rewritten; unit tests for the clamping and the reset; a Playwright spec on the mock changes the middle size by the field and by the buttons and reads the passage's and the ink block's computed font size; `2-family-text.png` still passes at the defaults"
+          ]
+        },
+        {
+          "id": "E60.7",
+          "title": "A layout remembers its fixed width, and the presets without body text start at Fit",
+          "size": "S",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [],
+          "criteria": [
+            "unlocking a layout's width keeps the width it was fixed at: locking again without a number returns to it, and only a layout never fixed gets the readable width; a number given with the lock still wins; tests for the three cases",
+            "the presets Characters and Waterfall start with the width not locked (they have no body text, so a readable measure means nothing for them: Waterfall's was about 3,170 px); Book, Columns, Magazine and Quote start locked at the readable width as today; the test `presets_start_locked_at_the_readable_width` is rewritten to say so",
+            "a preset file the user already has is not rewritten; 'Reset' of a preset gives the new start",
+            "no fm-api type changes shape (if one must, stop and ask); the CLI's and MCP's layout tests pass with the changes the pull request lists; the layout ADR records both rules"
+          ]
+        },
+        {
+          "id": "E60.8",
+          "title": "Layout pane: Width as Fit or Fixed with a pixel field and edges to drag; no arrows",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E60.7"
+          ],
+          "criteria": [
+            "board 19: the pane's bar reads face, Preset, Width, and at its end the tips button (E60.10) and Open in Studio; Width is a `UiSegmentedControl` of Fit and Fixed with a `UiNumberField` in px after it; the width button at the end of the page's head and the read-only 'Width 620 px' text are removed; the bar wraps in a narrow pane and no control is cut off",
+            "Fit: the page is as wide as the pane allows and follows it; the field shows that width, faded, and typing in it switches to Fixed at the number typed. Fixed: the page keeps the field's width; the first Fixed of a layout that was never fixed takes the width the page has on screen now, later ones return to the layout's own fixed width (E60.7)",
+            "in Fixed the page's two side edges are handles: a drag changes the width, the page stays centred, the field follows live and the width is saved once when the drag ends; Escape during a drag puts the width back; the handles have the keyboard too (left and right arrows, Shift for larger steps) and a name for a screen reader; the limits and the clamping are the core's (`layoutBounds`), never numbers in the component",
+            "a fixed page wider than the pane scrolls sideways inside the pane, and its start edge can always be reached; nothing lies where the pane cannot scroll to",
+            "the previous and next buttons of the pane and their strings are removed; the arrow keys in the list move as before, and the narrow window's Fonts button stays",
+            "the command palette's 'lock width' entry becomes two, Fit and Fixed; the Studio is not changed (its page has a size of its own and no width control)",
+            "strings in every catalog; DESIGN.md's Layout rules are rewritten; a Playwright spec on the mock goes Fit, Fixed, types a width, drags an edge, goes to Fit and back to Fixed and reads the page's width each time; it matches board 19's states 'Fixed width' and 'Fit'; the a11y specs pass"
+          ]
+        },
+        {
+          "id": "E60.9",
+          "title": "Layout pane: a size chip on every block, always in view, and block settings as a popover",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E60.8"
+          ],
+          "criteria": [
+            "every block of every preset and of every layout of the user's has its size chip ('11 pt') at its start, and the chip is in view whenever the block is: in a pane narrower than the page the chips stay at the pane's start edge over the page instead of leaving with it; a test opens each of the six presets at pane widths of 480, 720 and 1,200 px and clicks every chip",
+            "a click or Enter on a chip opens the block's settings in a `UiPopover` anchored to the chip, built as board 19's state 'Block settings open' and after the pattern of Preview options (board 12): a title with the block's number and a Reset text button, then three groups under small-caps headings divided by hairlines: Size and spacing (Size, Line height, Tracking), Paragraph (Space after, First-line indent), Layout (Columns, Align, Long lines: Wrap or Cut off); numbers are a slider with a `UiNumberField` at the row's end and its unit after it, Columns, Align and Long lines are `UiSegmentedControl`s",
+            "the popover floats: opening it moves no text, and it stays inside the pane; Escape, a click outside or the chip again closes it and gives the focus back to the chip; one popover at a time",
+            "every value still goes through the core's `setProps` and shows what the core answered; limits and steps come from `layoutBounds`; Reset puts the block back to how the layout was last saved",
+            "the chip shows the live size while the block is dragged or pinched, so the second badge at the block's end corner goes; resizing by drag, pinch and arrow keys and editing the text by double click work as before",
+            "the Studio's blocks open the same popover from their chips (`BlockProperties` is one component); its role marks and font picker beside the chip are not changed and `5-studio.png` still passes",
+            "strings in every catalog; DESIGN.md gets the rule; `BlockProperties` and `FontLayout` tests are updated; a Playwright spec on the mock opens the popover in Waterfall and in Book, changes the size by the field and the columns by the segments, and asserts that the page's text did not move when the popover opened; the a11y and contrast specs pass in both themes"
+          ]
+        },
+        {
+          "id": "E60.10",
+          "title": "Layout pane: the tips float instead of pushing the page down",
+          "size": "S",
+          "track": "ui",
+          "depends": [
+            "E60.8"
+          ],
+          "criteria": [
+            "board 19, state 'Tips open': the button at the end of the pane's bar, before Open in Studio, opens a floating panel under itself with the title 'Working on the page' and one line per gesture, the gesture in the text colour and what it does in the quiet one: drag sideways, drag up or down, Ctrl + wheel or pinch, arrow keys, double click, the size chip, the page's edges; the last two are new, and 'double click' is listed only where the text can be edited",
+            "it shows on hover and on focus like a tooltip and stays open after a click until Escape, a click outside or the button again; nothing in the pane moves when it opens or closes",
+            "the sentence under the page's head and its info button in the head are removed; each block is still described by the same text for a screen reader (`aria-describedby`), which is in the document while the panel is closed",
+            "the modifier is named for the system (Ctrl, or the Command sign on macOS), by the helper the shortcut sheet uses; strings in every catalog; a Playwright spec on the mock opens the panel by click and by keyboard and asserts that the page's top did not move"
+          ]
+        },
+        {
+          "id": "E60.11",
+          "title": "Boards 17, 18 and 19: the exports",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [],
+          "criteria": [
+            "dev-docs/design/redesign/ gains, exported at 2×: `17-family-sizes-styles.png` and `17-family-sizes-text.png` (board 17, section = Styles and Text), `18-ratings.png` (board 18), and `19-layout-fixed.png`, `19-layout-fit.png`, `19-layout-block-settings.png` and `19-layout-tips.png` (board 19's four states)",
+            "the README table of that folder lists the seven files with their board, state and story, and the export date is updated",
+            "the owner confirms the drafted points of this epic: the ranges and defaults of the sizes (hero 48 to 240, Styles 16 to 120, Text 8 to 72), the keys 1 to 5 and 0 for rating, and that Characters and Waterfall start at Fit"
+          ]
+        }
+      ]
     }
   ]
 }

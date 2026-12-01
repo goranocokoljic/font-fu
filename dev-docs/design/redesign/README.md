@@ -12,7 +12,7 @@ Boards 1, 2 and 3 have several states. Each state is a Tweak, so an export is re
 3. **Share › Export** the board as PNG at 2× and save it under the file name in the table.
 4. Put the files in this folder; fill in the export date at the bottom.
 
-Boards 4, 5 and 6 have one state each: export them as they are. Board 7 (Compare) has three states, set by its height, mode and toast tweaks; board 8 (Letters) has four, set by its state tweak; boards 9–11 have one, three and one. Board 12 (Preview options) is 1120 px wide, so its exports are 2240 px; its two popover files are the popover alone, cropped (848 px). Board 14 (Duplicates) has nine states, set by its state tweak; its second board, the ways in, has one state and is 1280 px wide, so its export is 2560 px. Board 15 (Settings) has eight states and board 16 (Problems) two, each set by its state tweak.
+Boards 4, 5 and 6 have one state each: export them as they are. Board 7 (Compare) has three states, set by its height, mode and toast tweaks; board 8 (Letters) has four, set by its state tweak; boards 9–11 have one, three and one. Board 12 (Preview options) is 1120 px wide, so its exports are 2240 px; its two popover files are the popover alone, cropped (848 px). Board 14 (Duplicates) has nine states, set by its state tweak; its second board, the ways in, has one state and is 1280 px wide, so its export is 2560 px. Board 15 (Settings) has eight states and board 16 (Problems) two, each set by its state tweak. Boards 17 (file `PolishFamily`), 18 (`PolishRatings`) and 19 (`PolishLayout`) are in the canvas's last row, "Polish: sizes, ratings, the Layout pane (E60)": board 17 has two states (its section tweak: Styles, Text; leave the two size tweaks at 132 and 38), board 18 one, board 19 four (its state tweak).
 
 ## The files
 
@@ -83,9 +83,16 @@ Boards 4, 5 and 6 have one state each: export them as they are. Board 7 (Compare
 | `15-settings-about.png` | 15 | state = About | the logotype panel (the serif wordmark stands in for the logotype), the update row, the three update levels, platform notes | E57.7 |
 | `16-problems.png` | 16 · Problems | state = Problems | groups with counts, problem rows with their sentence and path, a sidecar conflict with both values, the duplicates line at the foot | E57.9 |
 | `16-problems-empty.png` | 16 | state = Empty | "All good." and the duplicates line | E57.9 |
+| `17-family-sizes-styles.png` | 17 · Family page: sizes | section = Styles | the hero's Size slider and px field at the end of the title line, the family's stars beside the state, the same Size control at the end of the Styles line | E60.2, E60.4, E60.5 |
+| `17-family-sizes-text.png` | 17 | section = Text | each column's size as a small field with minus and plus, one changed and in focus, "Reset sizes" before Paper and Ink, the ink block at the middle size | E60.6 |
+| `18-ratings.png` | 18 · Ratings in the lists | — | four panels: List and Waterfall with the stars at the end of the name line, Grid with them top right, Table with a sortable Rating column; an unrated font under the pointer shows five empty stars | E60.2, E60.3 |
+| `19-layout-fixed.png` | 19 · The Layout pane | state = Fixed width | the pane's bar with Width as Fit / Fixed and a px field, the tips button, no arrows; the page with its two edge handles and the width tag; a size chip on every block; stars in the list | E60.8, E60.9 |
+| `19-layout-fit.png` | 19 | state = Fit | Fit pressed, the field faded, the page as wide as the pane, no handles | E60.8 |
+| `19-layout-block-settings.png` | 19 | state = Block settings open | the popover from the body block's chip: Size and spacing, Paragraph, Layout | E60.9 |
+| `19-layout-tips.png` | 19 | state = Tips open | the floating "Working on the page" list under the tips button | E60.10 |
 
 A UI story is reviewed against its image, not against the previous screenshot. The boards show
 the light theme at 1440 wide; the dark theme, compact density and narrow windows follow the
 design-system rules in dev-docs/redesign/DESIGN.md.
 
-Export date: 2026-11-10 (`8-letters-like.png`: 2026-11-11; `2-family-waterfall.png`: 2026-11-15; board 12: 2026-11-17; board 13: 2026-11-18; board 14: 2026-11-20; boards 15 and 16 and `14-duplicates-entry.png` again: 2026-11-26).
+Export date: 2026-11-10 (`8-letters-like.png`: 2026-11-11; `2-family-waterfall.png`: 2026-11-15; board 12: 2026-11-17; board 13: 2026-11-18; board 14: 2026-11-20; boards 15 and 16 and `14-duplicates-entry.png` again: 2026-11-26; boards 17, 18 and 19: not exported yet).

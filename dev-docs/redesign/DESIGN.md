@@ -241,6 +241,38 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   side by side, each with its own button. The status colour is the icon tile's only; the
   empty state ("All good.") is neutral, never green. Duplicates are not problems: one quiet
   line at the foot of the panel counts the fonts with copies and opens the module.
+- **Sizes on the family page (board 17, E60.4 to E60.6):** every size a specimen is drawn at
+  on the family page is the user's. One control, "Size": a slider with a `UiNumberField` in px
+  after it, as Preview options pairs them. The hero's stands at the end of the title line (48
+  to 240 px, default 132) with a small reset button that shows only off the default; the
+  Styles section's stands at the end of its own line, after Named and Ramp (16 to 120 px,
+  default 38). In Text each column's size is a small field with a minus and a plus button in
+  the column's label (8 to 72 px; defaults 12, 17, 24); "Reset sizes" stands before Paper and
+  Ink only while a size is off its default, and the ink block follows the middle column. The
+  sizes are view preferences, the same for every family, in true pixels at every interface
+  size.
+- **Ratings in lists (board 18, E60.1 to E60.3):** a rating is the family's: rating a family
+  rates all its styles, a family shows one rating (the highest of its faces) and a style row
+  shows none. One component, `UiRating`: five stars, filled in the text colour and empty in the
+  quiet one, never the accent. They stand at the end of the name line in List, in Waterfall
+  and in the list beside the Layout pane, top right of a Grid card, and in a Rating column of
+  the Table (sortable, can be hidden). A rated font always shows its five stars; an unrated one
+  shows nothing at rest (a quiet dash in the Table) and five empty stars under the pointer or
+  the focus. A click on a star rates, a click on the rating the font has clears it; 1 to 5 rate
+  the selection and 0 clears. Stars never change a row's height.
+- **The Layout pane (board 19, E60.7 to E60.10; replaces the width button and the arrows of
+  board 9):** the pane's bar reads face, Preset, Width, then at its end the tips button and
+  Open in Studio. Width is a `UiSegmentedControl`, Fit or Fixed, with a `UiNumberField` in px:
+  Fit follows the pane (the field faded, typing in it switches to Fixed); Fixed keeps the
+  number, and going back to Fixed returns to the layout's own width, never the window's. In
+  Fixed the page's two side edges are drag handles; the page stays centred. There are no
+  previous and next buttons: the list beside the pane moves. Every block has a size chip at
+  its start that is in view whenever the block is, whatever the page's width; it opens the
+  block's settings in a `UiPopover` after the pattern of Preview options: a title, Reset,
+  then Size and spacing, Paragraph and Layout under small-caps headings divided by hairlines,
+  sliders with a number field and unit at the row's end, segmented controls for Columns,
+  Align and Long lines. The tips ("Working on the page") are a floating list under their
+  button. Nothing in the pane moves when a popover or the tips open.
 - **Letters (match by letters, board 8, E49):** the letters in the preview field are the
   controls: a letter that has traits carries a hairline underline, a letter with a value
   chosen carries an accent underline, and the field's right edge says what to do ("click an
