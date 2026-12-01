@@ -17,6 +17,7 @@
 // lines over the sample: a zero-size box inside the text sits on the webview's own
 // baseline, and each line is the metric's share of the em above it, so the lines
 // follow size and line height. With `outline` the sample is drawn as outlines.
+// The `end` slot closes the label line (a list row's stars, E60.2): the name gives way to it.
 // A variable face shows a "Variable" pill after its name, "Variable · N axes" when it
 // has several axes (E50.4).
 // With `defer` (the list moves fast, E35.8) a row that does not hold its face yet
@@ -265,7 +266,7 @@ const deferredStyle = computed(() => ({
   <div class="row" :data-face="face.id" :data-state="state">
     <span class="label">
       <slot name="lead" />
-      <bdi data-family-name>{{ name }}</bdi>
+      <bdi class="name" data-family-name>{{ name }}</bdi>
       <UiBadge v-if="showVariable && face.isVariable" class="pill" data-testid="variable-badge">{{
         variableLabel
       }}</UiBadge>
@@ -279,6 +280,7 @@ const deferredStyle = computed(() => ({
       >
       <MissingGlyphs v-if="tofu.length" :missing="tofu" />
       <span v-if="state === 'failed'" class="note">{{ t('list.previewUnavailable') }}</span>
+      <slot name="end" />
       <span
         v-if="scrubbing !== null"
         class="scrub-tip"
@@ -340,6 +342,14 @@ const deferredStyle = computed(() => ({
 .note {
   color: var(--fm-warning);
 }
+/* A long name is cut with an ellipsis before it reaches what ends the line (the stars, E60.2). */
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The Variable pill: the same outlined pill as the list's style count. */
 .pill {
   border-radius: 999px;

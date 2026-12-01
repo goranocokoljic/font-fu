@@ -20,6 +20,9 @@
 //
 // Each row has a "Similar" action (E23.3), shown on the cursor row and under the
 // pointer; it is out of the Tab order, the S key runs it for the keyboard.
+// A family row ends its name line with the family's stars (E60.2, UiRating): a click rates
+// the family and does not select the row; with the focus on the list, 1 to 5 and 0 rate the
+// selected families (keyboard/keymap.ts). A style row shows none: a rating is the family's.
 // A family downloaded from a catalog that the last update check found a newer
 // version of shows an "Update available" badge (E22.4).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -51,6 +54,8 @@ import FontPreviewRow from './FontPreviewRow.vue';
 import UiBadge from './ui/UiBadge.vue';
 import UiChevron from './ui/UiChevron.vue';
 import UiIconButton from './ui/UiIconButton.vue';
+import UiRating from './ui/UiRating.vue';
+import { useRatingsStore } from '../stores/ratings';
 
 const props = withDefaults(
   defineProps<{
@@ -260,6 +265,24 @@ watch(
   { flush: 'post' },
 );
 
+const ratings = useRatingsStore();
+
+/** The row under the pointer: an unrated family shows its five empty stars there (E60.2). */
+const pointed = ref<string | null>(null);
+/**
+ * Stars exist only where they can show: a rated family, the row under the pointer and the
+ * cursor row (CSS then shows the last two only on hover or focus). A style row has none.
+ */
+const hasStars = (row: ListRow, id: string): boolean =>
+  row.kind === 'family' &&
+  (row.family.rating != null || row.key === pointed.value || id === activeId.value);
+
+/** A star of a family row: rates the family (or clears it); the row is not selected. */
+function rate(row: ListRow, stars: number): void {
+  void ratings.rateFamilies([row.family.id], stars);
+  viewport.value?.focus({ preventScroll: true });
+}
+
 function onToggle(row: ListRow): void {
   if (row.kind === 'family') list.toggleExpanded(row.family.id);
   viewport.value?.focus({ preventScroll: true });
@@ -272,6 +295,7 @@ function onToggle(row: ListRow): void {
     class="viewport"
     role="tree"
     tabindex="0"
+    data-font-view
     :aria-label="t('list.label')"
     aria-multiselectable="true"
     :aria-activedescendant="activeId"
@@ -306,6 +330,8 @@ function onToggle(row: ListRow): void {
         draggable="true"
         @click="onRowClick(item.row, $event)"
         @pointerdown="fontSwitch.prime(item.row)"
+        @pointermove="pointed = item.row.key"
+        @pointerleave="pointed = null"
         @dragstart="onRowDrag(item.row, $event)"
       >
         <span class="gutter" data-testid="row-gutter" aria-hidden="true"
@@ -376,6 +402,16 @@ function onToggle(row: ListRow): void {
           <template v-else #detail>
             <span v-if="item.row.virtual" class="count">{{ t('list.pinned') }}</span>
             <span v-else class="weight" data-testid="row-weight">{{ item.face.weight }}</span>
+          </template>
+          <template v-if="hasStars(item.row, item.id)" #end>
+            <UiRating
+              class="rating"
+              data-testid="row-rating"
+              size="sm"
+              :focusable="false"
+              :value="item.row.family.rating"
+              @rate="rate(item.row, $event)"
+            />
           </template>
         </FontPreviewRow>
         <div v-if="item.face" class="row-actions">
@@ -578,6 +614,19 @@ function onToggle(row: ListRow): void {
 .slot.cursor .row-actions,
 .slot:focus-within .row-actions,
 .slot:has([aria-expanded='true']) .row-actions {
+  visibility: visible;
+}
+/* The family's stars end the name line (board 18, E60.2). A rated family always shows them;
+   an unrated one only under the pointer or the focus. A style row has none. */
+.rating {
+  margin-inline-start: auto;
+}
+.rating[data-rated='false'] {
+  visibility: hidden;
+}
+.slot:hover .rating,
+.viewport:focus .slot.cursor .rating,
+.slot:focus-within .rating {
   visibility: visible;
 }
 .quick-mark {

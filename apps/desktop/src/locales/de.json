@@ -1202,7 +1202,8 @@
       "sidebar": "Seitenleiste",
       "settings": "Einstellungen",
       "openFamily": "Familienseite öffnen",
-      "previewField": "Vorschaufeld fokussieren"
+      "previewField": "Vorschaufeld fokussieren",
+      "rate": "Auswahl bewerten (0 löscht)"
     }
   },
   "palette": {
@@ -1220,7 +1221,8 @@
       "quickCollection": "Schnellsammlung",
       "tags": "Tags",
       "compare": "Vergleich",
-      "activation": "Aktivierung"
+      "activation": "Aktivierung",
+      "rating": "Bewertung"
     }
   },
   "health": {
@@ -1395,7 +1397,6 @@
         "one": "{count} Stern",
         "other": "{count} Sterne"
       },
-      "clearRating": "Bewertung entfernen",
       "ratingOf": "{rating} von 5",
       "notRated": "Nicht bewertet",
       "notes": "Notizen",
@@ -3549,5 +3550,10 @@
     },
     "review": "Ansehen",
     "dismiss": "Schließen"
+  },
+  "rating": {
+    "rated": "Bewertet mit {rating} von 5",
+    "rate": "Bewerten: {stars}",
+    "clear": "Bewertung löschen"
   }
 }

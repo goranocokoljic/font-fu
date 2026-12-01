@@ -1214,7 +1214,8 @@
       "sidebar": "Bočna traka",
       "settings": "Podešavanja",
       "openFamily": "Otvori stranicu porodice",
-      "previewField": "Pređi na polje za pregled"
+      "previewField": "Pređi na polje za pregled",
+      "rate": "Oceni izbor (0 briše)"
     }
   },
   "palette": {
@@ -1232,7 +1233,8 @@
       "quickCollection": "Brza kolekcija",
       "tags": "Oznake",
       "compare": "Poređenje",
-      "activation": "Aktivacija"
+      "activation": "Aktivacija",
+      "rating": "Ocena"
     }
   },
   "health": {
@@ -1413,7 +1415,6 @@
         "few": "{count} zvezdice",
         "other": "{count} zvezdica"
       },
-      "clearRating": "Obriši ocenu",
       "ratingOf": "{rating} od 5",
       "notRated": "Nije ocenjeno",
       "notes": "Beleške",
@@ -3690,5 +3691,10 @@
     },
     "review": "Pregledaj",
     "dismiss": "Odbaci"
+  },
+  "rating": {
+    "rated": "Ocenjeno sa {rating} od 5",
+    "rate": "Oceni: {stars}",
+    "clear": "Obriši ocenu"
   }
 }

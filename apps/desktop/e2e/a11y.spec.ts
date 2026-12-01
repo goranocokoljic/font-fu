@@ -803,7 +803,9 @@ test('every action of the keyboard model works without a mouse', async ({ page }
   await expect(tree).toBeFocused();
   expect(await focusSeen(page)).toBe(true);
 
-  // 1–5: the view modes, in the toolbar's order.
+  // 1–5 and 0 rate the selected families while the focus is in a font view (E60.2,
+  // ratings.spec.ts). From the column around it, 1–5 are the view modes, in the toolbar's order.
+  await page.getByRole('main', { name: 'Fonts' }).focus();
   const modes = page.getByRole('group', { name: 'View mode' });
   for (const [key, mode] of [
     ['3', 'Table'],

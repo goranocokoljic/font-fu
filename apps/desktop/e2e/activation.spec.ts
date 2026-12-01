@@ -82,6 +82,7 @@ test('grid cards and table rows show the same dot', async ({ page }) => {
   await page.keyboard.press('a');
   await expect(dot(page, 'Sample 2')).toHaveAttribute('data-activation', 'session');
 
+  await page.getByRole('main', { name: 'Fonts' }).focus(); // in a font view, digits rate (E60.2)
   await page.keyboard.press('2');
   const grid = page.getByRole('listbox', { name: 'Font grid' });
   const card = grid.getByRole('option', { name: /^Sample 2,/ });
@@ -90,6 +91,7 @@ test('grid cards and table rows show the same dot', async ({ page }) => {
     grid.getByRole('option', { name: /^Sample 1,/ }).locator('[data-activation]'),
   ).toHaveAttribute('data-activation', 'off');
 
+  await page.getByRole('main', { name: 'Fonts' }).focus(); // in a font view, digits rate (E60.2)
   await page.keyboard.press('3');
   const table = page.getByRole('treegrid', { name: 'Font table' });
   await expect(

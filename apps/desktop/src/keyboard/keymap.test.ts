@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACTIONS,
+  FONT_VIEW_ATTR,
   KEYMAP,
   ariaShortcut,
   bindingFor,
@@ -48,14 +49,37 @@ describe('keymap', () => {
     expect(chordOf(action)).toEqual(chord);
   });
 
-  it('gives every chord one action, but for T: Tag first, then the preview field', () => {
+  it('gives every chord one action, but for T and the rating keys 1 to 5', () => {
     const chords = KEYMAP.map((b) => JSON.stringify(b.chord));
     const shared = chords.filter((c, i) => chords.indexOf(c) !== i);
-    expect(shared).toEqual([JSON.stringify({ key: 't' })]);
+    expect(shared).toEqual([
+      JSON.stringify({ key: 't' }),
+      ...[1, 2, 3, 4, 5].map((n) => JSON.stringify({ key: String(n) })),
+    ]);
     expect(bindingsFor(key({ key: 't' })).map((b) => b.action)).toEqual([
       ACTIONS.tag,
       ACTIONS.previewField,
     ]);
+  });
+
+  it('rates with 1 to 5 and clears with 0 only with the focus in a font view (E60.2)', () => {
+    const view = document.createElement('div');
+    view.setAttribute(FONT_VIEW_ATTR, '');
+    view.tabIndex = 0;
+    const actions = (target: Element, k: string) =>
+      bindingsFor(on(target, { key: k })).map((b) => b.action);
+    expect(actions(view, '4')).toEqual([ACTIONS.rate(4), ACTIONS.viewMode(4)]);
+    expect(actions(view, '0')).toEqual([ACTIONS.rate(0)]);
+    // Outside a font view the digits switch the view mode and 0 does nothing.
+    const other = document.createElement('div');
+    expect(actions(other, '4')).toEqual([ACTIONS.viewMode(4)]);
+    expect(actions(other, '0')).toEqual([]);
+    // A text field inside a font view keeps its digits.
+    const field = document.createElement('input');
+    view.append(field);
+    expect(actions(field, '3')).toEqual([]);
+    // Shift, Ctrl or Cmd with a digit is not a rating.
+    expect(bindingsFor(on(view, { key: '3', ctrlKey: true })).map((b) => b.action)).toEqual([]);
   });
 
   it('has no inspector chord left: ] and Ctrl/Cmd+I are free', () => {

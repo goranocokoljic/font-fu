@@ -38,11 +38,8 @@ field has the usual keys. Right-click a text field (or press the `Menu` key or
 | `Ctrl+A` | Select all fonts |
 | `A` | Activate or deactivate the selected fonts for this session |
 | `Shift+A` | Activate or deactivate the selected fonts permanently |
-| `1` | Show the fonts as a list |
-| `2` | Show the fonts as a grid of cards |
-| `3` | Show the fonts as a table |
-| `4` | Show the fonts as a waterfall: the preview text at six sizes |
-| `5` | Show the selected font in a layout: a page of text, for example a book page |
+| `1` to `5` | Rate the selected families 1 to 5 stars. A rating is for the whole family: all its styles get it |
+| `0` | Remove the rating of the selected families |
 | `Space` | Quick look: the selected font in a large preview; `Space` or `Escape` closes it |
 | `C` | Pin the selected font to Compare (up to 4 fonts) |
 | `B` | Add the selected fonts to the Quick Collection, or remove them if they are in it |
@@ -52,6 +49,22 @@ field has the usual keys. Right-click a text field (or press the `Menu` key or
 
 Keys without `Ctrl` do not work while you type in a text box, so you can type an "a"
 in the search box.
+
+The stars at the end of a family's name line (at the top of a card in the grid) do the same
+with the pointer: click a star to rate the family, click its rating again to remove it.
+
+## View modes
+
+When the font list does not have the focus (for example after you click the toolbar), or
+when no font is selected, the number keys change the view:
+
+| Key | What it does |
+|-----|--------------|
+| `1` | Show the fonts as a list |
+| `2` | Show the fonts as a grid of cards |
+| `3` | Show the fonts as a table |
+| `4` | Show the fonts as a waterfall: the preview text at six sizes |
+| `5` | Show the selected font in a layout: a page of text, for example a book page |
 
 ## In the Quick Collection
 

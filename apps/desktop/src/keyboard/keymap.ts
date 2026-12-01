@@ -13,6 +13,8 @@ export interface Chord {
 export interface Binding {
   action: string;
   chord: Chord;
+  /** Only where this holds for the event: the rating keys work with the focus in a font view. */
+  when?: (e: KeyboardEvent) => boolean;
 }
 
 /** Action ids with a binding. Stories that build the feature register these ids. */
@@ -31,10 +33,23 @@ export const ACTIONS = {
   similar: 'face.findSimilar',
   openFamily: 'family.open',
   viewMode: (n: 1 | 2 | 3 | 4 | 5) => `view.mode${n}`,
+  /** Rate the selected families 1 to 5 stars; 0 clears (E60.2). */
+  rate: (n: Stars) => `rating.set${n}`,
   settings: 'settings.open',
   sidebar: 'view.toggleSidebar',
   shortcuts: 'shortcuts.toggle',
 } as const;
+
+/** A rating key: 1 to 5 stars, 0 for none. */
+export type Stars = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** The element that marks a font view (List, Grid, Table, Waterfall, the list beside Layout). */
+export const FONT_VIEW_ATTR = 'data-font-view';
+
+/** True when the event comes from inside a font view: the focus is on the list or in it. */
+export function inFontView(e: KeyboardEvent): boolean {
+  return e.target instanceof Element && e.target.closest(`[${FONT_VIEW_ATTR}]`) !== null;
+}
 
 /**
  * Spec, UX design → Keyboard model: `/` search · Ctrl/Cmd+K command palette · Space
@@ -47,6 +62,8 @@ export const ACTIONS = {
  * Arrows and Enter inside the font list belong to the list itself (E5.2).
  * T with no row to tag focuses the preview field (E41.2): a chord with two bindings runs
  * the first one enabled, in this order.
+ * With the focus in a font view, 1 to 5 rate the selected families and 0 clears them (E60.2);
+ * elsewhere, or with nothing selected, 1 to 5 switch the view mode as before.
  */
 export const KEYMAP: readonly Binding[] = [
   { action: ACTIONS.search, chord: { key: '/' } },
@@ -60,6 +77,11 @@ export const KEYMAP: readonly Binding[] = [
   { action: ACTIONS.previewField, chord: { key: 't' } },
   { action: ACTIONS.similar, chord: { key: 's' } },
   { action: ACTIONS.openFamily, chord: { key: 'o' } },
+  ...([0, 1, 2, 3, 4, 5] as const).map((n) => ({
+    action: ACTIONS.rate(n),
+    chord: { key: String(n) },
+    when: inFontView,
+  })),
   ...([1, 2, 3, 4, 5] as const).map((n) => ({
     action: ACTIONS.viewMode(n),
     chord: { key: String(n) },
@@ -149,7 +171,9 @@ export function yieldsToFocus(e: KeyboardEvent, chord: Chord): boolean {
 
 /** The bindings the event can trigger, in keymap order. */
 export function bindingsFor(e: KeyboardEvent): Binding[] {
-  return KEYMAP.filter((b) => matches(e, b.chord) && !yieldsToFocus(e, b.chord));
+  return KEYMAP.filter(
+    (b) => matches(e, b.chord) && !yieldsToFocus(e, b.chord) && (!b.when || b.when(e)),
+  );
 }
 
 /** The first binding the event triggers, if any. */

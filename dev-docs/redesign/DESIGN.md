@@ -270,6 +270,12 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   shows nothing at rest (a quiet dash in the Table) and five empty stars under the pointer or
   the focus. A click on a star rates, a click on the rating the font has clears it; 1 to 5 rate
   the selection and 0 clears. Stars never change a row's height.
+  In a list the stars are 13 px glyphs in 24 px targets (WCAG 2.5.8) whose margin box has no
+  height, so the name line keeps its height; the name gives way with an ellipsis. A star press
+  never selects the row, opens the family or starts a drag. The keys rate only with the focus
+  in a font view and never in a text field; elsewhere 1 to 5 still switch the view mode. In a
+  Grid card the stars sit level with the compare icon, just before its place. The family page
+  shows the same control after the activation state, and Info uses it for the face.
 - **The Layout pane (board 19, E60.7 to E60.10; replaces the width button and the arrows of
   board 9):** the pane's bar reads face, Preset, Width, then at its end the tips button and
   Open in Studio. Width is a `UiSegmentedControl`, Fit or Fixed, with a `UiNumberField` in px:

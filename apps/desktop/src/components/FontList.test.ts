@@ -132,8 +132,9 @@ describe('FontList virtualization', () => {
   });
 
   // 200 scroll steps over 1,000 families: about 4 s on a fast machine, more
-  // than the 5 s default on the CI Mac. A leak fails the checks, not the clock.
-  it('does not leak font faces while 1,000 families scroll past', { timeout: 30_000 }, async () => {
+  // than the 5 s default on the CI Mac, and up to 30 s when the whole Vitest
+  // run shares the CPU. A leak fails the checks, not the clock.
+  it('does not leak font faces while 1,000 families scroll past', { timeout: 60_000 }, async () => {
     fakeClock();
     const list = await listOf({ extraFaces: 997 }, { rowHeight: 50, overscan: 2 });
     let most = 0;

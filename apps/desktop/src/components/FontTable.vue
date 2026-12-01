@@ -325,6 +325,7 @@ function cellOf(row: ListRow, id: ColumnId): Cell {
       class="viewport"
       role="treegrid"
       tabindex="0"
+      data-font-view
       :aria-label="t('table.label')"
       aria-multiselectable="true"
       :aria-rowcount="count + 1"

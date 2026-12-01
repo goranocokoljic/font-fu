@@ -16,6 +16,7 @@ import CopyValue from './CopyValue.vue';
 import UiChevron from './ui/UiChevron.vue';
 import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
+import UiRating from './ui/UiRating.vue';
 import HealthBadge from './HealthBadge.vue';
 import InspectorLicense from './InspectorLicense.vue';
 import InspectorPalettes from './InspectorPalettes.vue';
@@ -61,12 +62,6 @@ function saveFaceNotes(): void {
 function saveFamilyNotes(): void {
   if (d.value && familyNotes.value !== (d.value.familyNotes ?? ''))
     void selection.setFamilyNotes(familyNotes.value);
-}
-const STARS = [1, 2, 3, 4, 5] as const;
-const starLabel = (n: number) => t('info.user.stars', { count: n });
-/** Choosing the rating the face has clears it. */
-function rate(n: number): void {
-  void selection.setRating(d.value?.rating === n ? 0 : n);
 }
 
 // Format, embedding, open-license and slant names come from the catalog
@@ -208,18 +203,8 @@ const activationState = computed(() => {
           </dd>
           <dt id="fm-info-rating">{{ t('info.user.rating') }}</dt>
           <dd>
-            <div class="stars" role="group" aria-labelledby="fm-info-rating">
-              <UiIconButton
-                v-for="n in STARS"
-                :key="n"
-                class="star"
-                :class="{ on: (d.rating ?? 0) >= n }"
-                :icon="(d.rating ?? 0) >= n ? 'starFilled' : 'star'"
-                :label="starLabel(n)"
-                :aria-pressed="d.rating === n"
-                :title="d.rating === n ? t('info.user.clearRating') : starLabel(n)"
-                @click="rate(n)"
-              />
+            <div class="stars">
+              <UiRating :value="d.rating" @rate="selection.setRating($event)" />
               <span class="state" data-testid="rating">{{
                 d.rating ? t('info.user.ratingOf', { rating: d.rating }) : t('info.user.notRated')
               }}</span>
@@ -509,8 +494,7 @@ dd {
   border-radius: var(--fm-radius-md);
 }
 .untag,
-.favorite,
-.star {
+.favorite {
   border: 0;
   background-color: transparent;
   color: inherit;
@@ -570,20 +554,6 @@ dd {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
-}
-.star {
-  padding: 0;
-  color: var(--fm-muted);
-}
-/* The filled stars say the rating; the pressed tint of UiIconButton would say it twice. */
-.star[aria-pressed='true'] {
-  background-color: transparent;
-}
-.star:hover {
-  color: var(--fm-fg);
-}
-.star.on {
-  color: var(--fm-fg);
 }
 .stars .state {
   margin-inline-start: 6px;
