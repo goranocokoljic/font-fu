@@ -2335,6 +2335,15 @@
     "waiting": "A versão {version} vai ser instalada quando saíres.",
     "installNow": "Instalar agora"
   },
+  "sizeControl": {
+    "group": "Tamanho: {target}",
+    "label": "Tamanho",
+    "slider": "Tamanho: {target}",
+    "field": "Tamanho: {target} em píxeis",
+    "value": "{size} píxeis",
+    "unit": "px",
+    "reset": "Repor o tamanho em {size} px"
+  },
   "family": {
     "library": "Biblioteca",
     "position": "{position} de {total}",
