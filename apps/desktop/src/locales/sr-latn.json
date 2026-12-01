@@ -904,7 +904,8 @@
         "location": "lokacija",
         "license": "licenca",
         "added": "datum dodavanja",
-        "tags": "oznake"
+        "tags": "oznake",
+        "rating": "ocena"
       },
       "byLike": "Redosled po sličnosti sa",
       "like": "{glyph} iz porodice {family}",
@@ -1705,6 +1706,7 @@
     "added": "Datum dodavanja",
     "tags": "Oznake",
     "notes": "Beleške",
+    "rating": "Ocena",
     "badge": {
       "variable": "Varijabilni",
       "color": "U boji",

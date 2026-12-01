@@ -904,7 +904,8 @@
         "location": "emplacement",
         "license": "licence",
         "added": "date d’ajout",
-        "tags": "étiquettes"
+        "tags": "étiquettes",
+        "rating": "note"
       },
       "byLike": "Trié par",
       "like": "{glyph} comme dans {family}",
@@ -1705,6 +1706,7 @@
     "added": "Date d’ajout",
     "tags": "Étiquettes",
     "notes": "Notes",
+    "rating": "Note",
     "badge": {
       "variable": "Variable",
       "color": "Couleur",

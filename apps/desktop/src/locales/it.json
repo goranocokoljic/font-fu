@@ -904,7 +904,8 @@
         "location": "posizione",
         "license": "licenza",
         "added": "data di aggiunta",
-        "tags": "tag"
+        "tags": "tag",
+        "rating": "valutazione"
       },
       "byLike": "Ordinati per",
       "like": "{glyph} simile a {family}",
@@ -1705,6 +1706,7 @@
     "added": "Data di aggiunta",
     "tags": "Tag",
     "notes": "Note",
+    "rating": "Valutazione",
     "badge": {
       "variable": "Variabile",
       "color": "Colore",

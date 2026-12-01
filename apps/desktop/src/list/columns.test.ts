@@ -30,6 +30,7 @@ describe('detail list columns', () => {
       'Format',
       'Version',
       'Manufacturer',
+      'Rating',
       'Location',
       'License',
       'Date added',
@@ -85,6 +86,47 @@ describe('detail list columns', () => {
     expect(ids(visibleColumns(t))).toContain('name');
     t = toggleColumn(t, 'location');
     expect(ids(visibleColumns(t))).toContain('location');
+  });
+
+  it('sorts by rating highest first, then lowest first, then the default order (E60.3)', () => {
+    let t = cycleSort(defaultTable(), 'rating');
+    expect(orderOf(t)).toEqual({ by: 'rating', descending: true });
+    expect(ariaSort(t, 'rating')).toBe('descending');
+    t = cycleSort(t, 'rating');
+    expect(orderOf(t)).toEqual({ by: 'rating', descending: false });
+    expect(ariaSort(t, 'rating')).toBe('ascending');
+    t = cycleSort(t, 'rating');
+    expect(orderOf(t)).toBeNull();
+    // From another column's sort, the first click is highest first too.
+    expect(orderOf(cycleSort(cycleSort(defaultTable(), 'version'), 'rating'))).toEqual({
+      by: 'rating',
+      descending: true,
+    });
+  });
+
+  it('gives a table saved before the Rating column the column once, after the manufacturer', () => {
+    // A setup saved before E60.3: the user moved Manufacturer first and hid Location.
+    const before = COLUMNS.map((c) => c.id).filter((id) => id !== 'rating');
+    const saved = {
+      order: ['manufacturer', ...before.filter((id) => id !== 'manufacturer')],
+      hidden: ['location'],
+      sort: { column: 'version', descending: true },
+      stripSizePx: null,
+    };
+    const t = normalizeTable(saved);
+    expect(t.order.slice(0, 2)).toEqual(['manufacturer', 'rating']);
+    expect(t.order.filter((id) => id === 'rating')).toHaveLength(1);
+    expect(t.hidden).toEqual(['location']);
+    expect(t.sort).toEqual({ column: 'version', descending: true });
+    // Once saved with it, the user's choices stand: hidden or moved, it stays so.
+    const hidden = toggleColumn(moveColumn(t, 'rating', 5), 'rating');
+    const again = normalizeTable(JSON.parse(JSON.stringify(hidden)));
+    expect(again.order.indexOf('rating')).toBe(5);
+    expect(again.hidden).toContain('rating');
+    expect(ids(visibleColumns(again))).not.toContain('rating');
+    // The default setup has it shown, right after the manufacturer.
+    const d = defaultTable();
+    expect(d.order.indexOf('rating')).toBe(d.order.indexOf('manufacturer') + 1);
   });
 
   it('repairs a damaged saved configuration', () => {

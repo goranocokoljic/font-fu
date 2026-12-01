@@ -900,7 +900,8 @@
         "location": "Speicherort",
         "license": "Lizenz",
         "added": "Datum hinzugefügt",
-        "tags": "Tags"
+        "tags": "Tags",
+        "rating": "Bewertung"
       },
       "byLike": "Sortiert nach",
       "like": "{glyph} wie {family}",
@@ -1677,6 +1678,7 @@
     "added": "Hinzugefügt am",
     "tags": "Tags",
     "notes": "Notizen",
+    "rating": "Bewertung",
     "badge": {
       "variable": "Variabel",
       "color": "Farbe",
