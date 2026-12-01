@@ -11,7 +11,9 @@
 // really has. A number field commits on change (a step, Enter or leaving it), so typing "14"
 // is not clamped at "1" on the way. Reset applies the block as the layout was last saved.
 //
-// Escape closes it; the parent returns the focus to the block's size chip.
+// Escape closes it; the parent returns the focus to the block's size chip. So does Tab past the
+// last control or Shift+Tab before the first: the popover's layer ends <body>, so the focus would
+// otherwise leave the page while the popover stays open.
 import { computed, ref, useId } from 'vue';
 import type { BlockAlign, BlockOverflow, LayoutBounds, TextBlock } from '../api/types';
 import { t, type MessageKey } from '../i18n';
@@ -106,6 +108,22 @@ function focusFirst(): void {
 }
 defineExpose({ focusFirst });
 
+/** The controls Tab reaches, in order. */
+function tabStops(): HTMLElement[] {
+  return [...(root.value?.querySelectorAll<HTMLElement>('input, button, [tabindex]') ?? [])].filter(
+    (el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled,
+  );
+}
+
+/** Tab out of the first or the last control closes the settings (the chip takes the focus). */
+function onTab(e: KeyboardEvent): void {
+  const stops = tabStops();
+  const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+  if (!edge || document.activeElement !== edge) return;
+  e.preventDefault();
+  emit('close');
+}
+
 const value = (key: NumberKey) => props.block[key] ?? '';
 
 /** A slider step applies at once; the core's answer moves the slider and the field. */
@@ -143,6 +161,7 @@ function reset(): void {
     :aria-label="t('blocks.properties', { label })"
     data-testid="block-properties"
     @keydown.esc.prevent.stop="emit('close')"
+    @keydown.tab="onTab"
   >
     <div class="head">
       <span class="title">{{ label }}</span>
@@ -261,7 +280,8 @@ function reset(): void {
 }
 .label {
   flex: none;
-  width: 92px;
+  min-width: 92px;
+  white-space: nowrap;
 }
 .row input[type='range'] {
   flex: 1;

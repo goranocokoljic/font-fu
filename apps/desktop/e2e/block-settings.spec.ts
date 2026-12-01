@@ -45,10 +45,11 @@ async function preset(page: Page, id: string) {
   await expect(region(page)).toHaveAttribute('data-state', 'ready');
 }
 
-/** The pane at `px` wide: the layout region is given that width, as a narrower split would. */
+/** The pane at `px` wide (its height stays): the layout region is given that width, as a
+ *  narrower split would. */
 async function paneWidth(page: Page, px: number) {
   await region(page).evaluate((el, w) => {
-    el.style.flex = 'none';
+    el.style.boxSizing = 'border-box';
     el.style.width = `${w}px`;
   }, px);
   await expect.poll(() => region(page).evaluate((el) => el.clientWidth)).toBeLessThanOrEqual(px);
@@ -73,6 +74,44 @@ const inside = async (inner: Locator, outer: Locator) => {
 };
 
 const PRESETS = ['book', 'columns', 'magazine', 'quote', 'characters', 'waterfall'];
+/** Layouts with a page, as the Studio saves them (one wider than every pane, one narrower). */
+const PAGED = ['studio-web-hero', 'studio-magazine'];
+
+/** The popover's layer: what must stay inside the pane. */
+const layer = (page: Page) => page.locator('.ui-popover:has([data-testid="block-properties"])');
+
+/**
+ * At pane widths of 480, 720 and 1,200 px, with the pane scrolled to the page's far end, every
+ * chip is in the pane and shown, and opens its block's settings inside the pane.
+ */
+async function everyChip(page: Page, id: string) {
+  const count = await blocks(page).count();
+  await expect(chips(page)).toHaveCount(count);
+  for (const px of [480, 720, 1200]) {
+    await paneWidth(page, px);
+    for (let i = 0; i < count; i++) {
+      const step = `${id} at ${px} px, block ${i + 1}`;
+      await scrollTo(page, i);
+      const chip = chips(page).nth(i);
+      // The chip stays at the pane's start edge, over the page, when the page scrolls away.
+      expect(await inside(chip, region(page)), step).toEqual({ x: true, y: true });
+      const shown = await chip.evaluate((el) => getComputedStyle(el.closest('.tools')!).opacity);
+      expect(shown, step).toBe('1');
+      await chip.click();
+      await expect(settings(page), step).toBeVisible();
+      await expect(settings(page)).toHaveAttribute('aria-label', `Block ${i + 1} properties`);
+      // The popover stays inside the pane: it scrolls its own content when the pane is short.
+      expect(await inside(layer(page), region(page)), step).toEqual({ x: true, y: true });
+      await page.keyboard.press('Escape');
+      await expect(settings(page)).toBeHidden();
+      await expect(chip).toBeFocused();
+    }
+  }
+  await region(page).evaluate((el) => {
+    el.style.boxSizing = '';
+    el.style.width = '';
+  });
+}
 
 test("every preset's every chip is in view and opens its settings at pane widths of 480, 720 and 1,200 px", async ({
   page,
@@ -81,31 +120,51 @@ test("every preset's every chip is in view and opens its settings at pane widths
   await open(page, 1800, 900);
   for (const id of PRESETS) {
     await preset(page, id);
-    const count = await blocks(page).count();
-    await expect(chips(page)).toHaveCount(count);
-    for (const px of [480, 720, 1200]) {
-      await paneWidth(page, px);
-      for (let i = 0; i < count; i++) {
-        const step = `${id} at ${px} px, block ${i + 1}`;
-        await scrollTo(page, i);
-        const chip = chips(page).nth(i);
-        // The chip stays at the pane's start edge, over the page, when the page scrolls away.
-        expect(await inside(chip, region(page)), step).toEqual({ x: true, y: true });
-        await chip.click();
-        await expect(settings(page), step).toBeVisible();
-        await expect(settings(page)).toHaveAttribute('aria-label', `Block ${i + 1} properties`);
-        // The popover stays inside the pane, sideways at least (a short pane scrolls it).
-        expect((await inside(settings(page), region(page))).x, step).toBe(true);
-        await page.keyboard.press('Escape');
-        await expect(settings(page)).toBeHidden();
-        await expect(chip).toBeFocused();
-      }
-    }
-    await region(page).evaluate((el) => {
-      el.style.flex = '';
-      el.style.width = '';
-    });
+    await everyChip(page, id);
   }
+});
+
+test('a layout with a page shows every chip at rest and keeps it in view as the pane scrolls', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, 1800, 900);
+  for (const id of PAGED) {
+    await selectOption(picker(page), id);
+    await expect(region(page)).toHaveClass(/paged/);
+    await expect(region(page)).toHaveAttribute('data-state', 'ready');
+    await everyChip(page, id);
+  }
+});
+
+test('Tab past the last control or Shift+Tab before the first closes the settings at the chip', async ({
+  page,
+}) => {
+  await open(page, 1600, 900);
+  await preset(page, 'book');
+  const chip = chips(page).first();
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Block 1 properties' });
+  await expect(dialog).toBeVisible();
+  // To the last segment, Cut off, then one more Tab: back at the chip, the popover closed.
+  await dialog.getByRole('button', { name: 'Cut off', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(dialog).toBeHidden();
+  await expect(chip).toBeFocused();
+  // Shift+Tab from the first control (Reset) does the same.
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Reset' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog).toBeHidden();
+  await expect(chip).toBeFocused();
+  // Inside, Tab still moves from control to control.
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('textbox', { name: 'Size', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('slider', { name: 'Line height slider' })).toBeFocused();
 });
 
 /** Every block's text box, rounded: what "no text moved" compares. */

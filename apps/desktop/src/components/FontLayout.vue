@@ -39,7 +39,8 @@
 // CSS pixels, at 100 %, on a neutral ground with a soft shadow; the text keeps the page's inner
 // width (`width`, from the core) and the width lock has nothing to do. Safe-area guides are drawn
 // as dashed frames. A block's controls sit outside the sheet's edge and show while the pointer
-// or the focus is on the block, so the page reads like the page.
+// or the focus is on the block, so the page reads like the page. In the Layout pane (`framed`)
+// such a layout's chips show at rest and stay in view as the pane scrolls, like any block's (E60.9).
 //
 // With `roleMarks` (the Studio's roles, E45.2), a block with a role carries no mark at rest; on
 // hover its role's name shows in the margin and a hairline ring around it. A press or the focus
@@ -557,7 +558,11 @@ function blockFamily(i: number): string {
     ref="pane"
     class="layout"
     tabindex="0"
-    :class="{ paged: sheet !== null, framed: framed && sheet === null }"
+    :class="{
+      paged: sheet !== null,
+      framed: framed && sheet === null,
+      'pane-sheet': framed && sheet !== null,
+    }"
     :aria-label="
       layout ? t('textLayout.regionNamed', { name: layout.name }) : t('textLayout.region')
     "
@@ -625,6 +630,7 @@ function blockFamily(i: number): string {
           'with-tools': hasTools,
           sheet: sheet !== null,
           framed: framed && sheet === null,
+          'pane-sheet': framed && sheet !== null,
         }"
         data-testid="layout-page"
         :data-page-width="sheet?.widthPx"
@@ -1106,6 +1112,32 @@ function blockFamily(i: number): string {
 .page.sheet .row:focus-within .tools,
 .page.sheet .tools:has([aria-expanded='true']) {
   opacity: 1;
+}
+/* A layout with a page in the Layout pane (E60.9): the chips show at rest and stay in view
+   whenever their block is, as on a sheet without a page. The tools are in the flow, of no
+   height, at the row's start, pulled out over the ground beside the sheet; sticky, they stay at
+   the pane's start edge, over the page, when the pane scrolls the page away. The pane has no
+   block tools beside the chip, so the ground keeps the chips' narrow column. */
+.layout.paged.pane-sheet {
+  --fm-tools-width-sheet: 5em;
+}
+.page.sheet.pane-sheet .tools {
+  position: sticky;
+  /* A sticky box keeps clear of the scroller's padding: this one goes back over the ground's
+     start padding (`.layout.paged`), so it stops at the pane's very edge. */
+  inset-inline: calc(-1 * (var(--fm-tools-width-sheet) + var(--fm-space-6))) auto;
+  inset-block-start: var(--fm-space-2);
+  z-index: 2;
+  height: 0;
+  margin-inline: calc(
+      -1 * (var(--sheet-margin, 0px) + var(--fm-space-4) + var(--fm-tools-width-sheet))
+    )
+    0;
+  overflow: visible;
+  opacity: 1;
+}
+.page.sheet.pane-sheet .stack {
+  padding-inline-end: var(--fm-space-2);
 }
 /* Roles (E45.2): no mark at rest; hover shows the mark and a hairline ring, selection the
    accent ring, and the mark stays. */
