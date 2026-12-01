@@ -94,6 +94,34 @@ test('the Rating column follows the manufacturer, rates from the cell and sorts 
   await expect.poll(() => names(grid)).toEqual(['Inter', 'JetBrains Mono', 'Legacy Grotesk']);
 });
 
+test('the keyboard cursor shows an unrated family its five empty stars, in place of the dash', async ({
+  page,
+}) => {
+  const grid = await openTable(page);
+  await page.mouse.move(0, 0);
+  const cursorRow = grid.locator('.spacer .tr.cursor');
+  // Focus the table and move the cursor with the keyboard: the pointer stays away.
+  await grid.focus();
+  await grid.press('ArrowDown');
+  await expect(cursorRow).toHaveCount(1);
+  await grid.press('ArrowDown');
+  const name = (await cursorRow.locator('[data-column="name"] .text').textContent())!;
+  const atCursor = cell(row(grid, name));
+  await expect(atCursor.getByTestId('cell-rating')).toBeVisible();
+  await expect(atCursor.getByTestId('cell-rating')).toHaveAttribute('aria-label', 'Not rated');
+  await expect(atCursor.getByTestId('cell-rating').locator('.star.on')).toHaveCount(0);
+  await expect(atCursor.getByTestId('cell-unrated')).toBeHidden();
+  // The other unrated rows keep their dash.
+  const others = grid.locator('.spacer .tr:not(.cursor) [data-testid="cell-unrated"]');
+  await expect(others).toHaveCount(2);
+  await expect(others.first()).toBeVisible();
+
+  // Without the focus, the cursor row shows its dash again.
+  await grid.evaluate((el) => (el as HTMLElement).blur());
+  await expect(atCursor.getByTestId('cell-unrated')).toBeVisible();
+  await expect(atCursor.getByTestId('cell-rating')).toBeHidden();
+});
+
 test('the Columns menu hides the Rating column and shows it again, at its place', async ({
   page,
 }) => {
