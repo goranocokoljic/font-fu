@@ -2335,6 +2335,15 @@
     "waiting": "Verzija {version} bit će instalirana kad izađeš.",
     "installNow": "Instaliraj sada"
   },
+  "sizeControl": {
+    "group": "Veličina: {target}",
+    "label": "Veličina",
+    "slider": "Veličina: {target}",
+    "field": "Veličina: {target} u pikselima",
+    "value": "{size} piksela",
+    "unit": "px",
+    "reset": "Vrati veličinu na {size} px"
+  },
   "family": {
     "library": "Knjižnica",
     "position": "{position} od {total}",

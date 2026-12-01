@@ -2335,6 +2335,15 @@
     "waiting": "{version} se instalará cuando cierres la app.",
     "installNow": "Instalar ahora"
   },
+  "sizeControl": {
+    "group": "Tamaño: {target}",
+    "label": "Tamaño",
+    "slider": "Tamaño: {target}",
+    "field": "Tamaño: {target} en píxeles",
+    "value": "{size} píxeles",
+    "unit": "px",
+    "reset": "Restablecer el tamaño a {size} px"
+  },
   "family": {
     "library": "Biblioteca",
     "position": "{position} de {total}",

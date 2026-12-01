@@ -676,3 +676,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E59.11 #745] apps/desktop/src/components/DuplicatesFolders.vue:391 — en.json's partitive messages (`duplicatesModule.folders.inOther`, `home.rendersText.tail` at WallCountLine.vue:192) pick the verb's form from {count}, the total, not from {shared}/{covered}: "1 od 2 datoteke nalaze se".
 - [E59.12 #746] apps/desktop/src/styles/theme.css — the `--fm-accent` focus ring is only 3.36:1 (light) / 3.39:1 (dark), just over the 3:1 floor.
 - [E59.15 #749] apps/desktop/src/locales/en.json — `duplicatesModule.overview.shared` ("{shared} of {count} files") is not a counted message, so one file reads "1 of 1 files" in every catalog.
+
+## 2026-12-01
+
+- [E60.4 #769] .github/workflows/ci.yml:99 — the `frontend` job has `timeout-minutes: 20` but needs 16 to 18.5 min on main (e2e alone 12.9 min for 926 tests); a slower runner cancels it with no test failed (PR #777 run 46556498078: cancelled at 20 min, 945 tests, ~1.5x slower throughout).
+- [E60.4 #769] apps/desktop/src/components/ui/UiNumberField.vue:115 — the field's − and + buttons are tabindex="-1"; keyboard users step with ArrowUp/ArrowDown in the input instead (looks deliberate, never decided in an ADR).
