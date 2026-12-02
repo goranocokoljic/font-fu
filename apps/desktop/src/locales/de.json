@@ -1086,6 +1086,12 @@
     "moreLanguages": "{count} weitere…",
     "fewerLanguages": "Weniger",
     "clear": "Filter zurücksetzen",
+    "clearAll": "Alle löschen",
+    "clearAllLabel": {
+      "one": "Alle löschen, {count} Filter",
+      "other": "Alle löschen, {count} Filter"
+    },
+    "clearAllCommand": "Alle Filter löschen",
     "saveAsSmart": "Als intelligente Sammlung speichern",
     "smartName": "Name der intelligenten Sammlung",
     "namePlaceholder": "Name",

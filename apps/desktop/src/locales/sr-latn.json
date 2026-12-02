@@ -1098,6 +1098,13 @@
     "moreLanguages": "Još {count}…",
     "fewerLanguages": "Manje",
     "clear": "Obriši filtere",
+    "clearAll": "Obriši sve",
+    "clearAllLabel": {
+      "one": "Obriši sve, {count} filter",
+      "few": "Obriši sve, {count} filtera",
+      "other": "Obriši sve, {count} filtera"
+    },
+    "clearAllCommand": "Obriši sve filtere",
     "saveAsSmart": "Sačuvaj kao pametnu kolekciju",
     "smartName": "Naziv pametne kolekcije",
     "namePlaceholder": "Naziv",
