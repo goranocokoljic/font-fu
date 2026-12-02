@@ -162,7 +162,7 @@ reads the changed files of a PR or a push to `main` and gives one of four answer
 | Scope | When | ci.yml runs | The harness reads |
 |---|---|---|---|
 | `light` | every file is a harness script or a developer doc: `scripts/harness/`, `dev-docs/`, `docs/adr/`, `.claude/`, `go-harness.*`, `CLAUDE.md` | the `light` job alone: ESLint and the script tests on Linux | `ci / light` (`ci.light_check`) |
-| `frontend` | every file is under `apps/desktop/src/` (but not `src/api/types.ts`, generated from fm-api), `apps/desktop/e2e/`, `apps/desktop/public/`, or is `apps/desktop/index.html`, or is light | the `frontend` job alone (Linux, no Rust, 20 min): `pnpm lint:js`, `pnpm test`, the desktop build (`vue-tsc`, `vite build`), the Playwright browser, `pnpm test:e2e` | `ci / frontend` (`ci.frontend_check`) |
+| `frontend` | every file is under `apps/desktop/src/` (but not `src/api/types.ts`, generated from fm-api), `apps/desktop/e2e/`, `apps/desktop/public/`, or is `apps/desktop/index.html`, or is light | the `frontend` job alone (Linux, no Rust, 30 min): `pnpm lint:js`, `pnpm test`, the desktop build (`vue-tsc`, `vite build`), the Playwright browser, `pnpm test:e2e` | `ci / frontend` (`ci.frontend_check`) |
 | `linux` | it would be `full`, the PR carries `ci:defer` (not `ci:full`), and no file is code that differs by system (below) | the Linux job of the matrix alone: lint, Rust tests, Vitest, e2e, Tauri build; not Windows, not macOS | `ci / linux` alone (`ci.defer_check`) |
 | `full` | anything else, and everything the script cannot tell (no file list, an API error, 300+ files, a manual run) | the three OS jobs (lint, Rust tests, Vitest, e2e, Tauri build) | `ci / windows`, `ci / macos`, `ci / linux` |
 

@@ -1086,6 +1086,12 @@
     "moreLanguages": "{count} more…",
     "fewerLanguages": "Fewer",
     "clear": "Clear filters",
+    "clearAll": "Clear all",
+    "clearAllLabel": {
+      "one": "Clear all, {count} filter",
+      "other": "Clear all {count} filters"
+    },
+    "clearAllCommand": "Clear all filters",
     "saveAsSmart": "Save as smart collection",
     "smartName": "Smart collection name",
     "namePlaceholder": "Name",

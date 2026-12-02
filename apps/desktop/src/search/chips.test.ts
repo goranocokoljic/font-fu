@@ -229,4 +229,24 @@ describe('chipsThatFit', () => {
   it('has nothing to fit with no chips', () => {
     expect(chipsThatFit([], 0, 30, 8)).toBe(0);
   });
+
+  it('keeps room for Clear all at the end of the row (E61.2)', () => {
+    // 50 + 8 + 50 + 8 + 40 (Clear all) = 156: every chip and the button fit.
+    expect(chipsThatFit([50, 50], 156, 30, 8, 40)).toBe(2);
+    // One px less: the chips spill into +N before the button is cut off.
+    // 30 (+N) + 8 + 50 + 8 + 40 = 136 ≤ 155: one chip, +N and the button.
+    expect(chipsThatFit([50, 50], 155, 30, 8, 40)).toBe(1);
+    // Without the button the same row fits both chips.
+    expect(chipsThatFit([50, 50], 155, 30, 8)).toBe(2);
+  });
+
+  it('never gives the button’s room to a chip', () => {
+    for (const available of [120, 160, 200, 260]) {
+      const widths = [60, 45, 70, 30];
+      const fit = chipsThatFit(widths, available, 30, 8, 50);
+      const chips = widths.slice(0, fit).reduce((s, w) => s + w + 8, 0);
+      const more = fit < widths.length ? 30 + 8 : 0;
+      expect(chips + more + 50).toBeLessThanOrEqual(available);
+    }
+  });
 });

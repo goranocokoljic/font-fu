@@ -1098,6 +1098,13 @@
     "moreLanguages": "Mais {count}…",
     "fewerLanguages": "Menos",
     "clear": "Limpar filtros",
+    "clearAll": "Limpar tudo",
+    "clearAllLabel": {
+      "one": "Limpar tudo, {count} filtro",
+      "many": "Limpar tudo, {count} de filtros",
+      "other": "Limpar tudo, {count} filtros"
+    },
+    "clearAllCommand": "Limpar todos os filtros",
     "saveAsSmart": "Salvar como coleção inteligente",
     "smartName": "Nome da coleção inteligente",
     "namePlaceholder": "Nome",

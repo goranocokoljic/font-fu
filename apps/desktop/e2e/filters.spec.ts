@@ -69,6 +69,8 @@ test('active filters are chips right of the button, and a chip removes its filte
   page,
 }) => {
   await open(page);
+  // Room for both chips and Clear all (E61.2) on the top line.
+  await page.setViewportSize({ width: 1600, height: 800 });
   await chooseTwo(page);
   const sans = bar(page).getByRole('button', { name: 'Remove filter Sans serif' });
   const serbian = bar(page).getByRole('button', { name: 'Remove filter Serbian (Cyrillic)' });
@@ -294,4 +296,66 @@ test('a sort chosen in the table holds in the wall', async ({ page }) => {
   await expect(line(page)).toContainText('Sorted by name, descending');
   await modes.getByRole('button', { name: 'List' }).click();
   await expect.poll(async () => (await names(page))[0]).toBe('Sample 2');
+});
+
+test('Clear all in the top line takes every filter off with the drawer closed (E61.2)', async ({
+  page,
+}) => {
+  await open(page);
+  const clearAll = bar(page).getByTestId('clear-all');
+  await expect(clearAll).toHaveCount(0);
+  await expect(line(page).getByRole('status')).toHaveText('60 families');
+
+  const drawer = await openFilters(page);
+  await facet(drawer, 'Class', /^Sans serif/).click();
+  await facet(drawer, 'Slant', /^Upright/).click();
+  await drawer.getByRole('button', { name: 'Serbian (Cyrillic)' }).click();
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(opener(page)).toHaveAccessibleName('Filters 3');
+
+  // After the last chip, as underlined text, named with what it clears.
+  await expect(clearAll).toBeVisible();
+  await expect(clearAll).toHaveText('Clear all');
+  await expect(clearAll).toHaveAccessibleName('Clear all 3 filters');
+  const chips = bar(page).getByRole('button', { name: /^Remove filter/ });
+  const lastChip = (await chips.last().boundingBox())!;
+  expect((await clearAll.boundingBox())!.x).toBeGreaterThan(lastChip.x + lastChip.width);
+  const style = await clearAll.evaluate((el) => getComputedStyle(el).textDecorationLine);
+  expect(style).toContain('underline');
+
+  await clearAll.click();
+  await expect(chips).toHaveCount(0);
+  await expect(clearAll).toHaveCount(0);
+  await expect(drawer).toBeHidden();
+  await expect(opener(page)).toHaveAccessibleName('Filters');
+  await expect(opener(page)).toBeFocused();
+  await expect(line(page).getByRole('status')).toHaveText('60 families');
+});
+
+test('Clear all always fits: chips spill into +N before it is cut off (E61.2)', async ({
+  page,
+}) => {
+  await open(page);
+  const drawer = await openFilters(page);
+  const formats = drawer.getByRole('group', { name: 'Format' }).getByRole('button');
+  for (let i = 0, n = await formats.count(); i < n; i++) await formats.nth(i).click();
+  for (const name of ['English', 'Polish', 'Greek', 'Serbian (Cyrillic)']) {
+    await drawer.getByRole('button', { name, exact: true }).click();
+  }
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  await page.setViewportSize({ width: 1000, height: 700 });
+
+  const more = bar(page).getByRole('button', { name: /^\+\d+ more filter/ });
+  const clearAll = bar(page).getByTestId('clear-all');
+  await expect(more).toBeVisible();
+  await expect(async () => {
+    const barBox = (await bar(page).boundingBox())!;
+    const moreBox = (await more.boundingBox())!;
+    const box = (await clearAll.boundingBox())!;
+    // After +N, inside the bar, on the same line.
+    expect(box.x).toBeGreaterThan(moreBox.x + moreBox.width);
+    expect(box.x + box.width).toBeLessThanOrEqual(barBox.x + barBox.width + 1);
+    expect(Math.abs(box.y + box.height / 2 - (moreBox.y + moreBox.height / 2))).toBeLessThan(2);
+  }).toPass();
 });

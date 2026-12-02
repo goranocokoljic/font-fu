@@ -5,6 +5,7 @@ import { setClient, type FmClient } from '../api/client';
 import { createMockClient } from '../api/mock';
 import type { Filters } from '../api/types';
 import { useCollectionsStore } from '../stores/collections';
+import { useCommandsStore } from '../stores/commands';
 import { useLibraryStore } from '../stores/library';
 import { ALL_FONTS_VIEW, usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
@@ -239,5 +240,89 @@ describe('the foundry chip (E50.12)', () => {
       .trigger('click');
     await flushPromises();
     expect(search.foundry).toBeNull();
+  });
+});
+
+describe('Clear all in the top line (E61.2)', () => {
+  const clearAllButton = (w: VueWrapper) => w.find('[data-testid="clear-all"]');
+
+  it('is not there with no filter on, and keeps no room', async () => {
+    const w = await mountChips();
+    expect(clearAllButton(w).exists()).toBe(false);
+    // An open collection alone is not a chip.
+    const made = await client.createCollection({ name: 'Clients' });
+    useSearchStore().setFilters({ collection: made.id });
+    await flushPromises();
+    expect(clearAllButton(w).exists()).toBe(false);
+  });
+
+  it('stands after the last chip and after +N, text not a chip, named with the count', async () => {
+    const w = await mountChips({ slant: 'italic', formats: ['ttf'] });
+    useSearchStore().setFoundry('rsms');
+    await flushPromises();
+    const button = clearAllButton(w);
+    expect(button.text()).toBe('Clear all');
+    expect(button.attributes('aria-label')).toBe('Clear all 3 filters');
+    expect(button.classes()).not.toContain('chip');
+    const kids = [...w.get('.row').element.children];
+    expect(kids.at(-1)).toBe(button.element);
+    expect(kids.at(-2)?.classList.contains('more-chips')).toBe(true);
+  });
+
+  it('names one filter in the singular', async () => {
+    const w = await mountChips({ slant: 'italic' });
+    expect(clearAllButton(w).attributes('aria-label')).toBe('Clear all, 1 filter');
+  });
+
+  it('turns every filter off, the count line switch too, as the drawer Clear does', async () => {
+    localStorage.clear();
+    const w = await mountChips({ slant: 'italic', supports: { kind: 'languages', codes: ['pl'] } });
+    const search = useSearchStore();
+    search.chooseTraitValue('O.roundness', 'round');
+    search.setFoundry('rsms');
+    // The count line's switch is remembered with the All fonts view (WallCountLine syncs it
+    // into the search; that sync is not mounted here).
+    const preview = usePreviewStore();
+    preview.update(ALL_FONTS_VIEW, { hideMissing: true });
+    await flushPromises();
+    expect(w.get('button.opener .count').text()).toBe('4');
+
+    // Closed drawer: the focus goes to the Filters button, as when a chip is removed.
+    await w.get('button.opener').trigger('click');
+    await flushPromises();
+    await clearAllButton(w).trigger('click');
+    await flushPromises();
+    expect(search.filters).toEqual({});
+    expect(search.traits).toEqual([]);
+    expect(search.foundry).toBeNull();
+    expect(preview.settingsFor(ALL_FONTS_VIEW).hideMissing).toBe(false);
+    expect(clearAllButton(w).exists()).toBe(false);
+    expect(w.find('button.opener .count').exists()).toBe(false);
+    expect(document.activeElement).toBe(w.get('button.opener').element);
+  });
+});
+
+describe('the palette command Clear all filters (E61.2)', () => {
+  it('is listed, enabled only while a filter is on, and clears every filter', async () => {
+    const w = await mountChips();
+    const commands = useCommandsStore();
+    const item = () => commands.items.find((i) => i.action.id === 'filters.clearAll');
+    expect(item()?.action.title).toBe('Clear all filters');
+    expect(item()?.enabled).toBe(false);
+    expect(commands.run('filters.clearAll')).toBe(false);
+
+    const search = useSearchStore();
+    search.setFilters({ slant: 'italic' });
+    search.setFoundry('rsms');
+    await flushPromises();
+    expect(item()?.enabled).toBe(true);
+    expect(commands.run('filters.clearAll')).toBe(true);
+    await flushPromises();
+    expect(search.filters).toEqual({});
+    expect(search.foundry).toBeNull();
+    expect(item()?.enabled).toBe(false);
+    w.unmount();
+    wrapper = undefined;
+    expect(item()).toBeUndefined();
   });
 });

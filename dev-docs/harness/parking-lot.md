@@ -698,3 +698,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 
 - [E61.1 #788] apps/desktop/src/components/CatalogBrowser.vue:76 — the catalog's `sample === 'letters'` branch can no longer be true (fitToView keeps a catalog off Letters); a harmless dead branch.
 - [E61.1 #788] crates/fm-core/src/api/tests/watching.rs:231 — `sources_added_paused_resumed_and_removed_change_what_is_watched` flaked on the macOS runner too (no change for a font copied into a newly added source; run 46797392544, a commit that changed only parking-lot.md); second sighting after E54.8 on Linux, so the watcher add-source race is not runner-specific.
+- [E61.2 #789] apps/desktop/src/stores/search.ts:449 — `search.clear()` (the no-matches empty state, HomeView.vue:796) is a second clear-every-filter path that leaves the count line's hide-missing switch on, unlike the shared `clearAll`.
+- [E61.2 #789] apps/desktop/src/search/activeFilters.ts:63 — `clearAll` (the drawer's Clear, moved unchanged) calls `setFilters({})`, which also drops the open collection or library view; clearing one chip's worth inside "Clients" leaves the collection.
