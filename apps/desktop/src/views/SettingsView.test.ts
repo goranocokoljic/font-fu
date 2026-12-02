@@ -53,7 +53,7 @@ const labelOf = (el: { attributes: (k: string) => string | undefined }, attr = '
   document.getElementById(el.attributes(attr)!.split(' ')[0]!)?.textContent?.trim();
 
 describe('Settings window', () => {
-  it('has the nine sections as tabs and opens Sources first', async () => {
+  it('has the ten sections as tabs and opens Sources first', async () => {
     const { wrapper } = await mountAt('/settings');
     expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual([
       'Sources',
@@ -64,6 +64,7 @@ describe('Settings window', () => {
       'Advanced',
       'Local API',
       'AI assistants',
+      'Adobe apps',
       'About',
     ]);
     expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('Sources');
@@ -893,7 +894,7 @@ describe('Settings window', () => {
     expect(wrapper.findAll('button').some((b) => b.text() === 'Close')).toBe(false);
     const nav = wrapper.get('nav.nav');
     expect(nav.get('h1').text()).toBe('Settings');
-    expect(nav.findAll('[role="tab"] .ui-icon')).toHaveLength(9);
+    expect(nav.findAll('[role="tab"] .ui-icon')).toHaveLength(10);
     const panel = wrapper.get('[role="tabpanel"]');
     expect(panel.attributes('id')).toBe('panel-activation');
     expect(panel.get('h2').text()).toBe('Activation');

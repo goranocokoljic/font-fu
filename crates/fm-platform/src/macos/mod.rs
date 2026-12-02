@@ -9,6 +9,8 @@
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod activator;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) mod adobe;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod autostart;
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)] // AppKit statics; every block has a SAFETY note.

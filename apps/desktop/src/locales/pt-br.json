@@ -114,6 +114,17 @@
       "noRequestTaken": "Este método não aceita solicitação.",
       "windowOnly": "Só a janela do Font Fu pode alterar o que os assistentes de IA podem fazer."
     },
+    "adobePlugin": {
+      "unavailable": "Os plug-ins para apps da Adobe não estão disponíveis aqui.",
+      "appMissing": "O {app} não está neste computador.",
+      "noPackage": "Esta cópia do Font Fu não traz plug-in para o {app}.",
+      "installerMissing": "Para instalar o plug-in, é preciso o app para desktop Creative Cloud 5.7 ou posterior. O arquivo do plug-in está em {path}.",
+      "notOurs": "O Font Fu não instalou o plug-in no {app}, então não mexe nele.",
+      "needsAdministrator": "O instalador da Creative Cloud pediu um administrador. O Font Fu instala plug-ins só para você, então parou.",
+      "installFailed": "O instalador da Creative Cloud não conseguiu instalar o plug-in no {app}.",
+      "removeFailed": "O instalador da Creative Cloud não conseguiu remover o plug-in do {app}.",
+      "ledgerNotSaved": "O Font Fu não conseguiu salvar sua lista de plug-ins instalados em {path}."
+    },
     "update": {
       "quitInstallRefused": "O Font Fu não pode instalar atualizações ao sair aqui. {reason}",
       "noLongerOffered": "A versão {version} não é mais a atualização oferecida. Verifique se há atualizações novamente.",
@@ -1115,6 +1126,13 @@
     "moreLanguages": "Mais {count}…",
     "fewerLanguages": "Menos",
     "clear": "Limpar filtros",
+    "clearAll": "Limpar tudo",
+    "clearAllLabel": {
+      "one": "Limpar tudo, {count} filtro",
+      "many": "Limpar tudo, {count} de filtros",
+      "other": "Limpar tudo, {count} filtros"
+    },
+    "clearAllCommand": "Limpar todos os filtros",
     "saveAsSmart": "Salvar como coleção inteligente",
     "smartName": "Nome da coleção inteligente",
     "namePlaceholder": "Nome",
@@ -2082,6 +2100,7 @@
       "advanced": "Avançado",
       "localApi": "API local",
       "mcp": "Assistentes de IA",
+      "adobe": "Apps da Adobe",
       "about": "Sobre"
     },
     "catalogs": {
@@ -2285,6 +2304,34 @@
       },
       "asksEachTime": "Pergunta toda vez (Permitir / Negar)",
       "help": "Como conectar"
+    },
+    "adobe": {
+      "note": "O plug-in do Font Fu leva sua biblioteca para o Photoshop, o InDesign e o Illustrator: pesquise nela e ative fontes sem sair do app.",
+      "appsTitle": "Apps",
+      "bundled": "Esta cópia do Font Fu traz a versão {version} dos plug-ins.",
+      "noPackage": "Esta compilação do Font Fu não traz arquivos de plug-in, então não pode instalá-los.",
+      "noInstaller": "Para instalar, é preciso o app para desktop Creative Cloud 5.7 ou posterior. Sem ele, Mostrar arquivo abre a pasta com o arquivo do plug-in, para você instalá-lo de outro jeito.",
+      "unsupported": "A Adobe faz o Photoshop, o InDesign e o Illustrator só para Windows e macOS, então não há plug-in para instalar aqui.",
+      "state": {
+        "appMissing": "Não está neste computador.",
+        "notInstalled": "O plug-in do Font Fu não está instalado.",
+        "installed": "O plug-in do Font Fu {version} está instalado.",
+        "outdated": "O plug-in do Font Fu {version} está instalado. A versão {bundled} é mais nova.",
+        "installedElsewhere": "O plug-in do Font Fu {version} foi instalado de outro jeito. O Font Fu não mexe nele.",
+        "developerLoaded": "O plug-in do Font Fu {version} é carregado da pasta de desenvolvedor. O Font Fu não mexe nele."
+      },
+      "actions": {
+        "install": "Instalar",
+        "update": "Atualizar",
+        "remove": "Remover",
+        "showPackage": "Mostrar arquivo"
+      },
+      "actionLabels": {
+        "install": "Instalar no {app}",
+        "update": "Atualizar no {app}",
+        "remove": "Remover do {app}",
+        "showPackage": "Mostrar arquivo para o {app}"
+      }
     },
     "about": {
       "platformNotes": "Notas da plataforma",

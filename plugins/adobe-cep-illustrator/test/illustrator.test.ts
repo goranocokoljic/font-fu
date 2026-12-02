@@ -1,4 +1,4 @@
-import { DocumentWatcher, FmClient, NOT_RUNNING } from '@fm/plugin-shared';
+import { DocumentWatcher, FmClient, GET_APP_URL, NOT_RUNNING } from '@fm/plugin-shared';
 import { fakeEndpoint } from '@fm/plugin-shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { cepEvents, cepExtendScript, scriptCall } from '../src/cep';
@@ -154,6 +154,8 @@ describe('watchIllustrator', () => {
     close(doc);
     await watch.sync();
     await vi.waitFor(() => expect(alerts).toEqual([NOT_RUNNING]));
+    expect(alerts[0]).toContain('This plugin needs the Font Fu app');
+    expect(alerts[0]).toContain(GET_APP_URL);
   });
 });
 

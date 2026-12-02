@@ -273,6 +273,24 @@ impl SettingsService for Client {
     fn answer_setup_step(&self, req: AnswerSetupStepRequest) -> ApiResult<SetupStatus> {
         self.call("answer_setup_step", &req)
     }
+
+    fn adobe_plugins(&self) -> ApiResult<fm_api::adobe::AdobePluginsStatus> {
+        self.call("adobe_plugins", &())
+    }
+
+    fn install_adobe_plugin(
+        &self,
+        req: fm_api::adobe::AdobePluginRequest,
+    ) -> ApiResult<fm_api::adobe::AdobePluginsStatus> {
+        self.call("install_adobe_plugin", &req)
+    }
+
+    fn remove_adobe_plugin(
+        &self,
+        req: fm_api::adobe::AdobePluginRequest,
+    ) -> ApiResult<fm_api::adobe::AdobePluginsStatus> {
+        self.call("remove_adobe_plugin", &req)
+    }
 }
 
 impl EventSource for Client {

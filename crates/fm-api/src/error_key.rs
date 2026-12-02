@@ -192,6 +192,26 @@ error_keys! {
         "The MCP server is not available here." {};
     EndpointUnavailable = "endpoint.unavailable", Unsupported,
         "The local API is not available here." {};
+    AdobePluginsUnavailable = "adobePlugin.unavailable", Unsupported,
+        "Plugins for Adobe apps are not available here." {};
+    AdobePluginAppMissing = "adobePlugin.appMissing", NotFound,
+        "{app} is not on this computer." { app: "InDesign" };
+    AdobePluginNoPackage = "adobePlugin.noPackage", NotFound,
+        "This copy of Font Fu carries no plugin for {app}." { app: "Photoshop" };
+    AdobePluginInstallerMissing = "adobePlugin.installerMissing", Unsupported,
+        "Installing the plugin needs the Creative Cloud desktop app 5.7 or later. The plugin file is in {path}."
+        { path: "/Applications/Font Fu.app/Contents/Resources/plugins" };
+    AdobePluginNotOurs = "adobePlugin.notOurs", PermissionDenied,
+        "Font Fu did not install the plugin in {app}, so it leaves it alone." { app: "Illustrator" };
+    AdobePluginNeedsAdministrator = "adobePlugin.needsAdministrator", PermissionDenied,
+        "The Creative Cloud installer asked for an administrator. Font Fu installs plugins for you only, so it stopped." {};
+    AdobePluginInstallFailed = "adobePlugin.installFailed", Io,
+        "The Creative Cloud installer could not install the plugin in {app}." { app: "Photoshop" };
+    AdobePluginRemoveFailed = "adobePlugin.removeFailed", Io,
+        "The Creative Cloud installer could not remove the plugin from {app}." { app: "Photoshop" };
+    AdobePluginLedgerNotSaved = "adobePlugin.ledgerNotSaved", Io,
+        "Font Fu could not save its list of installed plugins in {path}."
+        { path: "/Users/a/Library/Application Support/Font Fu/adobe-plugins.json" };
     UpdateQuitInstallRefused = "update.quitInstallRefused", Unsupported,
         "Font Fu cannot install updates when you quit here. {reason}"
         { reason: "This copy of Font Fu does not update itself." };

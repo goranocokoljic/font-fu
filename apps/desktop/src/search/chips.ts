@@ -272,14 +272,18 @@ export function toggleLanguage(filters: Filters, code: string): Filters {
 
 /**
  * How many chips of these widths fit on one row of `available` px. When not all of them
- * fit, the row also holds the "+N" chip (`moreWidth`).
+ * fit, the row also holds the "+N" chip (`moreWidth`). `trailing` is a control that always
+ * stands at the end of the row, after the chips and "+N" (Clear all, E61.2): its width and
+ * its gap are kept, so chips spill before it is cut off. 0 is none.
  */
 export function chipsThatFit(
   widths: readonly number[],
   available: number,
   moreWidth: number,
   gap: number,
+  trailing = 0,
 ): number {
+  if (trailing > 0) available -= trailing + gap;
   const all = widths.reduce((sum, w) => sum + w + gap, -gap);
   if (all <= available) return widths.length;
   let used = moreWidth;

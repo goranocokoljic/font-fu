@@ -195,6 +195,12 @@ pub struct CoreApi {
     /// strings), for the lead of `list_languages` while the user has set no
     /// language (E58.1); `None` without a shell, when nothing leads.
     system_language: Mutex<Option<String>>,
+    /// The Adobe plugin installer (E30.3); `None` without a shell (the CLI's
+    /// direct link, most tests), when the Adobe plugin calls are `Unsupported`.
+    adobe_plugins: Mutex<Option<crate::adobe_plugins::AdobePlugins>>,
+    /// The data folder the plugin ledger is kept in; `None` when the API has
+    /// no data folder.
+    adobe_data: Option<PathBuf>,
 }
 
 impl std::fmt::Debug for CoreApi {
@@ -244,7 +250,9 @@ impl CoreApi {
         let previews = PreviewCache::open(&cache::cache_dir(paths), limit)
             .inspect_err(|e| tracing::warn!(error = %e, "preview cache not opened"))
             .ok();
-        let api = Self::new(index, activator, settings, previews)
+        let mut api = Self::new(index, activator, settings, previews);
+        api.adobe_data = Some(paths.data.clone());
+        let api = api
             .with_receipts_in(paths.data.join(crate::receipt::RECEIPTS_DIR))
             .with_layouts_in(paths.layouts_dir())
             .with_exports_in(paths.exports_dir())
@@ -300,6 +308,8 @@ impl CoreApi {
             watching: None,
             update_support: None,
             system_language: Mutex::new(None),
+            adobe_plugins: Mutex::new(None),
+            adobe_data: None,
         }
     }
 
@@ -367,6 +377,34 @@ impl CoreApi {
     /// notes (Settings → About).
     pub fn set_tray_support(&self, support: TraySupport) {
         *lock(&self.tray) = Some(support);
+    }
+
+    /// Hands the Adobe plugin installer to the API (E30.3): the shell knows
+    /// where its plugin files are.
+    pub fn set_adobe_plugins(&self, plugins: crate::adobe_plugins::AdobePlugins) {
+        *lock(&self.adobe_plugins) = Some(plugins);
+    }
+
+    /// Turns the Adobe plugin installer on for this computer (E30.3), with
+    /// the plugin files the app carries in `packages` (`None` in a build
+    /// without them). Does nothing when the API has no data folder.
+    pub fn set_adobe_packages(&self, packages: Option<PathBuf>) {
+        let Some(data) = &self.adobe_data else {
+            return;
+        };
+        self.set_adobe_plugins(crate::adobe_plugins::AdobePlugins::new(
+            fm_platform::adobe::system(),
+            packages,
+            env!("CARGO_PKG_VERSION"),
+            data,
+        ));
+    }
+
+    /// The Adobe plugin installer, or `Unsupported` without a shell.
+    fn adobe(&self) -> ApiResult<crate::adobe_plugins::AdobePlugins> {
+        lock(&self.adobe_plugins)
+            .clone()
+            .ok_or_else(|| ApiError::of(ErrorKey::AdobePluginsUnavailable))
     }
 
     /// Records whether the shell can drag font files out of its window
@@ -2549,6 +2587,24 @@ impl SettingsService for CoreApi {
     fn answer_setup_step(&self, req: AnswerSetupStepRequest) -> ApiResult<SetupStatus> {
         self.settings.answer_setup_step(req.step, req.answer)?;
         self.setup_status()
+    }
+
+    fn adobe_plugins(&self) -> ApiResult<fm_api::adobe::AdobePluginsStatus> {
+        Ok(self.adobe()?.status())
+    }
+
+    fn install_adobe_plugin(
+        &self,
+        req: fm_api::adobe::AdobePluginRequest,
+    ) -> ApiResult<fm_api::adobe::AdobePluginsStatus> {
+        self.adobe()?.install(req.host)
+    }
+
+    fn remove_adobe_plugin(
+        &self,
+        req: fm_api::adobe::AdobePluginRequest,
+    ) -> ApiResult<fm_api::adobe::AdobePluginsStatus> {
+        self.adobe()?.remove(req.host)
     }
 }
 

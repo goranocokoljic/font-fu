@@ -8727,3 +8727,34 @@ fn duplicate_set_copies_carry_their_facts_and_two_copies_compare() {
     assert!(c.differences.is_none());
     assert!(c.summary[0].starts_with("The second copy"));
 }
+
+#[test]
+fn adobe_plugins_need_the_shell_and_then_answer_through_the_api() {
+    let lib = Lib::new("api-adobe");
+    let err = lib.api.adobe_plugins().expect_err("no shell yet");
+    assert_eq!(err.key.as_deref(), Some("adobePlugin.unavailable"));
+    let machine = Arc::new(
+        fm_platform::MockAdobeMachine::new()
+            .with_app(fm_platform::AdobeApp::InDesign, "2025")
+            .with_agent(),
+    );
+    lib.api
+        .set_adobe_plugins(crate::adobe_plugins::AdobePlugins::new(
+            machine as Arc<dyn fm_platform::AdobeMachine>,
+            None,
+            "0.1.0",
+            &lib.paths.data,
+        ));
+    let status = lib.api.adobe_plugins().expect("status");
+    assert!(status.supported && status.installer_found);
+    assert_eq!(status.hosts.len(), 3);
+    let req = fm_api::adobe::AdobePluginRequest {
+        host: fm_api::adobe::AdobeHost::InDesign,
+    };
+    let err = lib
+        .api
+        .install_adobe_plugin(req)
+        .expect_err("no file in this build");
+    assert_eq!(err.key.as_deref(), Some("adobePlugin.noPackage"));
+    assert!(err.message.contains("InDesign"), "{}", err.message);
+}

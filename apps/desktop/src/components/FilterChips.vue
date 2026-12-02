@@ -6,7 +6,6 @@ import { useActiveFilters } from '../search/activeFilters';
 import {
   chipsThatFit,
   hasChosenFilters,
-  hasFilters,
   isCommonFeature,
   languageName,
   toggleChip,
@@ -15,6 +14,7 @@ import {
 } from '../search/chips';
 import { LANGUAGES_SHOWN } from '../search/languages';
 import { traitChipTail, traitLineLabel, type TraitChip } from '../search/traits';
+import { useActions } from '../stores/commands';
 import { useCollectionsStore } from '../stores/collections';
 import { ALL_FONTS_VIEW, usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
@@ -35,6 +35,9 @@ const {
   rendersText,
   chips: active,
   labels,
+  filtering,
+  stopHiding,
+  clearAll,
 } = useActiveFilters();
 // A trait chip names its glyph and value from the catalog (E49.6).
 watch(
@@ -53,28 +56,21 @@ const shownLanguages = computed(() => {
   if (allLanguages.value) return all;
   return all.filter((l, i) => i < LANGUAGES_SHOWN || languages.value.includes(l.code));
 });
-const filtering = computed(
-  () =>
-    hasFilters(search.filters) ||
-    traits.value.length > 0 ||
-    foundry.value !== null ||
-    only.value !== null ||
-    rendersText.value,
-);
 
-/** The count line's switch (E43.3) is remembered with the All fonts view: off goes there. */
-function stopHiding(): void {
-  preview.update(ALL_FONTS_VIEW, { hideMissing: false });
-}
-
-/** Clear: every filter, the count line's switch too. */
-function clearAll(): void {
-  search.traits = [];
-  search.foundry = null;
-  search.only = null;
-  search.setFilters({});
-  stopHiding();
-}
+// The palette clears every filter through the same function as the drawer and the top line.
+useActions([
+  {
+    id: 'filters.clearAll',
+    get title() {
+      return t('chips.clearAllCommand');
+    },
+    get group() {
+      return t('palette.groups.search');
+    },
+    enabled: () => filtering.value,
+    run: clearAll,
+  },
+]);
 
 // The facets live in a drawer; the bar shows only what is chosen, as chips to remove.
 const drawerOpen = ref(false);
@@ -143,6 +139,7 @@ const traitName = (c: TraitChip) => traitLineLabel(c);
 // measured again, and "+N" stands for them and opens the drawer.
 const row = ref<HTMLElement | null>(null);
 const more = ref<HTMLButtonElement | null>(null);
+const clearer = ref<HTMLButtonElement | null>(null);
 const fit = ref(Infinity);
 const spilled = computed(() => Math.max(0, activeCount.value - fit.value));
 
@@ -151,7 +148,13 @@ function measure(): void {
   if (!el) return;
   const widths = [...el.querySelectorAll<HTMLElement>('.chip.active')].map((c) => c.offsetWidth);
   const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-  fit.value = chipsThatFit(widths, el.clientWidth, more.value?.offsetWidth ?? 0, gap);
+  fit.value = chipsThatFit(
+    widths,
+    el.clientWidth,
+    more.value?.offsetWidth ?? 0,
+    gap,
+    clearer.value?.offsetWidth ?? 0,
+  );
 }
 watch(labels, measure, { flush: 'post' });
 let observer: ResizeObserver | undefined;
@@ -336,6 +339,18 @@ async function save(): Promise<void> {
         @click="openFromMore"
       >
         +{{ formatNumber(spilled) }}
+      </button>
+      <!-- Clear all (E61.2, board 20): text, not a chip, after the last chip and "+N". -->
+      <button
+        v-if="activeCount"
+        ref="clearer"
+        type="button"
+        class="clear-all"
+        data-testid="clear-all"
+        :aria-label="t('chips.clearAllLabel', { count: activeCount })"
+        @click="remove(clearAll)"
+      >
+        {{ t('chips.clearAll') }}
       </button>
     </div>
 
@@ -571,6 +586,18 @@ async function save(): Promise<void> {
 }
 .chip.trait .glyph {
   font-weight: 600;
+}
+/* Underlined text in the text colour: an action, not one more filter. */
+.clear-all {
+  flex: none;
+  padding: 2px 4px;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--fm-fg);
+  font-size: var(--fm-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
 }
 .link {
   padding: 2px 4px;

@@ -1,4 +1,10 @@
-import { DocumentWatcher, FmClient, NOT_RUNNING, type PluginUi } from '@fm/plugin-shared';
+import {
+  DocumentWatcher,
+  FmClient,
+  GET_APP_URL,
+  NOT_RUNNING,
+  type PluginUi,
+} from '@fm/plugin-shared';
 import { fakeEndpoint } from '@fm/plugin-shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -172,6 +178,10 @@ describe('watchInDesign', () => {
     fire('afterActivate', doc);
     fire('beforeClose', doc);
     await vi.waitFor(() => expect(ui.notify).toHaveBeenCalledWith(NOT_RUNNING));
+    const [said] = vi.mocked(ui.notify).mock.calls[0] ?? [''];
+    expect(said).toContain('Font Fu is not running');
+    expect(said).toContain('This plugin needs the Font Fu app');
+    expect(said).toContain(GET_APP_URL);
     await new Promise((r) => setTimeout(r, 10));
     expect(ui.notify).toHaveBeenCalledOnce();
     expect(ui.confirm).not.toHaveBeenCalled();

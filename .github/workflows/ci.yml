@@ -96,8 +96,9 @@ jobs:
     needs: scope
     if: needs.scope.outputs.scope == 'frontend'
     runs-on: ubuntu-latest
-    # 30, not 20: the job needs 17–20 min now (998 end-to-end tests on 2 workers) and was
-    # cancelled at 20 in the end-to-end tests with no test failed (PR #786).
+    # 30, not 20: the e2e step alone needs ~15 min for ~1,000 tests on an ordinary
+    # runner and the job ~18 min; a slower runner passed 20 with no test failed
+    # (PR #786 run of 1 Dec, PR #795 runs 46811832494 twice on 2 Dec).
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
