@@ -1,7 +1,8 @@
 # Releases from a tag (E18.2). Builds the installers with the documented release build
 # (scripts/release/build.mjs, docs/building.md) plus the signed updater artifacts, then
 # publishes one GitHub release with every installer, every updater artifact and its
-# .sig, the Sketch plugin zip, SHA256SUMS, and the update manifest latest.json that the
+# .sig, the Sketch plugin zip, the Adobe plugin files (.ccx, .zxp; E30.3, also inside the
+# Windows and macOS installers), SHA256SUMS, and the update manifest latest.json that the
 # in-app updater reads from https://github.com/<repo>/releases/latest/download/latest.json
 # (ADR 0012).
 #
@@ -10,6 +11,8 @@
 #                                       its public half is plugins.updater.pubkey in
 #                                       apps/desktop/src-tauri/tauri.conf.json
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+#   ZXP_CERT_P12_BASE64, ZXP_CERT_PASSWORD  the Illustrator extension's certificate
+#                                       (.github/workflows/adobe-plugins.yml)
 # Without them the build fails: a release without a signed update is not published.
 name: release
 
@@ -44,9 +47,19 @@ jobs:
         id: v
         run: node scripts/release/update-manifest.mjs version --tag "${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
 
+  # The Adobe plugin files (E30.3), signed with a timestamp: attached to the release
+  # (the artifact's name matches release-*) and carried by the Windows and macOS installers.
+  adobe-plugins:
+    needs: plan
+    uses: ./.github/workflows/adobe-plugins.yml
+    with:
+      artifact: release-adobe-plugins
+      require-timestamp: true
+    secrets: inherit
+
   installer:
     name: installer-${{ matrix.name }}
-    needs: plan
+    needs: [plan, adobe-plugins]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
@@ -78,12 +91,24 @@ jobs:
       - name: Rust toolchain (from rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
 
+      # Windows and macOS installers carry the Adobe plugins, so installing one needs
+      # no network (rule 7); Linux has none of the Adobe apps (ADR 0018).
+      - uses: actions/download-artifact@v4
+        if: runner.os != 'Linux'
+        with:
+          name: release-adobe-plugins
+          path: apps/desktop/src-tauri/plugins
+
       # The documented release build plus the updater artifacts and their signatures.
       - name: Release build with signed updater artifacts
+        shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: node scripts/release/build.mjs installer --os ${{ matrix.name }} --updater
+        run: |
+          plugins=""
+          if [ "${{ runner.os }}" != Linux ]; then plugins="--plugins"; fi
+          node scripts/release/build.mjs installer --os ${{ matrix.name }} --updater $plugins
 
       - name: Gather the installers and updater artifacts under their release names
         shell: bash
@@ -134,7 +159,7 @@ jobs:
 
   release:
     name: release
-    needs: [plan, installer, sketch-plugin]
+    needs: [plan, installer, sketch-plugin, adobe-plugins]
     runs-on: ubuntu-latest
     permissions:
       contents: write

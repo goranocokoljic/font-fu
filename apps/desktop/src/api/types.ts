@@ -66,6 +66,100 @@ export type AddSourceRequest = {
 	mode: ImportMode,
 };
 
+/**  An Adobe app Font Fu has a plugin for. */
+export type AdobeHost = 
+/**  Photoshop: the UXP plugin (`font-fu-photoshop_<version>.ccx`). */
+"photoshop" | 
+/**  InDesign: the UXP plugin (`font-fu-indesign_<version>.ccx`). */
+"indesign" | 
+/**  Illustrator: the CEP extension (`font-fu-illustrator_<version>.zxp`). */
+"illustrator";
+
+/**  Font Fu's plugin in one Adobe app. */
+export type AdobePlugin = {
+	/**  The app. */
+	host: AdobeHost,
+	/**
+	 *  The app's version as its folder names it (`2025`); `None` when the app
+	 *  is not here.
+	 */
+	appVersion: string | null,
+	/**  Where the plugin stands. */
+	state: AdobePluginState,
+	/**  The installed plugin's version; `None` when none is installed. */
+	pluginVersion: string | null,
+	/**  The plugin file this app carries; `None` when this build has none. */
+	package: string | null,
+	/**
+	 *  What the user can do, in the order Settings shows the buttons; empty
+	 *  for an app that is not here and for a plugin Font Fu leaves alone.
+	 */
+	actions: AdobePluginAction[],
+};
+
+/**  What the user can do for one app's plugin; Settings shows one button each. */
+export type AdobePluginAction = 
+/**  Install the plugin this app carries. */
+"install" | 
+/**  Replace an older plugin Font Fu installed with the one this app carries. */
+"update" | 
+/**  Remove the plugin Font Fu installed. */
+"remove" | 
+/**
+ *  Show the plugin file in its folder: the Creative Cloud installer is
+ *  not on this computer, so the user installs the file another way.
+ */
+"showPackage";
+
+/**  Install, update, remove or show the plugin of one app. */
+export type AdobePluginRequest = {
+	/**  The app. */
+	host: AdobeHost,
+};
+
+/**  Where Font Fu's plugin stands in one app. */
+export type AdobePluginState = 
+/**  The app is not on this computer: nothing to install. */
+"appMissing" | 
+/**  The app is here; Font Fu's plugin is not. */
+"notInstalled" | 
+/**  Font Fu installed the plugin, in the version this app carries. */
+"installed" | 
+/**  Font Fu installed the plugin, in an older version than this app carries. */
+"outdated" | 
+/**
+ *  The plugin is installed, but not by Font Fu (a double click on the
+ *  file, another tool): shown, and left alone.
+ */
+"installedElsewhere" | 
+/**
+ *  The plugin is loaded by hand from the developer folder (ADR 0018,
+ *  "Loading a plugin for development"): shown, and left alone.
+ */
+"developerLoaded";
+
+/**  The Adobe apps on this computer and Font Fu's plugin in each. */
+export type AdobePluginsStatus = {
+	/**
+	 *  Whether Adobe's apps exist for this system; `false` on Linux, which
+	 *  has none of the three (ADR 0018). `hosts` is empty then.
+	 */
+	supported: boolean,
+	/**
+	 *  Whether Adobe's Unified Plugin Installer Agent (with the Creative Cloud
+	 *  desktop app 5.7 or later) was found. Without it Font Fu does not
+	 *  install; it shows the plugin file instead.
+	 */
+	installerFound: boolean,
+	/**
+	 *  The version of the plugins this app carries (the app's own version);
+	 *  `None` when this build carries no plugin files (a development build).
+	 */
+	bundledVersion: string | null,
+	/**  One entry per app, in [`AdobeHost::ALL`] order. */
+	hosts: AdobePlugin[],
+};
+
 /**  Record the user's answer to one setup step. */
 export type AnswerSetupStepRequest = {
 	/**
@@ -5955,6 +6049,15 @@ export const ERROR_KEYS = {
 	"setup.downloadFolderChosen": { code: "invalidRequest", message: "The folder for installed fonts is answered by choosing it, not by skipping it.", params: [], sample: {  } },
 	"mcp.unavailable": { code: "unsupported", message: "The MCP server is not available here.", params: [], sample: {  } },
 	"endpoint.unavailable": { code: "unsupported", message: "The local API is not available here.", params: [], sample: {  } },
+	"adobePlugin.unavailable": { code: "unsupported", message: "Plugins for Adobe apps are not available here.", params: [], sample: {  } },
+	"adobePlugin.appMissing": { code: "notFound", message: "{app} is not on this computer.", params: ["app"], sample: { "app": "InDesign" } },
+	"adobePlugin.noPackage": { code: "notFound", message: "This copy of Font Fu carries no plugin for {app}.", params: ["app"], sample: { "app": "Photoshop" } },
+	"adobePlugin.installerMissing": { code: "unsupported", message: "Installing the plugin needs the Creative Cloud desktop app 5.7 or later. The plugin file is in {path}.", params: ["path"], sample: { "path": "/Applications/Font Fu.app/Contents/Resources/plugins" } },
+	"adobePlugin.notOurs": { code: "permissionDenied", message: "Font Fu did not install the plugin in {app}, so it leaves it alone.", params: ["app"], sample: { "app": "Illustrator" } },
+	"adobePlugin.needsAdministrator": { code: "permissionDenied", message: "The Creative Cloud installer asked for an administrator. Font Fu installs plugins for you only, so it stopped.", params: [], sample: {  } },
+	"adobePlugin.installFailed": { code: "io", message: "The Creative Cloud installer could not install the plugin in {app}.", params: ["app"], sample: { "app": "Photoshop" } },
+	"adobePlugin.removeFailed": { code: "io", message: "The Creative Cloud installer could not remove the plugin from {app}.", params: ["app"], sample: { "app": "Photoshop" } },
+	"adobePlugin.ledgerNotSaved": { code: "io", message: "Font Fu could not save its list of installed plugins in {path}.", params: ["path"], sample: { "path": "/Users/a/Library/Application Support/Font Fu/adobe-plugins.json" } },
 	"update.quitInstallRefused": { code: "unsupported", message: "Font Fu cannot install updates when you quit here. {reason}", params: ["reason"], sample: { "reason": "This copy of Font Fu does not update itself." } },
 	"update.noLongerOffered": { code: "conflict", message: "Version {version} is no longer the update on offer. Check for updates again.", params: ["version"], sample: { "version": "1.4.0" } },
 	"update.confirmMajor": { code: "invalidRequest", message: "Version {version} is a major update. Confirm it a second time to install it.", params: ["version"], sample: { "version": "2.0.0" } },

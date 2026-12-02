@@ -19,6 +19,7 @@ import {
   docBlocks,
   fillDoc,
   installerSteps,
+  PLUGINS_CONFIG,
   renderStep,
   sameHash,
   reproEnv,
@@ -132,6 +133,17 @@ describe('installerSteps', () => {
 
   test('rejects an unknown OS', () => {
     assert.throws(() => installerSteps('beos', CTX), /unknown os/);
+  });
+
+  test('carries the Adobe plugin files on Windows and macOS only when asked', () => {
+    for (const os of ['windows', 'macos']) {
+      const tauri = installerSteps(os, CTX, { plugins: true }).at(-1).cmd;
+      assert.equal(tauri[tauri.indexOf(PLUGINS_CONFIG) - 1], '--config', `${os}: ${tauri.join(' ')}`);
+      assert.ok(!installerSteps(os, CTX).at(-1).cmd.includes(PLUGINS_CONFIG));
+    }
+    assert.throws(() => installerSteps('linux', CTX, { plugins: true }), /no Adobe plugins/);
+    const config = JSON.parse(readFileSync(join(ROOT, 'apps/desktop', PLUGINS_CONFIG), 'utf8'));
+    assert.deepEqual(config.bundle.resources, { 'plugins/*': 'plugins/' });
   });
 });
 
@@ -293,5 +305,27 @@ describe('workflows', () => {
     const yml = workflow('nightly.yml');
     assert.match(yml, /node scripts\/release\/build\.mjs installer --os \$\{\{ matrix\.name \}\}/);
     assert.match(yml, /node scripts\/release\/build\.mjs sums --dir nightly-assets/);
+  });
+
+  test('the nightly and the release attach the Adobe plugin files and put them in the installers', () => {
+    // Each workflow uploads the three files under a name its release step downloads
+    // (installer-* / release-*), so SHA256SUMS lists them; the installers get them first.
+    for (const [file, artifact, pattern] of [
+      ['nightly.yml', 'installer-adobe-plugins', 'installer-*'],
+      ['release.yml', 'release-adobe-plugins', 'release-*'],
+    ]) {
+      const yml = workflow(file);
+      assert.match(yml, /uses: \.\/\.github\/workflows\/adobe-plugins\.yml/, file);
+      assert.match(yml, new RegExp(String.raw`artifact: ${artifact}\r?\n`), file);
+      assert.ok(artifact.startsWith(pattern.slice(0, -1)), `${artifact} matches ${pattern}`);
+      assert.match(yml, new RegExp(String.raw`pattern: ${pattern.replace('*', String.raw`\*`)}`), file);
+      assert.match(yml, /needs: \[plan, adobe-plugins\]/, `${file}: the installers wait for the files`);
+      assert.match(yml, new RegExp(String.raw`name: ${artifact}\r?\n\s+path: apps/desktop/src-tauri/plugins`), file);
+      assert.match(yml, /build\.mjs installer --os \$\{\{ matrix\.name \}\}.*\$plugins/, file);
+    }
+    assert.match(workflow('release.yml'), /require-timestamp: true/);
+    const pack = workflow('adobe-plugins.yml');
+    assert.match(pack, /pack\.mjs check --dir adobe-plugins/);
+    assert.match(pack, /runs-on: macos-latest/);
   });
 });

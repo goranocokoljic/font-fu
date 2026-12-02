@@ -2,13 +2,26 @@
 // refuses a third-party manifest whose `host` is an array ("Expected the
 // host attribute to be an object for the 3P Plugin", E30.0 spike), so the
 // build emits `dist/<folder>/` per host, each with `host` as that one
-// object and its own id, next to the same `index.html` and `index.js`.
+// object and its own id and name, next to the same `index.html` and `index.js`.
 
 /** The UXP host code → the dist folder and the id suffix. */
 export const HOST_FOLDERS: Readonly<Record<string, string>> = { PS: 'photoshop', ID: 'indesign' };
 
-/** The plugin ids the folders carry: `org.fontmanager.<folder>`. */
-export const ID_PREFIX = 'org.fontmanager.';
+/**
+ * The plugin id per UXP host code, from Adobe's Developer Distribution portal
+ * (E30.3, ADR 0018 "Distribution"). A `.ccx` must carry the id the portal gave;
+ * the core's installer (`fm_core::adobe_plugins::plugin_facts`) knows the same ids.
+ */
+export const HOST_IDS: Readonly<Record<string, string>> = { PS: '8d1a4073', ID: '50f93fdc' };
+
+/**
+ * The plugin name per UXP host code. Adobe's installer agent removes a plugin by
+ * its name, so each host's plugin has its own (`fm_core::adobe_plugins::plugin_facts`).
+ */
+export const HOST_NAMES: Readonly<Record<string, string>> = {
+  PS: 'Font Fu for Photoshop',
+  ID: 'Font Fu for InDesign',
+};
 
 export interface HostEntry {
   app: string;
@@ -24,13 +37,19 @@ export interface SourceManifest {
 
 export type HostManifest = Omit<SourceManifest, '$schema' | 'host'> & { host: HostEntry };
 
-/** The manifest for one host: `host` as an object, the id for that host, no `$schema`. */
+/**
+ * The manifest for one host: `host` as an object, the id and the name for that
+ * host, no `$schema`. The panel's label stays the source's ("Font Fu").
+ */
 export function hostManifest(source: SourceManifest, host: HostEntry): HostManifest {
-  const folder = HOST_FOLDERS[host.app];
-  if (!folder) throw new Error(`no dist folder for the UXP host ${host.app}`);
+  const id = HOST_IDS[host.app];
+  const name = HOST_NAMES[host.app];
+  if (!HOST_FOLDERS[host.app] || !id || !name) {
+    throw new Error(`no dist folder for the UXP host ${host.app}`);
+  }
   const rest: Record<string, unknown> = { ...source };
   delete rest.$schema;
-  return { ...rest, id: ID_PREFIX + folder, host } as HostManifest;
+  return { ...rest, id, name, host } as HostManifest;
 }
 
 /** Every host's manifest, by its dist folder. */

@@ -1,5 +1,5 @@
 import { COPY_A_FONT, type SketchFontSwitchHost } from '@fm/font-switch';
-import { NOT_RUNNING } from '@fm/plugin-shared';
+import { GET_APP_URL, NOT_RUNNING } from '@fm/plugin-shared';
 import { FAKE_TOKEN, FAKE_URL, type FakeEndpoint, fakeEndpoint } from '@fm/plugin-shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { nativeFonts } from '../src/font-switch';
@@ -198,6 +198,9 @@ describe('app not running', () => {
     await second.plugin.onOpenDocument(context(poster));
     expect(first.ui.message).toHaveBeenCalledTimes(1);
     expect(first.ui.message).toHaveBeenCalledWith(NOT_RUNNING);
+    const [said] = vi.mocked(first.ui.message).mock.calls[0] ?? [''];
+    expect(said).toContain('This plugin needs the Font Fu app');
+    expect(said).toContain(GET_APP_URL);
     expect(second.ui.message).not.toHaveBeenCalled();
     expect(second.alerts.shown).toEqual([]);
     expect(fake.requests).toEqual([]);

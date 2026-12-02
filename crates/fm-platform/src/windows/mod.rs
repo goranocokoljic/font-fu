@@ -6,6 +6,8 @@
 #[cfg(windows)]
 #[allow(unsafe_code)] // Win32 registry and messaging FFI; every block has a SAFETY note.
 mod activator;
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) mod adobe;
 #[cfg(windows)]
 mod autostart;
 #[cfg(windows)]

@@ -17,8 +17,15 @@ import {
   type Target,
 } from './api';
 
-/** The one message a plugin shows when it cannot reach the app. */
-export const NOT_RUNNING = 'Font Fu is not running';
+/** Where users get the Font Fu app: the latest release (E30.3). */
+export const GET_APP_URL = 'https://github.com/goranocokoljic/font-manager/releases/latest';
+
+/**
+ * The one message a plugin shows when it cannot reach the app. It also says that the
+ * plugin is no good without the app and where to get it (E30.3): a user who found the
+ * plugin file on its own may not have the app.
+ */
+export const NOT_RUNNING = `Font Fu is not running. This plugin needs the Font Fu app; get it at ${GET_APP_URL}`;
 
 /** An answer of `fetch`, the part the client reads. */
 export interface HttpAnswer {

@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use fm_api::activation::{
     ActivateRequest, ActivationOutcome, ActiveFace, Clash, Conflict, DeactivateRequest, Target,
 };
+use fm_api::adobe::{AdobePluginRequest, AdobePluginsStatus};
 use fm_api::catalog::{
     Catalog, CatalogDownload, CatalogFamily, CatalogFontRequest, CatalogId, CatalogRef,
     CatalogSampleText, CatalogSampleTextRequest, CatalogService, CatalogUpdate,
@@ -1635,6 +1636,54 @@ async fn setup_status(state: State<'_, AppState>) -> ApiResult<SetupStatus> {
     call(&state, |api| api.setup_status()).await
 }
 
+/// The Adobe apps on this computer and Font Fu's plugin in each (E30.3).
+#[tauri::command]
+async fn adobe_plugins(state: State<'_, AppState>) -> ApiResult<AdobePluginsStatus> {
+    call(&state, |api| api.adobe_plugins()).await
+}
+
+/// Installs or updates Font Fu's plugin in one Adobe app.
+#[tauri::command]
+async fn install_adobe_plugin(
+    state: State<'_, AppState>,
+    req: AdobePluginRequest,
+) -> ApiResult<AdobePluginsStatus> {
+    call(&state, move |api| api.install_adobe_plugin(req)).await
+}
+
+/// Removes the plugin Font Fu installed in one Adobe app.
+#[tauri::command]
+async fn remove_adobe_plugin(
+    state: State<'_, AppState>,
+    req: AdobePluginRequest,
+) -> ApiResult<AdobePluginsStatus> {
+    call(&state, move |api| api.remove_adobe_plugin(req)).await
+}
+
+/// Shows the folder of one app's plugin file in the OS file manager, for an
+/// install without the Creative Cloud app (E30.3). The path comes from the
+/// core's status, never from the window.
+#[tauri::command]
+async fn show_adobe_plugin_package(
+    state: State<'_, AppState>,
+    req: AdobePluginRequest,
+) -> ApiResult<()> {
+    let status = call(&state, |api| api.adobe_plugins()).await?;
+    let package = status
+        .hosts
+        .into_iter()
+        .find(|h| h.host == req.host)
+        .and_then(|h| h.package)
+        .ok_or_else(|| {
+            ApiError::coded(
+                ErrorKey::AdobePluginNoPackage,
+                [("app", req.host.app_name())],
+            )
+        })?;
+    let package = Path::new(&package);
+    show_in_file_manager(package.parent().unwrap_or(package))
+}
+
 /// Records that the user answered or skipped a setup step.
 #[tauri::command]
 async fn answer_setup_step<R: Runtime>(
@@ -1858,6 +1907,14 @@ pub fn setup_state<R: Runtime>(builder: tauri::Builder<R>, state: AppState) -> t
             };
             if let Some(core) = &core {
                 core.set_file_drag_support(fm_platform::drag::system().support());
+                // The Adobe plugin files ship in the installer's resources
+                // (E30.3); a development build has none.
+                let packages = app
+                    .path()
+                    .resource_dir()
+                    .ok()
+                    .map(|d| d.join(fm_core::adobe_plugins::PACKAGE_FOLDER));
+                core.set_adobe_packages(packages);
             }
             // Zoomed before the window is shown: the first paint is at the
             // size set, with no jump (E58.7).
@@ -2010,6 +2067,10 @@ pub fn setup_state<R: Runtime>(builder: tauri::Builder<R>, state: AppState) -> t
             list_themes,
             get_app_folders,
             setup_status,
+            adobe_plugins,
+            install_adobe_plugin,
+            remove_adobe_plugin,
+            show_adobe_plugin_package,
             answer_setup_step,
             endpoint_info,
             regenerate_endpoint_token,

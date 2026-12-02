@@ -293,6 +293,9 @@ fn bodies(served: &Served) -> BTreeMap<&'static str, String> {
             "answer_setup_step",
             r#"{"step":"catalogs","answer":"skipped"}"#.into(),
         ),
+        ("adobe_plugins", String::new()),
+        ("install_adobe_plugin", r#"{"host":"photoshop"}"#.into()),
+        ("remove_adobe_plugin", r#"{"host":"indesign"}"#.into()),
         // layout
         ("layout_presets", String::new()),
         ("clamp_layout", layout.to_string()),

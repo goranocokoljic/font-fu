@@ -243,6 +243,10 @@ fn every_route_gives_the_same_result_and_error_as_the_mock() {
     same!(seen, d, c; answer_setup_step, json!({ "step": "downloadFolder", "answer": "skipped" }));
     same!(seen, d, c; answer_setup_step, json!({ "step": "catalogs", "answer": "skipped" }));
     same!(seen, d, c; setup_status);
+    // Adobe plugins (E30.3): the mock has no shell, so both sides say Unsupported.
+    same!(seen, d, c; adobe_plugins);
+    same!(seen, d, c; install_adobe_plugin, json!({ "host": "photoshop" }));
+    same!(seen, d, c; remove_adobe_plugin, json!({ "host": "illustrator" }));
     // layout
     same!(seen, d, c; layout_presets);
     same!(seen, d, c; clamp_layout, layout.clone());

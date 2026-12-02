@@ -1,6 +1,6 @@
 # 0018 — Adobe hosts: UXP for InDesign and Photoshop, CEP for Illustrator
 
-Status: Accepted (2026-10-29, E30.0)
+Status: Accepted (2026-10-29, E30.0); "Distribution" added 2026-12-02 (E30.3)
 
 ## Context
 
@@ -76,8 +76,10 @@ Adobe's documentation allows the array, and Adobe's own plugins use it; third
 parties get one host per manifest. The source `plugins/adobe-uxp/manifest.json`
 keeps both hosts (its schema and tests check it), and the build emits one
 folder per host, `dist/photoshop/` and `dist/indesign/`, each with `host` as
-one object and its own id, `org.fontmanager.photoshop` and
-`org.fontmanager.indesign` (`manifests.ts`). Both share `index.html` and
+one object, its own id and its own name (`manifests.ts`): the ids Adobe's
+Developer Distribution portal gave, `8d1a4073` (Photoshop) and `50f93fdc`
+(InDesign), and the names "Font Fu for Photoshop" and "Font Fu for InDesign"
+(see "Distribution"). The panel's label stays "Font Fu". Both share `index.html` and
 `index.js`; the UXP `uxp.host.name` picks the adapter at run time as before.
 
 **Loading a plugin for development.** Adobe's UXP Developer Tool and both
@@ -90,9 +92,9 @@ way that works is the folder Photoshop scans when developer mode is on:
    `C:\Program Files\Common Files\Adobe\UXP\Developer\settings.json`
    (macOS: `/Library/Application Support/Adobe/UXP/Developer/settings.json`).
 2. Copy `dist/photoshop/` to
-   `%APPDATA%\Adobe\UXP\Plugins\External\org.fontmanager.photoshop_0.1.0\`
+   `%APPDATA%\Adobe\UXP\Plugins\External\8d1a4073_0.1.0\`
    (macOS: `~/Library/Application Support/Adobe/UXP/Plugins/External/`),
-   folder name `<id>_<version>`.
+   folder name `<id>_<version>`; InDesign's is `50f93fdc_<version>`.
 3. Start Photoshop. Plugins → Font Fu. The log that names the scanned
    folders and the manifest errors is
    `%APPDATA%\Adobe\Adobe Photoshop 2025\Logs\UXPLogs_*.log`.
@@ -105,13 +107,102 @@ says; a `.debug` file next to its manifest opens Chrome DevTools on the page.
 sets them (dark on dark otherwise). The panel's look is a design task,
 parked, not part of this spike.
 
+## Distribution (E30.3)
+
+**Direct, by the app and by download.** Font Fu installs its plugins itself:
+Settings → Adobe apps lists Photoshop, InDesign and Illustrator, whether
+each is on this computer, whether Font Fu's plugin is installed and in which
+version, with Install, Update and Remove. The plugin files come inside the
+Windows and macOS installers (`<resources>/plugins/`), so an install needs no
+network (rule 7), and every nightly and release attaches them, listed in
+`SHA256SUMS`:
+
+| File | What it is |
+|------|------------|
+| `font-fu-photoshop_<version>.ccx` | `dist/photoshop/` zipped, `manifest.json` at its root |
+| `font-fu-indesign_<version>.ccx` | `dist/indesign/` zipped |
+| `font-fu-illustrator_<version>.zxp` | the CEP `dist/`, signed with `ZXPSignCmd` |
+
+The version in every manifest is the app's (the Cargo workspace version);
+`scripts/plugins/pack.mjs` stamps it, packs, signs, and opens each package
+again to check its id, version and host. `.github/workflows/adobe-plugins.yml`
+runs it for the nightly and the release, and on a pull request that touches
+the plugins. The user page is `docs/user/adobe-plugins.md`.
+
+**Why not the Marketplace now.** The plugin is no good without the app; a
+listing would only advertise it, and Adobe's review would gate every release.
+The two portal listings stay drafts. A listing can come later with the same
+ids.
+
+**The ids.** Photoshop `8d1a4073`, InDesign `50f93fdc`, from Adobe's
+Developer Distribution portal (a free Adobe ID, 2 Dec 2026). A `.ccx` must
+carry the id the portal gave. Illustrator's CEP extension keeps
+`org.fontmanager.illustrator`: CEP has no portal id. Each plugin has its own
+name ("Font Fu for Photoshop", "… for InDesign", "… for Illustrator")
+because the installer agent removes a plugin by its name.
+
+**The installer.** The install goes through Adobe's Unified Plugin Installer
+Agent (`/install`, `/remove`, `/list all` on Windows; `--install`,
+`--remove`, `--list all` on macOS), which comes with the Creative Cloud
+desktop app 5.7 or later. Font Fu looks for it where Adobe's pages put it
+(under both Common Files folders on Windows; under
+`/Library/Application Support/Adobe` and the user's Library on macOS) and
+never assumes it. Without it, Settings says the Creative Cloud app is needed
+and shows the packed file in its folder instead. The agent runs as the user,
+never elevated (rule 4): Windows refuses to start a program that needs
+elevation from one that has none (error 740), and an agent that asks for an
+administrator stops the install with its own message. A machine where a
+per-user install asks for one is a stop for a human (#189).
+
+**What Font Fu may remove.** `adobe-plugins.json` in the data folder lists
+the plugins Font Fu installed. Remove acts only on those, as `deactivate`
+acts only on fonts the app registered (rule 3). A plugin installed another
+way, or loaded by hand from the developer folders above, is shown and left
+alone.
+
+**The certificate.** The `.zxp` is signed with a self-signed certificate
+(O=Font Fu, CN=Font Fu, RSA 3072, valid to 29 Nov 2036; SHA-256
+`10:84:78:DF:…:A2:17:FD`), kept in the repository secrets
+`ZXP_CERT_P12_BASE64` and `ZXP_CERT_PASSWORD`, with a copy the owner keeps
+outside the repository. A timestamp makes a signature outlive its
+certificate; the release requires one, the nightly warns without one. When
+the certificate runs out, a new self-signed one goes into the secrets; an
+installed extension with a timestamped signature keeps working, and the next
+release is signed with the new one. One macOS runner signs: there is no
+Linux `ZXPSignCmd`, and on Windows its `-tsa` and `-verify` fail (the owner's
+notes on #189). The extension has no symbolic links, which is what Adobe's
+KnownIssue2024 says breaks a ZXP signed on the other OS. `ZXPSignCmd` is
+downloaded from Adobe's CEP-Resources repository at a pinned commit and
+checked against a pinned SHA-256: it carries no code signature.
+
+**Illustrator without the Creative Cloud app: the signed extension loads.**
+Found out on 2 Dec 2026 on the owner's PC (Windows 11, Illustrator 2025, no
+Creative Cloud desktop app) with `scripts/plugins/probe-cep-signed.ps1`: the
+signed and timestamped `font-fu-illustrator_0.1.0.zxp` of this story's CI
+run, unpacked into the user's `CEP/extensions` folder with `PlayerDebugMode`
+0 for CSXS 11 and 12, started its `CEPHtmlEngine` process ("loaded=True").
+So Illustrator needs no Creative Cloud app: an installer can unpack the
+package itself. It is one run on one machine; macOS is not tried, and the
+check stays on #358's list for that. In this story Illustrator still
+installs through the agent like the other two; unpacking without the agent
+is a later change behind the same seam.
+
+**Linux.** Adobe makes none of the three apps for Linux. Settings says so and
+nothing else differs; the Linux installers carry no plugin files (rule 5: the
+difference lives here and in `fm-platform`'s `linux/adobe.rs`).
+
+**What a test cannot show** (#358): on a machine with the Creative Cloud app
+and developer mode off, install from Font Fu, see the panel in the three
+apps, and remove it.
+
 ## Consequences
 
 - E30.x stories build on real behaviour: the events table above is the
   contract the host adapters implement, and `fmXmpFonts` is the only source
   of a missing Illustrator font.
-- A UXP release ships two plugins (Photoshop, InDesign) from one source; a
-  marketplace listing per app.
+- A UXP release ships two plugins (Photoshop, InDesign) from one source,
+  each with its own portal id; no Marketplace listing for now
+  ("Distribution").
 - The endpoint must keep accepting `localhost:<port>` as its Host (ADR
   0015 does); the UXP plugin has no other way in.
 - InDesign is verified only by the mocks until someone with InDesign runs

@@ -6,6 +6,7 @@
 //! consumer reaches it through `fm-api`.
 
 pub mod activation;
+pub mod adobe_plugins;
 pub mod api;
 pub mod blocks;
 mod brief;

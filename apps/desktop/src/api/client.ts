@@ -8,6 +8,8 @@ import { catalogFontPath } from './catalogFont';
 import { mockClient } from './mock';
 import { decodePreview, type PreviewBytes } from './preview';
 import type {
+  AdobePluginRequest,
+  AdobePluginsStatus,
   AnswerSetupStepRequest,
   Catalog,
   CatalogDownload,
@@ -484,6 +486,14 @@ export interface FmClient {
   setupStatus(): Promise<SetupStatus>;
   /** Records in config.json that the user answered or skipped a setup step; the open steps after it. */
   answerSetupStep(req: AnswerSetupStepRequest): Promise<SetupStatus>;
+  /** The Adobe apps on this computer and Font Fu's plugin in each, with what the user can do (decided in fm-core). */
+  adobePlugins(): Promise<AdobePluginsStatus>;
+  /** Installs or updates Font Fu's plugin in one Adobe app; the status after it. */
+  installAdobePlugin(req: AdobePluginRequest): Promise<AdobePluginsStatus>;
+  /** Removes the plugin Font Fu installed in one Adobe app; the status after it. */
+  removeAdobePlugin(req: AdobePluginRequest): Promise<AdobePluginsStatus>;
+  /** Shows one app's plugin file in the OS file manager, for an install without the Creative Cloud app. */
+  showAdobePluginPackage(req: AdobePluginRequest): Promise<void>;
   /** The local API endpoint: its address (while it runs) and the token (Settings → Local API). */
   endpointInfo(): Promise<EndpointInfo>;
   /** Makes a new local API token; the old one fails at once. */
@@ -690,6 +700,10 @@ export const tauriClient: FmClient = {
   getAppFolders: () => invoke<AppFolders>('get_app_folders'),
   setupStatus: () => invoke<SetupStatus>('setup_status'),
   answerSetupStep: (req) => invoke<SetupStatus>('answer_setup_step', { req }),
+  adobePlugins: () => invoke<AdobePluginsStatus>('adobe_plugins'),
+  installAdobePlugin: (req) => invoke<AdobePluginsStatus>('install_adobe_plugin', { req }),
+  removeAdobePlugin: (req) => invoke<AdobePluginsStatus>('remove_adobe_plugin', { req }),
+  showAdobePluginPackage: (req) => invoke<void>('show_adobe_plugin_package', { req }),
   endpointInfo: () => invoke<EndpointInfo>('endpoint_info'),
   regenerateEndpointToken: () => invoke<EndpointInfo>('regenerate_endpoint_token'),
   mcpStatus: () => invoke<McpStatus>('mcp_status'),

@@ -106,10 +106,20 @@ export function reproEnv({ root, cargoHome, epoch }) {
 export const UPDATER_CONFIG = 'src-tauri/tauri.updater.conf.json';
 
 /**
+ * The Tauri config that puts the Adobe plugin files (E30.3, scripts/plugins/pack.mjs)
+ * into the installer's resources, from `apps/desktop/src-tauri/plugins/`, where the
+ * nightly and release workflows put them. Windows and macOS only: Linux has none of
+ * the Adobe apps (ADR 0018). Without the files, `tauri build` stops.
+ */
+export const PLUGINS_CONFIG = 'src-tauri/tauri.plugins.conf.json';
+
+/**
  * The steps of `installer --os <os>`, as `{ env, cmd }` (cmd is an argv list).
  * `updater`: also write the signed updater artifacts (the release workflow).
+ * `plugins`: also carry the Adobe plugin files (Windows and macOS).
  */
-export function installerSteps(os, ctx, { updater = false } = {}) {
+export function installerSteps(os, ctx, { updater = false, plugins = false } = {}) {
+  if (plugins && os === 'linux') throw new Error('Linux installers carry no Adobe plugins');
   checkOs(os);
   const env = reproEnv(ctx);
   // macOS updates from the app bundle (.app.tar.gz), which a .dmg-only build leaves out.
@@ -136,6 +146,7 @@ export function installerSteps(os, ctx, { updater = false } = {}) {
         '--bundles',
         bundles,
         ...(updater ? ['--config', UPDATER_CONFIG] : []),
+        ...(plugins ? ['--config', PLUGINS_CONFIG] : []),
         '--',
         '--locked',
       ],
@@ -329,7 +340,7 @@ function main([cmd, ...rest]) {
   const a = args(rest);
   if (cmd === 'installer') {
     checkOs(a.os);
-    run(installerSteps(a.os, runCtx(), { updater: a.updater === true }));
+    run(installerSteps(a.os, runCtx(), { updater: a.updater === true, plugins: a.plugins === true }));
   } else if (cmd === 'cli') {
     run(cliSteps(runCtx()));
     const os = { win32: 'windows', darwin: 'macos' }[process.platform] ?? 'linux';

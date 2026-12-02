@@ -15,7 +15,9 @@ on:
   pull_request:
     paths:
       - .github/workflows/nightly.yml
+      - .github/workflows/adobe-plugins.yml
       - scripts/release/**
+      - scripts/plugins/**
       - apps/desktop/src-tauri/tauri.conf.json
 
 concurrency:
@@ -64,9 +66,19 @@ jobs:
             echo build=true >> "$GITHUB_OUTPUT"
           fi
 
+  # The Adobe plugin files (E30.3): attached to the nightly (the artifact's name matches
+  # installer-*) and carried by the Windows and macOS installers.
+  adobe-plugins:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    uses: ./.github/workflows/adobe-plugins.yml
+    with:
+      artifact: installer-adobe-plugins
+    secrets: inherit
+
   installer:
     name: installer-${{ matrix.name }}
-    needs: plan
+    needs: [plan, adobe-plugins]
     if: needs.plan.outputs.build == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -107,10 +119,22 @@ jobs:
           shared-key: nightly
           cache-on-failure: true
 
+      # Windows and macOS installers carry the Adobe plugins, so installing one needs
+      # no network (rule 7); Linux has none of the Adobe apps (ADR 0018).
+      - uses: actions/download-artifact@v4
+        if: runner.os != 'Linux'
+        with:
+          name: installer-adobe-plugins
+          path: apps/desktop/src-tauri/plugins
+
       # The documented release build (docs/building.md); it builds ${{ matrix.bundles }}.
       # No signing identity is configured: the installers are unsigned on purpose.
       - name: Release build (${{ matrix.bundles }})
-        run: node scripts/release/build.mjs installer --os ${{ matrix.name }}
+        shell: bash
+        run: |
+          plugins=""
+          if [ "${{ runner.os }}" != Linux ]; then plugins="--plugins"; fi
+          node scripts/release/build.mjs installer --os ${{ matrix.name }} $plugins
 
       - name: Gather the installers under their release names
         shell: bash
@@ -147,7 +171,7 @@ jobs:
           path: nightly-assets
           merge-multiple: true
 
-      - name: SHA256SUMS for every installer (docs/building.md, "Verify a download")
+      - name: SHA256SUMS for every installer and plugin file (docs/building.md, "Verify a download")
         run: node scripts/release/build.mjs sums --dir nightly-assets
 
       - name: Publish the nightly pre-release with every installer attached

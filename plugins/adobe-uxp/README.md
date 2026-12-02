@@ -52,8 +52,14 @@ pnpm --filter @fm/adobe-uxp build     # dist/photoshop/ and dist/indesign/: mani
 ```
 
 One folder per host: Photoshop refuses a third-party manifest with more than
-one host (`manifests.ts` splits the source `manifest.json`). The ids are
-`org.fontmanager.photoshop` and `org.fontmanager.indesign`.
+one host (`manifests.ts` splits the source `manifest.json`). The ids are the
+ones Adobe's Developer Distribution portal gave (E30.3): `8d1a4073` for
+Photoshop and `50f93fdc` for InDesign; the plugins are named "Font Fu for
+Photoshop" and "Font Fu for InDesign", the panel stays "Font Fu".
+
+Users get the plugin from Font Fu (Settings → Adobe apps) or as a `.ccx`
+from the release page; `scripts/plugins/pack.mjs` makes the files
+(ADR 0018 "Distribution", `docs/adobe-plugins.md`).
 
 The Adobe UXP Developer Tool and the `uxp-devtools-cli` packages do not load
 a plugin into Photoshop 2025 ("Plugin rejected … due to invalid object"), and
@@ -65,9 +71,9 @@ apps scan instead:
    (macOS: `/Library/Application Support/Adobe/UXP/Developer/settings.json`)
    with the content `{"developer": true}`.
 2. Copy `dist/photoshop/` to
-   `%APPDATA%\Adobe\UXP\Plugins\External\org.fontmanager.photoshop_0.1.0\`
+   `%APPDATA%\Adobe\UXP\Plugins\External\8d1a4073_0.1.0\`
    (macOS: `~/Library/Application Support/Adobe/UXP/Plugins/External/`);
-   for InDesign, `dist/indesign/` to `org.fontmanager.indesign_0.1.0`. The
+   for InDesign, `dist/indesign/` to `50f93fdc_0.1.0`. The
    folder name is `<id>_<version>`.
 3. Start the app. The plugin is under Plugins → Font Fu. Font Fu
    must be running with its local API on (Settings → Local API).

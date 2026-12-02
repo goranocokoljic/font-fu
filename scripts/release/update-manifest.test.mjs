@@ -223,7 +223,8 @@ describe('the release build', () => {
     // E31.2: the Sketch plugin zip is built once and attached with the installers.
     assert.match(yml, /pnpm --filter @fm\/sketch-plugin build/);
     assert.match(yml, /release-assets\/font-fu_\$\{\{ needs\.plan\.outputs\.version \}\}_sketch-plugin\.zip/);
-    assert.match(yml, /needs: \[plan, installer, sketch-plugin\]/);
+    // E30.3: the release also waits for the Adobe plugin files.
+    assert.match(yml, /needs: \[plan, installer, sketch-plugin, adobe-plugins\]/);
   });
 
   test('the endpoint in tauri.conf.json is the latest.json the workflow publishes', () => {

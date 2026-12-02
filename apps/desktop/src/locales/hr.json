@@ -114,6 +114,17 @@
       "noRequestTaken": "Ova metoda ne prima zahtjev.",
       "windowOnly": "Samo prozor aplikacije Font Fu može mijenjati što AI asistenti smiju raditi."
     },
+    "adobePlugin": {
+      "unavailable": "Dodaci za Adobe aplikacije ovdje nisu dostupni.",
+      "appMissing": "{app} nije na ovom računalu.",
+      "noPackage": "Ova kopija aplikacije Font Fu ne nosi dodatak za aplikaciju {app}.",
+      "installerMissing": "Za instalaciju dodatka potrebna je aplikacija Creative Cloud za računalo, verzija 5.7 ili novija. Datoteka dodatka nalazi se u {path}.",
+      "notOurs": "Font Fu nije instalirao dodatak u aplikaciju {app}, pa ga ne dira.",
+      "needsAdministrator": "Instalacijski program za Creative Cloud zatražio je administratora. Font Fu instalira dodatke samo za tebe, pa je stao.",
+      "installFailed": "Instalacijski program za Creative Cloud nije mogao instalirati dodatak u aplikaciju {app}.",
+      "removeFailed": "Instalacijski program za Creative Cloud nije mogao ukloniti dodatak iz aplikacije {app}.",
+      "ledgerNotSaved": "Font Fu nije mogao spremiti svoj popis instaliranih dodataka u {path}."
+    },
     "update": {
       "quitInstallRefused": "Font Fu ovdje ne može instalirati ažuriranja kad izađeš. {reason}",
       "noLongerOffered": "Verzija {version} više nije ponuđeno ažuriranje. Ponovno provjeri ažuriranja.",
@@ -2072,6 +2083,7 @@
       "advanced": "Napredno",
       "localApi": "Lokalni API",
       "mcp": "AI asistenti",
+      "adobe": "Adobe aplikacije",
       "about": "O aplikaciji"
     },
     "catalogs": {
@@ -2275,6 +2287,34 @@
       },
       "asksEachTime": "Pita te svaki put (Dopusti / Odbij)",
       "help": "Kako se povezati"
+    },
+    "adobe": {
+      "note": "Dodatak aplikacije Font Fu donosi tvoju knjižnicu u Photoshop, InDesign i Illustrator: pretražuj je i aktiviraj fontove bez napuštanja aplikacije.",
+      "appsTitle": "Aplikacije",
+      "bundled": "Ova kopija aplikacije Font Fu nosi dodatke u verziji {version}.",
+      "noPackage": "Ova verzija aplikacije Font Fu ne nosi datoteke dodataka, pa ih ne može instalirati.",
+      "noInstaller": "Za instalaciju je potrebna aplikacija Creative Cloud za računalo, verzija 5.7 ili novija. Bez nje Prikaži datoteku otvara mapu s datotekom dodatka, da ga instaliraš na drugi način.",
+      "unsupported": "Adobe izrađuje Photoshop, InDesign i Illustrator samo za Windows i macOS, pa ovdje nema dodatka za instalaciju.",
+      "state": {
+        "appMissing": "Nije na ovom računalu.",
+        "notInstalled": "Dodatak aplikacije Font Fu nije instaliran.",
+        "installed": "Font Fu dodatak {version} je instaliran.",
+        "outdated": "Font Fu dodatak {version} je instaliran. Verzija {bundled} je novija.",
+        "installedElsewhere": "Font Fu dodatak {version} instaliran je na drugi način. Font Fu ga ne dira.",
+        "developerLoaded": "Font Fu dodatak {version} učitava se iz mape za razvojne programere. Font Fu ga ne dira."
+      },
+      "actions": {
+        "install": "Instaliraj",
+        "update": "Ažuriraj",
+        "remove": "Ukloni",
+        "showPackage": "Prikaži datoteku"
+      },
+      "actionLabels": {
+        "install": "Instaliraj u aplikaciju {app}",
+        "update": "Ažuriraj u aplikaciji {app}",
+        "remove": "Ukloni iz aplikacije {app}",
+        "showPackage": "Prikaži datoteku za aplikaciju {app}"
+      }
     },
     "about": {
       "platformNotes": "Napomene o platformi",

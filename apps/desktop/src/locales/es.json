@@ -114,6 +114,17 @@
       "noRequestTaken": "Este método no recibe ninguna solicitud.",
       "windowOnly": "Solo la ventana de Font Fu puede cambiar lo que pueden hacer los asistentes de IA."
     },
+    "adobePlugin": {
+      "unavailable": "Los plugins para apps de Adobe no están disponibles aquí.",
+      "appMissing": "{app} no está en este equipo.",
+      "noPackage": "Esta copia de Font Fu no incluye ningún plugin para {app}.",
+      "installerMissing": "Para instalar el plugin hace falta la app de escritorio de Creative Cloud 5.7 o posterior. El archivo del plugin está en {path}.",
+      "notOurs": "Font Fu no instaló el plugin en {app}, así que no lo toca.",
+      "needsAdministrator": "El instalador de Creative Cloud pidió un administrador. Font Fu instala plugins solo para ti, así que se detuvo.",
+      "installFailed": "El instalador de Creative Cloud no pudo instalar el plugin en {app}.",
+      "removeFailed": "El instalador de Creative Cloud no pudo quitar el plugin de {app}.",
+      "ledgerNotSaved": "Font Fu no pudo guardar su lista de plugins instalados en {path}."
+    },
     "update": {
       "quitInstallRefused": "Font Fu no puede instalar actualizaciones al salir aquí. {reason}",
       "noLongerOffered": "La versión {version} ya no es la actualización disponible. Vuelve a buscar actualizaciones.",
@@ -2072,6 +2083,7 @@
       "advanced": "Avanzado",
       "localApi": "API local",
       "mcp": "Asistentes de IA",
+      "adobe": "Apps de Adobe",
       "about": "Acerca de"
     },
     "catalogs": {
@@ -2275,6 +2287,34 @@
       },
       "asksEachTime": "Te pregunta cada vez (Permitir / Denegar)",
       "help": "Cómo conectar"
+    },
+    "adobe": {
+      "note": "El plugin de Font Fu lleva tu biblioteca a Photoshop, InDesign e Illustrator: búscala y activa fuentes sin salir de la app.",
+      "appsTitle": "Apps",
+      "bundled": "Esta copia de Font Fu incluye la versión {version} de los plugins.",
+      "noPackage": "Esta compilación de Font Fu no incluye archivos de plugin, así que no puede instalarlos.",
+      "noInstaller": "Para instalar hace falta la app de escritorio de Creative Cloud 5.7 o posterior. Sin ella, Mostrar archivo abre la carpeta con el archivo del plugin para que lo instales de otra forma.",
+      "unsupported": "Adobe hace Photoshop, InDesign e Illustrator solo para Windows y macOS, así que aquí no hay ningún plugin que instalar.",
+      "state": {
+        "appMissing": "No está en este equipo.",
+        "notInstalled": "El plugin de Font Fu no está instalado.",
+        "installed": "El plugin de Font Fu {version} está instalado.",
+        "outdated": "El plugin de Font Fu {version} está instalado. La versión {bundled} es más nueva.",
+        "installedElsewhere": "El plugin de Font Fu {version} se instaló de otra forma. Font Fu no lo toca.",
+        "developerLoaded": "El plugin de Font Fu {version} se carga desde la carpeta de desarrollo. Font Fu no lo toca."
+      },
+      "actions": {
+        "install": "Instalar",
+        "update": "Actualizar",
+        "remove": "Quitar",
+        "showPackage": "Mostrar archivo"
+      },
+      "actionLabels": {
+        "install": "Instalar en {app}",
+        "update": "Actualizar en {app}",
+        "remove": "Quitar de {app}",
+        "showPackage": "Mostrar archivo para {app}"
+      }
     },
     "about": {
       "platformNotes": "Notas de la plataforma",
