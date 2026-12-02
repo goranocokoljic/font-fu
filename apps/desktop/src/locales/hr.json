@@ -1231,6 +1231,7 @@
       "settings": "Postavke",
       "openFamily": "Otvori stranicu obitelji",
       "previewField": "Prijeđi u polje za pregled",
+      "matchLetters": "Traži po slovima… (samo u knjižnici, iz palete naredbi)",
       "rate": "Ocijeni odabir (0 uklanja ocjenu)"
     }
   },

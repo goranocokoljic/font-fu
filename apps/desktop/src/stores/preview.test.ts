@@ -5,7 +5,9 @@ import {
   ALL_FONTS_VIEW,
   CUSTOM_TEXT_MAX,
   DEFAULT_PREVIEW,
+  fitToView,
   PREVIEW_STORAGE_KEY,
+  presetsFor,
   listPreview,
   normalizePreview,
   previewRowHeight,
@@ -13,6 +15,7 @@ import {
 } from './preview';
 import { createMockClient, mockLanguages } from '../api/mock';
 import { setClient } from '../api/client';
+import { CATALOG_VIEW } from './catalogs';
 
 function freshStore() {
   setActivePinia(createPinia());
@@ -422,5 +425,90 @@ describe('the lists set Paragraph at the body size (E51.4)', () => {
     expect(paragraph.sizePx).toBe(64);
     const long = { ...word, customText: 'x'.repeat(120) };
     expect(listPreview(long)).toMatchObject({ sizePx: 19, lineHeight: 1.6 });
+  });
+});
+
+describe('no Letters in a catalog (E61.1)', () => {
+  it('the library shows every preset chip; a catalog all but Letters', () => {
+    expect(presetsFor(ALL_FONTS_VIEW)).toContain('letters');
+    expect(presetsFor('collection-3')).toHaveLength(6);
+    expect(presetsFor(CATALOG_VIEW)).toEqual([
+      'word',
+      'pangram',
+      'alphabet',
+      'numerals',
+      'paragraph',
+    ]);
+  });
+
+  it('fits Letters in a catalog to the pangram, and leaves the library and other samples', () => {
+    const letters = {
+      ...DEFAULT_PREVIEW,
+      preset: 'letters',
+      sample: 'letters',
+      letters: 'Rg',
+    } as const;
+    expect(fitToView(CATALOG_VIEW, letters)).toMatchObject({
+      preset: 'pangram',
+      sample: 'pangram',
+      letters: 'Rg',
+    });
+    // The Letters text under another chip (Preview options' Sample menu).
+    expect(fitToView(CATALOG_VIEW, { ...letters, preset: 'word' })).toMatchObject({
+      preset: 'pangram',
+      sample: 'pangram',
+    });
+    expect(fitToView(ALL_FONTS_VIEW, letters)).toBe(letters);
+    const alphabet = { ...DEFAULT_PREVIEW, preset: 'alphabet', sample: 'alphabet' } as const;
+    expect(fitToView(CATALOG_VIEW, alphabet)).toBe(alphabet);
+  });
+
+  it('a catalog cannot be put on Letters', () => {
+    const store = freshStore();
+    store.applyPreset(CATALOG_VIEW, 'letters');
+    expect(store.settingsFor(CATALOG_VIEW)).toMatchObject({ preset: 'pangram', sample: 'pangram' });
+    store.update(CATALOG_VIEW, { sample: 'letters' });
+    expect(store.settingsFor(CATALOG_VIEW).sample).toBe('pangram');
+    store.applyPreset(ALL_FONTS_VIEW, 'letters');
+    expect(store.settingsFor(ALL_FONTS_VIEW).sample).toBe('letters');
+  });
+
+  it('a catalog saved on Letters starts on its pangram, saved right once; the library keeps its letters', () => {
+    const saved = (preset: string, sample: string, extra = {}) => ({
+      ...DEFAULT_PREVIEW,
+      preset,
+      sample,
+      letters: 'ROag',
+      language: 'de',
+      ...extra,
+    });
+    localStorage.setItem(
+      PREVIEW_STORAGE_KEY,
+      JSON.stringify({
+        all: saved('letters', 'letters'),
+        [CATALOG_VIEW]: saved('letters', 'letters', { letters: 'Rg' }),
+      }),
+    );
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const store = freshStore();
+    expect(store.settingsFor(CATALOG_VIEW)).toMatchObject({
+      preset: 'pangram',
+      sample: 'pangram',
+      language: 'de',
+    });
+    expect(store.settingsFor(ALL_FONTS_VIEW)).toMatchObject({
+      preset: 'letters',
+      sample: 'letters',
+      letters: 'ROag',
+    });
+    expect(setItem).toHaveBeenCalledTimes(1);
+    const stored = JSON.parse(localStorage.getItem(PREVIEW_STORAGE_KEY) ?? '{}');
+    expect(stored[CATALOG_VIEW]).toMatchObject({ preset: 'pangram', sample: 'pangram' });
+    expect(stored.all).toMatchObject({ preset: 'letters', sample: 'letters', letters: 'ROag' });
+    // Put right: the next start has nothing to fix and writes nothing.
+    setItem.mockClear();
+    freshStore();
+    expect(setItem).not.toHaveBeenCalled();
+    setItem.mockRestore();
   });
 });
