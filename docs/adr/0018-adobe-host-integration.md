@@ -175,15 +175,17 @@ KnownIssue2024 says breaks a ZXP signed on the other OS. `ZXPSignCmd` is
 downloaded from Adobe's CEP-Resources repository at a pinned commit and
 checked against a pinned SHA-256: it carries no code signature.
 
-**Illustrator without the Creative Cloud app: not found out yet.** Whether
-the signed extension, unpacked into the user's `CEP/extensions` folder, loads
-with `PlayerDebugMode` off was to be found out in E30.3. The run that would
-show it (start Illustrator with a signed copy and debug mode off, look for
-its `CEPHtmlEngine` process) was refused by the agent's sandbox, so it is on
-#358's list, with `scripts/plugins/probe-cep-signed.ps1` to run it. Until it
-is known, Illustrator installs through the agent like the other two; if the
-copy does load, Illustrator needs no Creative Cloud app and the installer can
-unpack it itself.
+**Illustrator without the Creative Cloud app: the signed extension loads.**
+Found out on 2 Dec 2026 on the owner's PC (Windows 11, Illustrator 2025, no
+Creative Cloud desktop app) with `scripts/plugins/probe-cep-signed.ps1`: the
+signed and timestamped `font-fu-illustrator_0.1.0.zxp` of this story's CI
+run, unpacked into the user's `CEP/extensions` folder with `PlayerDebugMode`
+0 for CSXS 11 and 12, started its `CEPHtmlEngine` process ("loaded=True").
+So Illustrator needs no Creative Cloud app: an installer can unpack the
+package itself. It is one run on one machine; macOS is not tried, and the
+check stays on #358's list for that. In this story Illustrator still
+installs through the agent like the other two; unpacking without the agent
+is a later change behind the same seam.
 
 **Linux.** Adobe makes none of the three apps for Linux. Settings says so and
 nothing else differs; the Linux installers carry no plugin files (rule 5: the
