@@ -19,11 +19,11 @@ pub(crate) fn layout(env: &Env) -> Option<AdobeLayout> {
             agent_candidates.push(common.join(AGENT));
         }
     }
-    if let Some(pf) = &program_files {
-        let fallback = pf.join("Common Files").join(AGENT);
-        if !agent_candidates.contains(&fallback) {
-            agent_candidates.push(fallback);
-        }
+    // Without the Common Files variables, the folder Windows puts under Program Files.
+    if agent_candidates.is_empty()
+        && let Some(pf) = &program_files
+    {
+        agent_candidates.push(pf.join("Common Files").join(AGENT));
     }
     let app_data = env.dir("APPDATA").map(|d| d.join("Adobe"));
     Some(AdobeLayout {
@@ -100,5 +100,20 @@ mod tests {
                     .join("External")
             )
         );
+    }
+
+    #[test]
+    fn without_common_files_the_agent_is_looked_for_under_program_files() {
+        let get = |name: &str| -> Option<OsString> {
+            (name == "ProgramFiles").then(|| r"C:\Program Files".into())
+        };
+        let layout = layout(&Env(&get)).expect("Windows has Adobe apps");
+        assert_eq!(
+            layout.agent_candidates.len(),
+            1,
+            "{:?}",
+            layout.agent_candidates
+        );
+        assert!(layout.agent_candidates[0].starts_with(r"C:\Program Files"));
     }
 }
