@@ -78,7 +78,7 @@ describe('ci-scope: light, frontend, full', () => {
     assert.ok(block, 'the frontend job exists');
     assert.match(block, /^ {4}name: frontend$/m);
     assert.match(block, /runs-on: ubuntu-latest/);
-    assert.match(block, /timeout-minutes: 20/);
+    assert.match(block, /timeout-minutes: 30/, "30 min: the job needs 17–20 min (PR #786 was cancelled at 20)");
     assert.match(block, /if: needs\.scope\.outputs\.scope == 'frontend'/);
     for (const cmd of ['pnpm lint:js', 'pnpm test', 'pnpm --filter @fm/desktop build', 'playwright install --with-deps chromium', 'pnpm test:e2e']) {
       assert.ok(block.includes(cmd), cmd);
