@@ -305,6 +305,19 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   dragged or pinched its chip shows the size live; the block has no second badge. The Studio's
   blocks open the same popover from their chips. The tips ("Working on the page") are a floating list under their
   button. Nothing in the pane moves when a popover or the tips open.
+- **Filters (board 20, E61):** the top line shows what is chosen as chips and, after the last
+  one (after "+N" when chips are spilled), a "Clear all" text button: underlined text in the
+  text colour, never a chip, and only there while a filter is on. The drawer is 344 px wide: a
+  head ("Filters", "N chosen", the close button), a body that scrolls, and a foot that does
+  not. Each group is a small-caps label and pill chips with their counts, divided from the
+  next by a hairline; a group with a filter on says "N chosen" at the end of its label line.
+  Features is one folded row (chevron, label, count), folded by default, with "Stylistic sets
+  and variants" folded inside it; a chosen feature stays shown while its row is folded. The
+  foot holds the result ("N families match", "of M") and two `UiButton`s: "Clear all"
+  (secondary) and "Save as smart collection" (primary, the rest of the width); saving turns
+  the buttons into the name field with Cancel and Save. A sample a view cannot show (Letters
+  in a catalog, E61.1) is left out of the sample menu; a view mode it cannot show stays in the
+  switch, off (E51.4).
 - **Letters (match by letters, board 8, E49):** the letters in the preview field are the
   controls: a letter that has traits carries a hairline underline, a letter with a value
   chosen carries an accent underline, and the field's right edge says what to do ("click an

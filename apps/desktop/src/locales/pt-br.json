@@ -1248,6 +1248,7 @@
       "settings": "Configurações",
       "openFamily": "Abrir a página da família",
       "previewField": "Focar o campo de visualização",
+      "matchLetters": "Combinar por letras… (só na biblioteca, pela paleta de comandos)",
       "rate": "Avaliar a seleção (0 apaga)"
     }
   },

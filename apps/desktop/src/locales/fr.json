@@ -1248,6 +1248,7 @@
       "settings": "Paramètres",
       "openFamily": "Ouvrir la page de la famille",
       "previewField": "Aller au champ d’aperçu",
+      "matchLetters": "Rechercher par lettres… (bibliothèque seulement, depuis la palette de commandes)",
       "rate": "Noter la sélection (0 efface)"
     }
   },

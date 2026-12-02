@@ -5,6 +5,7 @@ import { setClient } from '../api/client';
 import { createMockClient, mockLanguages } from '../api/mock';
 import { ACTIONS } from '../keyboard/keymap';
 import { PARAGRAPH } from '../preview/sampleText';
+import { CATALOG_VIEW } from '../stores/catalogs';
 import { useCommandsStore } from '../stores/commands';
 import { usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
@@ -924,5 +925,65 @@ describe('PreviewControls: the letters are the controls (E49.6)', () => {
     expect(commands.run(ACTIONS.matchLetters)).toBe(true);
     await flushPromises();
     expect(store.settingsFor('all').sample).toBe('letters');
+  });
+});
+
+describe('a catalog has no Letters (E61.1)', () => {
+  const sampleMenu = (w: ReturnType<typeof mountControls>['wrapper']) =>
+    selectOptions(selectLabelled(w, 'Sample')).then((o) => o.map(([, label]) => label));
+
+  async function withOptions(view: string) {
+    const got = controls(view);
+    await flushPromises();
+    return got;
+  }
+
+  it('the chips and the Sample menu leave Letters out in a catalog, and only there', async () => {
+    const library = await withOptions('all');
+    expect(library.wrapper.findAll('.chip').map((c) => c.text())).toContain('Letters');
+    expect(await sampleMenu(library.wrapper)).toContain('Letters');
+    library.wrapper.unmount();
+    mounted = undefined;
+
+    const { wrapper } = await withOptions(CATALOG_VIEW);
+    expect(wrapper.findAll('.chip').map((c) => c.text())).toEqual([
+      'Word',
+      'Pangram',
+      'Alphabet',
+      'Numerals',
+      'Paragraph',
+    ]);
+    const menu = await sampleMenu(wrapper);
+    expect(menu).not.toContain('Letters');
+    expect(menu).toContain('Pangram');
+  });
+
+  it('"Match by letters…" is in the palette for the library, not for a catalog', async () => {
+    const library = controls('all');
+    await flushPromises();
+    const commands = useCommandsStore();
+    expect(commands.actions.some((a) => a.id === ACTIONS.matchLetters)).toBe(true);
+    library.wrapper.unmount();
+    mounted = undefined;
+    expect(commands.actions.some((a) => a.id === ACTIONS.matchLetters)).toBe(false);
+
+    controls(CATALOG_VIEW);
+    await flushPromises();
+    expect(commands.actions.some((a) => a.id === ACTIONS.previewField)).toBe(true);
+    expect(commands.actions.some((a) => a.id === ACTIONS.matchLetters)).toBe(false);
+    expect(commands.run(ACTIONS.matchLetters)).toBe(false);
+  });
+
+  it('a catalog saved on Letters shows the pangram, with no letter buttons', async () => {
+    localStorage.setItem(
+      'fm.preview.v1',
+      JSON.stringify({ [CATALOG_VIEW]: { preset: 'letters', sample: 'letters', letters: 'RO' } }),
+    );
+    setActivePinia(createPinia());
+    const { wrapper } = controls(CATALOG_VIEW);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="letter-row"]').exists()).toBe(false);
+    expect(wrapper.get('.chip[aria-pressed="true"]').text()).toBe('Pangram');
+    expect((field(wrapper).element as HTMLInputElement).value).not.toBe('RO');
   });
 });

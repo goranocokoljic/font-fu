@@ -697,3 +697,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 ## 2026-12-02
 
 - [E60.10 #775] crates/fm-core/src/api/tests/watching.rs:231 — `sources_added_paused_resumed_and_removed_change_what_is_watched` flaked again, now on the macOS runner (PR #786 run 46779630459: no watcher event in 10 s for a font copied 1 s after `add_source`); the 1 s wait for the FSEvents stream restart looks too short under load.
+- [E61.1 #788] apps/desktop/src/components/CatalogBrowser.vue:76 — the catalog's `sample === 'letters'` branch can no longer be true (fitToView keeps a catalog off Letters); a harmless dead branch.
+- [E61.1 #788] crates/fm-core/src/api/tests/watching.rs:231 — `sources_added_paused_resumed_and_removed_change_what_is_watched` flaked on the macOS runner too (no change for a font copied into a newly added source; run 46797392544, a commit that changed only parking-lot.md); second sighting after E54.8 on Linux, so the watcher add-source race is not runner-specific.
