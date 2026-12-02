@@ -510,6 +510,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await violations(page), 'Pangram, metric lines on').toEqual([]);
     });
 
+    test('the top line with filters on and Clear all (E61.2)', async ({ page }) => {
+      await open(page);
+      await expect(page.getByRole('treeitem').first()).toBeVisible();
+      await inTheme(page);
+      const bar = page.locator('header.toolbar').getByRole('region', { name: 'Filters' });
+      await bar.getByRole('button', { name: /^Filters/ }).click();
+      const drawer = page.getByRole('dialog', { name: 'Filter options' });
+      await drawer
+        .getByRole('group', { name: 'Class' })
+        .getByRole('button', { name: /^Sans serif/ })
+        .click();
+      await drawer.getByRole('button', { name: 'Close' }).click();
+      await expect(drawer).toBeHidden();
+      await expect(bar.getByTestId('clear-all')).toBeVisible();
+      expect(await violations(page), 'top line with Clear all').toEqual([]);
+    });
+
     test('the command palette and Quick look', async ({ page }) => {
       await open(page);
       await page.getByRole('treeitem').first().click();

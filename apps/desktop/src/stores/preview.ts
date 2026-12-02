@@ -7,6 +7,7 @@ import {
   FALLBACK_LANGUAGE,
   isLanguageCode,
   letterGlyphs,
+  offersSample,
   pickLanguage,
   SAMPLE_KINDS,
   type SampleKind,
@@ -34,6 +35,22 @@ const PRESET_SAMPLE: Record<WallPreset, SampleKind> = {
   paragraph: 'paragraph',
   letters: 'letters',
 };
+
+/** The preset chips `view` shows: the ones whose sample it offers (E61.1). */
+export function presetsFor(view: string): readonly WallPreset[] {
+  return WALL_PRESET_IDS.filter((p) => offersSample(view, PRESET_SAMPLE[p]));
+}
+
+/**
+ * `settings` as `view` can show them: a sample or a preset the view does not offer (Letters
+ * saved for a catalog before E61.1) gives the pangram in the view's own language. The rest,
+ * the letters typed included, is kept as it is.
+ */
+export function fitToView(view: string, settings: PreviewSettings): PreviewSettings {
+  if (offersSample(view, settings.sample) && offersSample(view, PRESET_SAMPLE[settings.preset]))
+    return settings;
+  return { ...settings, preset: 'pangram', sample: PRESET_SAMPLE.pangram };
+}
 
 /** The view the "All fonts" list uses. Later views (collections, sets) pass their own id. */
 export const ALL_FONTS_VIEW = 'all';
@@ -178,17 +195,37 @@ export function previewRowHeight(settings: Pick<PreviewSettings, 'sizePx' | 'lin
   return Math.ceil(settings.sizePx * settings.lineHeight) + LIST_CHROME_PX;
 }
 
-function readSaved(storage: Storage | undefined): Record<string, PreviewSettings> {
+/**
+ * The saved settings of every view, each fitted to its view. `fitted` is true when a saved
+ * value was one its view cannot show (E61.1): the caller then saves the fitted ones, once.
+ */
+function readSaved(storage: Storage | undefined): {
+  views: Record<string, PreviewSettings>;
+  fitted: boolean;
+} {
   const views: Record<string, PreviewSettings> = {};
+  let fitted = false;
   try {
     const parsed: unknown = JSON.parse(storage?.getItem(PREVIEW_STORAGE_KEY) ?? 'null');
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      for (const [view, value] of Object.entries(parsed)) views[view] = normalizePreview(value);
+      for (const [view, value] of Object.entries(parsed)) {
+        const saved = normalizePreview(value);
+        views[view] = fitToView(view, saved);
+        if (views[view] !== saved) fitted = true;
+      }
     }
   } catch {
     // A damaged entry falls back to the defaults.
   }
-  return views;
+  return { views, fitted };
+}
+
+function save(storage: Storage | undefined, views: Record<string, PreviewSettings>): void {
+  try {
+    storage?.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(views));
+  } catch {
+    // Storage full or blocked: the settings still work for this session.
+  }
 }
 
 /** The UI/OS languages, most wanted first; empty where the webview gives none. */
@@ -214,7 +251,10 @@ function browserStorage(): Storage | undefined {
  */
 export const usePreviewStore = defineStore('preview', () => {
   const storage = browserStorage();
-  const views = ref<Record<string, PreviewSettings>>(readSaved(storage));
+  const saved = readSaved(storage);
+  const views = ref<Record<string, PreviewSettings>>(saved.views);
+  // A value its view cannot show is put right in storage once, not on every start.
+  if (saved.fitted) save(storage, saved.views);
   const search = useSearchStore();
 
   /** The languages the API returns with a pangram, in its order. */
@@ -252,7 +292,10 @@ export const usePreviewStore = defineStore('preview', () => {
 
   /** Changes some settings of `view`; invalid values fall back as in `normalizePreview`. */
   function update(view: string, patch: Partial<PreviewSettings>): void {
-    views.value = { ...views.value, [view]: normalizePreview({ ...settingsFor(view), ...patch }) };
+    views.value = {
+      ...views.value,
+      [view]: fitToView(view, normalizePreview({ ...settingsFor(view), ...patch })),
+    };
   }
 
   /** A preset chip: the wall's layout and its text. */
@@ -279,13 +322,7 @@ export const usePreviewStore = defineStore('preview', () => {
     views.value = rest;
   }
 
-  watch(views, (value) => {
-    try {
-      storage?.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(value));
-    } catch {
-      // Storage full or blocked: the settings still work for this session.
-    }
-  });
+  watch(views, (value) => save(storage, value));
 
   return {
     views,

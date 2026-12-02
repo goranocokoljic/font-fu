@@ -3,6 +3,7 @@
 // the API reports them.
 import type { FaceSummary } from '../api/types';
 import { t } from '../i18n';
+import { CATALOG_VIEW } from '../stores/catalogs';
 
 /** Which text the preview rows show. */
 export type SampleKind =
@@ -26,6 +27,26 @@ export const SAMPLE_KINDS: { value: SampleKind; label: string }[] = (
     return t(`samples.kinds.${value}`);
   },
 }));
+
+/**
+ * The samples a view cannot show, by view id (E61.1). A catalog family is not in the library:
+ * it has no glyph traits to match, so Letters (match by letters, E49) is left out there. A
+ * sample left out is not in the menus at all, because a menu's length moves nothing in the
+ * toolbar (a view mode a catalog cannot show stays in the switch, off: E51.4).
+ */
+const LEFT_OUT: Readonly<Record<string, readonly SampleKind[]>> = {
+  [CATALOG_VIEW]: ['letters'],
+};
+
+/** Whether `view` offers the sample `kind`. The one place that decides it (E61.1). */
+export function offersSample(view: string, kind: SampleKind): boolean {
+  return !LEFT_OUT[view]?.includes(kind);
+}
+
+/** The Sample menu of Preview options for `view`: `SAMPLE_KINDS` less what it cannot show. */
+export function sampleKindsFor(view: string): { value: SampleKind; label: string }[] {
+  return SAMPLE_KINDS.filter((k) => offersSample(view, k.value));
+}
 
 /** The pangram language when the UI language has none. */
 export const FALLBACK_LANGUAGE = 'en';

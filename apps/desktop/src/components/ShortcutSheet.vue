@@ -79,6 +79,8 @@ const groups = computed<
     title: t('shortcuts.groups.view'),
     rows: [
       { label: t('shortcuts.rows.previewField'), keys: [chord(ACTIONS.previewField)] },
+      // No key of its own: the palette runs it, in the library only (E61.1).
+      { label: t('shortcuts.rows.matchLetters'), keys: [chord(ACTIONS.palette)] },
       // The five modes in the order of the view switch and its 1–5 keys (E51.3).
       { label: VIEW_MODES.map((m) => t(`home.modes.${m}`)).join(', '), keys: ['1–5'] },
       { label: t('shortcuts.rows.sidebar'), keys: ['['] },

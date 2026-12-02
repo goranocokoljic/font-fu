@@ -693,3 +693,10 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E60.8 #773] apps/desktop/src/components/ui/UiSegmentedControl.vue:137 — the pressed segment's box-shadow is not transitioned while its background is, so both segments look selected for ~120 ms after a click (cosmetic).
 - [E60.9 #774] apps/desktop/src/components/LayoutBlock.vue:82 — `held` clears only when the block's size and line height equal the gesture's; a core clamp to other values leaves the stale held size, now shown on the size chip through `live`.
 - [E60.9 #774] apps/desktop/src/components/FontLayout.vue:279 — a block-settings popover closed by a scroll focuses the chip without `preventScroll`, so the pane scrolls back to the block.
+
+## 2026-12-02
+
+- [E61.1 #788] apps/desktop/src/components/CatalogBrowser.vue:76 — the catalog's `sample === 'letters'` branch can no longer be true (fitToView keeps a catalog off Letters); a harmless dead branch.
+- [E61.1 #788] crates/fm-core/src/api/tests/watching.rs:231 — `sources_added_paused_resumed_and_removed_change_what_is_watched` flaked on the macOS runner too (no change for a font copied into a newly added source; run 46797392544, a commit that changed only parking-lot.md); second sighting after E54.8 on Linux, so the watcher add-source race is not runner-specific.
+- [E61.2 #789] apps/desktop/src/stores/search.ts:449 — `search.clear()` (the no-matches empty state, HomeView.vue:796) is a second clear-every-filter path that leaves the count line's hide-missing switch on, unlike the shared `clearAll`.
+- [E61.2 #789] apps/desktop/src/search/activeFilters.ts:63 — `clearAll` (the drawer's Clear, moved unchanged) calls `setFilters({})`, which also drops the open collection or library view; clearing one chip's worth inside "Clients" leaves the collection.

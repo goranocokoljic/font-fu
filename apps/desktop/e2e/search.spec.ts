@@ -56,6 +56,8 @@ test('a search with no result says so', async ({ page }) => {
 
 test('the filter drawer shows counts and filters the list', async ({ page }) => {
   await open(page, '?mockFaces=2&mockStyles=4');
+  // Room for both chips and Clear all (E61.2) on the top line.
+  await page.setViewportSize({ width: 1600, height: 800 });
   const chips = page.getByRole('region', { name: 'Filters' });
   const facets = await openFilters(page);
   // Only the two extra families have italics.

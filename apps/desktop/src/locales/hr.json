@@ -1109,6 +1109,13 @@
     "moreLanguages": "Još {count}…",
     "fewerLanguages": "Manje",
     "clear": "Očisti filtre",
+    "clearAll": "Očisti sve",
+    "clearAllLabel": {
+      "one": "Očisti sve, {count} filtar",
+      "few": "Očisti sve, {count} filtra",
+      "other": "Očisti sve, {count} filtara"
+    },
+    "clearAllCommand": "Očisti sve filtre",
     "saveAsSmart": "Spremi kao pametnu zbirku",
     "smartName": "Naziv pametne zbirke",
     "namePlaceholder": "Naziv",
@@ -1242,6 +1249,7 @@
       "settings": "Postavke",
       "openFamily": "Otvori stranicu obitelji",
       "previewField": "Prijeđi u polje za pregled",
+      "matchLetters": "Traži po slovima… (samo u knjižnici, iz palete naredbi)",
       "rate": "Ocijeni odabir (0 uklanja ocjenu)"
     }
   },

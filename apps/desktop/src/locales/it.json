@@ -1109,6 +1109,13 @@
     "moreLanguages": "Altre {count}…",
     "fewerLanguages": "Meno",
     "clear": "Cancella filtri",
+    "clearAll": "Cancella tutto",
+    "clearAllLabel": {
+      "one": "Cancella tutto, {count} filtro",
+      "many": "Cancella tutto, {count} di filtri",
+      "other": "Cancella tutto, {count} filtri"
+    },
+    "clearAllCommand": "Cancella tutti i filtri",
     "saveAsSmart": "Salva come raccolta smart",
     "smartName": "Nome della raccolta smart",
     "namePlaceholder": "Nome",
@@ -1242,6 +1249,7 @@
       "settings": "Impostazioni",
       "openFamily": "Apri la pagina della famiglia",
       "previewField": "Vai al campo dell’anteprima",
+      "matchLetters": "Cerca per lettere… (solo nella libreria, dalla palette dei comandi)",
       "rate": "Valuta la selezione (0 cancella)"
     }
   },

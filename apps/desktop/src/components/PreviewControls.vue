@@ -19,7 +19,7 @@ import LetterPicker from './LetterPicker.vue';
 import UiButton from './ui/UiButton.vue';
 import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
-import { LETTERS_HINT, SAMPLE_KINDS, sampleTextFor } from '../preview/sampleText';
+import { LETTERS_HINT, offersSample, sampleKindsFor, sampleTextFor } from '../preview/sampleText';
 import {
   applicability,
   previewPreset,
@@ -37,7 +37,7 @@ import {
   SIZE,
   TRACKING,
   usePreviewStore,
-  WALL_PRESET_IDS,
+  presetsFor,
   type Alignment,
   type AutoSize,
   type PreviewSettings,
@@ -94,17 +94,22 @@ const field = ref<HTMLInputElement | null>(null);
 const fieldChord = chordOf(ACTIONS.previewField)!;
 
 useActions([
-  {
-    id: ACTIONS.matchLetters,
-    get title() {
-      return t('letters.matchByLetters');
-    },
-    get group() {
-      return t('palette.groups.view');
-    },
-    // Palette only (no key): the palette is the modal open when it runs.
-    run: matchByLetters,
-  },
+  // A view without Letters (a catalog, E61.1) does not offer the command at all.
+  ...(offersSample(props.view, 'letters')
+    ? [
+        {
+          id: ACTIONS.matchLetters,
+          get title() {
+            return t('letters.matchByLetters');
+          },
+          get group() {
+            return t('palette.groups.view');
+          },
+          // Palette only (no key): the palette is the modal open when it runs.
+          run: matchByLetters,
+        },
+      ]
+    : []),
   {
     id: ACTIONS.previewField,
     // Getters: the palette shows the title in the language chosen now.
@@ -260,7 +265,9 @@ function leaveField(): void {
   emit('leave');
 }
 
-const chips: readonly WallPreset[] = WALL_PRESET_IDS;
+/** The preset chips and the Sample menu: what this view can show (E61.1). */
+const chips = computed<readonly WallPreset[]>(() => presetsFor(props.view));
+const sampleKinds = computed(() => sampleKindsFor(props.view));
 
 /**
  * The wall's layout now (E43.1): your own long text shows the reading rows, so the
@@ -663,7 +670,7 @@ const specimenText = computed(() => {
                 :id="`${uid}-sample`"
                 :fit="false"
                 :model-value="s.sample"
-                :options="SAMPLE_KINDS"
+                :options="sampleKinds"
                 @update:model-value="set({ sample: $event })"
               />
             </span>

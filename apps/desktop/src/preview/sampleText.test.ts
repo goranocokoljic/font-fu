@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FaceSummary } from '../api/types';
 import { mockFaces } from '../api/mock';
+import { CATALOG_VIEW } from '../stores/catalogs';
 import {
   ALPHABET,
   beyondBasicLatin,
@@ -10,8 +11,10 @@ import {
   LOREM,
   NUMERALS,
   PARAGRAPH,
+  offersSample,
   pickLanguage,
   SAMPLE_KINDS,
+  sampleKindsFor,
   sampleText as sampleTextWith,
   sampleTextFor,
   type SampleKind,
@@ -155,5 +158,20 @@ describe('the Letters glyphs (E49.7)', () => {
     expect(sampleTextFor({ ...base, sample: 'letters', letters: '' }, 'Inter', () => '')).toBe(
       'Inter',
     );
+  });
+});
+
+describe('the samples a view offers (E61.1)', () => {
+  it('the library offers every sample; a catalog every one but Letters', () => {
+    const all = SAMPLE_KINDS.map((k) => k.value);
+    for (const view of ['all', 'collection-3', 'quick']) {
+      expect(sampleKindsFor(view).map((k) => k.value)).toEqual(all);
+      expect(offersSample(view, 'letters')).toBe(true);
+    }
+    expect(sampleKindsFor(CATALOG_VIEW).map((k) => k.value)).toEqual(
+      all.filter((k) => k !== 'letters'),
+    );
+    expect(offersSample(CATALOG_VIEW, 'letters')).toBe(false);
+    expect(offersSample(CATALOG_VIEW, 'pangram')).toBe(true);
   });
 });

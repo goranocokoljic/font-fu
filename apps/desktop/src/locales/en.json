@@ -1097,6 +1097,12 @@
     "moreLanguages": "{count} more…",
     "fewerLanguages": "Fewer",
     "clear": "Clear filters",
+    "clearAll": "Clear all",
+    "clearAllLabel": {
+      "one": "Clear all, {count} filter",
+      "other": "Clear all {count} filters"
+    },
+    "clearAllCommand": "Clear all filters",
     "saveAsSmart": "Save as smart collection",
     "smartName": "Smart collection name",
     "namePlaceholder": "Name",
@@ -1230,6 +1236,7 @@
       "settings": "Settings",
       "openFamily": "Open the family page",
       "previewField": "Focus the preview field",
+      "matchLetters": "Match by letters… (library only, from the command palette)",
       "rate": "Rate the selection (0 clears)"
     }
   },

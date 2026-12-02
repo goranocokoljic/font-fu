@@ -1097,6 +1097,12 @@
     "moreLanguages": "{count} weitere…",
     "fewerLanguages": "Weniger",
     "clear": "Filter zurücksetzen",
+    "clearAll": "Alle löschen",
+    "clearAllLabel": {
+      "one": "Alle löschen, {count} Filter",
+      "other": "Alle löschen, {count} Filter"
+    },
+    "clearAllCommand": "Alle Filter löschen",
     "saveAsSmart": "Als intelligente Sammlung speichern",
     "smartName": "Name der intelligenten Sammlung",
     "namePlaceholder": "Name",
@@ -1230,6 +1236,7 @@
       "settings": "Einstellungen",
       "openFamily": "Familienseite öffnen",
       "previewField": "Vorschaufeld fokussieren",
+      "matchLetters": "Nach Buchstaben suchen… (nur in der Bibliothek, über die Befehlspalette)",
       "rate": "Auswahl bewerten (0 löscht)"
     }
   },

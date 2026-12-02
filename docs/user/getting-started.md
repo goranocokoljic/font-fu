@@ -73,6 +73,8 @@ your team, read [Shared libraries](shared-libraries.md).
   list now have it. Your choice shows as a filter next to **Filters**, and it stays when
   you change the preview. Click the filter to remove it, or choose **Any**. You can also
   type the shapes in the search box: `R:straight O:round`.
+  Letters is in the library only: a catalog (Google Fonts, Fontshare, Adobe Fonts) shows
+  fonts you do not have yet, so it has no letter shapes to match.
 - A family's page shows the shapes of its letters under the characters, in the
   **Characters** section (for example "g · double-storey"). Point to a shape (or go to it
   with `Tab`) and choose **find fonts with this**: the list comes back in **Letters** with

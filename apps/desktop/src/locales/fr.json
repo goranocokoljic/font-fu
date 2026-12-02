@@ -1109,6 +1109,13 @@
     "moreLanguages": "{count} de plus…",
     "fewerLanguages": "Moins",
     "clear": "Effacer les filtres",
+    "clearAll": "Tout effacer",
+    "clearAllLabel": {
+      "one": "Tout effacer, {count} filtre",
+      "many": "Tout effacer, {count} de filtres",
+      "other": "Tout effacer, {count} filtres"
+    },
+    "clearAllCommand": "Effacer tous les filtres",
     "saveAsSmart": "Enregistrer comme collection intelligente",
     "smartName": "Nom de la collection intelligente",
     "namePlaceholder": "Nom",
@@ -1242,6 +1249,7 @@
       "settings": "Paramètres",
       "openFamily": "Ouvrir la page de la famille",
       "previewField": "Aller au champ d’aperçu",
+      "matchLetters": "Rechercher par lettres… (bibliothèque seulement, depuis la palette de commandes)",
       "rate": "Noter la sélection (0 efface)"
     }
   },
