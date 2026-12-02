@@ -5,6 +5,7 @@ import {
   DocumentWatcher,
   FmClient,
   type FontsNeededRequest,
+  GET_APP_URL,
   MissingFontsPanel,
   type PluginUi,
 } from '@fm/plugin-shared';
@@ -122,6 +123,32 @@ describe('the panel in InDesign', () => {
     fire('afterClose', null);
     await vi.waitFor(() => expect(count(container)).toBe('No document is open.'));
     expect(names(container)).toEqual([]);
+  });
+});
+
+describe('the panel without the app', () => {
+  it('says that the plugin needs the Font Fu app and where to get it', async () => {
+    const fake = endpoint();
+    fake.listening = false;
+    const poster: InDesignDocument = {
+      id: 7,
+      name: 'Poster.indd',
+      fonts: { length: 1, item: () => ({ postscriptName: 'Lora-Bold', status: MISSING }) },
+    };
+    const { container, panel } = mount(fake, () =>
+      inDesignActive({
+        app: {
+          documents: { length: 1, item: () => poster },
+          activeDocument: poster,
+          addEventListener: () => {},
+        },
+        FontStatus: { INSTALLED },
+      }),
+    );
+    void panel.refresh();
+    await vi.waitFor(() => expect(container.textContent).toContain('Font Fu is not running'));
+    expect(container.textContent).toContain('This plugin needs the Font Fu app');
+    expect(container.textContent).toContain(GET_APP_URL);
   });
 });
 

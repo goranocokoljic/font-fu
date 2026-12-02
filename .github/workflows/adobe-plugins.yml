@@ -1,0 +1,92 @@
+# Font Fu's Adobe plugins as files for users (E30.3, ADR 0018 "Distribution"):
+# font-fu-photoshop_<version>.ccx, font-fu-indesign_<version>.ccx and the signed
+# font-fu-illustrator_<version>.zxp, made by scripts/plugins/pack.mjs and checked by it
+# (each package opened, its id, version and host read back). The nightly and release
+# workflows call this one, attach the files to the release and put them in the
+# installers; a pull request that touches the plugins or the script runs it too.
+#
+# One runner signs, on macOS: ZXPSignCmd has no Linux build, and on Windows its
+# timestamp and -verify fail (#189). The extension has no symbolic links, which is what
+# Adobe's KnownIssue2024 says breaks a ZXP signed on the other OS.
+#
+# Secrets (repository settings → Secrets → Actions):
+#   ZXP_CERT_P12_BASE64  the self-signed certificate (.p12, legacy PKCS#12), base64
+#   ZXP_CERT_PASSWORD    its password
+name: adobe-plugins
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: The name of the artifact the three files are uploaded as.
+        type: string
+        default: adobe-plugins
+      require-timestamp:
+        description: Fail when no timestamp server signs (the release); else warn.
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/adobe-plugins.yml
+      - scripts/plugins/**
+      - plugins/adobe-uxp/**
+      - plugins/adobe-cep-illustrator/**
+      - plugins/shared/**
+
+concurrency:
+  group: adobe-plugins-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: adobe-plugins
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the UXP plugin and the CEP extension
+        run: |
+          pnpm --filter @fm/adobe-uxp build
+          pnpm --filter @fm/adobe-cep-illustrator build
+
+      - name: ZXPSignCmd (pinned commit and SHA-256)
+        run: node scripts/plugins/pack.mjs fetch-signer --os macos --dest "$RUNNER_TEMP/zxp"
+
+      - name: Pack, sign, timestamp and verify
+        env:
+          ZXP_CERT_P12_BASE64: ${{ secrets.ZXP_CERT_P12_BASE64 }}
+          ZXP_CERT_PASSWORD: ${{ secrets.ZXP_CERT_PASSWORD }}
+        run: |
+          if [ -z "$ZXP_CERT_P12_BASE64" ] || [ -z "$ZXP_CERT_PASSWORD" ]; then
+            echo "::error::ZXP_CERT_P12_BASE64 and ZXP_CERT_PASSWORD are not set: the Illustrator extension cannot be signed"
+            exit 1
+          fi
+          cert="$RUNNER_TEMP/zxp/font-fu.p12"
+          echo "$ZXP_CERT_P12_BASE64" | base64 --decode > "$cert"
+          node scripts/plugins/pack.mjs pack --out adobe-plugins \
+            --zxpsigncmd "$RUNNER_TEMP/zxp/ZXPSignCmd" --cert "$cert" \
+            ${{ inputs.require-timestamp && '--require-timestamp' || '' }}
+          rm -f "$cert"
+
+      - name: Open each package and check its id, version and host
+        run: node scripts/plugins/pack.mjs check --dir adobe-plugins
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact || 'adobe-plugins' }}
+          path: adobe-plugins/*
+          if-no-files-found: error
+          retention-days: 7

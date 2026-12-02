@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::activation::{ActivationMode, ConflictPolicy, Target};
+use crate::adobe::{AdobePluginRequest, AdobePluginsStatus};
 use crate::library::KeeperPolicy;
 use crate::setup::{AnswerSetupStepRequest, SetupStatus};
 use crate::{ApiError, ApiResult, ErrorKey};
@@ -732,6 +733,30 @@ pub trait SettingsService {
         let _ = req;
         Err(setup_unsupported())
     }
+    /// The Adobe apps on this computer and Font Fu's plugin in each (E30.3,
+    /// ADR 0018). `Unsupported` where the API has no shell (the CLI's direct
+    /// link, the sample data).
+    fn adobe_plugins(&self) -> ApiResult<AdobePluginsStatus> {
+        Err(adobe_plugins_unsupported())
+    }
+    /// Installs the plugin this app carries into one Adobe app, or replaces
+    /// an older one Font Fu installed, through Adobe's Unified Plugin
+    /// Installer Agent; returns the new status. Never asks for an
+    /// administrator (rule 4).
+    fn install_adobe_plugin(&self, req: AdobePluginRequest) -> ApiResult<AdobePluginsStatus> {
+        let _ = req;
+        Err(adobe_plugins_unsupported())
+    }
+    /// Removes the plugin Font Fu installed in one Adobe app; a plugin Font
+    /// Fu did not install is refused (`PermissionDenied`) and left alone.
+    fn remove_adobe_plugin(&self, req: AdobePluginRequest) -> ApiResult<AdobePluginsStatus> {
+        let _ = req;
+        Err(adobe_plugins_unsupported())
+    }
+}
+
+fn adobe_plugins_unsupported() -> ApiError {
+    ApiError::of(ErrorKey::AdobePluginsUnavailable)
 }
 
 fn setup_unsupported() -> ApiError {

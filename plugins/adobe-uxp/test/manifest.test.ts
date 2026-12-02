@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import manifestFile from '../manifest.json';
 import schemaFile from '../manifest.schema.json';
-import { HOST_FOLDERS, type SourceManifest, hostManifest, hostManifests } from '../manifests';
+import {
+  HOST_FOLDERS,
+  HOST_IDS,
+  HOST_NAMES,
+  type SourceManifest,
+  hostManifest,
+  hostManifests,
+} from '../manifests';
 import { validate } from '@fm/plugin-shared/json-schema';
 
 const schema = schemaFile as Record<string, unknown>;
@@ -35,28 +42,37 @@ describe('manifest.json', () => {
 });
 
 describe('hostManifests', () => {
-  it('gives one manifest per host with host as an object and its own id', () => {
+  it('gives one manifest per host with host as an object and its own id and name', () => {
     const all = hostManifests(source);
     expect([...all.keys()].sort()).toEqual(['indesign', 'photoshop']);
     const ps = all.get('photoshop')!;
     expect(ps.host).toEqual({ app: 'PS', minVersion: '24.1.0' });
-    expect(ps.id).toBe('org.fontmanager.photoshop');
+    expect(ps.id).toBe('8d1a4073');
+    expect(ps.name).toBe('Font Fu for Photoshop');
     expect(ps).not.toHaveProperty('$schema');
     const id = all.get('indesign')!;
     expect(id.host).toEqual({ app: 'ID', minVersion: '18.5.0' });
-    expect(id.id).toBe('org.fontmanager.indesign');
+    expect(id.id).toBe('50f93fdc');
+    expect(id.name).toBe('Font Fu for InDesign');
   });
 
   it('keeps everything else of the source manifest', () => {
     const ps = hostManifest(source, { app: 'PS', minVersion: '24.1.0' });
     for (const [key, value] of Object.entries(source)) {
-      if (key === '$schema' || key === 'host' || key === 'id') continue;
+      if (key === '$schema' || key === 'host' || key === 'id' || key === 'name') continue;
       expect(ps[key]).toEqual(value);
     }
   });
 
+  it('keeps the panel label of the source', () => {
+    const ps = hostManifest(source, { app: 'PS', minVersion: '24.1.0' });
+    expect(ps.entrypoints).toEqual(source.entrypoints);
+  });
+
   it('refuses a host without a dist folder', () => {
     expect(Object.keys(HOST_FOLDERS).sort()).toEqual(['ID', 'PS']);
+    expect(Object.keys(HOST_IDS).sort()).toEqual(['ID', 'PS']);
+    expect(Object.keys(HOST_NAMES).sort()).toEqual(['ID', 'PS']);
     expect(() => hostManifest(source, { app: 'ILST', minVersion: '29.0.0' })).toThrow(/ILST/);
   });
 });

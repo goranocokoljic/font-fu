@@ -358,3 +358,12 @@ mcp.previewTextTooLong invalidRequest
 mcp.presetsAndText invalidRequest
 mcp.noSpecimenFolder invalidRequest
 mcp.specimenExists conflict
+adobePlugin.unavailable unsupported
+adobePlugin.appMissing notFound
+adobePlugin.noPackage notFound
+adobePlugin.installerMissing unsupported
+adobePlugin.notOurs permissionDenied
+adobePlugin.needsAdministrator permissionDenied
+adobePlugin.installFailed io
+adobePlugin.removeFailed io
+adobePlugin.ledgerNotSaved io

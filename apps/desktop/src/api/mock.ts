@@ -11,6 +11,15 @@ import { HELP_PAGES } from '../help';
 import { catalogFontPath } from './catalogFont';
 import { COLLECTION_COLORS } from './collectionColors';
 import { arrangeLanguages, mostUsedLanguages } from './mockLanguageOrder';
+import {
+  mockAdobeInstall,
+  mockAdobeMachine,
+  mockAdobePackageFolder,
+  mockAdobeRemove,
+  mockAdobeStatus,
+  type MockAdobeMachine,
+  type MockAdobeScenario,
+} from './mockAdobe';
 import type { FmClient, FullSettings } from './client';
 import type { PreviewBytes } from './preview';
 import {
@@ -1593,6 +1602,13 @@ export interface MockOptions {
    * 3 fonts (E27.6): a confirmation the UI answers with Allow or Deny.
    */
   mcpConfirm?: boolean;
+  /**
+   * The Adobe apps and Font Fu's plugin in each (E30.3): `sample` (the default: Photoshop
+   * 2025 with the plugin installed, no InDesign, Illustrator 2025 without it), `linux` (no
+   * Adobe app exists for the system), `noInstaller` (no Creative Cloud installer: the
+   * plugin file is shown instead), or a machine of the test's own (`mockAdobeMachine`).
+   */
+  adobe?: MockAdobeScenario | MockAdobeMachine;
 }
 
 /**
@@ -3364,6 +3380,10 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   let setupAnswers: Partial<Record<SetupStep, SetupAnswer>> = {};
   const emit = (event: Event) => handlers.forEach((h) => h(event));
   // The local API: a fixed address, a token that changes on every regeneration.
+  const adobe: MockAdobeMachine =
+    typeof options.adobe === 'object'
+      ? structuredClone(options.adobe)
+      : mockAdobeMachine(options.adobe);
   let endpointGeneration = 0;
   const endpoint = (): EndpointInfo => ({
     url: MOCK_ENDPOINT_URL,
@@ -5867,6 +5887,16 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       setupAnswers = { ...setupAnswers, [req.step]: req.answer };
       return client.setupStatus();
     },
+    // The rule of `fm_core::adobe_plugins` over the mock machine (mockAdobe.ts).
+    adobePlugins: async () => mockAdobeStatus(adobe),
+    installAdobePlugin: async (req) => mockAdobeInstall(adobe, req.host),
+    removeAdobePlugin: async (req) => mockAdobeRemove(adobe, req.host),
+    // Browser mode has no file manager: the folder is kept in `window.__fmMockShownFolders`.
+    showAdobePluginPackage: async (req) => {
+      const folder = mockAdobePackageFolder(adobe, req.host);
+      const w = globalThis as { __fmMockShownFolders?: string[] };
+      (w.__fmMockShownFolders ??= []).push(folder);
+    },
     endpointInfo: async () => endpoint(),
     regenerateEndpointToken: async () => {
       endpointGeneration += 1;
@@ -5980,6 +6010,12 @@ function sessionStorageOf(): Storage | undefined {
 function setupFromUrl(): 'none' | 'first' {
   if (typeof location === 'undefined') return 'none';
   return new URLSearchParams(location.search).get('mockSetup') === 'first' ? 'first' : 'none';
+}
+
+/** `?mockAdobe=linux|noInstaller` (E30.3); else the sample machine. */
+function adobeFromUrl(): MockAdobeScenario {
+  const v = textFromUrl('mockAdobe')[0];
+  return v === 'linux' || v === 'noInstaller' ? v : 'sample';
 }
 
 function platformFromUrl(): AppInfo['platform'] | undefined {
@@ -6174,6 +6210,9 @@ const browserClient: FmClient = createMockClient({
   catalogUpdates: countFromUrl('mockCatalogUpdates', 1) > 0,
   // `?mockMcpConfirm=1`: turning the deactivate_fonts grant on asks a confirmation.
   mcpConfirm: countFromUrl('mockMcpConfirm', 1) > 0,
+  // `?mockAdobe=linux`: no Adobe app exists for the system; `?mockAdobe=noInstaller`: the
+  // Creative Cloud installer is not here (E30.3).
+  adobe: adobeFromUrl(),
 });
 
 // `window.__fmMockFailNext` makes a method's next call fail with a coded error (E59.4).

@@ -9,6 +9,7 @@
 //! documented in an ADR, never hidden in `cfg` branches elsewhere.
 
 pub mod activator;
+pub mod adobe;
 pub mod autostart;
 pub mod browser;
 pub mod clipboard;
@@ -33,6 +34,7 @@ pub use activator::{
     ActivationError, ActivationErrorKind, Conflict, ConflictKind, FaceFile, FontActivator,
     MockActivator, Mode, Outcome, OutcomeStatus, Registration,
 };
+pub use adobe::{AdobeApp, AdobeMachine, MockAdobeMachine};
 pub use autostart::{AUTOSTART_ARG, Autostart, MockAutostart};
 pub use browser::{OpenCommand, OpenUrlError, open_url};
 pub use clipboard::ClipboardError;

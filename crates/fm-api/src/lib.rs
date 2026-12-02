@@ -21,6 +21,7 @@
 //! - [`mock::MockApi`] implements every trait on in-memory sample data.
 
 pub mod activation;
+pub mod adobe;
 pub mod catalog;
 pub mod cleanup;
 pub mod cleanup_draft;
@@ -345,6 +346,8 @@ pub fn types() -> specta::Types {
         setup::SetupAnswer,
         setup::SetupStatus,
         setup::AnswerSetupStepRequest,
+        adobe::AdobePluginsStatus,
+        adobe::AdobePluginRequest,
         // updates
         update::UpdateKind,
         update::AvailableUpdate,

@@ -114,6 +114,17 @@
       "noRequestTaken": "This method takes no request.",
       "windowOnly": "Only the Font Fu window can change what AI assistants may do."
     },
+    "adobePlugin": {
+      "unavailable": "Plugins for Adobe apps are not available here.",
+      "appMissing": "{app} is not on this computer.",
+      "noPackage": "This copy of Font Fu carries no plugin for {app}.",
+      "installerMissing": "Installing the plugin needs the Creative Cloud desktop app 5.7 or later. The plugin file is in {path}.",
+      "notOurs": "Font Fu did not install the plugin in {app}, so it leaves it alone.",
+      "needsAdministrator": "The Creative Cloud installer asked for an administrator. Font Fu installs plugins for you only, so it stopped.",
+      "installFailed": "The Creative Cloud installer could not install the plugin in {app}.",
+      "removeFailed": "The Creative Cloud installer could not remove the plugin from {app}.",
+      "ledgerNotSaved": "Font Fu could not save its list of installed plugins in {path}."
+    },
     "update": {
       "quitInstallRefused": "Font Fu cannot install updates when you quit here. {reason}",
       "noLongerOffered": "Version {version} is no longer the update on offer. Check for updates again.",
@@ -2020,6 +2031,7 @@
       "advanced": "Advanced",
       "localApi": "Local API",
       "mcp": "AI assistants",
+      "adobe": "Adobe apps",
       "about": "About"
     },
     "catalogs": {
@@ -2214,6 +2226,34 @@
       },
       "asksEachTime": "Asks you every time (Allow / Deny)",
       "help": "How to connect"
+    },
+    "adobe": {
+      "note": "Font Fu’s plugin brings your library into Photoshop, InDesign and Illustrator: search it and activate fonts without leaving the app.",
+      "appsTitle": "Apps",
+      "bundled": "This copy of Font Fu carries version {version} of the plugins.",
+      "noPackage": "This build of Font Fu carries no plugin files, so it cannot install them.",
+      "noInstaller": "Installing needs the Creative Cloud desktop app 5.7 or later. Without it, Show file opens the folder with the plugin file, so you can install it another way.",
+      "unsupported": "Adobe makes Photoshop, InDesign and Illustrator only for Windows and macOS, so there is no plugin to install here.",
+      "state": {
+        "appMissing": "Not on this computer.",
+        "notInstalled": "The Font Fu plugin is not installed.",
+        "installed": "Font Fu plugin {version} is installed.",
+        "outdated": "Font Fu plugin {version} is installed. Version {bundled} is newer.",
+        "installedElsewhere": "Font Fu plugin {version} was installed another way. Font Fu leaves it alone.",
+        "developerLoaded": "Font Fu plugin {version} is loaded from the developer folder. Font Fu leaves it alone."
+      },
+      "actions": {
+        "install": "Install",
+        "update": "Update",
+        "remove": "Remove",
+        "showPackage": "Show file"
+      },
+      "actionLabels": {
+        "install": "Install in {app}",
+        "update": "Update in {app}",
+        "remove": "Remove from {app}",
+        "showPackage": "Show file for {app}"
+      }
     },
     "about": {
       "platformNotes": "Platform notes",

@@ -200,6 +200,9 @@ routes! {
     answer_mcp_confirmation(req),
     setup_status(),
     answer_setup_step(req),
+    adobe_plugins(),
+    install_adobe_plugin(req),
+    remove_adobe_plugin(req),
     // layout
     layout_presets(),
     clamp_layout(layout),

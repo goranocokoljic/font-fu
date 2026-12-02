@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('Ctrl/Cmd+, opens Settings with its nine sections; Escape closes it', async ({ page }) => {
+test('Ctrl/Cmd+, opens Settings with its ten sections; Escape closes it', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+,');
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   for (const name of [
@@ -22,6 +22,7 @@ test('Ctrl/Cmd+, opens Settings with its nine sections; Escape closes it', async
     'Advanced',
     'Local API',
     'AI assistants',
+    'Adobe apps',
     'About',
   ])
     await expect(tab(page, name)).toBeVisible();

@@ -11,6 +11,9 @@ dist/
 # The fm-mcp-stdio sidecar copied by scripts/release/sidecar.mjs (Tauri externalBin)
 apps/desktop/src-tauri/binaries/
 
+# The Adobe plugin files the nightly and release workflows put in the installers (E30.3)
+apps/desktop/src-tauri/plugins/
+
 # Dev builds gathered by scripts/release/dev-build.mjs
 nightly-assets/
 
