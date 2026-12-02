@@ -1231,6 +1231,7 @@
       "settings": "Configuración",
       "openFamily": "Abrir la página de la familia",
       "previewField": "Ir al campo de vista previa",
+      "matchLetters": "Buscar por letras… (solo en la biblioteca, desde la paleta de comandos)",
       "rate": "Valorar la selección (0 la borra)"
     }
   },

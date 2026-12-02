@@ -1231,6 +1231,7 @@
       "settings": "Impostazioni",
       "openFamily": "Apri la pagina della famiglia",
       "previewField": "Vai al campo dell’anteprima",
+      "matchLetters": "Cerca per lettere… (solo nella libreria, dalla palette dei comandi)",
       "rate": "Valuta la selezione (0 cancella)"
     }
   },
