@@ -161,6 +161,23 @@ describe('LayoutBlock direct manipulation (E12.2)', () => {
     expect(w.emitted('change')).toEqual([[{ sizePt: 600 }]]);
   });
 
+  it('a ⌘+wheel scales the size too, as the Layout tips name it on macOS (E60.10)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const w = show();
+    const pinch = new WheelEvent('wheel', {
+      deltaY: -Math.log(2) * 100,
+      metaKey: true,
+      cancelable: true,
+    });
+    el(w).dispatchEvent(pinch);
+    expect(pinch.defaultPrevented).toBe(true);
+    runFrame();
+    await w.vm.$nextTick();
+    expect(el(w).style.fontSize).toBe('72pt');
+    vi.advanceTimersByTime(250);
+    expect(w.emitted('change')).toEqual([[{ sizePt: 72 }]]);
+  });
+
   it('WebKit gesture events (WKWebView) scale the size from the start of the pinch', async () => {
     const w = show();
     const gesture = (type: string, scale: number) => {
@@ -386,7 +403,7 @@ describe('FontLayout with a 10-block layout (E12.2)', () => {
     expect(create).toHaveBeenCalledTimes(1);
     expect(fonts.added).toBe(1);
     // Every block points at the gesture help.
-    const hint = w.find('.hint');
+    const hint = w.find('[data-testid="layout-hint"]');
     expect(hint.text()).toMatch(/Left and Right.*size.*Up and Down.*line height/s);
     expect(target.attributes('aria-describedby')).toBe(hint.attributes('id'));
     w.unmount();

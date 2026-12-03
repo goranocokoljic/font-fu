@@ -157,6 +157,9 @@ test('the mode switch and the preset picker work from the keyboard and the palet
   await expect(widthMode(page, 'Fixed')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(widthField(page)).toBeFocused();
+  // The Tips button is before the Studio (E60.10).
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('layout-tips')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Open in Studio' })).toBeFocused();
 
@@ -747,7 +750,8 @@ test('double-click edits a block in place; Escape cancels, Ctrl/Cmd+Enter and cl
   await block.dblclick();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Kept by a click');
-  await quote.locator('header').click();
+  // The Layout pane's page has no head of its own (E60.10): the click is on the pane's head.
+  await shownFace(page).click();
   await expect(field).toHaveCount(0);
   expect((await shown()).map((t) => t.trim())).toEqual(['Kept by a click']);
   // The double-clicks did not resize anything.

@@ -91,8 +91,8 @@ const props = defineProps<{
   setWidthLock?: (locked: boolean, widthPx: number | null) => Promise<void>;
   /** A face of its own per block index; null (or no entry) sets the block in `face`. */
   blockFaces?: readonly (FaceSummary | null)[];
-  /** The parent already names the face and explains the gestures: no name line, the lock floats
-   *  on the page and the hint is for screen readers only. */
+  /** The parent already names the face and explains the gestures: no name line, and the lock
+   *  floats on the page. */
   bare?: boolean;
   /** Each block's role name (E45.2), shown in the margin on hover; null for a block without. */
   roleMarks?: readonly (string | null)[];
@@ -237,8 +237,8 @@ const hasTools = computed(() => Boolean(slots['block-tools'] || props.roleMarks)
 function selectBlock(i: number): void {
   if (props.roleMarks) emit('select', i);
 }
-// The gesture sentence sits behind the info button (Studio has its own).
-const helpOpen = ref(false);
+// The gesture sentence is for screen readers only: each block is described by it. The Layout
+// pane shows the gestures in its floating tips (E60.10), the Studio under its page.
 const hintId = `${useId()}-hint`;
 
 /** A block resized in place hands its new values to the core like an editor change. */
@@ -571,8 +571,9 @@ function blockFamily(i: number): string {
     :data-family="face?.family"
   >
     <template v-if="face && layout">
+      <!-- Unnamed (the Layout pane) has nothing in its head but a failure (E60.10). -->
       <header
-        v-if="!(sheet && bare) || state === 'failed'"
+        v-if="state === 'failed' || !((sheet && bare) || (unnamed && !bare))"
         class="head"
         :class="{ bare, locked: pageStyle !== undefined, 'with-tools': hasTools }"
         :style="pageStyle"
@@ -586,15 +587,6 @@ function blockFamily(i: number): string {
         </span>
         <span v-if="!bare" class="spacer" />
         <UiIconButton
-          v-if="hasEditor && !bare"
-          icon="info"
-          :label="t('textLayout.help')"
-          class="fm-no-print"
-          :aria-expanded="helpOpen"
-          :aria-controls="hintId"
-          @click="helpOpen = !helpOpen"
-        />
-        <UiIconButton
           v-if="setWidthLock && !sheet && bare"
           icon="width"
           :label="t('textLayout.lockWidth')"
@@ -605,12 +597,7 @@ function blockFamily(i: number): string {
           @click="toggleWidthLock"
         />
       </header>
-      <p
-        v-if="hasEditor"
-        :id="hintId"
-        class="hint fm-no-print"
-        :class="{ 'sr-only': bare || !helpOpen }"
-      >
+      <p v-if="hasEditor" :id="hintId" class="sr-only fm-no-print" data-testid="layout-hint">
         {{ t('textLayout.hint') }}
         <template v-if="editable">{{ t('textLayout.hintEdit') }}</template>
       </p>
@@ -1007,12 +994,6 @@ function blockFamily(i: number): string {
 .badge:focus-visible {
   outline: 2px solid var(--fm-accent);
   outline-offset: 1px;
-}
-.hint {
-  margin: 0;
-  padding: var(--fm-space-2) var(--fm-space-4) 0;
-  color: var(--fm-muted);
-  font-size: var(--fm-text-sm);
 }
 @media print {
   .layout,

@@ -745,7 +745,7 @@ describe('FontLayout block settings (E12.3, E60.9)', () => {
     }
   });
 
-  it('with unnamed, leaves the face name to the parent and keeps its help (E50.3)', async () => {
+  it('with unnamed, leaves the face name and the tips to the parent (E50.3, E60.10)', async () => {
     const named = await show('book');
     expect(named.get('.head').text()).toContain(inter.familyName);
     named.unmount();
@@ -761,11 +761,18 @@ describe('FontLayout block settings (E12.3, E60.9)', () => {
       attachTo: document.body,
     });
     await flushPromises();
-    expect(w.find('.head .name').exists()).toBe(false);
-    expect(w.find('.head .style').exists()).toBe(false);
+    // Nothing is left in the head: no name, no info button, no sentence under it (E60.10).
+    expect(w.find('.head').exists()).toBe(false);
     // The width is the Layout pane's control now (E60.8), not a button on the page.
     expect(w.find('[data-testid="layout-width-lock"]').exists()).toBe(false);
-    expect(w.find('.head button[aria-controls]').exists()).toBe(true);
+    // Each block is still described by the gesture sentence, for screen readers only.
+    const hint = w.get('[data-testid="layout-hint"]');
+    expect(hint.classes()).toContain('sr-only');
+    expect(hint.text()).toContain('Drag a block sideways');
+    const blocks = w
+      .findAll('[aria-describedby]')
+      .filter((b) => b.attributes('aria-describedby')!.split(' ').includes(hint.attributes('id')!));
+    expect(blocks.length).toBe(preset('book').blocks.length);
     w.unmount();
   });
 

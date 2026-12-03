@@ -188,10 +188,15 @@ export function isMac(): boolean {
 
 const keyLabel = (key: string) => (key === 'space' ? 'Space' : key.toUpperCase());
 
+/** The modifier as the system names it: `Ctrl`, or `⌘` on macOS (the Layout pane's tips too). */
+export function modLabel(mac = isMac()): string {
+  return mac ? '⌘' : 'Ctrl';
+}
+
 /** How a chord is shown to the user: `Ctrl+K` / `⌘K`, `Shift+A` / `⇧A`. */
 export function formatChord(chord: Chord, mac = isMac()): string {
   const parts: string[] = [];
-  if (chord.mod) parts.push(mac ? '⌘' : 'Ctrl');
+  if (chord.mod) parts.push(modLabel(mac));
   if (chord.shift) parts.push(mac ? '⇧' : 'Shift');
   parts.push(keyLabel(chord.key));
   return parts.join(mac ? '' : '+');

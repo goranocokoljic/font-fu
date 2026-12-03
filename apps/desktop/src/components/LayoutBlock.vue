@@ -241,9 +241,10 @@ function endPinch(): void {
   commit(last);
 }
 
-/** Ctrl+wheel; a trackpad pinch in Chromium (WebView2) arrives as one too. */
+/** Ctrl+wheel (⌘ on macOS, as the tips name it); a trackpad pinch in Chromium (WebView2)
+ *  arrives as Ctrl+wheel too. */
 function onWheel(e: WheelEvent): void {
-  if (!e.ctrlKey || !props.bounds || editing.value || drag) return;
+  if (!(e.ctrlKey || e.metaKey) || !props.bounds || editing.value || drag) return;
   e.preventDefault();
   pinchTo(pinchSize(pinchLast ?? shown.value, wheelScale(e.deltaY), props.bounds));
   clearTimeout(pinchTimer);
