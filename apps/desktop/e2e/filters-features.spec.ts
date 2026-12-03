@@ -51,9 +51,15 @@ test('Features is folded at first, opens, keeps a chosen chip shown when folded,
   await expect(liga(drawer)).toBeVisible();
   await expect(innerRow(drawer)).toHaveCount(0);
 
-  // A restart keeps the fold: Features opens folded again, the inner row stays open.
-  await liga(drawer).click();
+  // Unchoosing it from the keyboard takes the chip away: focus goes to the row, in the drawer.
+  await liga(drawer).focus();
+  await page.keyboard.press('Enter');
   await expect(liga(drawer)).toBeHidden();
+  await expect(row).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+
+  // A restart keeps the fold: Features opens folded again, the inner row stays open.
   await page.reload();
   await expect(page.getByRole('tree', { name: 'Font list' })).toBeVisible();
   drawer = await openFilters(page);

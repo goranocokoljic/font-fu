@@ -522,6 +522,36 @@ describe('Features folds (E61.4, board 20)', () => {
     expect(chipNames(w)).toContain('ss01');
   });
 
+  it('gives focus to the folded row when its chosen chip is unchosen and leaves', async () => {
+    localStorage.clear();
+    const w = await mountChips({ features: ['liga'] });
+    const chip = () =>
+      group(w)
+        .findAll('button.chip')
+        .find((c) => c.attributes('title') === 'liga');
+    (chip()!.element as HTMLElement).focus();
+    await chip()!.trigger('click');
+    await flushPromises();
+    expect(chip()).toBeUndefined();
+    expect(document.activeElement).toBe(rows(w)[0]!.element);
+  });
+
+  it('gives focus to the folded inner row when its chosen chip is unchosen and leaves', async () => {
+    localStorage.clear();
+    const w = await mountChips({ features: ['ss01'] });
+    await rows(w)[0]!.trigger('click');
+    const chip = () =>
+      group(w)
+        .findAll('button.chip')
+        .find((c) => c.attributes('title') === 'ss01');
+    expect(rows(w)[1]!.attributes('aria-expanded')).toBe('false');
+    (chip()!.element as HTMLElement).focus();
+    await chip()!.trigger('click');
+    await flushPromises();
+    expect(chipNames(w)).not.toContain('ss01');
+    expect(document.activeElement).toBe(rows(w)[1]!.element);
+  });
+
   it('draws both rows with one component and has no expander left', async () => {
     localStorage.clear();
     const w = await mountChips();

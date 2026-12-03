@@ -141,6 +141,20 @@ function toggle(chip: Chip): void {
   search.setFilters(toggleChip(search.filters, chip.facet, chip.value));
 }
 
+// The two Features fold rows; a folded row shows only the chosen chips (E61.4).
+const featuresRow = ref<ComponentPublicInstance | null>(null);
+const moreRow = ref<ComponentPublicInstance | null>(null);
+/** Unchoosing a chip a folded row shows only because it is chosen takes it away: focus goes to the row. */
+async function toggleFeature(chip: Chip, fold: 'features' | 'more'): Promise<void> {
+  const folded = fold === 'features' ? featuresFolded.value : moreFolded.value;
+  const leaves = folded && chip.selected;
+  toggle(chip);
+  if (!leaves) return;
+  await nextTick();
+  const row = fold === 'features' ? featuresRow.value : moreRow.value;
+  (row?.$el as HTMLElement | undefined)?.focus();
+}
+
 /** Choosing a language also puts its pangram in the All fonts previews. */
 function onLanguage(code: string): void {
   const adding = !languages.value.includes(code);
@@ -454,6 +468,7 @@ async function save(): Promise<void> {
       </template>
       <div v-if="featureGroup" class="facet features" role="group" :aria-label="featureGroup.label">
         <FilterFoldRow
+          ref="featuresRow"
           :folded="featuresFolded"
           :controls="`${uid}-features`"
           :label="featureGroup.label"
@@ -475,13 +490,14 @@ async function save(): Promise<void> {
               :title="String(chip.value)"
               :aria-pressed="chip.selected"
               :aria-label="chipLabel(chip.label, chip.count)"
-              @click="toggle(chip)"
+              @click="toggleFeature(chip, 'features')"
             >
               {{ chip.label }} <span class="n">{{ chip.count }}</span>
             </button>
           </div>
           <template v-if="!featuresFolded && otherFeatures.length">
             <FilterFoldRow
+              ref="moreRow"
               class="inner"
               :folded="moreFolded"
               :controls="`${uid}-more-features`"
@@ -503,7 +519,7 @@ async function save(): Promise<void> {
                 :title="String(chip.value)"
                 :aria-pressed="chip.selected"
                 :aria-label="chipLabel(chip.label, chip.count)"
-                @click="toggle(chip)"
+                @click="toggleFeature(chip, 'more')"
               >
                 {{ chip.label }} <span class="n">{{ chip.count }}</span>
               </button>
