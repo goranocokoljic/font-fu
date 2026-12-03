@@ -315,7 +315,16 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   and variants" folded inside it; a chosen feature stays shown while its row is folded. The
   foot holds the result ("N families match", "of M") and two `UiButton`s: "Clear all"
   (secondary) and "Save as smart collection" (primary, the rest of the width); saving turns
-  the buttons into the name field with Cancel and Save. A sample a view cannot show (Letters
+  the buttons into the name field with Cancel and Save. The foot is `UiDrawer`'s `foot` slot
+  (E61.3): it never scrolls, so the body scrolls and the foot never covers the last group, at
+  667 × 467 and at 150 per cent too. The result is the list's own count
+  (`search.resultCount`, the count line's number) against the whole library, a polite
+  `role="status"` that says "Saved “name” as a smart collection." after a save until the next
+  filter change. The foot's Clear all is `aria-disabled` (not `disabled`) while no filter is
+  on, so the focus stays on it after it clears; Save is disabled with its hint while nothing a
+  smart collection can keep is chosen. No text link stays at the drawer's top. `UiButton`'s
+  `variant` gives the two filled looks: `secondary` (outlined on the surface) and `primary`
+  (the text colour filled); every other `UiButton` stays `quiet`. A sample a view cannot show (Letters
   in a catalog, E61.1) is left out of the sample menu; a view mode it cannot show stays in the
   switch, off (E51.4).
 - **Letters (match by letters, board 8, E49):** the letters in the preview field are the

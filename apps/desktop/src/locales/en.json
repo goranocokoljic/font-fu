@@ -1113,15 +1113,23 @@
     "language": "Language",
     "moreLanguages": "{count} more…",
     "fewerLanguages": "Fewer",
-    "clear": "Clear filters",
     "clearAll": "Clear all",
     "clearAllLabel": {
       "one": "Clear all, {count} filter",
       "other": "Clear all {count} filters"
     },
     "clearAllCommand": "Clear all filters",
+    "chosen": {
+      "one": "{count} chosen",
+      "other": "{count} chosen"
+    },
+    "matchVerb": {
+      "one": "matches",
+      "other": "match"
+    },
+    "ofTotal": "of {total}",
     "saveAsSmart": "Save as smart collection",
-    "smartName": "Smart collection name",
+    "smartName": "Name of the smart collection",
     "namePlaceholder": "Name",
     "saveHint": "Choose a filter to save it as a smart collection",
     "saved": "Saved “{name}” as a smart collection.",

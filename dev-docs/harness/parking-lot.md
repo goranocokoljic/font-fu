@@ -702,3 +702,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E61.2 #789] apps/desktop/src/stores/search.ts:449 — `search.clear()` (the no-matches empty state, HomeView.vue:796) is a second clear-every-filter path that leaves the count line's hide-missing switch on, unlike the shared `clearAll`.
 - [E61.2 #789] apps/desktop/src/search/activeFilters.ts:63 — `clearAll` (the drawer's Clear, moved unchanged) calls `setFilters({})`, which also drops the open collection or library view; clearing one chip's worth inside "Clients" leaves the collection.
 - [E60.10 #775] apps/desktop/src/views/FamilyView.vue:184 — `onHeroWheel` reacts only to `e.ctrlKey`; LayoutBlock now also takes ⌘+wheel, so on macOS ⌘+wheel sizes Layout and Studio blocks but not the Family hero.
+
+## 2026-12-03
+
+- [E61.3 #790] apps/desktop/src/components/FilterChips.vue:225 — `save()` does not re-check `savable`: filters cleared from the top line or the palette while the name field is open still save a smart collection from `{}`.
+- [E61.3 #790] apps/desktop/src/stores/search.ts:89 — `resultCount` falls back to the whole library when `hits` is null, also after a failed search with filters on, so the count line and the drawer foot then show the library count.
