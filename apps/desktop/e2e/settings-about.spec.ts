@@ -72,3 +72,26 @@ test('a found version shows "Show version x" on the row, and it opens the dialog
   await updates.getByRole('button', { name: 'Show version 0.1.1' }).click();
   await expect(dialog).toBeVisible();
 });
+
+// E36.2: the privacy line — Font Fu collects no data — and a link that opens PRIVACY.md in the
+// browser through open_url. The browser-mode mock opens it in a new tab; the page is stubbed.
+test('the privacy line says no data is collected; its link opens the policy', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://github.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>PRIVACY.md</title>' }),
+  );
+  await page.goto('/#/settings?section=about');
+  const privacy = page.getByRole('region', { name: 'Privacy' });
+  await expect(privacy).toContainText('Font Fu collects no data.');
+  const link = privacy.getByRole('link', { name: 'Read the privacy policy' });
+  await expect(link).toHaveAttribute(
+    'href',
+    'https://github.com/goranocokoljic/font-manager/blob/main/PRIVACY.md',
+  );
+  await link.focus();
+  const [policy] = await Promise.all([context.waitForEvent('page'), page.keyboard.press('Enter')]);
+  expect(new URL(policy.url()).pathname).toBe('/goranocokoljic/font-manager/blob/main/PRIVACY.md');
+  await expect(page, 'the app stays where it was').toHaveURL(/#\/settings/);
+});

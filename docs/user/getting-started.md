@@ -9,6 +9,14 @@ Font Fu does not copy, move or change your font files. It reads the folders you
 choose and keeps a list of the fonts in them. When you remove a folder from the app,
 the files stay on your disk.
 
+## Your data stays on your computer
+
+Font Fu collects no data about you. It has no account, sends no usage statistics
+and sends no crash reports. It uses the internet only when you ask it to: to check
+for updates, or to use an online catalog. The
+[privacy policy](https://github.com/goranocokoljic/font-manager/blob/main/PRIVACY.md)
+lists every case. Settings → About links to it too.
+
 ## The first start
 
 The first time you open Font Fu, it asks **Where are your fonts?** in place of the

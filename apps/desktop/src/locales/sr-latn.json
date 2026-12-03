@@ -2347,7 +2347,12 @@
       "platformNotes": "Napomene o platformi",
       "noPlatformNotes": "Na ovom sistemu sve radi isto.",
       "tagline": "Besplatan menadžer fontova otvorenog koda za Windows, macOS i Linux.",
-      "api": "API {version}"
+      "api": "API {version}",
+      "privacy": {
+        "title": "Privatnost",
+        "line": "Font Fu ne prikuplja nikakve podatke.",
+        "link": "Pročitaj politiku privatnosti"
+      }
     },
     "lead": {
       "activation": "Kako se ponaša dugme Aktiviraj i šta se dešava sa aktivnim fontovima kad se prozor zatvori.",

@@ -2291,7 +2291,12 @@
       "platformNotes": "Platform notes",
       "noPlatformNotes": "Everything works the same on this system.",
       "tagline": "A free, open-source font manager for Windows, macOS and Linux.",
-      "api": "API {version}"
+      "api": "API {version}",
+      "privacy": {
+        "title": "Privacy",
+        "line": "Font Fu collects no data.",
+        "link": "Read the privacy policy"
+      }
     },
     "lead": {
       "activation": "How the Activate button behaves, and what happens to active fonts when the window closes.",

@@ -1,0 +1,20 @@
+{
+  "id": "a-source-scan-test-must-strip-only-the-inline-test-module-no",
+  "title": "A source-scan test must strip only the inline test module, not cut at the first #[cfg(test)]",
+  "category": "testing",
+  "rule": "When a test scans the repository's Rust sources for something shipped code must not contain (a server address, a forbidden call, a sink), remove only the brace-matched `#[cfg(test)] mod <name> { … }` blocks. Do not cut the file at the first `#[cfg(test)]`: many files put it early on a single item (a `const`, a `use`, a helper fn, a `mod tests;` line), and everything after it is shipped code. Add a self-test with an early single-item `#[cfg(test)]` followed by a match in shipped code, and probe one real file (a match placed deep in a large file must fail the test).",
+  "rationale": "E36.2 (#204): the privacy host and sink scans cut each file at its first `#[cfg(test)]`; files like preview.rs (:384 of 1269), search.rs (:41) and filter.rs (:73) hid most shipped code, so a probe address at preview.rs:518 passed both tests.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    204
+  ],
+  "file_globs": [
+    "crates/*/tests/**/*.rs",
+    "crates/**/src/**/tests.rs",
+    "crates/**/*.rs"
+  ],
+  "first_seen": "2026-12-03T22:05:33.619Z",
+  "last_seen": "2026-12-03T22:05:33.619Z"
+}

@@ -84,6 +84,11 @@ translations were not read by a native speaker. Corrections are welcome: you do 
 to build the app, and [apps/desktop/src/locales](apps/desktop/src/locales/README.md) says
 how to fix a sentence.
 
+## Privacy
+
+Font Fu collects no data: no account, no usage statistics, no crash reports sent.
+[PRIVACY.md](PRIVACY.md) lists every case in which it uses the network.
+
 ## License
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

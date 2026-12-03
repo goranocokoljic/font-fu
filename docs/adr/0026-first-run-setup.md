@@ -67,6 +67,9 @@ one folder; each is a watched source, indexed in place (ADR 0004).
 **Adobe Fonts is left out.** The app cannot download from Adobe Fonts, so the
 setup does not offer it as a catalog.
 
+**Nothing about data.** The setup asks nothing about data collection: Font Fu
+collects none (ADR 0007, "No telemetry at launch"; `PRIVACY.md`).
+
 **Where the rule lives.** The rule is in `fm-core`. The Rust `MockApi` and the
 TypeScript mock each hold a copy (fm-api cannot depend on fm-core), and one
 case table, `fixtures/setup/status-cases.json`, is run against all three, so

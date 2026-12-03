@@ -707,3 +707,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 
 - [E61.3 #790] apps/desktop/src/components/FilterChips.vue:225 — `save()` does not re-check `savable`: filters cleared from the top line or the palette while the name field is open still save a smart collection from `{}`.
 - [E61.3 #790] apps/desktop/src/stores/search.ts:89 — `resultCount` falls back to the whole library when `hits` is null, also after a failed search with filters on, so the count line and the drawer foot then show the library count.
+- [E36.2 #204] apps/desktop/src/components/AdobeFontsNote.vue:54 — `@auxclick` also fires on a right click in Chromium, so a right click on the "Open Adobe Fonts" link opens the browser (the pattern is copied in AboutSettings.vue's privacy link).
+- [E36.2 #204] crates/fm-core/src/catalog/fontshare.rs:7 — Fontshare file URLs are scheme-relative (`//cdn.fontshare.com`) and built at run time, so the privacy host scan sees that host only through a comment; a bare host constant would not be checked.
