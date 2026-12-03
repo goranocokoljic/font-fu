@@ -83,16 +83,70 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The text of a source file without its inline Rust test module: the part
-/// from the first `#[cfg(test)]` on (the modules sit at the end of a file).
+/// The text of a source file without its inline Rust test modules.
 fn shipped_text(path: &Path) -> Option<String> {
     let text = fs::read_to_string(path).ok()?;
-    if path.extension().is_some_and(|e| e == "rs")
-        && let Some(at) = text.find("#[cfg(test)]")
-    {
-        return Some(text[..at].to_owned());
+    if path.extension().is_some_and(|e| e == "rs") {
+        return Some(without_test_modules(&text));
     }
     Some(text)
+}
+
+/// `text` without each `#[cfg(test)] mod <name> { … }` block. Every other
+/// `#[cfg(test)]` item (a `const`, a `use`, a `mod tests;` line) stays, so the
+/// shipped code after it is scanned too. The block ends at its matching brace;
+/// an unbalanced brace in a literal at worst scans more test code, never less
+/// shipped code than the block's own end.
+fn without_test_modules(text: &str) -> String {
+    const ATTR: &str = "#[cfg(test)]";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(ATTR) {
+        out.push_str(&rest[..at]);
+        let after = &rest[at + ATTR.len()..];
+        match test_module_len(after) {
+            Some(len) => rest = &after[len..],
+            None => {
+                out.push_str(ATTR);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The length of `mod <name> { … }` at the start of `text` (after
+/// whitespace), through its closing brace; `None` when `text` does not start
+/// with an inline module.
+fn test_module_len(text: &str) -> Option<usize> {
+    let body = text.trim_start();
+    let name = body.strip_prefix("mod ")?.trim_start();
+    let ident = name
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(name.len());
+    if ident == 0 {
+        return None;
+    }
+    let open = name[ident..].trim_start();
+    if !open.starts_with('{') {
+        return None;
+    }
+    let start = text.len() - open.len();
+    let mut depth = 0usize;
+    for (i, c) in text[start..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some(start + i + 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(text.len())
 }
 
 /// Every shipped source file with its text.
@@ -117,12 +171,15 @@ fn sources() -> Vec<(String, String)> {
         .collect()
 }
 
-/// The hosts of the `http://` and `https://` addresses in `text`. An address
-/// whose host is built at run time (`http://{addr}`) or is an IPv6 literal
-/// has no host here; those are the loopback endpoints and their tests.
+/// The hosts of the web addresses in `text`: `http://`, `https://`, `ws://`,
+/// `wss://`, and a quoted scheme-relative `//host`. An address whose host is
+/// built at run time (`http://{addr}`) or is an IPv6 literal has no host
+/// here; those are the loopback endpoints and their tests.
 fn hosts(text: &str) -> Vec<String> {
     let mut found = Vec::new();
-    for scheme in ["http://", "https://"] {
+    for scheme in [
+        "http://", "https://", "ws://", "wss://", "\"//", "'//", "`//",
+    ] {
         let mut rest = text;
         while let Some(at) = rest.find(scheme) {
             rest = &rest[at + scheme.len()..];
@@ -217,9 +274,36 @@ fn the_host_scan_finds_an_address_and_skips_built_ones() {
         ),
         vec!["localhost", "evil.example.net", "a.b"]
     );
+    assert_eq!(
+        hosts("x = \"//cdn.a.example/f\"; wss://b.example/s // https and //c.d in a comment"),
+        vec!["b.example", "cdn.a.example"]
+    );
     assert!(matches("*.localhost", "ipc.localhost"));
     assert!(!matches("*.localhost", "localhost.evil.com"));
     assert!(!matches("github.com", "github.com.evil.com"));
+}
+
+#[test]
+fn only_inline_test_modules_are_left_out_of_the_scan() {
+    let text = "#[cfg(test)]
+const STYLE: u8 = 1;
+fn shipped() { \"https://kept.example\" }
+                #[cfg(test)]
+mod tests;
+fn more() { \"https://kept2.example\" }
+                #[cfg(test)]
+mod tests {
+    fn t() { let _ = \"https://gone.example\"; }
+}
+                fn after() { \"https://kept3.example\" }
+";
+    let shipped = without_test_modules(text);
+    assert_eq!(
+        hosts(&shipped),
+        vec!["kept.example", "kept2.example", "kept3.example"]
+    );
+    assert!(shipped.contains("const STYLE"));
+    assert!(!shipped.contains("gone.example"));
 }
 
 #[test]
