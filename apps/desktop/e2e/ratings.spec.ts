@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // E60.2 (board 18): the family's stars where the fonts are listed. At the end of the name line
-// in List and Waterfall, at the top end of a Grid card, after the activation state on the
+// in List and Waterfall, at the top start of a Grid card, after the activation state on the
 // family page. A click rates the family, a click on its rating clears it; 1 to 5 and 0 rate the
 // selected families with the focus in a font view.
 const fixture = readFileSync(
@@ -77,7 +77,8 @@ test('rates a family in List, sees it in Grid, Waterfall and on its page, and cl
   await expect(stars(row).locator('.star.on')).toHaveCount(4);
   expect(await geometry(row)).toEqual(atRest);
 
-  // Grid: at the top end of the card, shown at rest.
+  // Grid: at the top start of the card (the chevron and the compare icon have its end), shown
+  // at rest.
   await modeButton(page, 'Grid').click();
   const card = page.locator(`.corner[data-for="${key}"]`).getByTestId('card-rating');
   await expect(card).toBeVisible();
@@ -88,7 +89,24 @@ test('rates a family in List, sees it in Grid, Waterfall and on its page, and cl
     .boundingBox())!;
   const cardStars = (await card.boundingBox())!;
   expect(cardStars.y - cardBox.y).toBeLessThan(40);
-  expect(cardBox.x + cardBox.width - (cardStars.x + cardStars.width)).toBeLessThan(48);
+  expect(cardStars.x - cardBox.x).toBeGreaterThanOrEqual(0);
+  expect(cardStars.x - cardBox.x).toBeLessThan(24);
+  // The filled stars are in the accent, and the five are close together.
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--fm-accent)';
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+  expect(
+    await card
+      .locator('.star.on .glyph')
+      .first()
+      .evaluate((g) => getComputedStyle(g).fill),
+  ).toBe(accent);
+  expect(cardStars.width).toBe(90);
 
   // Waterfall: the end of the block's name line.
   await modeButton(page, 'Waterfall').click();

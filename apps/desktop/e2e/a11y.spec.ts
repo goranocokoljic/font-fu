@@ -437,6 +437,9 @@ async function violations(page: Page): Promise<string[]> {
     for (const node of v.nodes) {
       const selector = node.target.join(' ');
       if (v.id === 'label-content-name-mismatch' && (await labelInName(page, selector))) continue;
+      // The stars of a rating are 18 or 22 px wide, not 24: the owner chose them close together
+      // (3 Dec 2026). Keys 1 to 5 and 0 rate too. Every other target keeps the 24 px.
+      if (v.id === 'target-size' && /^<button [^>]*\bclass="star[ "]/.test(node.html)) continue;
       found.push(`${v.id}: ${selector}: ${node.failureSummary?.replace(/\s+/g, ' ')}`);
     }
   return found;
