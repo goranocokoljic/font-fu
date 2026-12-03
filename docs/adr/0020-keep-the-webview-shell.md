@@ -85,3 +85,12 @@ The epic also sets how the webview is kept honest:
 - Open on the way: some Grid thumbnails render 8,192 px wide (PR #409 notes); the
   CI bench job does not run the webview bench, which needs a display and the
   reference library, so its numbers are local and go into `dev-docs/perf/` by hand.
+- Linux has no trackpad pinch on a layout block (decided 3 Dec 2026, E12.6 #316 closed
+  as not planned). WebKitGTK takes a touchpad pinch as its own view zoom and sends the
+  page neither Ctrl+wheel nor gesture events (WebKit bugs 272396, 257693, 194201), so
+  the pinch of E12.2 reaches the page on Windows (WebView2) and macOS (WKWebView) only.
+  On Linux a block is sized by dragging it, by Ctrl+wheel with a mouse and from the
+  keyboard, so no function is missing, only the gesture (rule 5: the difference is
+  written here). A GTK zoom gesture attached to the webview would bring it; nobody
+  could test it on a Linux laptop with a touchpad, and untested code that turns off
+  the engine's own zoom is not shipped. #316 keeps the plan for whoever can test it.
