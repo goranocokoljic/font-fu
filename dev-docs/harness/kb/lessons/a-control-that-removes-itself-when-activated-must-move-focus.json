@@ -6,17 +6,19 @@
   "rationale": "E50.9 (#580): 'stop' in the glyph popover and the compare chip's × unmounted themselves; focus fell to body, so Escape no longer closed the popover and Tab restarted at the top.",
   "severity": "must",
   "status": "active",
-  "occurrences": 3,
+  "occurrences": 4,
   "source_issues": [
     580,
     699,
-    774
+    774,
+    791
   ],
   "file_globs": [
     "apps/desktop/src/**/*.vue",
     "apps/desktop/e2e/**/*.spec.ts",
-    "apps/desktop/src/components/**/*.test.ts"
+    "apps/desktop/src/components/**/*.test.ts",
+    "apps/desktop/src/components/**/*.vue"
   ],
   "first_seen": "2026-11-15T09:39:34.653Z",
-  "last_seen": "2026-12-01T22:49:01.552Z"
+  "last_seen": "2026-12-03T04:48:31.120Z"
 }

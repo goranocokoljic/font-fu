@@ -92,6 +92,11 @@ your team, read [Shared libraries](shared-libraries.md).
   (for example `đ` for Serbian) is left out. When you look for fonts that cover a text
   you paste, a font that lacks up to 5 of its characters is still shown, with the
   characters it lacks.
+- To find fonts with an OpenType feature, open **Filters** and click **Features** at
+  the end. It is folded at first. Under it are the named features, for example small
+  capitals, and then **Stylistic sets and variants**, which also folds. Font Fu keeps
+  each fold open or closed until you change it. A folded row says how many features
+  you chose, and the features you chose stay shown under it.
 - The list shows a preview of each font. Change the preview text and size above the
   list.
 - Some fonts look small or large at the same size. Set **Auto size** to **x-height**
