@@ -24,6 +24,13 @@ const options = computed<SegmentOption<InterfaceSize>[]>(() =>
 const factorOf = (size: string) => choices.value.find((c) => c.size === size)?.factor ?? 1;
 const current = computed<InterfaceSize>(() => store.settings?.interfaceSize ?? 'default');
 
+/** The segment that last had the focus, so a reflow gives it back to where the user was. */
+const lastFocused = ref<string | null>(null);
+function noteFocus(e: FocusEvent): void {
+  const value = (e.target as HTMLElement | null)?.dataset?.value;
+  if (value) lastFocused.value = value;
+}
+
 /**
  * Saves the size. The page reflows at the new size (the webview's zoom changes the viewport),
  * so the chosen segment gets the focus back if it lost it: after the next frames and once more
@@ -35,8 +42,15 @@ async function choose(size: InterfaceSize): Promise<void> {
   if (!saved) return;
   await nextTick();
   const settle = () => {
-    const seg = root.value?.querySelector<HTMLElement>(`button[data-value="${CSS.escape(size)}"]`);
-    if (seg && document.activeElement !== seg) seg.focus({ preventScroll: true });
+    // Only focus that was lost comes back, and to the segment the user was last on: one who
+    // moved on (Shift+Tab to another size, a field of the step) keeps where they went, so a
+    // late reflow never puts them back on the size they chose.
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected;
+    if (!lost) return;
+    const value = lastFocused.value ?? size;
+    const seg = root.value?.querySelector<HTMLElement>(`button[data-value="${CSS.escape(value)}"]`);
+    seg?.focus({ preventScroll: true });
   };
   requestAnimationFrame(() => requestAnimationFrame(settle));
   window.addEventListener('resize', settle, { once: true });
@@ -45,7 +59,7 @@ async function choose(size: InterfaceSize): Promise<void> {
 </script>
 
 <template>
-  <div v-if="options.length" ref="root" class="size" data-testid="setup-size">
+  <div v-if="options.length" ref="root" class="size" data-testid="setup-size" @focusin="noteFocus">
     <UiSegmentedControl
       :model-value="current"
       :options="options"
