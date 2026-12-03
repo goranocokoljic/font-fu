@@ -79,7 +79,7 @@ test('the filter drawer shows counts and filters the list', async ({ page }) => 
   const serbian = chips.getByRole('button', { name: 'Remove filter Serbian (Cyrillic)' });
   await expect(serbian).toBeVisible();
 
-  await facets.getByRole('button', { name: 'Clear filters' }).click();
+  await facets.getByRole('button', { name: 'Clear all', exact: true }).click();
   await expect.poll(() => names(page)).toHaveLength(5);
   await expect(serbian).toBeHidden();
 });
@@ -158,7 +158,7 @@ test('a chip set is saved as a smart collection', async ({ page }) => {
     .getByRole('button', { name: /^Static/ })
     .click();
   await chips.getByRole('button', { name: 'Save as smart collection' }).click();
-  const name = chips.getByRole('textbox', { name: 'Smart collection name' });
+  const name = chips.getByRole('textbox', { name: 'Name of the smart collection' });
   await expect(name).toBeFocused();
   await name.fill('Static fonts');
   await page.keyboard.press('Enter');
@@ -196,7 +196,7 @@ test('two chips saved as a smart collection list the same families from the side
   const narrowed = await familyCount(page);
   const button = chips.getByRole('button', { name: 'Save as smart collection' });
   await button.click();
-  const name = chips.getByRole('textbox', { name: 'Smart collection name' });
+  const name = chips.getByRole('textbox', { name: 'Name of the smart collection' });
   await expect(name).toBeFocused();
   // Escape cancels and gives focus back to the button.
   await name.fill('Never saved');
@@ -209,7 +209,7 @@ test('two chips saved as a smart collection list the same families from the side
   await expect(chips.getByRole('status')).toHaveText('Saved “Static picks” as a smart collection.');
   await expect(button).toBeFocused();
   // With the chips let go, the collection from the sidebar lists what they gave.
-  await chips.getByRole('button', { name: 'Clear filters' }).click();
+  await chips.getByRole('button', { name: 'Clear all', exact: true }).click();
   await expect.poll(() => familyCount(page)).toBe(all);
   // The drawer lies over the sidebar.
   await chips.getByRole('button', { name: 'Close' }).click();

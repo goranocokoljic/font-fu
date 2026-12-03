@@ -527,6 +527,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await violations(page), 'top line with Clear all').toEqual([]);
     });
 
+    test('the filters drawer with its foot, and naming a smart collection (E61.3)', async ({
+      page,
+    }) => {
+      await open(page);
+      await expect(page.getByRole('treeitem').first()).toBeVisible();
+      await inTheme(page);
+      const bar = page.locator('header.toolbar').getByRole('region', { name: 'Filters' });
+      await bar.getByRole('button', { name: /^Filters/ }).click();
+      const drawer = page.getByRole('dialog', { name: 'Filter options' });
+      expect(await violations(page), 'drawer, nothing chosen').toEqual([]);
+      await drawer
+        .getByRole('group', { name: 'Class' })
+        .getByRole('button', { name: /^Sans serif/ })
+        .click();
+      await expect(drawer.locator('.head .note')).toHaveText('1 chosen');
+      expect(await violations(page), 'drawer, a filter on').toEqual([]);
+      await drawer.getByRole('button', { name: 'Save as smart collection' }).click();
+      await expect(
+        drawer.getByRole('textbox', { name: 'Name of the smart collection' }),
+      ).toBeFocused();
+      expect(await violations(page), 'naming the smart collection').toEqual([]);
+    });
+
     test('the command palette and Quick look', async ({ page }) => {
       await open(page);
       await page.getByRole('treeitem').first().click();

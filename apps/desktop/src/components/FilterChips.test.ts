@@ -34,7 +34,9 @@ async function mountChips(filters: Filters = {}) {
 
 const saveButton = (w: VueWrapper) =>
   w.findAll('button').find((b) => b.text() === 'Save as smart collection');
-const nameField = (w: VueWrapper) => w.find('input[aria-label="Smart collection name"]');
+const nameField = (w: VueWrapper) => w.find('form.save input.name');
+/** The drawer foot's Clear all (E61.3), not the top line's. */
+const footClear = (w: VueWrapper) => w.get('[data-testid="drawer-clear-all"]');
 
 async function saveAs(w: VueWrapper, name: string) {
   await saveButton(w)!.trigger('click');
@@ -133,7 +135,7 @@ describe('the filter bar', () => {
       'Remove filter TTF',
     ]);
     expect(w.get('.row').text()).not.toContain('Save as smart collection');
-    expect(w.get('.actions').text()).toContain('Save as smart collection');
+    expect(w.get('.foot').text()).toContain('Save as smart collection');
   });
 
   it('has no badge with no filter', async () => {
@@ -208,10 +210,7 @@ describe('glyph-trait chips (E49.6)', () => {
     const groups = w.findAll('.facet h3').map((h) => h.text());
     expect(groups.length).toBeGreaterThan(0);
     expect(groups.some((g) => /letter|shape/i.test(g))).toBe(false);
-    await w
-      .findAll('button.link')
-      .find((b) => b.text() === 'Clear filters')!
-      .trigger('click');
+    await footClear(w).trigger('click');
     await flushPromises();
     expect(search.traits).toEqual([]);
   });
@@ -234,10 +233,7 @@ describe('the foundry chip (E50.12)', () => {
 
     search.setFoundry('rsms');
     await flushPromises();
-    await w
-      .findAll('button')
-      .find((b) => b.text() === 'Clear filters')!
-      .trigger('click');
+    await footClear(w).trigger('click');
     await flushPromises();
     expect(search.foundry).toBeNull();
   });
@@ -324,5 +320,121 @@ describe('the palette command Clear all filters (E61.2)', () => {
     w.unmount();
     wrapper = undefined;
     expect(item()).toBeUndefined();
+  });
+});
+
+describe('the filters drawer (E61.3, board 20)', () => {
+  it('is 344 px wide; its head reads Filters, then "N chosen" while a filter is on', async () => {
+    const w = await mountChips({ slant: 'italic', formats: ['ttf'] });
+    const drawer = w.get('aside.drawer');
+    expect(drawer.attributes('aria-label')).toBe('Filter options');
+    expect((drawer.element as HTMLElement).style.width).toBe('344px');
+    expect(w.get('.head h2').text()).toBe('Filters');
+    expect(w.get('.head .note').text()).toBe('2 chosen');
+    useSearchStore().setFilters({});
+    await flushPromises();
+    expect(w.find('.head .note').exists()).toBe(false);
+  });
+
+  it('says "N chosen" at the end of a group\'s label line, only for a group with a filter on', async () => {
+    const w = await mountChips({ slant: 'italic', supports: { kind: 'languages', codes: ['pl'] } });
+    const line = (name: string) =>
+      w.findAll('.facet').find((f) => f.attributes('aria-label') === name)!;
+    expect(line('Slant').get('.label-line .chosen').text()).toBe('1 chosen');
+    expect(line('Languages').get('.label-line .chosen').text()).toBe('1 chosen');
+    useSearchStore().setFilters({ supports: { kind: 'languages', codes: ['pl'] } });
+    await flushPromises();
+    expect(line('Slant').get('.label-line .chosen').text()).toBe('');
+    expect(line('Languages').get('.label-line .chosen').text()).toBe('1 chosen');
+  });
+
+  it('keeps the actions in the foot, none at the top of the body', async () => {
+    const w = await mountChips({ slant: 'italic' });
+    expect(w.find('.body .actions').exists()).toBe(false);
+    expect(w.get('.body').text()).not.toContain('Save as smart collection');
+    expect(w.get('.body').text()).not.toContain('Clear');
+    const buttons = w.get('.foot .buttons').findAll('button');
+    expect(buttons.map((b) => b.text())).toEqual(['Clear all', 'Save as smart collection']);
+    expect(buttons[0]!.classes()).toContain('variant-secondary');
+    expect(buttons[1]!.classes()).toContain('variant-primary');
+  });
+
+  it('shows the result from the list\'s own count, "of M" at its end, and follows every change', async () => {
+    const w = await mountChips();
+    const search = useSearchStore();
+    const all = useLibraryStore().families.length;
+    const result = w.get('[data-testid="drawer-result"]');
+    expect(result.attributes('role')).toBe('status');
+    expect(result.get('b').text()).toBe(`${all} families`);
+    expect(result.get('.of').text()).toBe(`of ${all}`);
+    search.setFilters({ slant: 'italic' });
+    await flushPromises();
+    expect(search.resultCount).toBe(search.total);
+    expect(search.resultCount).toBeLessThan(all);
+    await flushPromises();
+    const live = w.get('[data-testid="drawer-result"]');
+    expect(live.text()).toContain(
+      `${search.resultCount} ${search.resultCount === 1 ? 'family matches' : 'families match'}`,
+    );
+    expect(live.get('.of').text()).toBe(`of ${all}`);
+  });
+
+  it('Clear all in the foot is aria-disabled with no filter and clears every filter', async () => {
+    const w = await mountChips();
+    const search = useSearchStore();
+    expect(footClear(w).attributes('aria-disabled')).toBe('true');
+    const spy = vi.spyOn(search, 'setFilters');
+    await footClear(w).trigger('click');
+    expect(spy).not.toHaveBeenCalled();
+    search.setFilters({ slant: 'italic' });
+    search.setFoundry('rsms');
+    await flushPromises();
+    expect(footClear(w).attributes('aria-disabled')).toBeUndefined();
+    await footClear(w).trigger('click');
+    await flushPromises();
+    expect(search.filters).toEqual({});
+    expect(search.foundry).toBeNull();
+    // aria-disabled, not disabled: the focus can stay on it (the e2e spec checks the focus).
+    expect(footClear(w).attributes('aria-disabled')).toBe('true');
+    expect(footClear(w).attributes('disabled')).toBeUndefined();
+  });
+
+  it('turns the buttons into the labelled name field with Cancel and Save, and Enter saves', async () => {
+    const w = await mountChips({ slant: 'italic' });
+    await saveButton(w)!.trigger('click');
+    await flushPromises();
+    expect(w.find('.foot > .buttons').exists()).toBe(false);
+    const form = w.get('.foot form.save');
+    const label = form.get('label');
+    expect(label.text()).toBe('Name of the smart collection');
+    expect(label.attributes('for')).toBe(nameField(w).attributes('id'));
+    expect(form.findAll('.buttons button').map((b) => b.text())).toEqual(['Cancel', 'Save']);
+    expect(form.get('.buttons button.variant-primary').attributes('type')).toBe('submit');
+    await nameField(w).setValue('Italics');
+    await nameField(w).trigger('keydown', { key: 'Enter' });
+    await w.get('form.save').trigger('submit');
+    await flushPromises();
+    expect(w.get('[data-testid="drawer-result"]').text()).toBe(
+      'Saved “Italics” as a smart collection.',
+    );
+    // The next change of the filters brings the count back.
+    useSearchStore().setFilters({ slant: 'upright' });
+    await flushPromises();
+    expect(w.get('[data-testid="drawer-result"]').text()).toContain('of ');
+  });
+
+  it('Cancel closes the name field without saving', async () => {
+    const w = await mountChips({ slant: 'italic' });
+    const create = vi.spyOn(client, 'createCollection');
+    await saveButton(w)!.trigger('click');
+    await flushPromises();
+    await w
+      .findAll('form.save button')
+      .find((b) => b.text() === 'Cancel')!
+      .trigger('click');
+    await flushPromises();
+    expect(nameField(w).exists()).toBe(false);
+    expect(document.activeElement).toBe(saveButton(w)!.element);
+    expect(create).not.toHaveBeenCalled();
   });
 });

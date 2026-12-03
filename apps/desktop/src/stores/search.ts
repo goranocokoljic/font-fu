@@ -82,6 +82,11 @@ export const useSearchStore = defineStore('search', () => {
   const hits = shallowRef<FamilyHit[] | null>(null);
   const counts = shallowRef<FilterCounts>({});
   const total = ref(0);
+  /**
+   * How many families the list shows (E61.3): the search's total while one runs, else the
+   * whole library. The count line and the filter drawer's result read this one number.
+   */
+  const resultCount = computed(() => (hits.value ? total.value : library.families.length));
   const error = ref<ApiError | null>(null);
   const languages = shallowRef<LanguagePreset[]>([]);
   /** The text the count line checks the results against (E43.1); empty for none. */
@@ -507,6 +512,7 @@ export const useSearchStore = defineStore('search', () => {
     hits,
     counts,
     total,
+    resultCount,
     error,
     languages,
     coverText,

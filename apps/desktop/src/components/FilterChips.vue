@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue';
 import type { ApiError } from '../api/types';
 import { formatNumber, t } from '../i18n';
 import { useActiveFilters } from '../search/activeFilters';
@@ -16,9 +25,11 @@ import { LANGUAGES_SHOWN } from '../search/languages';
 import { traitChipTail, traitLineLabel, type TraitChip } from '../search/traits';
 import { useActions } from '../stores/commands';
 import { useCollectionsStore } from '../stores/collections';
+import { useLibraryStore } from '../stores/library';
 import { ALL_FONTS_VIEW, usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
 import UiBadge from './ui/UiBadge.vue';
+import UiButton from './ui/UiButton.vue';
 import UiChevron from './ui/UiChevron.vue';
 import UiDrawer from './ui/UiDrawer.vue';
 import ErrorText from './ErrorText.vue';
@@ -26,6 +37,8 @@ import ErrorText from './ErrorText.vue';
 const search = useSearchStore();
 const collections = useCollectionsStore();
 const preview = usePreviewStore();
+const library = useLibraryStore();
+const uid = useId();
 const {
   groups,
   languages,
@@ -105,6 +118,9 @@ const featureSets = computed(() =>
   ].filter((set) => set.chips.length),
 );
 const activeCount = computed(() => labels.value.length);
+/** "3 chosen" after a title or a group's label; empty with none chosen. */
+const chosenNote = (n: number) => (n ? t('chips.chosen', { count: n }) : '');
+const chosenIn = (chips: readonly Chip[]) => chips.filter((c) => c.selected).length;
 /** A smart collection needs a chosen filter; the open collection alone is none. */
 const savable = computed(() => hasChosenFilters(search.filters));
 
@@ -180,7 +196,14 @@ const name = ref('');
 const saved = ref('');
 const saveError = ref<ApiError | null>(null);
 const nameInput = ref<HTMLInputElement | null>(null);
-const saveButton = ref<HTMLButtonElement | null>(null);
+const saveButton = ref<ComponentPublicInstance | null>(null);
+// The result line says what was saved until a filter changes.
+watch(labels, () => (saved.value = ''));
+
+/** The foot's Clear all: aria-disabled, not disabled, so the focus stays on it. */
+function clearFromFoot(): void {
+  if (filtering.value) clearAll();
+}
 
 async function startSave(): Promise<void> {
   naming.value = true;
@@ -196,7 +219,7 @@ async function endSave(): Promise<void> {
   saveError.value = null;
   name.value = '';
   await nextTick();
-  saveButton.value?.focus();
+  (saveButton.value?.$el as HTMLElement | undefined)?.focus();
 }
 
 async function save(): Promise<void> {
@@ -357,49 +380,12 @@ async function save(): Promise<void> {
     <UiDrawer
       :open="drawerOpen"
       :label="t('chips.options')"
+      :heading="t('chips.filters')"
+      :note="chosenNote(activeCount)"
+      :width="344"
       :anchor="bar"
       @close="drawerOpen = false"
     >
-      <div class="actions">
-        <button v-if="filtering" type="button" class="link" @click="clearAll">
-          {{ t('chips.clear') }}
-        </button>
-        <form
-          v-if="naming"
-          class="save"
-          :aria-label="t('chips.saveAsSmart')"
-          @submit.prevent="save"
-          @keydown.esc.prevent.stop="endSave"
-        >
-          <input
-            ref="nameInput"
-            v-model="name"
-            class="name"
-            :aria-label="t('chips.smartName')"
-            :placeholder="t('chips.namePlaceholder')"
-            :aria-invalid="saveError ? 'true' : undefined"
-            :aria-describedby="saveError ? 'fm-save-smart-error' : undefined"
-            @input="saveError = null"
-          />
-          <button type="submit" class="chip">{{ t('common.save') }}</button>
-          <button type="button" class="chip" @click="endSave">{{ t('common.cancel') }}</button>
-          <p v-if="saveError" id="fm-save-smart-error" role="alert" class="error">
-            <ErrorText :error="saveError" />
-          </p>
-        </form>
-        <button
-          v-else
-          ref="saveButton"
-          type="button"
-          class="link"
-          :disabled="!savable"
-          :title="savable ? undefined : t('chips.saveHint')"
-          @click="startSave"
-        >
-          {{ t('chips.saveAsSmart') }}
-        </button>
-        <p class="note" role="status">{{ saved ? t('chips.saved', { name: saved }) : '' }}</p>
-      </div>
       <template v-for="g in drawerFacets" :key="g.facet">
         <div
           v-if="g.facet === 'language'"
@@ -407,7 +393,10 @@ async function save(): Promise<void> {
           role="group"
           :aria-label="t('chips.languages')"
         >
-          <h3 class="label" aria-hidden="true">{{ t('chips.language') }}</h3>
+          <div class="label-line" aria-hidden="true">
+            <h3 class="label">{{ t('chips.language') }}</h3>
+            <span class="chosen">{{ chosenNote(languages.length) }}</span>
+          </div>
           <div class="chipset">
             <button
               v-for="l in shownLanguages"
@@ -422,7 +411,7 @@ async function save(): Promise<void> {
             <button
               v-if="search.languages.length > LANGUAGES_SHOWN"
               type="button"
-              class="chip more"
+              class="more"
               :aria-expanded="allLanguages"
               @click="allLanguages = !allLanguages"
             >
@@ -435,7 +424,10 @@ async function save(): Promise<void> {
           </div>
         </div>
         <div v-else class="facet" role="group" :aria-label="g.label">
-          <h3 class="label" aria-hidden="true">{{ g.label }}</h3>
+          <div class="label-line" aria-hidden="true">
+            <h3 class="label">{{ g.label }}</h3>
+            <span class="chosen">{{ chosenNote(chosenIn(g.chips)) }}</span>
+          </div>
           <div class="chipset">
             <button
               v-for="chip in g.chips"
@@ -452,9 +444,10 @@ async function save(): Promise<void> {
         </div>
       </template>
       <div v-if="featureGroup" class="facet" role="group" :aria-label="featureGroup.label">
-        <h3 v-if="commonFeatures.length" class="label" aria-hidden="true">
-          {{ featureGroup.label }}
-        </h3>
+        <div v-if="commonFeatures.length" class="label-line" aria-hidden="true">
+          <h3 class="label">{{ featureGroup.label }}</h3>
+          <span class="chosen">{{ chosenNote(chosenIn(featureGroup.chips)) }}</span>
+        </div>
         <template v-for="set in featureSets" :key="set.key">
           <button
             v-if="set.key === 'other'"
@@ -482,6 +475,75 @@ async function save(): Promise<void> {
           </div>
         </template>
       </div>
+      <template #foot>
+        <!-- The result, from the list's own count; after a save, what was saved. -->
+        <p class="result" role="status" data-testid="drawer-result">
+          <template v-if="saved">{{ t('chips.saved', { name: saved }) }}</template>
+          <template v-else>
+            <span
+              ><b>{{ t('chips.families', { count: search.resultCount }) }}</b>
+              {{ t('chips.matchVerb', { count: search.resultCount }) }}</span
+            >
+            <span class="of">{{
+              t('chips.ofTotal', { total: formatNumber(library.families.length) })
+            }}</span>
+          </template>
+        </p>
+        <form
+          v-if="naming"
+          class="save"
+          :aria-label="t('chips.saveAsSmart')"
+          @submit.prevent="save"
+          @keydown.esc.prevent.stop="endSave"
+        >
+          <label class="name-label" :for="`${uid}-name`">{{ t('chips.smartName') }}</label>
+          <input
+            :id="`${uid}-name`"
+            ref="nameInput"
+            v-model="name"
+            class="name"
+            :placeholder="t('chips.namePlaceholder')"
+            :aria-invalid="saveError ? 'true' : undefined"
+            :aria-describedby="saveError ? `${uid}-error` : undefined"
+            @input="saveError = null"
+          />
+          <p v-if="saveError" :id="`${uid}-error`" role="alert" class="error">
+            <ErrorText :error="saveError" />
+          </p>
+          <div class="buttons">
+            <UiButton variant="secondary" @click="endSave">{{ t('common.cancel') }}</UiButton>
+            <UiButton variant="primary" type="submit" class="grow">{{ t('common.save') }}</UiButton>
+          </div>
+        </form>
+        <div v-else class="buttons">
+          <UiButton
+            variant="secondary"
+            data-testid="drawer-clear-all"
+            :aria-disabled="filtering ? undefined : 'true'"
+            @click="clearFromFoot"
+            >{{ t('chips.clearAll') }}</UiButton
+          >
+          <UiButton
+            ref="saveButton"
+            variant="primary"
+            class="grow"
+            :disabled="!savable"
+            :title="savable ? undefined : t('chips.saveHint')"
+            @click="startSave"
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path
+                d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+                stroke-linejoin="round"
+              />
+            </svg>
+            {{ t('chips.saveAsSmart') }}
+          </UiButton>
+        </div>
+      </template>
     </UiDrawer>
   </section>
 </template>
@@ -522,35 +584,49 @@ async function save(): Promise<void> {
   position: absolute;
   visibility: hidden;
 }
-.actions {
+.label-line {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--fm-space-2);
-  margin-bottom: var(--fm-space-4);
+  margin: 0 0 var(--fm-space-2);
+}
+.chosen {
+  font-size: var(--fm-text-xs);
+  font-variant-numeric: tabular-nums;
 }
 .label {
-  margin: 0 0 var(--fm-space-2);
+  margin: 0;
   color: var(--fm-muted);
   font-size: var(--fm-text-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+/* Each group under a hairline, the first one excepted. */
 .facet {
-  margin-bottom: var(--fm-space-4);
+  padding-block: var(--fm-space-4);
+}
+.facet:first-child {
+  padding-top: 0;
+}
+.facet + .facet {
+  border-top: 1px solid var(--fm-border);
 }
 .chipset {
   display: flex;
   flex-wrap: wrap;
   gap: var(--fm-space-1);
 }
+/* "N more…" of Language: a quiet text button after the chips. */
 .more {
+  height: 28px;
+  padding: 0 var(--fm-space-2);
   border-color: transparent;
   color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
 }
-.chip,
-.name {
+.chip {
   padding: 2px 8px;
   border: 1px solid var(--fm-border-strong);
   border-radius: var(--fm-radius-md);
@@ -559,9 +635,14 @@ async function save(): Promise<void> {
   font: inherit;
   font-size: var(--fm-text-sm);
 }
-.name {
-  width: 140px;
-  border-color: var(--fm-control-border);
+/* The drawer's chips are pills of one height (board 20). */
+.chipset .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fm-space-1);
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
 }
 .chip[aria-pressed='true'] {
   border-color: var(--fm-accent);
@@ -599,19 +680,6 @@ async function save(): Promise<void> {
   text-underline-offset: 2px;
   white-space: nowrap;
 }
-.link {
-  padding: 2px 4px;
-  border-color: transparent;
-  color: var(--fm-muted);
-  font-size: var(--fm-text-sm);
-}
-.link:hover:not(:disabled) {
-  color: inherit;
-}
-.link:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 .expander {
   display: inline-flex;
   align-items: center;
@@ -632,25 +700,49 @@ async function save(): Promise<void> {
 .chip[aria-pressed='true'] .n {
   color: inherit;
 }
+.result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fm-space-2);
+  margin: 0 0 var(--fm-space-3);
+  color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.result b {
+  color: var(--fm-fg);
+  font-weight: 600;
+}
+.of {
+  flex: none;
+}
+.buttons {
+  display: flex;
+  gap: var(--fm-space-2);
+}
+/* Save takes the rest of the width. */
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .save {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
+  flex-direction: column;
+  gap: var(--fm-space-2);
   margin: 0;
 }
-.note:empty {
-  display: none;
-}
-.note,
-.error {
-  margin: 0;
+.name-label {
+  color: var(--fm-muted);
   font-size: var(--fm-text-sm);
 }
-.note {
-  color: var(--fm-muted);
+.name {
+  width: 100%;
+  height: 32px;
 }
 .error {
+  margin: 0;
   color: var(--fm-danger);
+  font-size: var(--fm-text-sm);
 }
 </style>

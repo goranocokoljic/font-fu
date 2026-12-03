@@ -43,7 +43,7 @@ const selectedName = computed(() => {
   if (!row) return '';
   return row.kind === 'family' ? row.family.name : `${row.family.name} ${styleName(row)}`;
 });
-const familyCount = computed(() => (search.hits ? search.total : fontList.families.length));
+const familyCount = computed(() => search.resultCount);
 /** Nothing to count before the first answer, or in an empty library (its empty state says so). */
 const shown = computed(() => search.hits !== null || fontList.families.length > 0);
 

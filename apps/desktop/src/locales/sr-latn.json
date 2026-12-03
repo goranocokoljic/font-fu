@@ -1125,7 +1125,6 @@
     "language": "Jezik",
     "moreLanguages": "Još {count}…",
     "fewerLanguages": "Manje",
-    "clear": "Obriši filtere",
     "clearAll": "Obriši sve",
     "clearAllLabel": {
       "one": "Obriši sve, {count} filter",
@@ -1133,6 +1132,17 @@
       "other": "Obriši sve, {count} filtera"
     },
     "clearAllCommand": "Obriši sve filtere",
+    "chosen": {
+      "one": "{count} izabran",
+      "few": "{count} izabrana",
+      "other": "{count} izabranih"
+    },
+    "matchVerb": {
+      "one": "odgovara",
+      "few": "odgovaraju",
+      "other": "odgovara"
+    },
+    "ofTotal": "od {total}",
     "saveAsSmart": "Sačuvaj kao pametnu kolekciju",
     "smartName": "Naziv pametne kolekcije",
     "namePlaceholder": "Naziv",

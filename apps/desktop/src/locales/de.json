@@ -1113,13 +1113,21 @@
     "language": "Sprache",
     "moreLanguages": "{count} weitere…",
     "fewerLanguages": "Weniger",
-    "clear": "Filter zurücksetzen",
     "clearAll": "Alle löschen",
     "clearAllLabel": {
       "one": "Alle löschen, {count} Filter",
       "other": "Alle löschen, {count} Filter"
     },
     "clearAllCommand": "Alle Filter löschen",
+    "chosen": {
+      "one": "{count} gewählt",
+      "other": "{count} gewählt"
+    },
+    "matchVerb": {
+      "one": "passt",
+      "other": "passen"
+    },
+    "ofTotal": "von {total}",
     "saveAsSmart": "Als intelligente Sammlung speichern",
     "smartName": "Name der intelligenten Sammlung",
     "namePlaceholder": "Name",

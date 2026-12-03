@@ -1125,7 +1125,6 @@
     "language": "Idioma",
     "moreLanguages": "{count} más…",
     "fewerLanguages": "Menos",
-    "clear": "Borrar filtros",
     "clearAll": "Borrar todo",
     "clearAllLabel": {
       "one": "Borrar todo, {count} filtro",
@@ -1133,6 +1132,17 @@
       "other": "Borrar todo, {count} filtros"
     },
     "clearAllCommand": "Borrar todos los filtros",
+    "chosen": {
+      "one": "{count} elegido",
+      "many": "{count} elegidos",
+      "other": "{count} elegidos"
+    },
+    "matchVerb": {
+      "one": "coincide",
+      "many": "coinciden",
+      "other": "coinciden"
+    },
+    "ofTotal": "de {total}",
     "saveAsSmart": "Guardar como colección inteligente",
     "smartName": "Nombre de la colección inteligente",
     "namePlaceholder": "Nombre",
