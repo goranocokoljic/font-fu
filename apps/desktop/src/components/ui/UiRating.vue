@@ -13,14 +13,16 @@ const groupLabels = computed(() => [
 
 <script setup lang="ts">
 // The one rating control of the app (E60.2, board 18): five stars drawn from `value`, filled
-// in the text colour and empty in the quiet one, never the accent. A click on a star emits
+// in the accent and empty in the quiet colour (the owner, 3 Dec 2026: the board's text colour
+// was not followed), close together in every view. A click on a star emits
 // `rate` with its number; a click on the rating the font already has emits 0 (clear). It is one
 // group for a screen reader ("Rated 4 of 5", "Not rated"); each star is a button named "4 stars",
 // pressed when it is the rating. The stars are parts of one control, like the segments of
 // UiSegmentedControl, so they are buttons of their own, not UiIconButtons (iconButtons.test.ts).
 //
 // `size="sm"` is the lists' size (List, Waterfall, the list beside the Layout pane, a Grid
-// card): a 13 px star in a 24 × 24 target (WCAG 2.5.8), and the control takes no height in
+// card): a 13 px star in an 18 × 24 target (narrower than WCAG 2.5.8 asks: the owner chose the
+// stars close together; keys 1 to 5 rate too), and the control takes no height in
 // its line, so a row is as high and its preview where it is with or without stars. A list row
 // passes `tabindex="-1"` through `focusable`: the list is one Tab stop and keys 1 to 5 rate.
 //
@@ -110,7 +112,9 @@ function choose(n: number): void {
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  inline-size: 28px;
+  inline-size: 22px;
+  /* Narrower than the 24 px every button starts from (theme.css): the stars sit close. */
+  min-inline-size: 0;
   block-size: 28px;
   padding: 0;
   border: 0;
@@ -120,15 +124,20 @@ function choose(n: number): void {
   cursor: pointer;
 }
 .sm .star {
-  inline-size: 24px;
+  inline-size: 18px;
   block-size: 24px;
 }
 .sm .glyph {
   width: 13px;
   height: 13px;
 }
-.star.on,
 .star:hover {
   color: var(--fm-fg);
+}
+/* A filled star is a mark, not text: the accent paints the glyph (3:1 is its bar), and the
+   button keeps a text colour (contrast.test.ts: the accent is never a text colour). */
+.star.on .glyph {
+  fill: var(--fm-accent);
+  stroke: var(--fm-accent);
 }
 </style>

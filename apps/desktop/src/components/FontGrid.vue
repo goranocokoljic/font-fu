@@ -846,30 +846,32 @@ function onToggle(row: ListRow): void {
           :data-for="item.row.key"
           :style="cardStyle(item.index)"
         >
-          <div v-if="likeLetters(item).length" class="card-likes" data-testid="card-likes">
-            <button
-              v-for="glyph in likeLetters(item)"
-              :key="glyph"
-              type="button"
-              class="like-letter"
-              data-testid="card-like"
-              tabindex="-1"
-              :title="likeThisLabel(glyph)"
-              :aria-label="likeThisLabel(glyph)"
-              @click.stop="likeThis(item.face, glyph)"
-            >
-              {{ glyph }}
-            </button>
+          <div class="corner-start">
+            <div v-if="likeLetters(item).length" class="card-likes" data-testid="card-likes">
+              <button
+                v-for="glyph in likeLetters(item)"
+                :key="glyph"
+                type="button"
+                class="like-letter"
+                data-testid="card-like"
+                tabindex="-1"
+                :title="likeThisLabel(glyph)"
+                :aria-label="likeThisLabel(glyph)"
+                @click.stop="likeThis(item.face, glyph)"
+              >
+                {{ glyph }}
+              </button>
+            </div>
+            <UiRating
+              v-if="item.row.kind === 'family'"
+              class="card-rating"
+              data-testid="card-rating"
+              size="sm"
+              :focusable="false"
+              :value="item.row.family.rating"
+              @rate="rate(item.row, $event)"
+            />
           </div>
-          <UiRating
-            v-if="item.row.kind === 'family'"
-            class="card-rating"
-            data-testid="card-rating"
-            size="sm"
-            :focusable="false"
-            :value="item.row.family.rating"
-            @rate="rate(item.row, $event)"
-          />
           <CompareToggle
             class="card-compare"
             data-testid="card-compare"
@@ -1091,13 +1093,20 @@ function onToggle(row: ListRow): void {
 .card-compare.in-set {
   opacity: 1;
 }
-/* The family's stars (board 18, E60.2) at the card's top end, before the compare icon's
-   place. A rated family always shows them; an unrated one on the card's hover or focus. */
-.card-rating {
+/* The family's stars (board 18, E60.2) at the card's top start: the chevron and the compare
+   icon have its end. With the Letters card's letters they share one line. A rated family
+   always shows them; an unrated one on the card's hover or focus. */
+.corner-start {
   position: absolute;
-  /* The stars' centre (their margin box has no height), level with the compare icon's. */
-  top: calc(var(--fm-space-1) + 16px);
-  inset-inline-end: calc(var(--fm-space-1) + 32px);
+  top: var(--fm-space-1);
+  inset-inline-start: var(--fm-space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-1);
+  /* As high as the compare icon, so the stars' centre is level with its. */
+  block-size: 32px;
+}
+.card-rating {
   pointer-events: auto;
 }
 .card-rating[data-rated='false'] {
@@ -1112,9 +1121,6 @@ function onToggle(row: ListRow): void {
 /* 'Fonts with an R like this' (E49.9): the Letters card's letters at its top start, shown like
    the compare icon. The keyboard uses L on the cursor card. */
 .card-likes {
-  position: absolute;
-  top: var(--fm-space-1);
-  inset-inline-start: var(--fm-space-1);
   display: flex;
   gap: 2px;
   opacity: 0;
