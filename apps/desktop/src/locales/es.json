@@ -2347,7 +2347,12 @@
       "platformNotes": "Notas de la plataforma",
       "noPlatformNotes": "Todo funciona igual en este sistema.",
       "tagline": "Un administrador de fuentes libre y de código abierto para Windows, macOS y Linux.",
-      "api": "API {version}"
+      "api": "API {version}",
+      "privacy": {
+        "title": "Privacidad",
+        "line": "Font Fu no recopila ningún dato.",
+        "link": "Leer la política de privacidad"
+      }
     },
     "lead": {
       "activation": "Cómo se comporta el botón Activar y qué pasa con las fuentes activas cuando se cierra la ventana.",

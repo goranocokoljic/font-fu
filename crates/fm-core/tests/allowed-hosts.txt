@@ -1,0 +1,41 @@
+# The server addresses the app's code may hold (E36.2). `tests/privacy.rs`
+# fails when the code names a host that is not here.
+#
+# A line is a host, or `*.<suffix>` for every host under that suffix.
+# A host in the [network] part is a server Font Fu can reach, after a user
+# action or a setting the user turned on: PRIVACY.md must name it (the test
+# checks). Adding one needs a change of PRIVACY.md and the owner's word.
+
+[network]
+# The update check, the update download, the release notes, the translations
+# folder, the privacy policy, the plugins' "Get Font Fu" link (ADR 0012).
+github.com
+# The Google Fonts catalog: the index and the font files (ADR 0014).
+fonts.google.com
+fonts.gstatic.com
+# The Fontshare catalog: the index and the font files (ADR 0014).
+api.fontshare.com
+cdn.fontshare.com
+# The catalogs' home pages and licence pages, opened in the browser.
+www.fontshare.com
+# "Open Adobe Fonts", opened in the browser (ADR 0018).
+fonts.adobe.com
+
+[never contacted]
+# Loopback: the local endpoint, the MCP server and the plugins (ADR 0015).
+127.0.0.1
+localhost
+*.localhost
+# Names of formats, never fetched: XML namespaces, JSON schemas, DTDs.
+www.w3.org
+schema.tauri.app
+json-schema.org
+www.apple.com
+ns.adobe.com
+# The source of a data file, recorded in the file and checked; never fetched.
+www.unicode.org
+fonts.googleapis.com
+# Addresses reserved for examples (RFC 2606, RFC 5737); they reach no server.
+*.example
+*.invalid
+example.com

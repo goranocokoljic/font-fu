@@ -2,8 +2,9 @@
 // Settings › About (board 15): one quiet panel with the logotype, one line on what Font Fu
 // is and the version; then, where this copy updates itself, the state of updates as the
 // title of one setting row, the update levels as choice cards, and the platform notes in a
-// quiet panel.
-import { computed } from 'vue';
+// quiet panel; last, the privacy line (E36.2): Font Fu collects no data, and a link to the policy.
+import { computed, ref } from 'vue';
+import { useClient } from '../../api/client';
 import { formatApiVersion } from '../../api/version';
 import type { UpdateLevel } from '../../api/types';
 import { errorCode, errorMessage, formatDate, t, type MessageKey } from '../../i18n';
@@ -11,11 +12,15 @@ import { useAppStore } from '../../stores/app';
 import { useSettingsStore } from '../../stores/settings';
 import { useUpdatesStore } from '../../stores/updates';
 import AppLogo from '../AppLogo.vue';
+import ErrorText from '../ErrorText.vue';
 import UiButton from '../ui/UiButton.vue';
 import UiChoiceCards, { type ChoiceCard } from '../ui/UiChoiceCards.vue';
 import UiSettingGroup from '../ui/UiSettingGroup.vue';
 import UiSettingRow from '../ui/UiSettingRow.vue';
 import SettingsSection from './SettingsSection.vue';
+
+/** The privacy policy (`PRIVACY.md`, E36.2); only a click opens it, in the browser. */
+const PRIVACY_URL = 'https://github.com/goranocokoljic/font-manager/blob/main/PRIVACY.md';
 
 const store = useSettingsStore();
 const app = useAppStore();
@@ -74,6 +79,19 @@ const lastCheckText = computed(() => {
     return t('updates.lastCheck.failed', { when, message: outcome.message });
   return t('updates.lastCheck.upToDate', { when });
 });
+
+/** A failed opening of the privacy policy, said under its line. */
+const privacyError = ref<unknown>(null);
+
+/** Opens the privacy policy in the default browser: a user action (rule 7). */
+async function openPrivacy(): Promise<void> {
+  privacyError.value = null;
+  try {
+    await useClient().openUrl(PRIVACY_URL);
+  } catch (e) {
+    privacyError.value = e;
+  }
+}
 
 /** A failed check, said on the status row; the dialog says its own errors. */
 const checkError = computed(() =>
@@ -166,6 +184,22 @@ const checkError = computed(() =>
         </div>
       </section>
     </template>
+    <section class="privacy-section" aria-labelledby="privacy-title" data-testid="privacy">
+      <h3 id="privacy-title" class="heading">{{ t('settings.about.privacy.title') }}</h3>
+      <p class="privacy">
+        {{ t('settings.about.privacy.line') }}
+        <a
+          class="link"
+          :href="PRIVACY_URL"
+          @click.prevent="openPrivacy"
+          @auxclick.prevent="openPrivacy"
+          >{{ t('settings.about.privacy.link') }}</a
+        >
+      </p>
+      <p v-if="privacyError" role="alert" class="privacy-error">
+        <ErrorText :error="privacyError" />
+      </p>
+    </section>
   </SettingsSection>
 </template>
 
@@ -237,5 +271,25 @@ const checkError = computed(() =>
 }
 .empty {
   margin: 0;
+}
+.privacy-section {
+  margin-top: var(--fm-space-5);
+}
+.privacy {
+  margin: 0 0 var(--fm-space-5);
+  color: var(--fm-muted);
+}
+.privacy .link {
+  color: var(--fm-fg);
+  text-decoration: underline;
+}
+.privacy .link:focus-visible {
+  outline: 2px solid var(--fm-accent);
+  outline-offset: 2px;
+}
+.privacy-error {
+  margin: 0 0 var(--fm-space-5);
+  color: var(--fm-danger);
+  font-size: var(--fm-text-sm);
 }
 </style>

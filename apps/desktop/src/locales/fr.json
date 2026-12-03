@@ -2347,7 +2347,12 @@
       "platformNotes": "Notes sur la plateforme",
       "noPlatformNotes": "Tout fonctionne de la même façon sur ce système.",
       "tagline": "Un gestionnaire de polices gratuit et open source pour Windows, macOS et Linux.",
-      "api": "API {version}"
+      "api": "API {version}",
+      "privacy": {
+        "title": "Confidentialité",
+        "line": "Font Fu ne collecte aucune donnée.",
+        "link": "Lire la politique de confidentialité"
+      }
     },
     "lead": {
       "activation": "Le comportement du bouton Activer, et ce que deviennent les polices actives quand la fenêtre se ferme.",

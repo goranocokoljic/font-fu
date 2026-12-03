@@ -2291,7 +2291,12 @@
       "platformNotes": "Hinweise zur Plattform",
       "noPlatformNotes": "Auf diesem System funktioniert alles gleich.",
       "tagline": "Ein freier Open-Source-Schriftenmanager für Windows, macOS und Linux.",
-      "api": "API {version}"
+      "api": "API {version}",
+      "privacy": {
+        "title": "Datenschutz",
+        "line": "Font Fu sammelt keine Daten.",
+        "link": "Datenschutzerklärung lesen"
+      }
     },
     "lead": {
       "activation": "Wie die Schaltfläche „Aktivieren“ arbeitet und was mit aktiven Schriften geschieht, wenn das Fenster schließt.",

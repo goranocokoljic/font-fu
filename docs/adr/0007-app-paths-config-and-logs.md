@@ -1,6 +1,6 @@
 # 0007 — App folders, config and logs per OS
 
-Status: Accepted (2026-10-16; layouts folder added 2026-10-21, E12.5; exports folder added 2026-11-04, E45.5)
+Status: Accepted (2026-10-16; layouts folder added 2026-10-21, E12.5; exports folder added 2026-11-04, E45.5; no telemetry at launch 2026-12-03, E36.2)
 
 ## Context
 
@@ -50,6 +50,17 @@ tested on every host; only `AppPaths::current()` picks the host's rules.
   never an OS font folder (`%LOCALAPPDATA%\Microsoft\Windows\Fonts`, `~/Library/Fonts`,
   `~/.local/share/fonts`), because a file placed there would be activated by the OS
   without the app tracking it (ADR 0004, rule 3).
+
+**No telemetry at launch (E36.2).** Decided by Goran on 3 Dec 2026: Font Fu collects no
+data at launch. No usage statistics and no crash report leave the computer; a crash
+writes the local crash log above and nothing more. The switches stay dormant: the
+`telemetry` key of `config.json` is read and kept as it is on disk (a config file is
+never broken), and `fm_core::telemetry` keeps its off-by-default gate, but the free app
+hands in no `TelemetrySink` and nothing reads the key to send. `fm-core`'s
+`tests/privacy.rs` fails when code outside `telemetry.rs` builds a sink or reads the key,
+and when the code names a server outside `tests/allowed-hosts.txt`; `PRIVACY.md` names
+every host that list marks reachable. A sender needs a new story and the owner's word,
+and a change of `PRIVACY.md` first. Rule 7 of `CLAUDE.md` is unchanged.
 
 ## Consequences
 
