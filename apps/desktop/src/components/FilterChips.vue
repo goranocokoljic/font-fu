@@ -30,9 +30,10 @@ import { ALL_FONTS_VIEW, usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
 import UiBadge from './ui/UiBadge.vue';
 import UiButton from './ui/UiButton.vue';
-import UiChevron from './ui/UiChevron.vue';
 import UiDrawer from './ui/UiDrawer.vue';
 import ErrorText from './ErrorText.vue';
+import FilterFoldRow from './FilterFoldRow.vue';
+import { useFolded } from './useFolded';
 
 const search = useSearchStore();
 const collections = useCollectionsStore();
@@ -89,8 +90,11 @@ useActions([
 const drawerOpen = ref(false);
 const bar = ref<HTMLElement | null>(null);
 const opener = ref<HTMLButtonElement | null>(null);
-const allFeatures = ref(false);
-/** Raw OpenType tags are developer data: they sit behind an expander. */
+// Features and its inner "Stylistic sets and variants" fold (E61.4); both start folded and
+// the state is a view preference kept across restarts.
+const { folded: featuresFolded, toggle: toggleFeatures } = useFolded('filters.features', true);
+const { folded: moreFolded, toggle: toggleMore } = useFolded('filters.moreFeatures', true);
+/** Features sit at the end of the drawer, folded: they are many and rarely used. */
 const facetGroups = computed(() => groups.value.filter((g) => g.facet !== 'features'));
 /** Language sits right after Class, not at the bottom of a long drawer. */
 const LANGUAGE_SLOT = { facet: 'language' as const };
@@ -103,20 +107,25 @@ const drawerFacets = computed(() => {
   return list;
 });
 const featureGroup = computed(() => groups.value.find((g) => g.facet === 'features') ?? null);
-/** Named features show in the drawer; stylistic sets, variants and the rest sit behind an expander. */
+/** Named features stand first; stylistic sets, variants and the rest under their own fold. */
 const commonFeatures = computed(
   () => featureGroup.value?.chips.filter((c) => isCommonFeature(String(c.value))) ?? [],
 );
 const otherFeatures = computed(
   () => featureGroup.value?.chips.filter((c) => !isCommonFeature(String(c.value))) ?? [],
 );
-/** The named chips, then the expander and the rest; an empty set draws nothing. */
-const featureSets = computed(() =>
-  [
-    { key: 'common', chips: commonFeatures.value },
-    { key: 'other', chips: otherFeatures.value },
-  ].filter((set) => set.chips.length),
+/** A chosen feature is never hidden: a folded row still shows its chosen chips. */
+const shownFeatures = computed(() =>
+  featuresFolded.value
+    ? (featureGroup.value?.chips.filter((c) => c.selected) ?? [])
+    : commonFeatures.value,
 );
+const shownOther = computed(() =>
+  moreFolded.value ? otherFeatures.value.filter((c) => c.selected) : otherFeatures.value,
+);
+/** A fold row's note: "N chosen" with a chosen chip under it, else how many it holds. */
+const foldNote = (chips: readonly Chip[]) =>
+  chosenNote(chosenIn(chips)) || formatNumber(chips.length);
 const activeCount = computed(() => labels.value.length);
 /** "3 chosen" after a title or a group's label; empty with none chosen. */
 const chosenNote = (n: number) => (n ? t('chips.chosen', { count: n }) : '');
@@ -443,25 +452,23 @@ async function save(): Promise<void> {
           </div>
         </div>
       </template>
-      <div v-if="featureGroup" class="facet" role="group" :aria-label="featureGroup.label">
-        <div v-if="commonFeatures.length" class="label-line" aria-hidden="true">
-          <h3 class="label">{{ featureGroup.label }}</h3>
-          <span class="chosen">{{ chosenNote(chosenIn(featureGroup.chips)) }}</span>
-        </div>
-        <template v-for="set in featureSets" :key="set.key">
-          <button
-            v-if="set.key === 'other'"
-            type="button"
-            class="expander"
-            :aria-expanded="allFeatures"
-            @click="allFeatures = !allFeatures"
-          >
-            <span class="fm-directional"><UiChevron :open="allFeatures" /></span>
-            {{ t('chips.moreFeatures') }}
-          </button>
-          <div v-if="set.key === 'common' || allFeatures" class="chipset">
+      <div v-if="featureGroup" class="facet features" role="group" :aria-label="featureGroup.label">
+        <FilterFoldRow
+          :folded="featuresFolded"
+          :controls="`${uid}-features`"
+          :label="featureGroup.label"
+          :note="foldNote(featureGroup.chips)"
+          @toggle="toggleFeatures"
+        />
+        <div
+          v-show="!featuresFolded || shownFeatures.length"
+          :id="`${uid}-features`"
+          class="fold-body"
+          data-testid="features-body"
+        >
+          <div v-if="shownFeatures.length" class="chipset">
             <button
-              v-for="chip in set.chips"
+              v-for="chip in shownFeatures"
               :key="String(chip.value)"
               type="button"
               class="chip"
@@ -473,7 +480,36 @@ async function save(): Promise<void> {
               {{ chip.label }} <span class="n">{{ chip.count }}</span>
             </button>
           </div>
-        </template>
+          <template v-if="!featuresFolded && otherFeatures.length">
+            <FilterFoldRow
+              class="inner"
+              :folded="moreFolded"
+              :controls="`${uid}-more-features`"
+              :label="t('chips.moreFeatures')"
+              :note="foldNote(otherFeatures)"
+              @toggle="toggleMore"
+            />
+            <div
+              v-show="shownOther.length"
+              :id="`${uid}-more-features`"
+              class="chipset"
+              data-testid="more-features-body"
+            >
+              <button
+                v-for="chip in shownOther"
+                :key="String(chip.value)"
+                type="button"
+                class="chip"
+                :title="String(chip.value)"
+                :aria-pressed="chip.selected"
+                :aria-label="chipLabel(chip.label, chip.count)"
+                @click="toggle(chip)"
+              >
+                {{ chip.label }} <span class="n">{{ chip.count }}</span>
+              </button>
+            </div>
+          </template>
+        </div>
       </div>
       <template #foot>
         <!-- The result, from the list's own count; after a save, what was saved. -->
@@ -680,18 +716,12 @@ async function save(): Promise<void> {
   text-underline-offset: 2px;
   white-space: nowrap;
 }
-.expander {
-  display: inline-flex;
-  align-items: center;
+/* Features folds (E61.4): the chips under the row, the inner row under the chips. */
+.fold-body {
+  display: flex;
+  flex-direction: column;
   gap: var(--fm-space-2);
-  margin-bottom: var(--fm-space-2);
-  padding: 2px 0;
-  border-color: transparent;
-  color: var(--fm-muted);
-  font-size: var(--fm-text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  margin-top: var(--fm-space-2);
 }
 .n {
   color: var(--fm-muted);

@@ -550,6 +550,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await violations(page), 'naming the smart collection').toEqual([]);
     });
 
+    test('the filters drawer with Features folded and open (E61.4)', async ({ page }) => {
+      await open(page);
+      await expect(page.getByRole('treeitem').first()).toBeVisible();
+      await inTheme(page);
+      const bar = page.locator('header.toolbar').getByRole('region', { name: 'Filters' });
+      await bar.getByRole('button', { name: /^Filters/ }).click();
+      const drawer = page.getByRole('dialog', { name: 'Filter options' });
+      const features = drawer.getByRole('group', { name: 'Features', exact: true });
+      const row = features.getByRole('button', { name: /^Features/ });
+      await expect(row).toHaveAttribute('aria-expanded', 'false');
+      expect(await violations(page), 'Features folded').toEqual([]);
+      await row.click();
+      await features.getByRole('button', { name: /^Stylistic sets and variants/ }).click();
+      await features.getByRole('button', { name: /^Standard ligatures/ }).click();
+      expect(await violations(page), 'Features open, a feature chosen').toEqual([]);
+      await row.click();
+      await expect(row).toContainText('1 chosen');
+      expect(await violations(page), 'Features folded, a feature chosen').toEqual([]);
+    });
+
     test('the command palette and Quick look', async ({ page }) => {
       await open(page);
       await page.getByRole('treeitem').first().click();

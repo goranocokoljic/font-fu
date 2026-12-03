@@ -438,3 +438,95 @@ describe('the filters drawer (E61.3, board 20)', () => {
     expect(create).not.toHaveBeenCalled();
   });
 });
+
+describe('Features folds (E61.4, board 20)', () => {
+  const group = (w: VueWrapper) =>
+    w.findAll('.facet').find((f) => f.attributes('aria-label') === 'Features')!;
+  const rows = (w: VueWrapper) => group(w).findAll('button.fold-row');
+  const chipNames = (w: VueWrapper) =>
+    group(w)
+      .findAll('button.chip')
+      .filter((c) => isShown(c.element))
+      .map((c) => c.attributes('title'));
+  /** Shown unless an element on the way up is display: none (jsdom has no layout). */
+  const isShown = (el: Element): boolean => {
+    for (let e: Element | null = el; e; e = e.parentElement) {
+      if ((e as HTMLElement).style?.display === 'none') return false;
+    }
+    return true;
+  };
+
+  it('is one row, folded the first time: chevron, label, the number of features at its end', async () => {
+    localStorage.clear();
+    const w = await mountChips();
+    const [row, ...rest] = rows(w);
+    expect(rest).toHaveLength(0);
+    expect(row!.attributes('aria-expanded')).toBe('false');
+    expect(row!.find('.chevron').exists()).toBe(true);
+    expect(row!.get('.fold-label').text()).toBe('Features');
+    expect(row!.get('.fold-note').text()).toMatch(/^\d+$/);
+    expect(group(w).findAll('button.chip')).toHaveLength(0);
+    const body = document.getElementById(row!.attributes('aria-controls')!)!;
+    expect(body).not.toBeNull();
+    expect(isShown(body)).toBe(false);
+  });
+
+  it('opens on a press to the named chips and a folded "Stylistic sets and variants" row', async () => {
+    localStorage.clear();
+    const w = await mountChips();
+    await rows(w)[0]!.trigger('click');
+    const [outer, inner] = rows(w);
+    expect(outer!.attributes('aria-expanded')).toBe('true');
+    expect(chipNames(w)).toContain('liga');
+    expect(chipNames(w)).not.toContain('ss01');
+    expect(inner!.get('.fold-label').text()).toBe('Stylistic sets and variants');
+    expect(inner!.attributes('aria-expanded')).toBe('false');
+    expect(document.getElementById(inner!.attributes('aria-controls')!)).not.toBeNull();
+    await inner!.trigger('click');
+    expect(rows(w)[1]!.attributes('aria-expanded')).toBe('true');
+    expect(chipNames(w)).toContain('ss01');
+    // The outer note counts every feature, the inner one its own.
+    expect(Number(rows(w)[0]!.get('.fold-note').text())).toBe(chipNames(w).length);
+    expect(Number(rows(w)[1]!.get('.fold-note').text())).toBe(
+      group(w).findAll('[data-testid="more-features-body"] button.chip').length,
+    );
+  });
+
+  it('keeps both folds as a view preference across a restart', async () => {
+    localStorage.clear();
+    let w = await mountChips();
+    await rows(w)[0]!.trigger('click');
+    await rows(w)[1]!.trigger('click');
+    w.unmount();
+    w = await mountChips();
+    expect(rows(w).map((r) => r.attributes('aria-expanded'))).toEqual(['true', 'true']);
+    await rows(w)[0]!.trigger('click');
+    w.unmount();
+    w = await mountChips();
+    expect(rows(w)[0]!.attributes('aria-expanded')).toBe('false');
+  });
+
+  it('never hides a chosen feature: a folded row says "N chosen" and shows the chosen chips', async () => {
+    localStorage.clear();
+    const w = await mountChips({ features: ['liga', 'ss01'] });
+    const [outer] = rows(w);
+    expect(outer!.attributes('aria-expanded')).toBe('false');
+    expect(outer!.get('.fold-note').text()).toBe('2 chosen');
+    expect(chipNames(w).sort()).toEqual(['liga', 'ss01']);
+    expect(isShown(document.getElementById(outer!.attributes('aria-controls')!)!)).toBe(true);
+    // Open: the named chips, then the inner row, folded, with its own chosen chip under it.
+    await outer!.trigger('click');
+    const inner = rows(w)[1]!;
+    expect(inner.attributes('aria-expanded')).toBe('false');
+    expect(inner.get('.fold-note').text()).toBe('1 chosen');
+    expect(chipNames(w)).toContain('ss01');
+  });
+
+  it('draws both rows with one component and has no expander left', async () => {
+    localStorage.clear();
+    const w = await mountChips();
+    await rows(w)[0]!.trigger('click');
+    expect(w.findAllComponents({ name: 'FilterFoldRow' })).toHaveLength(2);
+    expect(w.find('.expander').exists()).toBe(false);
+  });
+});
