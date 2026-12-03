@@ -41,6 +41,21 @@ describe('search store', () => {
     expect(search.counts.formats?.length).toBeGreaterThan(0);
   });
 
+  it('counts the families the list shows: the library, then the search total (E61.3)', async () => {
+    const search = await setup();
+    const library = useLibraryStore();
+    expect(search.resultCount).toBe(library.families.length);
+    expect(search.resultCount).toBe(useFontListStore().families.length);
+    search.setFilters({ slant: 'italic' });
+    await flushPromises();
+    expect(search.hits).not.toBeNull();
+    expect(search.resultCount).toBe(search.total);
+    expect(search.resultCount).toBeLessThan(library.families.length);
+    search.setFilters({});
+    await flushPromises();
+    expect(search.resultCount).toBe(library.families.length);
+  });
+
   it('asks for the library order when it searches, and not for the counts alone', async () => {
     const search = await setup();
     const library = useLibraryStore();
