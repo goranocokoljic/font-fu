@@ -5371,6 +5371,7 @@ fn catalogs_never_fetch_outside_refresh() {
             id,
             query: "lato".into(),
             page: Page::default(),
+            shuffle: None,
         })
         .expect("catalog families");
     assert_eq!(page.total, 0, "never refreshed");
@@ -6213,6 +6214,7 @@ fn nothing_checks_for_updates_at_startup() {
             id,
             query: String::new(),
             page: Page::default(),
+            shuffle: None,
         })
         .expect("families");
     assert_eq!(

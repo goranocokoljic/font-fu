@@ -355,6 +355,7 @@ fn trait_filters_combine_with_filters_order_and_counts() {
     let by_name = |descending| FamilyOrder {
         by: FamilySortKey::Name,
         descending,
+        seed: 0,
     };
     let up = search_with(&index, round(), Filters::default(), Some(by_name(false))).expect("up");
     let down = search_with(&index, round(), Filters::default(), Some(by_name(true))).expect("down");

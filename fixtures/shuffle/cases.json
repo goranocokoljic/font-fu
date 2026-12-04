@@ -1,0 +1,291 @@
+{
+  "description": "The shuffled order (E62.3): shuffle_rank(seed, id) is FNV-1a 32-bit over the seed's four little-endian bytes and the id's UTF-8 bytes, then the MurmurHash3 finalizer. A library family's id is its numeric id in decimal; a catalog family's id is its name. Library families sort by (rank, lowercase name, id); catalog families by (rank, name). fm-api (FamilyOrder, shuffle_by_name; the Rust MockApi and fm-core use them) and the TypeScript mock each run every case.",
+  "ranks": [
+    {
+      "seed": 0,
+      "id": "0",
+      "rank": 1574315815
+    },
+    {
+      "seed": 0,
+      "id": "1",
+      "rank": 1813264687
+    },
+    {
+      "seed": 0,
+      "id": "42",
+      "rank": 1523149598
+    },
+    {
+      "seed": 0,
+      "id": "Lato",
+      "rank": 2206601218
+    },
+    {
+      "seed": 0,
+      "id": "Šumadija",
+      "rank": 1459953148
+    },
+    {
+      "seed": 0,
+      "id": "",
+      "rank": 1234692987
+    },
+    {
+      "seed": 1,
+      "id": "0",
+      "rank": 2371398373
+    },
+    {
+      "seed": 1,
+      "id": "1",
+      "rank": 1062420474
+    },
+    {
+      "seed": 1,
+      "id": "42",
+      "rank": 3623936064
+    },
+    {
+      "seed": 1,
+      "id": "Lato",
+      "rank": 3871341569
+    },
+    {
+      "seed": 1,
+      "id": "Šumadija",
+      "rank": 1189806876
+    },
+    {
+      "seed": 1,
+      "id": "",
+      "rank": 1647799542
+    },
+    {
+      "seed": 42,
+      "id": "0",
+      "rank": 1208206047
+    },
+    {
+      "seed": 42,
+      "id": "1",
+      "rank": 2420474546
+    },
+    {
+      "seed": 42,
+      "id": "42",
+      "rank": 1573345773
+    },
+    {
+      "seed": 42,
+      "id": "Lato",
+      "rank": 4121063887
+    },
+    {
+      "seed": 42,
+      "id": "Šumadija",
+      "rank": 2483687433
+    },
+    {
+      "seed": 42,
+      "id": "",
+      "rank": 3841444160
+    },
+    {
+      "seed": 4294967295,
+      "id": "0",
+      "rank": 691844092
+    },
+    {
+      "seed": 4294967295,
+      "id": "1",
+      "rank": 4013405102
+    },
+    {
+      "seed": 4294967295,
+      "id": "42",
+      "rank": 2142879535
+    },
+    {
+      "seed": 4294967295,
+      "id": "Lato",
+      "rank": 3124094003
+    },
+    {
+      "seed": 4294967295,
+      "id": "Šumadija",
+      "rank": 1126651834
+    },
+    {
+      "seed": 4294967295,
+      "id": "",
+      "rank": 650290018
+    }
+  ],
+  "families": [
+    {
+      "id": 1,
+      "name": "Inter"
+    },
+    {
+      "id": 2,
+      "name": "Lato"
+    },
+    {
+      "id": 3,
+      "name": "Barlow"
+    },
+    {
+      "id": 4,
+      "name": "Source Serif 4"
+    },
+    {
+      "id": 5,
+      "name": "Agdasima"
+    },
+    {
+      "id": 6,
+      "name": "Noto Sans"
+    },
+    {
+      "id": 7,
+      "name": "Šumadija"
+    },
+    {
+      "id": 8,
+      "name": "Roboto Mono"
+    },
+    {
+      "id": 9,
+      "name": "Fira Code"
+    },
+    {
+      "id": 10,
+      "name": "Lora"
+    }
+  ],
+  "library": [
+    {
+      "seed": 0,
+      "expected": [
+        10,
+        4,
+        8,
+        1,
+        9,
+        2,
+        7,
+        6,
+        5,
+        3
+      ]
+    },
+    {
+      "seed": 1,
+      "expected": [
+        6,
+        1,
+        4,
+        2,
+        5,
+        3,
+        8,
+        9,
+        10,
+        7
+      ]
+    },
+    {
+      "seed": 42,
+      "expected": [
+        8,
+        6,
+        10,
+        5,
+        7,
+        1,
+        4,
+        9,
+        3,
+        2
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "expected": [
+        8,
+        9,
+        2,
+        3,
+        7,
+        4,
+        10,
+        6,
+        5,
+        1
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "seed": 0,
+      "expected": [
+        "Fira Code",
+        "Šumadija",
+        "Roboto Mono",
+        "Agdasima",
+        "Barlow",
+        "Lato",
+        "Noto Sans",
+        "Source Serif 4",
+        "Lora",
+        "Inter"
+      ]
+    },
+    {
+      "seed": 1,
+      "expected": [
+        "Agdasima",
+        "Noto Sans",
+        "Barlow",
+        "Šumadija",
+        "Inter",
+        "Lora",
+        "Fira Code",
+        "Source Serif 4",
+        "Roboto Mono",
+        "Lato"
+      ]
+    },
+    {
+      "seed": 42,
+      "expected": [
+        "Agdasima",
+        "Barlow",
+        "Source Serif 4",
+        "Noto Sans",
+        "Roboto Mono",
+        "Šumadija",
+        "Lora",
+        "Fira Code",
+        "Inter",
+        "Lato"
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "expected": [
+        "Noto Sans",
+        "Fira Code",
+        "Šumadija",
+        "Agdasima",
+        "Inter",
+        "Lora",
+        "Source Serif 4",
+        "Lato",
+        "Barlow",
+        "Roboto Mono"
+      ]
+    }
+  ]
+}

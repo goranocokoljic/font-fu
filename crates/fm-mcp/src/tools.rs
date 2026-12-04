@@ -34,8 +34,8 @@ use fm_api::cleanup::{CleanupScope, PlanCleanupRequest, RemoveAs};
 use fm_api::common::{AxisValue, Classification, FeatureSetting, Page};
 use fm_api::export::{ExportWebRequest, SpecimenFormat, SpecimenRequest, Subset, WebFormat};
 use fm_api::library::{
-    CompareCopiesRequest, DuplicateLevel, DuplicateScope, DuplicateSetFilter, LicenseType,
-    ListDuplicateSetsRequest, ListFolderPairsRequest,
+    CompareCopiesRequest, DuplicateLevel, DuplicateScope, DuplicateSetFilter, FamilyOrder,
+    FamilySortKey, LicenseType, ListDuplicateSetsRequest, ListFolderPairsRequest,
 };
 use fm_api::organization::TagFacesRequest;
 use fm_api::preview::{
@@ -265,10 +265,42 @@ pub struct SearchFontsInput {
     /// `glyph_traits`.
     #[serde(alias = "likeGlyph")]
     pub like_glyph: Option<LikeGlyphInput>,
+    /// The order of the families: `"name"` (A to Z) or `"shuffle"` (a
+    /// shuffled order, the same for the same `seed`); by relevance when
+    /// absent. A `like_glyph` sort wins over it.
+    pub sort: Option<SortInput>,
+    /// The seed of `"shuffle"` (default 0): the same seed gives the same
+    /// order on every page and call, another seed another order.
+    pub seed: u32,
     /// Family groups to return (default 20).
     pub limit: Option<u32>,
     /// Family groups to skip.
     pub offset: u32,
+}
+
+/// The order `search_fonts` sorts by (E62.3).
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+#[schemars(crate = "rmcp::schemars")]
+pub enum SortInput {
+    /// By family name, A to Z.
+    Name,
+    /// Shuffled by the seed.
+    Shuffle,
+}
+
+impl SortInput {
+    /// The library order of this sort with `seed`.
+    fn order(self, seed: u32) -> FamilyOrder {
+        FamilyOrder {
+            by: match self {
+                Self::Name => FamilySortKey::Name,
+                Self::Shuffle => FamilySortKey::Shuffle,
+            },
+            descending: false,
+            seed,
+        }
+    }
 }
 
 /// The reference glyph of a `search_fonts` likeness sort.
@@ -1164,7 +1196,7 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
                 .collect::<Result<Vec<_>, _>>()?;
             to_json(&api.search(SearchRequest {
                 faces: None,
-                order: None,
+                order: a.sort.map(|s| s.order(a.seed)),
                 query: a.query,
                 filters,
                 rule: None,

@@ -289,10 +289,13 @@ pub struct Searched {
 /// query and with `sans`.
 const FOUNDRY_QUERIES: [&str; 2] = ["", "sans"];
 
+/// The queries [`search`] times shuffled (E62.3): everything, and `sans`.
+const SHUFFLE_QUERIES: [&str; 2] = ["", "sans"];
+
 /// Times every query of [`QUERIES`] `rounds` times on the index in `home`,
 /// after one untimed run each to warm the caches, as a running app has them;
-/// then the [`FOUNDRY_QUERIES`] with foundry filters, counted in the same
-/// percentiles.
+/// then the [`FOUNDRY_QUERIES`] with foundry filters and the
+/// [`SHUFFLE_QUERIES`] shuffled, counted in the same percentiles.
 pub fn search(home: &Path, rounds: usize) -> BenchResult<Searched> {
     let paths = home_paths(home);
     let index = startup::open_index(&paths)?.index;
@@ -359,6 +362,29 @@ pub fn search(home: &Path, rounds: usize) -> BenchResult<Searched> {
                 }
                 by_foundry.push(took);
             }
+        }
+    }
+    // E62.3: a shuffled order sorts every hit by the seed's hash before
+    // the page window; counted in the same percentiles.
+    for query in SHUFFLE_QUERIES {
+        let req = SearchRequest {
+            query: query.to_owned(),
+            order: Some(FamilyOrder {
+                by: FamilySortKey::Shuffle,
+                descending: false,
+                seed: 7,
+            }),
+            ..SearchRequest::default()
+        };
+        api.search(req.clone())?;
+        for _ in 0..rounds {
+            let begin = Instant::now();
+            api.search(req.clone())?;
+            let took = ms(begin.elapsed());
+            if took > slowest.0 {
+                slowest = (took, format!("{query} (shuffled)"));
+            }
+            samples.push(took);
         }
     }
     samples.extend(&by_foundry);
@@ -1300,6 +1326,7 @@ pub fn trait_searches() -> Vec<SearchRequest> {
             order: Some(FamilyOrder {
                 by: FamilySortKey::Name,
                 descending: false,
+                seed: 0,
             }),
             ..with(vec![value("G.spur", "none")])
         },

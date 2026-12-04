@@ -206,6 +206,39 @@ pub enum FamilySortKey {
     /// The family's rating (E60.1): its highest-rated face. With
     /// `descending` the highest comes first; unrated families come last.
     Rating,
+    /// A shuffled order (E62.3): by [`shuffle_rank`] of
+    /// [`FamilyOrder::seed`] and the family's id. The same seed gives the
+    /// same order on every page and call; `descending` has no effect.
+    Shuffle,
+}
+
+/// The place of one item in a shuffled order (E62.3): a hash of the seed and
+/// the item's id (a library family's id in decimal, a catalog family's name).
+/// FNV-1a (32-bit) over the seed's four little-endian bytes and the id's
+/// UTF-8 bytes, then the MurmurHash3 finalizer. The TypeScript mock has the
+/// same function; `fixtures/shuffle/cases.json` holds both to one answer.
+#[must_use]
+pub fn shuffle_rank(seed: u32, id: &str) -> u32 {
+    let mut h: u32 = 0x811c_9dc5;
+    for b in seed.to_le_bytes().into_iter().chain(id.bytes()) {
+        h ^= u32::from(b);
+        h = h.wrapping_mul(0x0100_0193);
+    }
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x85eb_ca6b);
+    h ^= h >> 13;
+    h = h.wrapping_mul(0xc2b2_ae35);
+    h ^ (h >> 16)
+}
+
+/// Shuffles `rows` with `seed` by [`shuffle_rank`] of each row's name, ties
+/// by name: the order of a catalog's families (E62.3). A subset of the rows
+/// keeps its relative order.
+pub fn shuffle_by_name<T>(seed: u32, rows: &mut [T], name: impl Fn(&T) -> &str) {
+    rows.sort_by_cached_key(|row| {
+        let name = name(row);
+        (shuffle_rank(seed, name), name.to_owned())
+    });
 }
 
 /// An order for the family list: a key and a direction. Families without a
@@ -218,6 +251,10 @@ pub struct FamilyOrder {
     /// Largest (or Z, or newest) first.
     #[serde(default)]
     pub descending: bool,
+    /// The seed of [`FamilySortKey::Shuffle`] (E62.3); absent is 0, ignored
+    /// by every other key.
+    #[serde(default)]
+    pub seed: u32,
 }
 
 impl FamilyOrder {
@@ -243,7 +280,7 @@ impl FamilyOrder {
         let value = value.unwrap_or(SortValue::Number(0));
         (
             missing,
-            if self.descending {
+            if self.descending && self.by != FamilySortKey::Shuffle {
                 Directed::Down(std::cmp::Reverse(value))
             } else {
                 Directed::Up(value)
@@ -308,6 +345,9 @@ impl FamilyOrder {
                 SortValue::Text(tags.join("\u{1}"))
             }),
             FamilySortKey::Rating => f.rating.map(|r| SortValue::Number(r.into())),
+            FamilySortKey::Shuffle => Some(SortValue::Number(
+                shuffle_rank(self.seed, &f.id.0.to_string()).into(),
+            )),
         }
     }
 }
@@ -2571,8 +2611,109 @@ mod tests {
     }
 
     fn sorted(by: FamilySortKey, descending: bool, mut rows: Vec<FamilySummary>) -> Vec<u32> {
-        FamilyOrder { by, descending }.sort(&mut rows);
+        FamilyOrder {
+            by,
+            descending,
+            seed: 0,
+        }
+        .sort(&mut rows);
         rows.iter().map(|r| r.id.0).collect()
+    }
+
+    /// `fixtures/shuffle/cases.json`, the vector the TypeScript mock runs too.
+    fn shuffle_cases() -> serde_json::Value {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/shuffle/cases.json");
+        serde_json::from_str(&std::fs::read_to_string(path).expect("cases")).expect("JSON")
+    }
+
+    fn shuffled(seed: u32, descending: bool, mut rows: Vec<FamilySummary>) -> Vec<u32> {
+        FamilyOrder {
+            by: FamilySortKey::Shuffle,
+            descending,
+            seed,
+        }
+        .sort(&mut rows);
+        rows.iter().map(|r| r.id.0).collect()
+    }
+
+    fn case_rows(cases: &serde_json::Value) -> Vec<FamilySummary> {
+        cases["families"]
+            .as_array()
+            .expect("families")
+            .iter()
+            .map(|f| {
+                let id = u32::try_from(f["id"].as_u64().expect("id")).expect("u32");
+                row(id, f["name"].as_str().expect("name"), None)
+            })
+            .collect()
+    }
+
+    fn seed_of(case: &serde_json::Value) -> u32 {
+        u32::try_from(case["seed"].as_u64().expect("seed")).expect("u32")
+    }
+
+    #[test]
+    fn shuffle_rank_gives_the_shared_vector() {
+        let cases = shuffle_cases();
+        for case in cases["ranks"].as_array().expect("ranks") {
+            let id = case["id"].as_str().expect("id");
+            assert_eq!(
+                u64::from(shuffle_rank(seed_of(case), id)),
+                case["rank"].as_u64().expect("rank"),
+                "{case}"
+            );
+        }
+    }
+
+    #[test]
+    fn shuffle_orders_families_and_catalog_names_as_the_shared_vector() {
+        let cases = shuffle_cases();
+        let rows = case_rows(&cases);
+        let mut orders = Vec::new();
+        for case in cases["library"].as_array().expect("library") {
+            let expected: Vec<u32> = serde_json::from_value(case["expected"].clone()).expect("ids");
+            let got = shuffled(seed_of(case), false, rows.clone());
+            assert_eq!(got, expected, "seed {}", case["seed"]);
+            // Every call, and any input order, gives the same order.
+            let mut reversed = rows.clone();
+            reversed.reverse();
+            assert_eq!(shuffled(seed_of(case), false, reversed), expected);
+            orders.push(got);
+        }
+        orders.dedup();
+        assert_eq!(orders.len(), 4, "another seed, another order");
+
+        let names: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
+        for case in cases["catalog"].as_array().expect("catalog") {
+            let expected: Vec<String> =
+                serde_json::from_value(case["expected"].clone()).expect("names");
+            let mut got = names.clone();
+            shuffle_by_name(seed_of(case), &mut got, |n| n);
+            assert_eq!(got, expected, "seed {}", case["seed"]);
+        }
+    }
+
+    #[test]
+    fn shuffle_ignores_descending_and_an_absent_seed_is_zero() {
+        let rows = case_rows(&shuffle_cases());
+        assert_eq!(
+            shuffled(5, true, rows.clone()),
+            shuffled(5, false, rows.clone())
+        );
+        let order: FamilyOrder =
+            serde_json::from_str(r#"{"by":"shuffle"}"#).expect("seed defaults");
+        assert_eq!(order.seed, 0);
+        assert!(!order.descending);
+    }
+
+    #[test]
+    fn a_subset_keeps_its_shuffled_order() {
+        let rows = case_rows(&shuffle_cases());
+        let all = shuffled(42, false, rows.clone());
+        let some: Vec<FamilySummary> = rows.into_iter().filter(|r| r.id.0 % 3 != 0).collect();
+        let kept: Vec<u32> = all.iter().copied().filter(|id| id % 3 != 0).collect();
+        assert_eq!(shuffled(42, false, some), kept);
     }
 
     #[test]

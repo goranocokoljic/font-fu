@@ -6880,10 +6880,13 @@ impl CatalogService for MockApi {
             _ => &[],
         };
         let query = req.query.trim().to_lowercase();
-        let hits: Vec<&CatalogFamily> = families
+        let mut hits: Vec<&CatalogFamily> = families
             .iter()
             .filter(|f| f.name.to_lowercase().contains(&query))
             .collect();
+        if let Some(seed) = req.shuffle {
+            crate::library::shuffle_by_name(seed, &mut hits, |f| &f.name);
+        }
         Ok(Paged {
             total: u32::try_from(hits.len()).unwrap_or(u32::MAX),
             items: hits

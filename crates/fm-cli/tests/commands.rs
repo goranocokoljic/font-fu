@@ -343,6 +343,7 @@ fn search_flags_become_the_request_filters() {
         variable,
         traits: Vec::new(),
         foundries: Vec::new(),
+        order: None,
     };
     assert_eq!(
         flags.filters(),
@@ -1657,4 +1658,92 @@ fn duplicates_apply_summary_lists_the_skipped_files_and_the_space_freed() {
         "a keeper is not skipped: {out}"
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The family ids `fm --json list` (or `search`) printed, in order.
+fn printed_ids(out: &str, hits: bool) -> Vec<u64> {
+    json(out)
+        .as_array()
+        .expect("an array")
+        .iter()
+        .map(|row| {
+            let family = if hits { &row["family"] } else { row };
+            family["id"].as_u64().expect("an id")
+        })
+        .collect()
+}
+
+#[test]
+fn list_and_search_shuffle_by_the_seed_as_the_api_does() {
+    use fm_api::library::{FamilyOrder, FamilySortKey, ListFamiliesRequest};
+    let api = MockApi::new();
+    let shuffled = |seed| FamilyOrder {
+        by: FamilySortKey::Shuffle,
+        descending: false,
+        seed,
+    };
+    let direct: Vec<u64> = LibraryService::list_families(
+        &api,
+        ListFamiliesRequest {
+            order: Some(shuffled(7)),
+            page: fm_api::common::Page {
+                offset: 0,
+                limit: 500,
+            },
+            ..ListFamiliesRequest::default()
+        },
+    )
+    .expect("families")
+    .items
+    .iter()
+    .map(|f| u64::from(f.id.0))
+    .collect();
+    assert!(direct.len() > 2, "enough families to shuffle");
+
+    let (exit, out, _) = fm_on(
+        &api,
+        &["--json", "list", "--sort", "shuffle", "--seed", "7"],
+    );
+    assert_eq!(exit, Exit::Success);
+    assert_eq!(printed_ids(&out, false), direct);
+    let (_, by_name, _) = fm_on(&api, &["--json", "list"]);
+    let (_, other_seed, _) = fm_on(
+        &api,
+        &["--json", "list", "--sort", "shuffle", "--seed", "8"],
+    );
+    assert_ne!(
+        printed_ids(&by_name, false),
+        direct,
+        "not the order by name"
+    );
+    assert_ne!(
+        printed_ids(&other_seed, false),
+        direct,
+        "another seed, another order"
+    );
+
+    let hits: Vec<u64> = SearchService::search(
+        &api,
+        SearchRequest {
+            order: Some(shuffled(7)),
+            ..SearchRequest::default()
+        },
+    )
+    .expect("search")
+    .families
+    .iter()
+    .map(|h| u64::from(h.family.id.0))
+    .collect();
+    let (exit, out, _) = fm_on(
+        &api,
+        &["--json", "search", "--sort", "shuffle", "--seed", "7"],
+    );
+    assert_eq!(exit, Exit::Success);
+    assert_eq!(printed_ids(&out, true), hits);
+    assert_eq!(hits, direct, "the search keeps the list's shuffled order");
+
+    assert!(
+        Cli::try_parse_from(["fm", "list", "--seed", "7"]).is_err(),
+        "--seed needs --sort"
+    );
 }

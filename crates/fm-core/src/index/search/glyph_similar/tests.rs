@@ -297,6 +297,7 @@ fn a_likeness_sort_orders_families_by_glyph_distance() {
     by_name.order = Some(fm_api::library::FamilyOrder {
         by: fm_api::library::FamilySortKey::Name,
         descending: true,
+        seed: 0,
     });
     assert_eq!(
         family_names(&index.search(&by_name).expect("search")),
