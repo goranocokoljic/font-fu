@@ -63,7 +63,7 @@
   },
 
   "_contract_epics": "Epics in which a change to an existing fm-api request/response type is expected. Anywhere else it stops the story for a human.",
-  "contract_epics": ["E1", "E25", "E59", "E60"],
+  "contract_epics": ["E1", "E25", "E59", "E60", "E62"],
 
   "close_epics": true,
 
