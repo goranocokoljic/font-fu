@@ -84,7 +84,7 @@ mod tests {
     impl Scratch {
         fn new(label: &str) -> Self {
             let key = format!(
-                r"Software\FontManagerTests\autostart-{label}-{}",
+                r"Software\FontFuTests\autostart-{label}-{}",
                 std::process::id()
             );
             Key::delete_current_user_tree(&key).expect("clean");
@@ -118,7 +118,7 @@ mod tests {
         let scratch = Scratch::new("cycle");
         let entry = WindowsAutostart::new(
             &scratch.0,
-            "org.fontmanager.test",
+            "app.fontfu.test",
             Path::new(r"C:\Fm\fm-app.exe"),
         );
         assert!(!entry.is_enabled().expect("read"));
@@ -126,7 +126,7 @@ mod tests {
         assert!(entry.is_enabled().expect("read"));
         let key = Key::create_current_user(&scratch.0).expect("key");
         assert_eq!(
-            key.get_string(OsStr::new("org.fontmanager.test"))
+            key.get_string(OsStr::new("app.fontfu.test"))
                 .expect("value"),
             Some(entry.command().to_owned())
         );
@@ -146,19 +146,19 @@ mod tests {
         .expect("other");
         // A value under our name that this app did not write.
         key.set_string(
-            OsStr::new("org.fontmanager.test"),
+            OsStr::new("app.fontfu.test"),
             OsStr::new(r"C:\Someone\else.exe"),
         )
         .expect("same name");
         let entry = WindowsAutostart::new(
             &scratch.0,
-            "org.fontmanager.test",
+            "app.fontfu.test",
             Path::new(r"C:\Fm\fm-app.exe"),
         );
         assert!(!entry.is_enabled().expect("read"));
         assert!(!entry.disable().expect("not ours"));
         assert!(
-            key.get_string(OsStr::new("org.fontmanager.test"))
+            key.get_string(OsStr::new("app.fontfu.test"))
                 .expect("kept")
                 .is_some()
         );
@@ -176,13 +176,13 @@ mod tests {
         let scratch = Scratch::new("moved");
         let old = WindowsAutostart::new(
             &scratch.0,
-            "org.fontmanager.test",
+            "app.fontfu.test",
             Path::new(r"C:\Old\fm-app.exe"),
         );
         old.enable().expect("old on");
         let new = WindowsAutostart::new(
             &scratch.0,
-            "org.fontmanager.test",
+            "app.fontfu.test",
             Path::new(r"C:\New\fm-app.exe"),
         );
         assert!(!new.is_enabled().expect("read"));

@@ -800,10 +800,10 @@ export function mockEndpointToken(generation: number): string {
 }
 
 export const mockFolders: AppFolders = {
-  config: '/home/demo/.config/font-manager',
-  data: '/home/demo/.local/share/font-manager',
-  cache: '/home/demo/.cache/font-manager',
-  logs: '/home/demo/.local/state/font-manager/logs',
+  config: '/home/demo/.config/fontfu',
+  data: '/home/demo/.local/share/fontfu',
+  cache: '/home/demo/.cache/fontfu',
+  logs: '/home/demo/.local/state/fontfu/logs',
 };
 
 // The characters the mock faces map: basic Latin and Latin-1 (Western European);
@@ -3410,14 +3410,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       snippets: [
         {
           client: 'claudeCode',
-          text: `claude mcp add --transport http font-manager ${url} --header "Authorization: Bearer ${token}"`,
+          text: `claude mcp add --transport http font-fu ${url} --header "Authorization: Bearer ${token}"`,
         },
         {
           client: 'http',
           text: JSON.stringify(
             {
               mcpServers: {
-                'font-manager': {
+                'font-fu': {
                   type: 'http',
                   url,
                   headers: { Authorization: `Bearer ${token}` },
@@ -3431,7 +3431,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         {
           client: 'claudeDesktop',
           text: JSON.stringify(
-            { mcpServers: { 'font-manager': { command: MOCK_MCP_SHIM, args: [] } } },
+            { mcpServers: { 'font-fu': { command: MOCK_MCP_SHIM, args: [] } } },
             null,
             2,
           ),

@@ -103,19 +103,19 @@ describe('FmClient', () => {
 describe('endpointFilePath', () => {
   it("is endpoint.json in the app's data folder on every OS", () => {
     expect(endpointFilePath('win32', 'C:\\Users\\Ana', { LOCALAPPDATA: 'D:\\Local' })).toBe(
-      'D:\\Local\\FontManager\\data\\endpoint.json',
+      'D:\\Local\\FontFu\\data\\endpoint.json',
     );
     expect(endpointFilePath('win32', 'C:\\Users\\Ana')).toBe(
-      'C:\\Users\\Ana\\AppData\\Local\\FontManager\\data\\endpoint.json',
+      'C:\\Users\\Ana\\AppData\\Local\\FontFu\\data\\endpoint.json',
     );
     expect(endpointFilePath('darwin', '/Users/ana')).toBe(
-      '/Users/ana/Library/Application Support/org.fontmanager.app/endpoint.json',
+      '/Users/ana/Library/Application Support/app.fontfu.desktop/endpoint.json',
     );
     expect(endpointFilePath('linux', '/home/ana')).toBe(
-      '/home/ana/.local/share/font-manager/endpoint.json',
+      '/home/ana/.local/share/fontfu/endpoint.json',
     );
     expect(endpointFilePath('linux', '/home/ana', { XDG_DATA_HOME: '/data' })).toBe(
-      '/data/font-manager/endpoint.json',
+      '/data/fontfu/endpoint.json',
     );
   });
 });

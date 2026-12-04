@@ -97,7 +97,7 @@ test('Advanced works by keyboard: number rows with units, Copy path, Run setup a
 
   // The logs folder: its path in the mono face and "Copy path"; no "Open" button.
   const logs = page.getByTestId('settings-logs-folder');
-  await expect(logs.locator('.value')).toHaveText(/font-manager\/logs$/);
+  await expect(logs.locator('.value')).toHaveText(/fontfu\/logs$/);
   await expect(logs.getByRole('button')).toHaveText(['Copy path']);
   await logs.getByRole('button', { name: /^Copy path of the logs folder: / }).focus();
   await page.keyboard.press('Enter');

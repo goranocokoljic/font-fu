@@ -5,7 +5,7 @@
 //                                            [--limit N] [--refresh] [--verify]
 //
 //   --dest      library folder; default $FM_REFERENCE_LIBRARY, else
-//               ~/.cache/font-manager/reference-library
+//               ~/.cache/fontfu/reference-library
 //   --sources   comma list of google-repo, google-static, fontshare (default: all)
 //   --jobs      parallel downloads (default 8)
 //   --limit     at most N families per source (quick trial runs)
@@ -39,7 +39,7 @@ export function parseCli(argv, env = process.env) {
     else throw new Error(`unknown argument: ${a}`);
   }
   opts.dest = resolve(
-    opts.dest ?? env.FM_REFERENCE_LIBRARY ?? join(homedir(), '.cache', 'font-manager', 'reference-library'),
+    opts.dest ?? env.FM_REFERENCE_LIBRARY ?? join(homedir(), '.cache', 'fontfu', 'reference-library'),
   );
   for (const s of opts.sources) if (!SOURCES.includes(s)) throw new Error(`unknown source: ${s}`);
   return opts;

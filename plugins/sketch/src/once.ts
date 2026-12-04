@@ -11,7 +11,7 @@ export interface SessionStore {
   setSessionVariable(key: string, value: unknown): void;
 }
 
-const TOLD = 'org.fontmanager.sketch.toldNotRunning';
+const TOLD = 'app.fontfu.sketch.toldNotRunning';
 
 /** `ui`, saying "not running" only when the last action did not say it already. */
 export function notRunningOnce(ui: PluginUi, store: SessionStore): PluginUi {

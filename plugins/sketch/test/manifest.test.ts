@@ -33,7 +33,7 @@ describe('the bundled manifest', () => {
   it('has the Font Switch command "Apply Copied Font" in the plugin menu', () => {
     expect(fontSwitch).toEqual({
       name: 'Apply Copied Font',
-      identifier: 'org.fontmanager.sketch.fontswitch',
+      identifier: 'app.fontfu.sketch.fontswitch',
       script: 'plugin.js',
       handler: 'onApplyCopiedFont',
     });
@@ -52,7 +52,7 @@ describe('the bundled manifest', () => {
   });
 
   it('takes the version it is given and drops $schema', () => {
-    expect(manifest.identifier).toBe('org.fontmanager.sketch');
+    expect(manifest.identifier).toBe('app.fontfu.sketch');
     expect(manifest.version).toBe('1.2.3');
     expect(manifest).not.toHaveProperty('$schema');
     expect(JSON.parse(source)).not.toHaveProperty('version');

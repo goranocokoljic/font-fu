@@ -3,7 +3,7 @@
 //! clean-up (ADR 0008).
 //!
 //! The activator is built for a scratch `XDG_DATA_HOME`, the way the app builds
-//! it from its paths, so its links land in `<scratch>/fonts/font-manager/`.
+//! it from its paths, so its links land in `<scratch>/fonts/fontfu/`.
 //! `fc-list` runs with the same `XDG_DATA_HOME` (and a scratch cache), so it
 //! scans that folder through fontconfig's own `<dir prefix="xdg">fonts</dir>`
 //! rule; the user's own `~/.local/share/fonts` is never read or changed.
@@ -140,7 +140,7 @@ fn permanent_activation_is_seen_by_fc_list_until_deactivated() {
         "{family} is installed on this machine already; the test cannot prove anything"
     );
     let activator = fixture.activator();
-    let folder = fixture.data_home().join("fonts").join("font-manager");
+    let folder = fixture.data_home().join("fonts").join("fontfu");
     assert_eq!(activator.dir(Mode::Permanent), folder);
 
     let reg = activate(
@@ -172,7 +172,7 @@ fn session_activation_is_seen_by_fc_list_and_gone_after_clear_session() {
     let folder = fixture
         .data_home()
         .join("fonts")
-        .join("font-manager")
+        .join("fontfu")
         .join("session");
 
     let reg = activate(

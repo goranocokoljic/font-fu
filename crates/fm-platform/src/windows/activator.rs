@@ -9,7 +9,7 @@
 //! after a crash. `AddFontResourceEx` is not used: DirectWrite never sees it.
 //!
 //! Rule 3: the activator keeps a ledger of the values it wrote under
-//! `HKCU\Software\FontManager\Activation\{Session,Permanent}` (value name →
+//! `HKCU\Software\FontFu\Activation\{Session,Permanent}` (value name →
 //! path). A Fonts value is ours only when the ledger lists it with the same
 //! path; anything else is never changed or deleted. A value name taken by a
 //! value the app did not write gets a numeric suffix.
@@ -33,7 +33,7 @@ use crate::activator::{
 /// The per-user font list Windows reads (Windows 10 1809 and later).
 pub const FONTS_KEY: &str = r"Software\Microsoft\Windows NT\CurrentVersion\Fonts";
 /// Where the activator records the values it wrote.
-pub const LEDGER_KEY: &str = r"Software\FontManager\Activation";
+pub const LEDGER_KEY: &str = r"Software\FontFu\Activation";
 
 /// Value names are `<PostScript name> (Font Fu)`, then
 /// `<PostScript name> (Font Fu 2)` and up when the name is taken.
@@ -422,6 +422,13 @@ mod tests {
 
     use super::*;
 
+    /// E62.2 (ADR 0033): the ledger is Font Fu's own key. The key of a test
+    /// build is never read.
+    #[test]
+    fn the_ledger_is_under_font_fu_s_key() {
+        assert_eq!(LEDGER_KEY, r"Software\FontFu\Activation");
+    }
+
     /// Scratch `HKCU` keys for one test, deleted on drop. The real Fonts key
     /// and the app's ledger are never touched.
     struct Scratch {
@@ -438,7 +445,7 @@ mod tests {
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             );
-            let root = format!(r"Software\FontManager-test\{id}");
+            let root = format!(r"Software\FontFu-test\{id}");
             let activator = WindowsActivator::with_keys(
                 &format!(r"{root}\Fonts"),
                 &format!(r"{root}\Ledger"),

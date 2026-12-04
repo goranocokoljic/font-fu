@@ -1,8 +1,8 @@
 //! The Linux [`FontActivator`]: a symbolic link to the file in place, in a
 //! folder fontconfig scans (ADR 0008).
 //!
-//! Permanent links live in `$XDG_DATA_HOME/fonts/font-manager/`, session
-//! links in `…/font-manager/session/` (default `~/.local/share/fonts/…`).
+//! Permanent links live in `$XDG_DATA_HOME/fonts/fontfu/`, session
+//! links in `…/fontfu/session/` (default `~/.local/share/fonts/…`).
 //! fontconfig scans `$XDG_DATA_HOME/fonts` and its subfolders, so a new
 //! process sees a link at once; after each change the activator runs
 //! `fc-cache` on the folder, without waiting, so other apps start fast. A
@@ -51,13 +51,13 @@ pub struct LinuxActivator {
 }
 
 /// The app's permanent link folder for the app data folder `data`
-/// (`$XDG_DATA_HOME/font-manager`): `$XDG_DATA_HOME/fonts/font-manager`.
+/// (`$XDG_DATA_HOME/fontfu`): `$XDG_DATA_HOME/fonts/fontfu`.
 pub(crate) fn fonts_dir(data: &Path) -> PathBuf {
     data.parent().unwrap_or(data).join("fonts").join(XDG_DIR)
 }
 
 impl LinuxActivator {
-    /// The activator the app uses: links under `$XDG_DATA_HOME/fonts/font-manager/`.
+    /// The activator the app uses: links under `$XDG_DATA_HOME/fonts/fontfu/`.
     /// Creates both link folders now, before any activation, because a
     /// running fontconfig app only notices changes in folders that existed
     /// when it loaded (ADR 0008).
@@ -493,17 +493,14 @@ mod tests {
             AppPaths::resolve(Os::Linux, test_env(&[("HOME", "/home/ada")])).expect("resolves");
         assert_eq!(
             fonts_dir(&paths.data),
-            PathBuf::from("/home/ada/.local/share/fonts/font-manager")
+            PathBuf::from("/home/ada/.local/share/fonts/fontfu")
         );
         let paths = AppPaths::resolve(
             Os::Linux,
             test_env(&[("HOME", "/home/ada"), ("XDG_DATA_HOME", "/data")]),
         )
         .expect("resolves");
-        assert_eq!(
-            fonts_dir(&paths.data),
-            PathBuf::from("/data/fonts/font-manager")
-        );
+        assert_eq!(fonts_dir(&paths.data), PathBuf::from("/data/fonts/fontfu"));
     }
 
     #[test]

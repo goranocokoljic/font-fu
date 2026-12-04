@@ -94,7 +94,7 @@ describe('CI', () => {
       expect(ci).toMatch(new RegExp(`"?os"?:\\s*"?${os}`));
     }
     expect(ci).toContain('pnpm --filter @fm/sketch-plugin build');
-    expect(ci).toContain('test -f plugins/sketch/dist/font-manager.sketchplugin.zip');
+    expect(ci).toContain('test -f plugins/sketch/dist/font-fu.sketchplugin.zip');
   });
 });
 
@@ -103,7 +103,7 @@ describe('docs/sketch-plugin.md', () => {
     const page = readFileSync(join(root, '..', '..', 'docs/sketch-plugin.md'), 'utf-8');
     expect(page).toMatch(/^## Install the plugin$/m);
     expect(page).toMatch(/^## What it does$/m);
-    expect(page).toContain('Double-click `font-manager.sketchplugin`');
+    expect(page).toContain('Double-click `font-fu.sketchplugin`');
     expect(page).toContain('font-fu_<version>_sketch-plugin.zip');
   });
 });

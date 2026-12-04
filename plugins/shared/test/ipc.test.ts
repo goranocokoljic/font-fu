@@ -303,23 +303,21 @@ describe('firstAvailable', () => {
 describe('ipcPath', () => {
   it("is the app's pipe or socket name on every OS (ADR 0016)", () => {
     expect(ipcPath('win32', 'C:\\Users\\Ana', { USERNAME: 'ana.b' })).toBe(
-      '\\\\.\\pipe\\org.fontmanager.app-ana.b',
+      '\\\\.\\pipe\\app.fontfu.desktop-ana.b',
     );
     expect(ipcPath('win32', 'C:\\Users\\Ana', { USERNAME: 'Ana \u0160mit$' })).toBe(
-      '\\\\.\\pipe\\org.fontmanager.app-Ana_\u0160mit_',
+      '\\\\.\\pipe\\app.fontfu.desktop-Ana_\u0160mit_',
     );
-    expect(ipcPath('win32', 'C:\\Users\\Ana')).toBe('\\\\.\\pipe\\org.fontmanager.app-user');
+    expect(ipcPath('win32', 'C:\\Users\\Ana')).toBe('\\\\.\\pipe\\app.fontfu.desktop-user');
     expect(ipcPath('darwin', '/Users/ana', { XDG_RUNTIME_DIR: '/run/user/501' })).toBe(
-      '/Users/ana/Library/Application Support/org.fontmanager.app/fm.sock',
+      '/Users/ana/Library/Application Support/app.fontfu.desktop/fm.sock',
     );
     expect(ipcPath('linux', '/home/ana', { XDG_RUNTIME_DIR: '/run/user/1000' })).toBe(
-      '/run/user/1000/font-manager/fm.sock',
+      '/run/user/1000/fontfu/fm.sock',
     );
     expect(ipcPath('linux', '/home/ana', { XDG_RUNTIME_DIR: 'relative' })).toBe(
-      '/home/ana/.local/share/font-manager/fm.sock',
+      '/home/ana/.local/share/fontfu/fm.sock',
     );
-    expect(ipcPath('linux', '/home/ana', { XDG_DATA_HOME: '/data' })).toBe(
-      '/data/font-manager/fm.sock',
-    );
+    expect(ipcPath('linux', '/home/ana', { XDG_DATA_HOME: '/data' })).toBe('/data/fontfu/fm.sock');
   });
 });

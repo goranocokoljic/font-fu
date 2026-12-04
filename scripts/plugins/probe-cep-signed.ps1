@@ -5,7 +5,7 @@
 #
 #   pwsh scripts/plugins/probe-cep-signed.ps1 -Zxp <font-fu-illustrator_<version>.zxp>
 #
-# It unpacks the signed .zxp into %APPDATA%\Adobe\CEP\extensions\org.fontmanager.illustrator,
+# It unpacks the signed .zxp into %APPDATA%\Adobe\CEP\extensions\app.fontfu.illustrator,
 # turns PlayerDebugMode off for CSXS 11 and 12, starts Illustrator and waits up to
 # three minutes for a CEPHtmlEngine process that runs the extension. Then it closes
 # Illustrator and puts back the old folder and the old PlayerDebugMode values.
@@ -27,7 +27,7 @@ if (-not $Illustrator) {
 }
 if (-not $Illustrator) { throw 'Illustrator is not installed.' }
 
-$ext = "$env:APPDATA\Adobe\CEP\extensions\org.fontmanager.illustrator"
+$ext = "$env:APPDATA\Adobe\CEP\extensions\app.fontfu.illustrator"
 $backup = Join-Path ([IO.Path]::GetTempPath()) "fm-probe-backup-$PID"
 $keys = 11, 12 | ForEach-Object { "HKCU:\Software\Adobe\CSXS.$_" }
 $old = @{}
@@ -49,7 +49,7 @@ try {
   for ($i = 0; $i -lt 60 -and -not $loaded; $i++) {
     Start-Sleep 3
     $loaded = [bool](Get-CimInstance Win32_Process -Filter "Name='CEPHtmlEngine.exe'" |
-        Where-Object { $_.CommandLine -match 'org\.fontmanager\.illustrator\.watcher' })
+        Where-Object { $_.CommandLine -match 'app.fontfu.illustrator\.watcher' })
   }
   "loaded=$loaded (PlayerDebugMode 0, $Zxp)"
 } finally {

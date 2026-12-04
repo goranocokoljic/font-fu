@@ -161,7 +161,7 @@ describe('Settings → AI assistants', () => {
     await flushPromises();
     expect(copyText).toHaveBeenLastCalledWith(desktop!.text);
     const config = JSON.parse(desktop!.text);
-    expect(config.mcpServers['font-manager'].command).toBe(MOCK_MCP_SHIM);
+    expect(config.mcpServers['font-fu'].command).toBe(MOCK_MCP_SHIM);
     expect(desktop!.text).not.toContain(mockEndpointToken(0));
     w.unmount();
   });

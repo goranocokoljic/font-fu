@@ -1,4 +1,4 @@
-//! The IPC pipe on Windows (ADR 0016): `\\.\pipe\org.fontmanager.app-<user>`.
+//! The IPC pipe on Windows (ADR 0016): `\\.\pipe\app.fontfu.desktop-<user>`.
 //!
 //! Every instance is created with a protected DACL of one entry, full access
 //! for the user's SID (the same as the private files of ADR 0015), so no

@@ -1058,7 +1058,7 @@ impl HttpFetcher {
             return Ok(c.clone());
         }
         let made = reqwest::blocking::Client::builder()
-            .user_agent(concat!("FontManager/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("FontFu/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(120))
             .build()
