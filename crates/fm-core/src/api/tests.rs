@@ -8452,6 +8452,7 @@ mod interface_size;
 mod keeper_policy;
 mod my_languages;
 mod setup;
+mod update_family;
 mod watching;
 
 /// E54.6: catalog families are judged against their preview files, in

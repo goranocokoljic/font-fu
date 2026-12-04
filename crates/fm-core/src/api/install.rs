@@ -335,7 +335,7 @@ impl CoreApi {
     }
 
     /// The live faces whose file is one of `paths`, by id.
-    fn faces_at(&self, os: Os, paths: &[PathBuf]) -> ApiResult<Vec<FaceId>> {
+    pub(super) fn faces_at(&self, os: Os, paths: &[PathBuf]) -> ApiResult<Vec<FaceId>> {
         if paths.is_empty() {
             return Ok(Vec::new());
         }

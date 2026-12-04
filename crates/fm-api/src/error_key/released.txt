@@ -367,3 +367,8 @@ adobePlugin.needsAdministrator permissionDenied
 adobePlugin.installFailed io
 adobePlugin.removeFailed io
 adobePlugin.ledgerNotSaved io
+catalog.notDownloaded notFound
+catalog.noUpdate conflict
+catalog.updateNotTrashed io
+catalog.updateNotSaved io
+catalog.updateNotDeactivated io

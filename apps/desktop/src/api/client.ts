@@ -27,6 +27,8 @@ import type {
   InstallFamilyResponse,
   ListCatalogFamiliesRequest,
   SetCatalogEnabledRequest,
+  UpdateCatalogFamilyRequest,
+  UpdateCatalogFamilyResponse,
   ActivateRequest,
   ActivationOutcome,
   ActiveFace,
@@ -371,6 +373,13 @@ export interface FmClient {
    * the user's "Check for updates"), unless `cachedOnly` (right after a Refresh).
    */
   checkUpdates(req: CheckUpdatesRequest): Promise<CatalogUpdate[]>;
+  /**
+   * Updates a downloaded family to its catalog's newer version (E62.6): the new files are
+   * fetched and checked first, then the old files the download wrote go to the trash and
+   * the new ones take their place; active faces are activated again. With `dryRun`, only
+   * says what would go to the trash and what would be left. Only on the user's request.
+   */
+  updateCatalogFamily(req: UpdateCatalogFamilyRequest): Promise<UpdateCatalogFamilyResponse>;
   /** Every saved comparison (E13.2), by name. */
   listComparisons(): Promise<ComparisonEntry[]>;
   /** One saved comparison: the faces the library still shows, and the missing ones by name. */
@@ -644,6 +653,8 @@ export const tauriClient: FmClient = {
   suggestedDownloadFolder: async () => join(await documentDir(), SUGGESTED_DOWNLOAD_FOLDER),
   listCatalogDownloads: () => invoke<CatalogDownload[]>('list_catalog_downloads'),
   checkUpdates: (req) => invoke<CatalogUpdate[]>('check_updates', { req }),
+  updateCatalogFamily: (req) =>
+    invoke<UpdateCatalogFamilyResponse>('update_catalog_family', { req }),
   listComparisons: () => invoke<ComparisonEntry[]>('list_comparisons'),
   getComparison: (req) => invoke<Comparison>('get_comparison', { req }),
   saveComparison: (req) => invoke<Comparison>('save_comparison', { req }),

@@ -195,7 +195,29 @@ you downloaded from again, and compares each downloaded family with its catalog.
 - A family that the catalog no longer has is shown as **No longer in the
   catalog**. Your files stay as they are.
 
-To get the update, download the family again into another folder. Font Fu
-never replaces a file that is already there.
+### Update a family
+
+A family with **Update available** has an **Update** button next to the mark, in
+the catalog, in your library and on the family's page. When several families
+have an update, **Update all** is next to the line that counts them.
+
+1. Select **Update**. Font Fu shows which files go to the trash and which files
+   stay where they are, and asks once.
+2. Select **Update** again. Font Fu downloads the new files and checks that each
+   one is a font. If this fails, nothing changes.
+3. Font Fu moves the old files to the trash and puts the new files in their
+   place. You can get the old files back from the trash.
+
+Font Fu moves only the files that it downloaded and that did not change since.
+A file that you put in the folder, a file that changed, and a file that you
+moved to another folder stay where they are. Font Fu tells you their names.
+
+Active styles are turned off before the files move and on again from the new
+files, in the same mode as before. Tags, ratings, collections and the Quick
+Collection stay with the styles. When the new version no longer has a style,
+Font Fu tells you its name.
+
+On the command line, `fm catalogs update <family>` updates one family and
+`fm catalogs update --all` updates every family with an update.
 
 Next: [Activation](activation.md).

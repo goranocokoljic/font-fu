@@ -10,6 +10,7 @@ import McpConfirmToast from './components/McpConfirmToast.vue';
 import SetupView from './components/SetupView.vue';
 import ToastMessage from './components/ToastMessage.vue';
 import UpdateDialog from './components/UpdateDialog.vue';
+import CatalogUpdateDialog from './components/CatalogUpdateDialog.vue';
 import UpdateNotice from './components/UpdateNotice.vue';
 import DuplicatesNotice from './components/DuplicatesNotice.vue';
 import { HELP_PAGES } from './help';
@@ -199,5 +200,6 @@ watch(
   <UpdateNotice />
   <DuplicatesNotice />
   <UpdateDialog />
+  <CatalogUpdateDialog />
   <TextFieldMenu />
 </template>

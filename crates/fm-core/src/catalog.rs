@@ -246,6 +246,81 @@ pub struct Downloaded {
     pub stopped: Option<FmError>,
 }
 
+/// A family's files fetched and checked by [`Catalogs::fetch`], not written
+/// yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fetched {
+    /// The catalog's id of the family.
+    pub family_id: String,
+    /// The family's version, else the date the catalog last changed it.
+    pub version: Option<String>,
+    /// The kind of files fetched.
+    pub kind: CatalogFileKind,
+    /// Each file's name and bytes, in the catalog's order; every one is a
+    /// font.
+    pub files: Vec<(String, Vec<u8>)>,
+}
+
+impl Fetched {
+    /// The file names, in the catalog's order.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.files.iter().map(|(name, _)| name.as_str())
+    }
+}
+
+/// Writes the fetched files into `folder` (made when it is not there), never
+/// replacing a file: a name that is taken is skipped. A file that cannot be
+/// saved stops it: with files already placed the answer is `Ok` with
+/// [`Downloaded::stopped`], else the error.
+pub fn place_fetched(folder: &Path, family: &str, fetched: Fetched) -> FmResult<Downloaded> {
+    let cannot =
+        |path: &Path, e: &io::Error| FmError::io(ErrorKey::InstallNotSaved, no_values(), path, e);
+    let failed = |e: FmError| {
+        reworded(
+            e,
+            ErrorKey::CatalogFamilyNotDownloaded,
+            vec![("family", family.to_owned())],
+        )
+    };
+    // A file that cannot be saved is the download's error, named by family
+    // (the whole error when nothing was written).
+    fs::create_dir_all(folder).map_err(|e| cannot(folder, &e))?;
+    let mut written = Vec::new();
+    let mut skipped = Vec::new();
+    let mut stopped = None;
+    for (name, bytes) in fetched.files {
+        let path = folder.join(&name);
+        match place_new(&path, &bytes) {
+            Ok(true) => {
+                let hash = *blake3::hash(&bytes).as_bytes();
+                written.push(DownloadedFile { name, path, hash });
+            }
+            Ok(false) => skipped.push(name),
+            // The files placed so far stay (they are whole, and the user's
+            // folder is never cleaned up behind their back); the caller
+            // records them and says the download stopped.
+            Err(e) => {
+                stopped = Some(failed(cannot(&path, &e)));
+                break;
+            }
+        }
+    }
+    if written.is_empty()
+        && let Some(e) = stopped
+    {
+        return Err(e);
+    }
+    Ok(Downloaded {
+        family_id: fetched.family_id,
+        version: fetched.version,
+        kind: fetched.kind,
+        folder: folder.to_path_buf(),
+        written,
+        skipped,
+        stopped,
+    })
+}
+
 /// The font files of `kind` (else of the other kind) with the name each is
 /// saved under, in the catalog's order; a name that comes twice is kept
 /// once. `None` when the family has no font file at all.
@@ -727,17 +802,45 @@ impl Catalogs {
         kind: CatalogFileKind,
         into: &Path,
     ) -> FmResult<Downloaded> {
-        let adapter = self.enabled_adapter(id)?;
-        let listed = self
-            .cache(id)?
-            .and_then(|c| c.families.iter().find(|f| f.name == family).cloned())
-            .ok_or_else(|| not_listed(family, id))?;
+        // Checked before any request, as before the fetch was its own step.
+        self.enabled_adapter(id)?;
+        self.listed(id, family)?;
         if !into.is_dir() {
             return Err(FmError::not_found(
                 ErrorKey::FolderNotFound,
                 [("path", into.display())],
             ));
         }
+        let fetched = self.fetch_with(fetcher, id, family, kind)?;
+        place_fetched(&family_folder(into, family), family, fetched)
+    }
+
+    /// The family's entry in the cached list; `NotFound` when it is not
+    /// there.
+    fn listed(&self, id: CatalogId, family: &str) -> FmResult<CatalogFamily> {
+        self.cache(id)?
+            .and_then(|c| c.families.iter().find(|f| f.name == family).cloned())
+            .ok_or_else(|| not_listed(family, id))
+    }
+
+    /// Fetches a family's font files of `kind` (else of the other kind) into
+    /// memory and checks that each is a font (E62.6): nothing is written.
+    /// An off catalog is `Conflict` and a family not in the cached list
+    /// `NotFound`, both before any request; a failed request, or a file
+    /// that is not a font, is the error.
+    pub fn fetch(&self, id: CatalogId, family: &str, kind: CatalogFileKind) -> FmResult<Fetched> {
+        self.fetch_with(self.fetcher.as_ref(), id, family, kind)
+    }
+
+    fn fetch_with(
+        &self,
+        fetcher: &dyn Fetcher,
+        id: CatalogId,
+        family: &str,
+        kind: CatalogFileKind,
+    ) -> FmResult<Fetched> {
+        let adapter = self.enabled_adapter(id)?;
+        let listed = self.listed(id, family)?;
         let failed = |e: FmError| {
             reworded(
                 e,
@@ -763,44 +866,11 @@ impl Catalogs {
             }
             fetched.push((name, bytes));
         }
-        let folder = family_folder(into, family);
-        let cannot = |path: &Path, e: &io::Error| {
-            FmError::io(ErrorKey::InstallNotSaved, no_values(), path, e)
-        };
-        fs::create_dir_all(&folder).map_err(|e| cannot(&folder, &e))?;
-        let mut written = Vec::new();
-        let mut skipped = Vec::new();
-        let mut stopped = None;
-        for (name, bytes) in fetched {
-            let path = folder.join(&name);
-            match place_new(&path, &bytes) {
-                Ok(true) => {
-                    let hash = *blake3::hash(&bytes).as_bytes();
-                    written.push(DownloadedFile { name, path, hash });
-                }
-                Ok(false) => skipped.push(name),
-                // The files placed so far stay (they are whole, and the user's
-                // folder is never cleaned up behind their back); the caller
-                // records them and says the download stopped.
-                Err(e) => {
-                    stopped = Some(failed(cannot(&path, &e)));
-                    break;
-                }
-            }
-        }
-        if written.is_empty()
-            && let Some(e) = stopped
-        {
-            return Err(e);
-        }
-        Ok(Downloaded {
+        Ok(Fetched {
             family_id: files.family_id,
             version: listed.version.or(listed.last_modified),
             kind,
-            folder,
-            written,
-            skipped,
-            stopped,
+            files: fetched,
         })
     }
 

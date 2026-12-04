@@ -102,6 +102,20 @@ pub enum Event {
         /// Now inactive.
         deactivated: Vec<FaceId>,
     },
+    /// A downloaded catalog family was updated to a newer version (E62.6):
+    /// its provenance records the version, so the update check no longer
+    /// reports it. The faces come and go with the rescan's
+    /// `LibraryChanged`.
+    #[serde(rename_all = "camelCase")]
+    CatalogFamilyUpdated {
+        /// The catalog.
+        catalog: crate::catalog::CatalogId,
+        /// The family.
+        family: String,
+        /// The version it has now.
+        #[serde(default)]
+        version: Option<String>,
+    },
     /// An AI assistant (an MCP client) wants to run a tool that needs the
     /// user's Allow (E27.6); the call waits for
     /// `SettingsService::answer_mcp_confirmation` or the timeout.

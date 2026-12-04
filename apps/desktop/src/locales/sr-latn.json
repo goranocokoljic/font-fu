@@ -501,7 +501,12 @@
       "badFileList": "Katalog je poslao listu fajlova koju Font Fu ne može da pročita.",
       "badFile": "Katalog je poslao fajl koji Font Fu ne može da pročita.",
       "cacheNotSaved": "Keš kataloga nije mogao da se sačuva.",
-      "familyNotFound": "Porodica „{family}“ iz kataloga {catalog} nije pronađena."
+      "familyNotFound": "Porodica „{family}“ iz kataloga {catalog} nije pronađena.",
+      "notDownloaded": "Porodica {family} nikad nije preuzeta iz kataloga {catalog}.",
+      "noUpdate": "{catalog} nema noviju verziju porodice {family}. Prvo proveri ažuriranja.",
+      "updateNotTrashed": "Porodica {family} nije ažurirana: {file} nije moguće premestiti u korpu za otpatke. Ništa nije promenjeno. {reason}",
+      "updateNotDeactivated": "Porodica {family} nije ažurirana: {font} nije moguće deaktivirati. Ništa nije promenjeno. {reason}",
+      "updateNotSaved": "Porodica {family} nije ažurirana: nove fajlove nije moguće sačuvati. Stari fajlovi su vraćeni. {reason}"
     },
     "fontFile": {
       "notRead": "Fajl fonta nije mogao da se pročita.",
@@ -3021,7 +3026,33 @@
         "few": "{count} preuzete porodice imaju ažuriranje.",
         "other": "{count} preuzetih porodica ima ažuriranje."
       },
-      "noLongerListed": "Više nije u katalogu: {names}"
+      "noLongerListed": "Više nije u katalogu: {names}",
+      "update": "Ažuriraj",
+      "updateLabel": "Ažuriraj {family}",
+      "updateAll": "Ažuriraj sve",
+      "dialog": {
+        "title": "Ažurirati {family}?",
+        "titleAll": "Ažurirati sve porodice koje imaju ažuriranje?",
+        "planning": "Pregledanje fajlova…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Ovi fajlovi idu u korpu za otpatke:",
+        "noTrash": "Nijedan fajl ne ide u korpu za otpatke.",
+        "left": "Ovi fajlovi ostaju gde jesu:",
+        "leftNotDownloaded": "nije iz preuzimanja",
+        "leftChanged": "promenjena posle preuzimanja",
+        "leftMoved": "ti si je premestio",
+        "active": "Njeni aktivni stilovi se deaktiviraju i ponovo aktiviraju iz novih fajlova.",
+        "kept": "Oznake, ocene, kolekcije i Brza kolekcija ostaju uz stilove.",
+        "confirm": "Ažuriraj",
+        "updating": "Ažuriranje porodice {family}… ({done} od {total})",
+        "close": "Zatvori"
+      },
+      "result": {
+        "updated": "Porodica {family} je ažurirana na {version}.",
+        "left": "Ostale su gde su bile: {files}.",
+        "skipped": "Nisu upisane jer je ime zauzeto: {names}.",
+        "missing": "Više nisu u novoj verziji: {styles}."
+      }
     }
   },
   "similar": {

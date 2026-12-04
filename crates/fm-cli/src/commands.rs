@@ -10,6 +10,10 @@ use fm_api::activation::{
     ActivateRequest, ActivationMode, ActivationOutcome, Clash, ConflictPolicy, DeactivateRequest,
     OutcomeStatus, Target,
 };
+use fm_api::catalog::{
+    CatalogId, CatalogUpdateStatus, CheckUpdatesRequest, UpdateCatalogFamilyRequest,
+    UpdateCatalogFamilyResponse,
+};
 use fm_api::common::Page;
 use fm_api::export::{
     ExportWebRequest, ExportWebResponse, SpecimenFormat, SpecimenRequest, SpecimenResponse,
@@ -214,6 +218,48 @@ pub fn rate(api: &dyn Api, family: &str, stars: u8) -> Result<FamilySummary, Fai
         ..UserMetaUpdate::default()
     })?;
     Ok(api.get_family(family)?.summary)
+}
+
+/// `fm catalogs update` (E62.6): refreshes the catalogs with downloads
+/// once, then updates `family` (the catalog of its newest download), or
+/// with `all` every family the check reports an update for, in the check's
+/// order. The first failure stops it.
+pub fn update_families(
+    api: &dyn Api,
+    family: Option<&str>,
+    all: bool,
+    dry_run: bool,
+) -> Result<Vec<UpdateCatalogFamilyResponse>, Failure> {
+    let updates = api.check_updates(CheckUpdatesRequest::default())?;
+    let targets: Vec<(CatalogId, String)> = if all {
+        updates
+            .into_iter()
+            .filter(|u| u.status == CatalogUpdateStatus::UpdateAvailable)
+            .map(|u| (u.catalog, u.family))
+            .collect()
+    } else {
+        let name = family.unwrap_or_default();
+        let downloads = api.list_catalog_downloads()?;
+        let found = downloads.iter().find(|d| d.family == name).or_else(|| {
+            downloads
+                .iter()
+                .find(|d| d.family.eq_ignore_ascii_case(name))
+        });
+        match found {
+            Some(d) => vec![(d.catalog, d.family.clone())],
+            // The core's answer: never downloaded.
+            None => vec![(CatalogId::GoogleFonts, name.to_owned())],
+        }
+    };
+    let mut done = Vec::with_capacity(targets.len());
+    for (id, family) in targets {
+        done.push(api.update_catalog_family(UpdateCatalogFamilyRequest {
+            id,
+            family,
+            dry_run,
+        })?);
+    }
+    Ok(done)
 }
 
 /// `fm search` flags as `SearchRequest` filters.

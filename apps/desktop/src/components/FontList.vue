@@ -52,6 +52,7 @@ import ActivationDot from './ActivationDot.vue';
 import CompareToggle from './CompareToggle.vue';
 import FontPreviewRow from './FontPreviewRow.vue';
 import UiBadge from './ui/UiBadge.vue';
+import UiButton from './ui/UiButton.vue';
 import UiChevron from './ui/UiChevron.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 import UiRating from './ui/UiRating.vue';
@@ -80,6 +81,12 @@ const fontSwitch = useFontSwitchStore();
 const fontDrag = useFontDragStore();
 const library = useLibraryStore();
 const catalogs = useCatalogsStore();
+
+/** The Update button of a library family with the mark (E62.6). */
+function askUpdate(family: string): void {
+  const update = catalogs.libraryUpdate(family);
+  if (update) void catalogs.askUpdate([update]);
+}
 
 /** The "Update available" tooltip of a library family the last update check found (E22.4). */
 function updateTitle(family: string): string | null {
@@ -397,6 +404,15 @@ function onToggle(row: ListRow): void {
               data-testid="update-available"
               :title="updateTitle(item.row.family.name) ?? undefined"
               >{{ t('catalogs.updates.badge') }}</UiBadge
+            >
+            <!-- E62.6: the update itself, beside its mark. -->
+            <UiButton
+              v-if="updateTitle(item.row.family.name)"
+              data-testid="update-family"
+              :aria-label="t('catalogs.updates.updateLabel', { family: item.row.family.name })"
+              :disabled="catalogs.updateRun !== null"
+              @click.stop="askUpdate(item.row.family.name)"
+              >{{ t('catalogs.updates.update') }}</UiButton
             >
           </template>
           <template v-else #detail>
