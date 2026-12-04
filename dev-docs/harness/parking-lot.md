@@ -715,3 +715,4 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E62.3 #806] apps/desktop/src/stores/library.ts:111 — `setOrder` compares only `by` and `descending`, not `seed`, so a reshuffle with a new seed (the E62 Shuffle button story) would be skipped and the list not reload.
 - [E62.3 #806] apps/desktop/src/api/mock.ts:2054 — the TS mock's name tie-break compares UTF-16 code units while Rust compares UTF-8 bytes; pre-existing, visible under Shuffle only on a 32-bit rank collision.
 - [E62.3 #806] docs/user/cli.md:30 — the `fm search` synopsis already lacks `--foundry` (E50.11).
+- [E62.4 #807] apps/desktop/src/styles/theme.css — in the dark theme --fm-surface and --fm-surface-2 are both #262628, so a popover's hover fill on surface gives no feedback.

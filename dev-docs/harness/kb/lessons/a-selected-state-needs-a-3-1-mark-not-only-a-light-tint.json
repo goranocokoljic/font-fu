@@ -6,20 +6,22 @@
   "rationale": "E5.2 (#65): the font list marked selected rows only with a 16% accent tint (≈1.27:1 light, ≈1.32:1 dark); only the cursor row had a ring, so a multi-selection was unreadable for low-vision users (WCAG 1.4.11).",
   "severity": "must",
   "status": "active",
-  "occurrences": 4,
+  "occurrences": 5,
   "source_issues": [
     65,
     452,
     473,
-    613
+    613,
+    807
   ],
   "file_globs": [
     "apps/desktop/src/**/*.vue",
     "apps/desktop/src/styles/**/*.css",
     "apps/desktop/src/components/**/*.vue",
     "apps/desktop/src/styles/*.css",
-    "apps/desktop/e2e/**/*.ts"
+    "apps/desktop/e2e/**/*.ts",
+    "apps/desktop/src/styles/**"
   ],
   "first_seen": "2026-10-18T00:50:36.191Z",
-  "last_seen": "2026-11-17T05:38:56.212Z"
+  "last_seen": "2026-12-04T11:14:28.242Z"
 }
