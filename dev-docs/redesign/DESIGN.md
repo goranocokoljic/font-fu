@@ -327,6 +327,27 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   (the text colour filled); every other `UiButton` stays `quiet`. A sample a view cannot show (Letters
   in a catalog, E61.1) is left out of the sample menu; a view mode it cannot show stays in the
   switch, off (E51.4).
+- **About (board 15, E62):** the quiet panel holds the Font Fu logotype and its line at the
+  start, and at the end the version, "API n · system" and a small "Copy details" button. A
+  hairline inside the panel divides off one line: "Made by Goran Ocokoljic" at the start, the
+  copyright year and the licence at the end, in the muted colour with the name in the text
+  colour. Under the panel, six tiles in three columns, each an icon, a label, one muted line
+  and a mark at the end: an arrow out for the five that open the browser, a chevron for
+  Licences, which opens a dialog. A tile is a link or a button, never a card with a button in
+  it. The Licences dialog is 620 px wide: Font Fu's own licence in a quiet panel with one
+  button per licence text, a small-caps count with the filter field on the same line, and the
+  libraries as rows in one bordered list (name, version in the mono face, licence, chevron);
+  an open row shows its text in the mono face on `--fm-surface`. Its foot keeps a text "Close".
+- **Sort (board 21, E62):** how a list is sorted is a button at the end of the count line,
+  never a sentence with a link: the sort icon, "Sort" in the muted colour, then the key and
+  the name of its direction ("Name, A to Z"). Its menu is 264 px wide and in groups, each with
+  a small-caps heading and a hairline above: Shuffle alone at the top, then "The font", "Who
+  made it", "In your library". The chosen key has a check mark in the accent and the heavier
+  weight; the headings line up with the labels, not with the check marks. Direction is a
+  segmented pair in the menu's foot whose two names follow the key; there is no "Descending"
+  checkbox. While shuffled the button reads "Shuffle" with the shuffle icon, a "Shuffle again"
+  button stands before it, and the direction pair is faded with one line saying why (as
+  Preview options does for a control with no effect, board 12).
 - **Letters (match by letters, board 8, E49):** the letters in the preview field are the
   controls: a letter that has traits carries a hairline underline, a letter with a value
   chosen carries an accent underline, and the field's right edge says what to do ("click an

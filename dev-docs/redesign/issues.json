@@ -3070,6 +3070,158 @@
           ]
         }
       ]
+    },
+    {
+      "id": "E62",
+      "title": "Version 1.0: Font Fu's own identity, About with its author and licences, one instance, a sort button with Shuffle, and updates for catalog fonts",
+      "phase": 3,
+      "track": "ui",
+      "milestone": "Launch",
+      "depends": [
+        "E61"
+      ],
+      "labels": [
+        "launch"
+      ],
+      "summary": "What the owner wants right before the first public release (4 Dec 2026). Boards 15 (state About and the new state 'About: licences') and 21 (Sort) of the concept canvas are the targets. (1) The app is version 0.1.0 and its API 0.26.0; both become 1.0.0, in the last story of this epic so that the contract of rule 6 starts with what this epic adds. (2) The name was changed to Font Fu where users see it, but the app is still 'FontManager' to the system: the identifier `org.fontmanager.app`, the settings and data folders, the Windows registry key of the activation ledger, the pipe the CLI, the MCP shim and the plugins connect through, the plugin ids, the autostart entries. After 1.0 a change there means migrating every user, so it changes now: the identifier is `app.fontfu.desktop` (the domain fontfu.app is the owner's, bought 4 Dec 2026). The few testers start clean (decided 4 Dec 2026): no migration code. (3) About shows the logotype, the version and the updates, but not who made Font Fu, under which licence, where its website and source are, or the licences of the libraries shipped inside it, which most of those licences ask for. The author is spelled 'Goran Ocokoljic'. (4) Font Fu can be started twice: both copies write the one `endpoint.json`, scan into the one index and run their own quit routine. One copy at a time; a second launch shows the running window. (5) A list can be sorted by thirteen keys but not at random; a designer finds unexpected fonts in a shuffled list (FontBase has it). The sort itself is the text 'Sorted by name · change' and a flat menu of every key; it becomes a button and a menu in groups, in the library and in the catalogs. (6) The app tells that a downloaded catalog family has an update, but a download never replaces a file, so there is no way to get it; an Update action does it, the old files going to the trash. Few stories on purpose (the owner does not want a CI run per small change): E62.3 is `ci:defer`; E62.2, E62.5, E62.6 and E62.7 need the three systems. E62 adds to existing fm-api types (a value of `FamilySortKey`, fields of `FamilyOrder` and `AppInfo`) and sets `API_VERSION`: unless the owner puts E62 into `contract_epics`, those pull requests wait for his merge.",
+      "stories": [
+        {
+          "id": "E62.1",
+          "title": "Boards 15 and 21: the exports, and the note to the testers",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [],
+          "criteria": [
+            "dev-docs/design/redesign/ gains, exported at 2×: `15-settings-about.png` again (state = About), `15-settings-about-licences.png` (state = About: licences), `21-sort-menu.png` (state = Menu open), `21-sort-shuffled.png` (state = Shuffled) and `21-sort-menu-shuffled.png` (state = Menu open, shuffled); the README table already lists them, the export date is filled in",
+            "the owner confirms what the boards add that was not asked for: the names of the sort menu's groups ('The font', 'Who made it', 'In your library'), the direction as two named buttons in place of 'Descending', and no contact link beside the author's name",
+            "the owner decides whether E62 goes into `contract_epics` (go-harness.config.json, CLAUDE.md rule 6, the go-cycle skill), as he did for E59 and E60; until then E62.3 and E62.7 wait for his merge",
+            "the owner tells the testers what E62.2 means for them, before its first build: deactivate every font, remove the Adobe plugins in the old build's Settings, export the collections worth keeping, uninstall the old build"
+          ]
+        },
+        {
+          "id": "E62.2",
+          "title": "Font Fu is the app's identity: app.fontfu.desktop, and its own names for the folders, the registry key, the pipe and the plugins",
+          "size": "L",
+          "track": "platform",
+          "depends": [],
+          "criteria": [
+            "the identifier is `app.fontfu.desktop` in tauri.conf.json and in `BUNDLE_ID` (fm-platform/src/paths.rs); a test compares the two, so they cannot drift. It does not end in `.app`, which Tauri warns about on macOS",
+            "the folders the paths helpers build take Font Fu's names on every system: `APP_DIR` is `FontFu` (was `FontManager`), `XDG_DIR` is `fontfu` (was `font-manager`); config, data, cache, logs and the endpoint files all follow from those constants, and the tests of the three paths files say the new paths",
+            "Windows: the activation ledger is under `Software\\FontFu\\Activation`, the autostart value is named for Font Fu, and the pipe is `\\\\.\\pipe\\app.fontfu.desktop-<user>`; macOS and Linux: the socket, the autostart entry and the CoreText and fontconfig registrations use the new names. The CLI, the MCP stdio shim and the plugins find the app under the new names: their integration tests pass on the three systems",
+            "the plugins carry Font Fu's ids: UXP `app.fontfu.uxp`, CEP `app.fontfu.illustrator` and `app.fontfu.illustrator.watcher`, the Sketch manifest and its schema, the bundle and archive names in scripts/plugins and scripts/release (`font-fu.sketchplugin`); the Adobe plugins ledger knows only the new ids",
+            "no migration (Goran, 4 Dec 2026): the app does not read, move or delete anything under the old names; a test starts it beside an old `FontManager` folder and finds the folder untouched and the library empty. Rule 3 holds: a font the old build registered stays registered until the old build deactivates it",
+            "a search for `fontmanager`, `font-manager`, `font_manager` and `FontManager` in crates, apps, plugins, scripts and .github finds only the repository's URL, the harness's worktree names and dated documents; the pull request lists what is left and why. The repository's name is not part of this story",
+            "an ADR, 'The app's identity', records the identifier and why this form, every name that follows from it per system, the domain, and the clean start with its date; the ADRs that name the old paths point to it",
+            "docs gains the text for the release notes, 'Coming from a test build': what to do before installing (as in E62.1) and which old folders and registry key can be removed by hand afterwards, per system",
+            "the budgets hold and the three-system matrix passes; this story is not `ci:defer`"
+          ]
+        },
+        {
+          "id": "E62.3",
+          "title": "A shuffled order: the core sorts by a seed, in the library and in the catalogs",
+          "size": "M",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [],
+          "criteria": [
+            "`FamilySortKey` gains `Shuffle` and `FamilyOrder` gains `seed` (a number, `#[serde(default)]`); nothing is removed or renamed and `pnpm gen:types` only adds lines. With `Shuffle` the order is by a hash of the seed and the family's id, computed in fm-core: the same seed gives the same order on every page and every call, and another seed another order",
+            "a filter or a search narrows a shuffled list without changing the order of what is left (a test: the filtered list is a subsequence of the unfiltered one for the same seed); `descending` has no effect on `Shuffle`; an absent seed is seed 0",
+            "families are shuffled, not faces: the faces of a family keep their order under it",
+            "every implementation orders through `FamilyOrder` as today, so the app, MockApi and the TypeScript mock give the same order for the same seed; one shared test vector proves it",
+            "the list of a catalog's families can be ordered too (an additive field on its request): by name as today, which stays the default, and shuffled with a seed, by the same function",
+            "search with `Shuffle` stays under 50 ms on the reference library and the bench job passes",
+            "`fm` lists shuffled (`--sort shuffle`, `--seed`), and the MCP search tool takes the same; one test each",
+            "the pull request waits for the owner's merge unless E62 is in `contract_epics`: it adds a value to an existing fm-api enum"
+          ]
+        },
+        {
+          "id": "E62.4",
+          "title": "Sort is a button with a menu in groups, and Shuffle with 'Shuffle again' (board 21)",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E62.1",
+            "E62.3"
+          ],
+          "criteria": [
+            "board 21: in the count line, in place of 'Sorted by … · change', a button stands at the end of the line: the sort icon, 'Sort', then what the list is sorted by now with the name of its direction ('Name, A to Z'). It opens the menu; the count stays at the start of the line and everything else the line says today stays",
+            "the menu is in groups, each with a small-caps heading and a hairline above it: Shuffle alone at the top; 'The font': Name, Styles, Weight, Format, Version; 'Who made it': Manufacturer, License; 'In your library': Date added, Rating, Tags, Activation, Location. 'Best match' is the first entry while a search is typed, as today. The chosen key has a check mark in the accent and the heavier weight; no key is lost against today's menu",
+            "it is a menu of `menuitemradio`: arrow keys, Home and End, typing a letter, Enter, and Esc gives the focus back to the button; the headings are not stops",
+            "direction is two named buttons at the foot of the menu, a radio group, in place of the 'Descending' checkbox; the names follow the key (Name: 'A to Z', 'Z to A'; Date added: 'Newest first', 'Oldest first'; Rating: 'Best first', 'Lowest first'; a pair for every key, in the strings)",
+            "Shuffle: choosing it asks the core for the order with a new seed; the button reads 'Shuffle' and a 'Shuffle again' button stands before it, which asks with another seed. In the menu the direction is faded and off, with the line 'A shuffled list has no direction.'",
+            "a shuffled order stays until the user asks for another: through scrolling, activating a font, opening a family and coming back, and changing filters or the search. After a restart the view is still set to Shuffle (a view preference) with a new seed; the seed is not stored",
+            "it works in every view of the library and inside collections; in Table a click on a column header leaves Shuffle and no header shows a sort arrow while shuffled. A likeness sort (E49.9) keeps its chip, and choosing a key in the menu ends it as today",
+            "the Google Fonts and Fontshare views get the same button and menu with the keys a catalog has (Name and Shuffle)",
+            "the command palette gains 'Shuffle the list', and 'Shuffle again' while shuffled",
+            "strings in every catalog; a Playwright spec on the mock opens the menu, checks the groups, chooses Shuffle, checks that the order changed and that it is the same after scrolling away and back, and that 'Shuffle again' changes it; the a11y specs pass in both themes"
+          ]
+        },
+        {
+          "id": "E62.5",
+          "title": "One Font Fu at a time: a second launch shows the running window",
+          "size": "M",
+          "track": "platform",
+          "depends": [],
+          "criteria": [
+            "the app uses `tauri-plugin-single-instance`, Tauri's own plugin (a new crate: approved by the owner with this epic, 4 Dec 2026; `cargo-deny` passes), registered before every other plugin",
+            "a second launch does not stay: the running copy brings its main window to the front, restored when it was minimised and shown when it was hidden to the tray. With the setup or a dialog open, the window only comes to the front",
+            "what the second launch was given (its arguments and working folder) reaches the running copy through one function in fm-app; nothing opens a file from there today, the function is where that will go",
+            "started at login into the tray with no window, then started by hand: the window shows",
+            "the `fm` command and the MCP stdio shim are not launches of the app: while the app runs they work as before and neither show nor start a window (a test)",
+            "it is one copy per user: two users on one computer each run their own",
+            "the restart of an update still works: the new copy starts after the old one has gone, for 'install now' and for 'install when I quit' (a test, or the steps and the result written in the pull request for each system)",
+            "an integration test on each system starts the app, starts it again and finds one process and the window in front; on macOS the second start is from a terminal, since the Dock already keeps one. The ADR for the tray and the lifecycle records what differs per system (rule 5), Wayland's limit on raising a window included",
+            "the three-system matrix passes; this story is not `ci:defer`"
+          ]
+        },
+        {
+          "id": "E62.6",
+          "title": "Update a downloaded catalog family: the new files in, the old ones to the trash",
+          "size": "M",
+          "track": "core",
+          "depends": [],
+          "criteria": [
+            "fm-api gains an additive request that updates one downloaded family whose catalog has a newer version (what `check_updates` reports as `UpdateAvailable`); the rule is in fm-core. It only runs when the user asks (rule 7)",
+            "the new files are downloaded and checked first (each must be a font); when that fails nothing on disk changes. Then the files this download wrote, as its provenance lists them and only while their hash is still the one recorded, go to the system trash (rule 2), and the new files take their place. A file in the folder that the download did not write, or that changed since, is left where it is and named in the answer",
+            "a family with active faces is updated too: they are deactivated before the files move and activated again from the new files, each as it was (session or permanent), through the activation service; a test on each system",
+            "what the user gave the family stays: tags, rating, collections and the Quick Collection follow the faces by their names in the font; a style the new version no longer has is named in the answer",
+            "the provenance records the new version, the 'Update available' mark goes, and the change arrives through the typed `Event` enum",
+            "in the app: a family with the mark has an 'Update' button beside it and on its family page, and the line 'N downloaded families have an update' has 'Update all'. A click says what will go to the trash and asks once; then progress, and the result as a sentence with what was left alone. Existing parts only (`UiButton`, the mark, the dialog): no board",
+            "`fm` can update one family or all; the MCP server gets no tool for it",
+            "the ADR that covers the catalogs records the update: only on request, the trash, what is left alone, active faces",
+            "strings in every catalog; a Playwright spec on the mock updates a family and finds the mark gone; MockApi and the TypeScript mock follow; the three-system matrix passes"
+          ]
+        },
+        {
+          "id": "E62.7",
+          "title": "Version 1.0.0, and About says who made Font Fu, under which licences, and where it lives (board 15)",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E62.1",
+            "E62.2",
+            "E62.3",
+            "E62.5",
+            "E62.6"
+          ],
+          "criteria": [
+            "the app is version 1.0.0: the workspace version in Cargo.toml (and Cargo.lock) is the only place that says it. The Adobe UXP manifests and the CEP manifest take it when the plugins are packed, as the Sketch plugin does (the parking-lot note of E31.2), and a test compares them; the bug report template's example follows. Version strings in mocks and tests stay",
+            "`API_VERSION` is 1.0.0, with its test and the generated TypeScript; this story is the last of the epic, so 1.0.0 holds everything E62 adds. The ADR on the API's versions records that the contract of rule 6 starts here",
+            "a test build still updates: 0.1.0 and `0.1.0-<commit>` see 1.0.0 as an update, and a nightly `1.0.0-<commit>` sorts below 1.0.0 (tests in fm-api's update module)",
+            "`AppInfo` gains, all optional or with `#[serde(default)]`: the author, the copyright line, the licence (SPDX), the website, the repository, where problems are reported, where translations are improved, the release notes of this version, the commit and the build date. They are set in one place and are the same in the app, in `fm --version` with `--json`, and in the MCP server's app information; MockApi and the TypeScript mock follow. Nothing is removed or renamed",
+            "the build makes the list of the libraries shipped in the app: the Rust crates (`cargo about`, a build tool and not a dependency of the app) and the npm packages bundled into the frontend, each with name, version, licence (SPDX), licence text and project page. It is an asset of the app, read through an additive fm-api request, and attached to a release as a text file. A test finds tauri and vue in it; a library without a licence text fails the build",
+            "board 15, state About: the Font Fu logotype (`AppLogo`), the line under it, and at the end the version, 'API 1.0 · <system>' and a 'Copy details' button, which copies the name, version, commit, build date, API version and the system with its architecture as plain text and says so. Under a hairline in the same panel: 'Made by Goran Ocokoljic' at the start, '© <build year> · Free and open source · MIT or Apache-2.0' at the end",
+            "under the panel six tiles in three columns: Website (https://fontfu.app), Source code, What's new, Report a problem, Help translate, Licences. The first five are links that open in the system's browser, and only on a click (rule 7); 'Report a problem' opens a new issue with the version, the API version and the system filled in and nothing else. Licences opens the dialog. Updates, Automatic updates and Platform notes follow as today",
+            "board 15, state 'About: licences': a dialog with Font Fu's own licence (buttons 'MIT' and 'Apache-2.0' show the texts), the count of libraries, a field that filters them by name, and one row per library (name, version, licence) that opens to its text with 'Project page' and 'Copy the licence'. The list renders only the rows in view. The foot has a text 'Close' button (E57: a dialog's foot keeps one); focus stays in the dialog and Esc closes it",
+            "the installers say who made the app: tauri.conf.json gains the publisher 'Goran Ocokoljic', the copyright '© 2026 Goran Ocokoljic', the website, a short and a long description and the category, so that Windows shows them in the file's properties and in 'Installed apps', macOS in Get Info, and Linux in the desktop entry and the AppStream data. The workspace's Cargo.toml gains `authors` and `homepage`, and the README says who made Font Fu and where its website is",
+            "strings in every catalog; a Playwright spec on the mock checks the author line, the six tiles and their addresses, 'Copy details', and the dialog with its filter; the a11y specs pass in both themes; the three-system matrix passes",
+            "the pull request waits for the owner's merge unless E62 is in `contract_epics`: it sets the API's version"
+          ]
+        }
+      ]
     }
   ]
 }
