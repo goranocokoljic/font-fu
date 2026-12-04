@@ -41,7 +41,8 @@ use fm_api::catalog::{
     CatalogFontRequest, CatalogFontSource, CatalogId, CatalogRef, CatalogSampleText,
     CatalogSampleTextRequest, CatalogService, CatalogUpdate, CheckUpdatesRequest,
     DownloadFamilyRequest, DownloadFamilyResponse, InstallFamilyRequest, InstallFamilyResponse,
-    ListCatalogFamiliesRequest, SetCatalogEnabledRequest,
+    ListCatalogFamiliesRequest, SetCatalogEnabledRequest, UpdateCatalogFamilyRequest,
+    UpdateCatalogFamilyResponse,
 };
 use fm_api::common::{Health, Page, Paged};
 use fm_api::comparison::{
@@ -2451,6 +2452,13 @@ impl CatalogService for CoreApi {
         let downloads = self.lock().catalog_downloads()?;
         Ok(catalogs.check_updates(&downloads, !req.cached_only)?)
     }
+
+    fn update_catalog_family(
+        &self,
+        req: UpdateCatalogFamilyRequest,
+    ) -> ApiResult<UpdateCatalogFamilyResponse> {
+        self.update_family(req)
+    }
 }
 
 impl CoreApi {
@@ -2689,4 +2697,5 @@ fn policy_groups(index: &Index, settings: &Settings) -> ApiResult<Vec<DuplicateG
 
 #[cfg(test)]
 mod tests;
+mod update_family;
 mod watch;

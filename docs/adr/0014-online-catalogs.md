@@ -164,6 +164,44 @@ part that differs per catalog needs one narrow seam.
   nothing moves a downloaded family, so it stays, and is updated, where it is. No
   `fm-api` type changed.
 
+## Amendment — updating a downloaded family (E62.6, 4 Dec 2026)
+
+E22.4 only reports a newer version. E62.6 lets the user take it:
+`update_catalog_family` (an additive `fm-api` request; E62 is a contract epic).
+
+- **Only on request (rule 7).** Nothing updates by itself: not at start, not after a
+  check. The update compares with the cached list the "Update available" mark came
+  from; its only requests are the family's files. The app asks once, after showing
+  what goes to the trash (a dry run of the same request, which fetches nothing);
+  `fm catalogs update <family>` / `--all` is the request on the command line, and
+  `--dry-run` prints the plan. The MCP server has no tool for it.
+- **Fetched and checked first.** Every new file is fetched and must be a font before
+  anything on disk changes; a failure there leaves the folder, the provenance and the
+  activation as they were.
+- **The trash, only for what the download wrote (rule 2).** The files of the family's
+  newest download, as its provenance lists them, go to the OS trash, and only while
+  they are in the download's folder and their bytes still hash as recorded. Never
+  `remove_file`. A file the user put in the folder, a downloaded file that changed
+  since, and a downloaded file the user moved elsewhere are left where they are and
+  named in the answer. A new file whose name a left file has is not written (never
+  replaced) and is named too. When a file cannot go to the trash, or the new files
+  cannot be saved, the files already trashed are put back and the faces activated
+  again: the folder is as it was.
+- **Active faces (rule 3).** The family's active faces are deactivated through the
+  activation service before any file moves, and the new faces with the same
+  PostScript name are activated again from the new files, each in its mode (session
+  or permanent), with the conflict policy of the settings. The app registered them,
+  so it re-registers them; a style the new version no longer has stays off.
+- **What the user gave the family.** After the rescan, each new face takes over the
+  tags, manual collections, project sets, favorite, rating, notes and the Quick
+  Collection place of the old face with the same PostScript name (a file of the same
+  name is read again in place and keeps its face). The old faces stay in the index
+  as faces whose file is gone (ADR 0004), so restoring a file from the trash brings
+  its data back. A style the new version lacks is named in the answer.
+- **After.** The new files are recorded as the family's newest download, so the check
+  no longer reports it, and `Event::CatalogFamilyUpdated` says so; the faces come and
+  go with the rescan's `LibraryChanged`.
+
 ## Consequences
 
 - A new catalog (E22.5 Fontshare) is a new `CatalogId` variant and one adapter; the API

@@ -501,7 +501,11 @@
       "badFileList": "Katalog je poslao popis datoteka koji Font Fu ne može pročitati.",
       "badFile": "Katalog je poslao datoteku koju Font Fu ne može pročitati.",
       "cacheNotSaved": "Predmemoriju kataloga nije bilo moguće spremiti.",
-      "familyNotFound": "Obitelj „{family}“ iz kataloga {catalog} nije pronađena."
+      "familyNotFound": "Obitelj „{family}“ iz kataloga {catalog} nije pronađena.",
+      "notDownloaded": "{family} nikad nije preuzeta iz kataloga {catalog}.",
+      "noUpdate": "{catalog} nema noviju verziju obitelji {family}. Najprije provjeri ažuriranja.",
+      "updateNotTrashed": "{family} nije ažurirana: {file} nije bilo moguće premjestiti u koš za smeće. Ništa nije promijenjeno. {reason}",
+      "updateNotSaved": "{family} nije ažurirana: nove datoteke nije bilo moguće spremiti. Stare datoteke vraćene su na mjesto. {reason}"
     },
     "fontFile": {
       "notRead": "Datoteku fonta nije bilo moguće pročitati.",
@@ -2977,7 +2981,33 @@
         "few": "{count} preuzete obitelji imaju ažuriranje.",
         "other": "{count} preuzetih obitelji ima ažuriranje."
       },
-      "noLongerListed": "Više nije u katalogu: {names}"
+      "noLongerListed": "Više nije u katalogu: {names}",
+      "update": "Ažuriraj",
+      "updateLabel": "Ažuriraj {family}",
+      "updateAll": "Ažuriraj sve",
+      "dialog": {
+        "title": "Ažurirati {family}?",
+        "titleAll": "Ažurirati sve obitelji koje imaju ažuriranje?",
+        "planning": "Pregledavanje datoteka…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Ove datoteke idu u koš za smeće:",
+        "noTrash": "Nijedna datoteka ne ide u koš za smeće.",
+        "left": "Ove datoteke ostaju gdje jesu:",
+        "leftNotDownloaded": "nije iz preuzimanja",
+        "leftChanged": "promijenjena nakon preuzimanja",
+        "leftMoved": "ti si je premjestio",
+        "active": "Njezini aktivni stilovi deaktiviraju se i ponovno aktiviraju iz novih datoteka.",
+        "kept": "Oznake, ocjene, zbirke i Brza zbirka ostaju uz stilove.",
+        "confirm": "Ažuriraj",
+        "updating": "Ažuriranje obitelji {family}… ({done} od {total})",
+        "close": "Zatvori"
+      },
+      "result": {
+        "updated": "{family} je ažurirana na {version}.",
+        "left": "Ostale su gdje su bile: {files}.",
+        "skipped": "Nisu zapisane jer je naziv zauzet: {names}.",
+        "missing": "Više nisu u novoj verziji: {styles}."
+      }
     }
   },
   "similar": {

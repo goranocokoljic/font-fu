@@ -501,7 +501,11 @@
       "badFileList": "Der Katalog hat eine Dateiliste geschickt, die Font Fu nicht lesen kann.",
       "badFile": "Der Katalog hat eine Datei geschickt, die Font Fu nicht lesen kann.",
       "cacheNotSaved": "Der Katalog-Cache konnte nicht gespeichert werden.",
-      "familyNotFound": "Die Familie „{family}“ wurde in {catalog} nicht gefunden."
+      "familyNotFound": "Die Familie „{family}“ wurde in {catalog} nicht gefunden.",
+      "notDownloaded": "{family} wurde nie aus {catalog} geladen.",
+      "noUpdate": "{catalog} hat keine neuere Version von {family}. Suche zuerst nach Updates.",
+      "updateNotTrashed": "{family} wurde nicht aktualisiert: {file} konnte nicht in den Papierkorb verschoben werden. Nichts wurde geändert. {reason}",
+      "updateNotSaved": "{family} wurde nicht aktualisiert: Die neuen Dateien konnten nicht gespeichert werden. Die alten Dateien wurden zurückgelegt. {reason}"
     },
     "fontFile": {
       "notRead": "Die Schriftdatei konnte nicht gelesen werden.",
@@ -2896,7 +2900,33 @@
         "one": "{count} geladene Familie hat ein Update.",
         "other": "{count} geladene Familien haben ein Update."
       },
-      "noLongerListed": "Nicht mehr im Katalog: {names}"
+      "noLongerListed": "Nicht mehr im Katalog: {names}",
+      "update": "Aktualisieren",
+      "updateLabel": "{family} aktualisieren",
+      "updateAll": "Alle aktualisieren",
+      "dialog": {
+        "title": "{family} aktualisieren?",
+        "titleAll": "Alle Familien mit einem Update aktualisieren?",
+        "planning": "Die Dateien werden geprüft…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Diese Dateien kommen in den Papierkorb:",
+        "noTrash": "Keine Datei kommt in den Papierkorb.",
+        "left": "Diese Dateien bleiben, wo sie sind:",
+        "leftNotDownloaded": "nicht aus dem Download",
+        "leftChanged": "seit dem Download geändert",
+        "leftMoved": "von dir verschoben",
+        "active": "Ihre aktiven Schnitte werden deaktiviert und aus den neuen Dateien wieder aktiviert.",
+        "kept": "Tags, Bewertungen, Sammlungen und die Schnellsammlung bleiben bei den Schnitten.",
+        "confirm": "Aktualisieren",
+        "updating": "{family} wird aktualisiert… ({done} von {total})",
+        "close": "Schließen"
+      },
+      "result": {
+        "updated": "{family} wurde auf {version} aktualisiert.",
+        "left": "Geblieben, wo sie waren: {files}.",
+        "skipped": "Nicht geschrieben, weil der Name vergeben ist: {names}.",
+        "missing": "Nicht mehr in der neuen Version: {styles}."
+      }
     }
   },
   "similar": {

@@ -501,7 +501,11 @@
       "badFileList": "O catálogo enviou uma lista de ficheiros que o Font Fu não consegue ler.",
       "badFile": "O catálogo enviou um ficheiro que o Font Fu não consegue ler.",
       "cacheNotSaved": "Não foi possível guardar a cache do catálogo.",
-      "familyNotFound": "A família «{family}» de {catalog} não foi encontrada."
+      "familyNotFound": "A família «{family}» de {catalog} não foi encontrada.",
+      "notDownloaded": "{family} nunca foi transferida de {catalog}.",
+      "noUpdate": "{catalog} não tem uma versão mais recente de {family}. Procura atualizações primeiro.",
+      "updateNotTrashed": "{family} não foi atualizada: não foi possível mover {file} para o lixo. Nada foi alterado. {reason}",
+      "updateNotSaved": "{family} não foi atualizada: não foi possível guardar os ficheiros novos. Os ficheiros antigos foram repostos. {reason}"
     },
     "fontFile": {
       "notRead": "Não foi possível ler o ficheiro do tipo de letra.",
@@ -2977,7 +2981,33 @@
         "many": "{count} de famílias transferidas têm uma atualização.",
         "other": "{count} famílias transferidas têm uma atualização."
       },
-      "noLongerListed": "Já não está no catálogo: {names}"
+      "noLongerListed": "Já não está no catálogo: {names}",
+      "update": "Atualizar",
+      "updateLabel": "Atualizar {family}",
+      "updateAll": "Atualizar todas",
+      "dialog": {
+        "title": "Atualizar {family}?",
+        "titleAll": "Atualizar todas as famílias com uma atualização?",
+        "planning": "A verificar os ficheiros…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Estes ficheiros vão para o lixo:",
+        "noTrash": "Nenhum ficheiro vai para o lixo.",
+        "left": "Estes ficheiros ficam onde estão:",
+        "leftNotDownloaded": "não vêm da transferência",
+        "leftChanged": "alterado desde a transferência",
+        "leftMoved": "movido por ti",
+        "active": "Os estilos ativos dela são desativados e ativados de novo a partir dos ficheiros novos.",
+        "kept": "As etiquetas, as classificações, as coleções e a Coleção rápida ficam com os estilos.",
+        "confirm": "Atualizar",
+        "updating": "A atualizar {family}… ({done} de {total})",
+        "close": "Fechar"
+      },
+      "result": {
+        "updated": "{family} foi atualizada para {version}.",
+        "left": "Ficaram onde estavam: {files}.",
+        "skipped": "Não gravados porque o nome já existe: {names}.",
+        "missing": "Já não estão na nova versão: {styles}."
+      }
     }
   },
   "similar": {

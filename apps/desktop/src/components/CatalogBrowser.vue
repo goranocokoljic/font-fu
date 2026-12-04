@@ -259,9 +259,17 @@ function downloadClosed(): void {
     <p v-if="store.checkError" class="banner error" role="alert" data-testid="catalog-updates">
       <ErrorText :error="store.checkError" />
     </p>
-    <p v-else-if="updatesNote" class="banner" role="status" data-testid="catalog-updates">
-      {{ updatesNote }}
-    </p>
+    <div v-else-if="updatesNote" class="banner updates-line">
+      <p role="status" data-testid="catalog-updates">{{ updatesNote }}</p>
+      <!-- E62.6: every family with the mark at once; the dialog asks once for all. -->
+      <UiButton
+        v-if="store.availableUpdates.length"
+        data-testid="update-all"
+        :disabled="store.updateRun !== null"
+        @click="store.askUpdate(store.availableUpdates)"
+        >{{ t('catalogs.updates.updateAll') }}</UiButton
+      >
+    </div>
     <p v-if="offlineNote" class="banner" role="status" data-testid="catalog-offline">
       {{ offlineNote }}
     </p>
@@ -369,6 +377,14 @@ function downloadClosed(): void {
   padding: 6px 16px;
   border-bottom: 1px solid var(--fm-border);
   color: var(--fm-warning);
+}
+.updates-line {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-2);
+}
+.updates-line p {
+  margin: 0;
 }
 .banner.error,
 .error {

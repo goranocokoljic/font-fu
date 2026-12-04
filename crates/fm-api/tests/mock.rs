@@ -3914,6 +3914,77 @@ fn the_mock_update_check_follows_the_rules_of_the_core() {
 }
 
 #[test]
+fn the_mock_updates_a_family_with_a_newer_version_and_the_mark_goes() {
+    use fm_api::catalog::{
+        CatalogId, CheckUpdatesRequest, SetCatalogEnabledRequest, UpdateCatalogFamilyRequest,
+    };
+    let mock = MockApi::new();
+    let id = CatalogId::GoogleFonts;
+    // The mock families last changed on 2026-09-01.
+    mock.seed_catalog_download(id, "Lato", "2026-09-01");
+    mock.seed_catalog_download(id, "Inter", "2026-03-01");
+    let api: Arc<dyn Api> = Arc::new(mock);
+    let req = |family: &str, dry_run: bool| UpdateCatalogFamilyRequest {
+        id,
+        family: family.into(),
+        dry_run,
+    };
+    assert_eq!(
+        api.update_catalog_family(req("Inter", true))
+            .expect_err("off")
+            .code,
+        ErrorCode::Conflict
+    );
+    api.set_catalog_enabled(SetCatalogEnabledRequest { id, enabled: true })
+        .expect("on");
+    api.check_updates(CheckUpdatesRequest::default())
+        .expect("check");
+    assert_eq!(
+        api.update_catalog_family(req("Lato", false))
+            .expect_err("up to date")
+            .code,
+        ErrorCode::Conflict
+    );
+    assert_eq!(
+        api.update_catalog_family(req("Never Downloaded", true))
+            .expect_err("no download")
+            .code,
+        ErrorCode::NotFound
+    );
+    let dry = api
+        .update_catalog_family(req("Inter", true))
+        .expect("dry run");
+    assert!(dry.dry_run && dry.download.is_none());
+    assert_eq!(dry.to_version.as_deref(), Some("2026-09-01"));
+    assert_eq!(
+        api.list_catalog_downloads().expect("downloads").len(),
+        2,
+        "a dry run records nothing"
+    );
+
+    let events = api.subscribe();
+    let done = api
+        .update_catalog_family(req("Inter", false))
+        .expect("update");
+    assert_eq!(done.from_version.as_deref(), Some("2026-03-01"));
+    assert_eq!(
+        done.download.as_ref().and_then(|d| d.version.as_deref()),
+        Some("2026-09-01")
+    );
+    let updates = api
+        .check_updates(CheckUpdatesRequest { cached_only: true })
+        .expect("check");
+    assert!(
+        !updates.iter().any(|u| u.family == "Inter"),
+        "the mark goes: {updates:?}"
+    );
+    assert!(events.try_iter().any(|e| matches!(
+        e,
+        Event::CatalogFamilyUpdated { ref family, .. } if family == "Inter"
+    )));
+}
+
+#[test]
 fn sidecar_conflicts_are_listed_with_a_problem_and_resolved_once() {
     use fm_api::LibraryService;
     use fm_api::library::{ConflictSide, ProblemKind, ResolveSidecarConflictRequest, SidecarField};

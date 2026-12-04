@@ -391,6 +391,98 @@ pub struct CheckUpdatesRequest {
     pub cached_only: bool,
 }
 
+/// Updates a downloaded family to the newer version its catalog has (E62.6,
+/// ADR 0014): what [`CatalogService::check_updates`] reports as
+/// [`CatalogUpdateStatus::UpdateAvailable`]. Runs only when the user asks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCatalogFamilyRequest {
+    /// The catalog.
+    pub id: CatalogId,
+    /// The family's name, as its download recorded it.
+    pub family: String,
+    /// Only say what the update would do: which files go to the trash,
+    /// which are left alone and how many faces are active. Nothing is
+    /// fetched and nothing changes.
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// Why an update left a file of the family's folder where it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum LeftReason {
+    /// The download did not write it: the user put it there, or another
+    /// app did.
+    NotDownloaded,
+    /// The download wrote it, but its bytes changed since.
+    Changed,
+    /// The download wrote it, and the user moved it out of the family's
+    /// folder.
+    Moved,
+}
+
+/// A file an update left where it is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LeftFile {
+    /// Where it is.
+    pub path: String,
+    /// Why it was left.
+    pub reason: LeftReason,
+}
+
+/// What an update did, or with [`UpdateCatalogFamilyRequest::dry_run`]
+/// would do.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCatalogFamilyResponse {
+    /// The catalog.
+    pub catalog: CatalogId,
+    /// The family.
+    pub family: String,
+    /// The version recorded at the download being replaced.
+    #[serde(default)]
+    pub from_version: Option<String>,
+    /// The version the catalog has now.
+    #[serde(default)]
+    pub to_version: Option<String>,
+    /// The files moved to the OS trash (a dry run: the files that would
+    /// be), by path.
+    pub trashed: Vec<String>,
+    /// The files of the family left where they are, and why.
+    pub left: Vec<LeftFile>,
+    /// How many of the family's faces were active (a dry run: are); they
+    /// are deactivated before the files move and activated again from the
+    /// new files, each in its mode.
+    pub active: u32,
+    /// Whether this was a dry run.
+    #[serde(default)]
+    pub dry_run: bool,
+    /// The provenance recorded for the new files; `None` in a dry run.
+    #[serde(default)]
+    pub download: Option<CatalogDownload>,
+    /// The faces of the new files, by id.
+    #[serde(default)]
+    pub faces: Vec<FaceId>,
+    /// What activating the new faces again did.
+    #[serde(default)]
+    pub outcomes: Vec<ActivationOutcome>,
+    /// The styles the old files had and the new ones do not, by name
+    /// (`Lato Hairline Italic`); what the user gave them stays on the old
+    /// faces in the trash.
+    #[serde(default)]
+    pub missing_styles: Vec<String>,
+    /// New files not written because a file left in the folder has the
+    /// name; it is never replaced.
+    #[serde(default)]
+    pub skipped: Vec<String>,
+    /// Why the update stopped after some new files were written (a file
+    /// that could not be saved); `None` when it finished.
+    #[serde(default)]
+    pub error: Option<ApiError>,
+}
+
 /// Online catalogs over a metadata cache.
 pub trait CatalogService {
     /// Every catalog the app knows, on or off, with the state of its cache.
@@ -454,6 +546,24 @@ pub trait CatalogService {
     /// [`CheckUpdatesRequest::cached_only`] it makes no request. A failed
     /// refresh is an error; the caches stay as they were.
     fn check_updates(&self, req: CheckUpdatesRequest) -> ApiResult<Vec<CatalogUpdate>>;
+    /// Updates a downloaded family to its catalog's newer version (E62.6,
+    /// ADR 0014; requests, only on this call). The new files are fetched
+    /// and checked first: a failure there changes nothing on disk. Then
+    /// the family's active faces are deactivated, the files its newest
+    /// download wrote go to the OS trash (only those still in its folder
+    /// with the bytes recorded; any other file is left and named), the new
+    /// files are written into the folder and recorded as the family's
+    /// download, and the source is rescanned. Tags, ratings, collections
+    /// and the Quick Collection follow the faces by PostScript name, and the
+    /// faces that were active are activated again in their mode. Ends with
+    /// [`Event::CatalogFamilyUpdated`](crate::event::Event::CatalogFamilyUpdated).
+    /// A family never downloaded is `NotFound`; one without a newer
+    /// version in the cached list `Conflict`, as is an off catalog, all
+    /// before any request.
+    fn update_catalog_family(
+        &self,
+        req: UpdateCatalogFamilyRequest,
+    ) -> ApiResult<UpdateCatalogFamilyResponse>;
 }
 
 #[cfg(test)]

@@ -1747,3 +1747,52 @@ fn list_and_search_shuffle_by_the_seed_as_the_api_does() {
         "--seed needs --sort"
     );
 }
+
+#[test]
+fn catalogs_update_updates_one_family_or_all_and_says_what_went_and_stayed() {
+    use fm_api::catalog::{CatalogId, CatalogService, SetCatalogEnabledRequest};
+    let api = MockApi::new();
+    let id = CatalogId::GoogleFonts;
+    // The mock catalog's families last changed on 2026-09-01.
+    api.seed_catalog_download(id, "Inter", "2026-03-01");
+    api.seed_catalog_download(id, "Lato", "2026-01-01");
+    api.set_catalog_enabled(SetCatalogEnabledRequest { id, enabled: true })
+        .unwrap();
+
+    let (exit, out, err) = fm_on(&api, &["catalogs", "update", "Inter", "--dry-run"]);
+    assert_eq!((exit, err.as_str()), (Exit::Success, ""));
+    assert!(
+        out.starts_with("Inter: would update from 2026-03-01 to 2026-09-01"),
+        "{out}"
+    );
+    assert_eq!(
+        api.list_catalog_downloads().unwrap().len(),
+        2,
+        "a dry run records nothing"
+    );
+
+    let (exit, out, _) = fm_on(&api, &["--json", "catalogs", "update", "inter"]);
+    assert_eq!(exit, Exit::Success, "{out}");
+    let v = json(&out);
+    assert_eq!(v[0]["family"], "Inter", "found ignoring case");
+    assert_eq!(v[0]["download"]["version"], "2026-09-01");
+
+    let (exit, out, _) = fm_on(&api, &["catalogs", "update", "--all"]);
+    assert_eq!(exit, Exit::Success);
+    assert!(
+        out.starts_with("Lato: updated from 2026-01-01 to 2026-09-01"),
+        "{out}"
+    );
+    assert!(!out.contains("Inter"), "Inter is up to date: {out}");
+
+    let (exit, out, _) = fm_on(&api, &["catalogs", "update", "--all"]);
+    assert_eq!(exit, Exit::Success);
+    assert_eq!(out, "Every downloaded family is up to date.\n");
+
+    let (exit, _, _) = fm_on(&api, &["catalogs", "update", "Inter"]);
+    assert_eq!(exit, Exit::of(ErrorCode::Conflict), "no newer version");
+    let (exit, _, _) = fm_on(&api, &["catalogs", "update", "Never Downloaded"]);
+    assert_eq!(exit, Exit::NotFound);
+    assert!(Cli::try_parse_from(["fm", "catalogs", "update"]).is_err());
+    assert!(Cli::try_parse_from(["fm", "catalogs", "update", "Inter", "--all"]).is_err());
+}

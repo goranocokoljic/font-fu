@@ -9,7 +9,7 @@ use crate::test_support::TempDir;
 
 const GOOGLE: CatalogId = CatalogId::GoogleFonts;
 
-fn index_fixture() -> Vec<u8> {
+pub(crate) fn index_fixture() -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/catalogs/google-fonts/metadata-fonts.json");
     fs::read(path).expect("catalog fixture")
@@ -355,7 +355,7 @@ fn timestamps_are_rfc_3339_in_utc() {
 
 // ---- previews (E22.2) ----
 
-fn fixture(rel: &str) -> Vec<u8> {
+pub(crate) fn fixture(rel: &str) -> Vec<u8> {
     fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures")

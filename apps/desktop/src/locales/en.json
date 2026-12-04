@@ -501,7 +501,11 @@
       "badFileList": "The catalog sent a file list Font Fu cannot read.",
       "badFile": "The catalog sent a file Font Fu cannot read.",
       "cacheNotSaved": "The catalog cache could not be saved.",
-      "familyNotFound": "The {catalog} family \"{family}\" was not found."
+      "familyNotFound": "The {catalog} family \"{family}\" was not found.",
+      "notDownloaded": "{family} was never downloaded from {catalog}.",
+      "noUpdate": "{catalog} has no newer version of {family}. Check for updates first.",
+      "updateNotTrashed": "{family} was not updated: {file} could not be moved to the trash. Nothing was changed. {reason}",
+      "updateNotSaved": "{family} was not updated: the new files could not be saved. The old files were put back. {reason}"
     },
     "fontFile": {
       "notRead": "The font file could not be read.",
@@ -2896,7 +2900,33 @@
         "one": "{count} downloaded family has an update.",
         "other": "{count} downloaded families have an update."
       },
-      "noLongerListed": "No longer in the catalog: {names}"
+      "noLongerListed": "No longer in the catalog: {names}",
+      "update": "Update",
+      "updateLabel": "Update {family}",
+      "updateAll": "Update all",
+      "dialog": {
+        "title": "Update {family}?",
+        "titleAll": "Update every family with an update?",
+        "planning": "Looking at the files…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "These files go to the trash:",
+        "noTrash": "No file goes to the trash.",
+        "left": "These files stay where they are:",
+        "leftNotDownloaded": "not from the download",
+        "leftChanged": "changed since the download",
+        "leftMoved": "moved by you",
+        "active": "Its active styles are turned off and on again from the new files.",
+        "kept": "Tags, ratings, collections and the Quick Collection stay with the styles.",
+        "confirm": "Update",
+        "updating": "Updating {family}… ({done} of {total})",
+        "close": "Close"
+      },
+      "result": {
+        "updated": "{family} was updated to {version}.",
+        "left": "Left where they were: {files}.",
+        "skipped": "Not written because the name is taken: {names}.",
+        "missing": "No longer in the new version: {styles}."
+      }
     }
   },
   "similar": {

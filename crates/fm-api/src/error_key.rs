@@ -786,6 +786,14 @@ error_keys! {
         "The catalog cache could not be saved." {};
     CatalogFamilyNotFound = "catalog.familyNotFound", NotFound,
         "The {catalog} family \"{family}\" was not found." { catalog: "Fontshare", family: "Satoshi" };
+    CatalogNotDownloaded = "catalog.notDownloaded", NotFound,
+        "{family} was never downloaded from {catalog}." { family: "Lato", catalog: "Google Fonts" };
+    CatalogNoUpdate = "catalog.noUpdate", Conflict,
+        "{catalog} has no newer version of {family}. Check for updates first." { catalog: "Google Fonts", family: "Lato" };
+    CatalogUpdateNotTrashed = "catalog.updateNotTrashed", Io,
+        "{family} was not updated: {file} could not be moved to the trash. Nothing was changed. {reason}" { family: "Lato", file: "Lato-Bold.ttf", reason: "The file is open in another app." };
+    CatalogUpdateNotSaved = "catalog.updateNotSaved", Io,
+        "{family} was not updated: the new files could not be saved. The old files were put back. {reason}" { family: "Lato", reason: "The disk is full." };
     EndpointFileNotRemoved = "endpoint.fileNotRemoved", Io,
         "The local API file could not be removed." {};
     EndpointTokenNotSaved = "endpoint.tokenNotSaved", Io,

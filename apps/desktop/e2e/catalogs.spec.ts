@@ -395,6 +395,63 @@ test('Check for updates badges the families with a newer version, in the catalog
   await expect(tree.getByTestId('update-available')).toHaveCount(1);
 });
 
+// E62.6: a family with the mark has an Update button beside it, in the catalog, in the
+// library and on its family page; "Update all" sits on the updates line. A click says what goes
+// to the trash and what stays, asks once, then says what happened, and the mark goes.
+test('Update says what goes to the trash, asks once, and the mark goes', async ({ page }) => {
+  await serveFonts(page);
+  await page.goto('/?mockCatalogUpdates=1');
+  const catalogs = sidebar(page).getByRole('region', { name: 'Catalogs' });
+  await catalogs.getByRole('button', { name: 'Google Fonts', exact: true }).click();
+  await catalogs.getByRole('button', { name: 'Turn on Google Fonts' }).click();
+  await expect(catalogRows(page)).toHaveCount(4);
+  await expect(page.getByTestId('update-family'), 'nothing before a check').toHaveCount(0);
+  await page.getByTestId('catalog-check-updates').click();
+  await expect(page.getByRole('button', { name: 'Update all' })).toBeVisible();
+
+  // The library row and the family page offer it too.
+  await sidebar(page).getByRole('button', { name: 'All fonts' }).click();
+  const tree = page.getByRole('tree', { name: 'Font list' });
+  await expect(tree.getByRole('button', { name: 'Update Inter' })).toBeVisible();
+  await tree.getByRole('treeitem', { name: /^Inter,/ }).dblclick({ position: { x: 200, y: 20 } });
+  const header = page.locator('.family-page [data-top-bar]');
+  await expect(header.getByTestId('update-available')).toHaveText('Update available');
+  await expect(header.getByRole('button', { name: 'Update Inter' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.family-page')).toHaveCount(0);
+  await sidebar(page).getByRole('button', { name: 'Google Fonts', exact: true }).click();
+
+  const update = catalogRows(page).filter({ hasText: 'Inter' }).getByRole('button', {
+    name: 'Update Inter',
+  });
+  await update.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Update Inter?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('catalog-update-trash')).toHaveText('Inter-Regular.ttf');
+  await expect(dialog.getByTestId('catalog-update-left')).toHaveText(
+    'Inter-Bold.ttf — changed since the download',
+  );
+  const confirm = dialog.getByRole('button', { name: 'Update', exact: true });
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByTestId('catalog-update-result')).toHaveText(
+    'Inter was updated to 2026-09-01. Left where they were: Inter-Bold.ttf.',
+  );
+  const close = dialog.getByRole('button', { name: 'Close' });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+
+  // The mark and its buttons are gone everywhere; the focus did not fall to the page.
+  await expect(page.getByTestId('update-available')).toHaveCount(0);
+  await expect(page.getByTestId('update-family')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Update all' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+  await sidebar(page).getByRole('button', { name: 'All fonts' }).click();
+  await expect(tree.getByTestId('update-available')).toHaveCount(0);
+});
+
 // E22.7: Install downloads a family into the download folder and activates it in one click.
 // The first Install proposes the folder; later ones install at once. The browser-mode mock
 // writes nothing; `mockDownloadMs` makes the download take long enough to be seen.

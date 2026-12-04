@@ -501,7 +501,11 @@
       "badFileList": "El catálogo envió una lista de archivos que Font Fu no puede leer.",
       "badFile": "El catálogo envió un archivo que Font Fu no puede leer.",
       "cacheNotSaved": "No se pudo guardar la caché del catálogo.",
-      "familyNotFound": "No se encontró la familia \"{family}\" de {catalog}."
+      "familyNotFound": "No se encontró la familia \"{family}\" de {catalog}.",
+      "notDownloaded": "{family} nunca se descargó de {catalog}.",
+      "noUpdate": "{catalog} no tiene una versión más reciente de {family}. Busca actualizaciones primero.",
+      "updateNotTrashed": "{family} no se actualizó: no se pudo mover {file} a la papelera. No se cambió nada. {reason}",
+      "updateNotSaved": "{family} no se actualizó: no se pudieron guardar los archivos nuevos. Los archivos antiguos se devolvieron a su sitio. {reason}"
     },
     "fontFile": {
       "notRead": "No se pudo leer el archivo de la fuente.",
@@ -2977,7 +2981,33 @@
         "many": "{count} de familias descargadas tienen una actualización.",
         "other": "{count} familias descargadas tienen una actualización."
       },
-      "noLongerListed": "Ya no están en el catálogo: {names}"
+      "noLongerListed": "Ya no están en el catálogo: {names}",
+      "update": "Actualizar",
+      "updateLabel": "Actualizar {family}",
+      "updateAll": "Actualizar todas",
+      "dialog": {
+        "title": "¿Actualizar {family}?",
+        "titleAll": "¿Actualizar todas las familias con una actualización?",
+        "planning": "Revisando los archivos…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Estos archivos van a la papelera:",
+        "noTrash": "Ningún archivo va a la papelera.",
+        "left": "Estos archivos se quedan donde están:",
+        "leftNotDownloaded": "no son de la descarga",
+        "leftChanged": "cambiado desde la descarga",
+        "leftMoved": "lo moviste tú",
+        "active": "Sus estilos activos se desactivan y se vuelven a activar desde los archivos nuevos.",
+        "kept": "Las etiquetas, las valoraciones, las colecciones y la Colección rápida se quedan con los estilos.",
+        "confirm": "Actualizar",
+        "updating": "Actualizando {family}… ({done} de {total})",
+        "close": "Cerrar"
+      },
+      "result": {
+        "updated": "{family} se actualizó a {version}.",
+        "left": "Se quedaron donde estaban: {files}.",
+        "skipped": "No se escribieron porque el nombre ya existe: {names}.",
+        "missing": "Ya no están en la versión nueva: {styles}."
+      }
     }
   },
   "similar": {
