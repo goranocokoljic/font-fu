@@ -4,3 +4,14 @@
 [[profile.default.overrides]]
 filter = 'binary(interface_size)'
 success-output = "immediate"
+
+# E62.5 (ADR 0010): the focus is one per desktop. The single-instance test
+# asserts that a second launch brings the window to the front; another test
+# that opens or raises a window at the same time takes the focus from it.
+# The fm-app tests that open windows run one at a time.
+[test-groups]
+desktop-focus = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = 'package(fm-app) & (binary(single_instance) | binary(tray_lifecycle) | binary(interface_size) | binary(real_api) | binary(ipc))'
+test-group = 'desktop-focus'
