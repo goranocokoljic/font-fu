@@ -1717,7 +1717,21 @@ fn the_app_starts_empty_beside_an_old_font_manager_folder_and_leaves_it_alone() 
             lib.scan(None, true);
             assert!(!lib.names().is_empty(), "{os:?}: the old build has fonts");
         }
-        let before: Vec<_> = old_roots.iter().map(|r| tree(r)).collect();
+        // The old build's scan thread writes its last rows after the scan's
+        // events and closes the index when it ends: wait until the old
+        // folders stop changing before taking their picture.
+        let snapshot = || -> Vec<_> { old_roots.iter().map(|r| tree(r)).collect() };
+        let mut before = snapshot();
+        let deadline = Instant::now() + WAIT;
+        loop {
+            std::thread::sleep(Duration::from_millis(500));
+            let now = snapshot();
+            if now == before {
+                break;
+            }
+            assert!(Instant::now() < deadline, "{os:?}: the old build is quiet");
+            before = now;
+        }
         assert!(
             old_roots.iter().all(|r| r.is_dir()),
             "{os:?}: the old folders are there"
