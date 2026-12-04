@@ -166,6 +166,11 @@ reads the changed files of a PR or a push to `main` and gives one of four answer
 | `linux` | it would be `full`, the PR carries `ci:defer` (not `ci:full`), and no file is code that differs by system (below) | the Linux job of the matrix alone: lint, Rust tests, Vitest, e2e, Tauri build; not Windows, not macOS | `ci / linux` alone (`ci.defer_check`) |
 | `full` | anything else, and everything the script cannot tell (no file list, an API error, 300+ files, a manual run) | the three OS jobs (lint, Rust tests, Vitest, e2e, Tauri build) | `ci / windows`, `ci / macos`, `ci / linux` |
 
+One more case is `light` for a single run: a PR push that changed light files only since a commit of the PR that already passed
+the jobs of the PR's scope (the three OS jobs for `full`). The harness pushes such a commit after a review (the parking-lot
+notes and the lessons); the code is the code that passed, so the `light` job runs alone and stands in as above. The script looks
+at most ten commits back. A merge of `main` into the branch brings code and is never this case; `ci:full` switches it off.
+
 Never frontend: `apps/desktop/src-tauri/`, `crates/`, `Cargo.*`, any
 `package.json`, the lock file, the Vite, Playwright and TypeScript configs and
 `.github/`. A PR without native code never asks for the `bench` label, as before.
@@ -403,7 +408,7 @@ pick; then commit the changed files in a PR.
 | "origin/main has no Cargo.toml" | E1.1–E1.3 are not merged yet |
 | "origin/main has no go-harness.config.json" | commit and push the harness, or use `-NoWorktree` |
 | CI `no-ci` → blocked | `.github/workflows/ci.yml` missing (E1.2) |
-| CI `timeout` | raise `ci.timeout_min`; check the runners |
+| CI `timeout` | raise `ci.timeout_min` (120 since 4 Dec 2026: the macOS and Windows jobs took up to 90 min); check the runners |
 | check never matches | the job names differ: set `ci.required_checks` to the names `gh pr checks` shows |
 | `pc 0` in yellow | `claude mcp list`; `resolve_repo` on the worktree path |
 | lane says WAIT | `merge: human` and a ready PR waits for your merge (`lane_max_unmerged`) |
