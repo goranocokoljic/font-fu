@@ -17,6 +17,14 @@ ignore = [
   # (fm-mcp) and its schemars dependency; no maintained release exists. Revisit
   # when rmcp drops it.
   { id = "RUSTSEC-2026-0543", reason = "transitive via rmcp/schemars (fm-mcp); no fix available" },
+  # zvariant, zbus_names and zvariant_derive of the zbus 5 line were declared
+  # unmaintained (the work goes on in zbus 6). They come in only on Linux,
+  # through tauri-plugin-single-instance (E62.5), which talks to D-Bus with
+  # zbus 5. Unmaintained is not a known vulnerability. Decided by the owner on
+  # 4 Dec 2026. Revisit when the plugin moves to zbus 6.
+  { id = "RUSTSEC-2026-0370", reason = "zvariant 5, Linux only, via tauri-plugin-single-instance; no zbus 6 release of the plugin" },
+  { id = "RUSTSEC-2026-0371", reason = "zbus_names 4, Linux only, via tauri-plugin-single-instance; no zbus 6 release of the plugin" },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive 5, Linux only, via tauri-plugin-single-instance; no zbus 6 release of the plugin" },
 ]
 
 [licenses]

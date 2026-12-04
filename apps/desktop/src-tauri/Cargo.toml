@@ -22,6 +22,7 @@ fm-mcp.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
 tracing = "0.1"
 
@@ -43,3 +44,9 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_DirectWrite",
   "Win32_System_Registry",
 ] }
+
+# E62.5 (ADR 0010): one copy at a time, with real app processes. AppKit needs
+# the main thread, so the test has its own `main`.
+[[test]]
+name = "single_instance"
+harness = false

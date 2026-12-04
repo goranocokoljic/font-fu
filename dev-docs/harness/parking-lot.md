@@ -721,3 +721,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E62.4 #807] apps/desktop/src/styles/theme.css — in the dark theme --fm-surface and --fm-surface-2 are both #262628, so a popover's hover fill on surface gives no feedback.
 - [E62.2 #805] plugins/shared/src/ipc.ts:39 — the TypeScript copies of PIPE_PREFIX/BUNDLE_ID/APP_DIR/XDG_DIR (also client.ts:80-86) have no test tying them to the Rust constants in crates/fm-platform/src/paths.rs and ipc.rs.
 - [E62.2 #805] crates/fm-core/src/adobe_plugins.rs:44 — the Illustrator id is restated with no test against plugins/adobe-cep-illustrator/CSXS/manifest.xml.
+- [E62.5 #808] apps/desktop/src-tauri/src/tray.rs:311 — `tray::show_main` is a second raise path (always show, unminimize, focus; never requests attention) that now differs from `window_raise::raise_window`, which the second launch uses.
+- [E62.5 #808] crates/fm-platform/src/linux/trash.rs:62 — reads the uid from `/proc/self`, while `single_instance::user_id` reads the owner of `$HOME`: two uid lookups in fm-platform (different OSes, no defect today).
+- [E62.5 #808] tauri-plugin-single-instance 2.5.5 macos.rs `socket_path` — the macOS lock socket is a predictable path in the shared `/tmp`; another local user can create it first (the sticky bit stops its removal); ADR 0010's "No lock possible" row says "—" for macOS.
+- [E62.5 #808] crates/fm-platform/src/single_instance.rs `user_id` — takes the uid from the owner of `$HOME`, not `getuid()`, so `su bob` without `-` gets the other user's lock name.
+- [E62.5 #808] tauri-plugin-single-instance 2.5.5 macos.rs `listen_for_other_instances` — listens during `build`, before `setup()` creates the main window, so a second launch in that gap finds no window and is dropped.

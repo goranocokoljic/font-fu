@@ -38,6 +38,13 @@ pub fn on_event(window: &dyn RaiseTarget, event: &Event, queued: &[Event]) -> Op
     Some(call)
 }
 
+/// Brings `window` to the front: restores it, shows it, asks for the focus
+/// (and for attention, where the OS refuses the focus); nothing when it is
+/// in front already. A second launch of the app (E62.5) takes this.
+pub fn raise_window(window: &dyn RaiseTarget) {
+    raise(window, lifecycle::raise_steps(window.view()));
+}
+
 fn raise(window: &dyn RaiseTarget, steps: RaiseSteps) {
     if steps.unminimize {
         window.unminimize();
@@ -75,26 +82,26 @@ impl<R: Runtime> RaiseTarget for WebviewWindow<R> {
 
     fn unminimize(&self) {
         if let Err(e) = WebviewWindow::unminimize(self) {
-            tracing::warn!(error = %e, "main window not restored for a confirmation");
+            tracing::warn!(error = %e, "main window not restored");
         }
     }
 
     fn show(&self) {
         if let Err(e) = WebviewWindow::show(self) {
-            tracing::warn!(error = %e, "main window not shown for a confirmation");
+            tracing::warn!(error = %e, "main window not shown");
         }
     }
 
     fn set_focus(&self) {
         if let Err(e) = WebviewWindow::set_focus(self) {
-            tracing::warn!(error = %e, "main window not focused for a confirmation");
+            tracing::warn!(error = %e, "main window not focused");
         }
     }
 
     fn request_attention(&self, on: bool) {
         let kind = on.then_some(UserAttentionType::Critical);
         if let Err(e) = self.request_user_attention(kind) {
-            tracing::warn!(error = %e, "attention request for a confirmation failed");
+            tracing::warn!(error = %e, "attention request for the main window failed");
         }
     }
 }

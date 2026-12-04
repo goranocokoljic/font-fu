@@ -51,3 +51,42 @@ shell builds the item and its menu with Tauri's tray API from those answers.
 - The per-OS integration test (`apps/desktop/src-tauri/tests/tray_lifecycle.rs`)
   proves on each runner that a second process still sees a session font after
   the close handler, and not after Quit, while a permanent one stays.
+
+## One copy at a time (E62.5, 2026-12-04)
+
+A second launch of Font Fu does not stay. The app uses Tauri's own
+`tauri-plugin-single-instance`, registered before every other plugin. The
+app's own state (folders, settings, log, index, activation start-up, tray)
+is made in a plugin after it (`setup_with` in the shell), so a second launch
+hands its arguments and working folder to the running copy and exits before
+it opens the index or touches activation. The running copy takes them in one
+function, `single_instance::on_second_launch`; it applies the rule of a first
+launch (`lifecycle::launch_window`): a start at login stays in the tray, every
+other launch brings the main window to the front (restored when minimised,
+shown when hidden to the tray, then focused; the raise steps of E27.9). A
+setup or a dialog that is open stays as it is: the window only comes to the
+front. Nothing opens a file from there yet.
+
+| | Windows | macOS | Linux |
+|-|---------|-------|-------|
+| Lock | a named mutex and a hidden message window, in the logon session | the socket `/tmp/app_fontfu_desktop_u<uid>_si.sock` (the identifier with `_`, then the user id) | the name `<identifier>.SingleInstance` on the session bus |
+| Per user | yes: each logon session has its own names | yes: the lock name has the user's id (`fm_platform::single_instance`); the plugin's own name would be shared by every user | yes: each user has a session bus |
+| A second launch from the Dock or Finder | — | never starts: LaunchServices reopens the running copy | — |
+| A second launch from a terminal, a shortcut or the menu | hands over, exits | hands over, exits | hands over, exits |
+| Coming to the front | the second launch grants the running copy the right to take the foreground (`AllowSetForegroundWindow`) | the app activates itself | X11: the window manager decides; Wayland: the compositor refuses focus to an app that was not just used, the window asks for attention instead (the taskbar entry is marked) |
+| No lock possible | — | — | no session bus: every launch runs on its own (the plugin's fallback) |
+
+- The `fm` command and the MCP stdio shim are not launches of the app: the CLI
+  and `fm-mcp` link no Tauri, and the app's executable started with
+  `--mcp-stdio` runs the shim before it builds the app.
+- An update's restart: "install now" on macOS and Linux calls
+  `AppHandle::restart`, which releases the lock (`cleanup_before_exit`)
+  before it starts the new copy; on Windows the installer starts the new copy
+  after the old process has exited, which frees the mutex. "Install when I
+  quit" starts no new copy. The quit's own steps run while the lock is held.
+- `apps/desktop/src-tauri/tests/single_instance.rs` proves it on each runner
+  with real processes: a second launch exits with success and never makes the
+  app's state, the first copy shows, restores and focuses its window (focus is
+  asserted on Windows and macOS; the Linux runner has no window manager), its
+  arguments and working folder arrive; a restart and a quit let the next copy
+  run; the shim and `fm` never reach the running copy.

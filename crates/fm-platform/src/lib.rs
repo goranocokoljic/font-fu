@@ -24,6 +24,7 @@ pub mod paths;
 pub mod pdf;
 pub mod process;
 mod show_folder;
+pub mod single_instance;
 pub mod trash;
 pub mod tray;
 pub mod updater;
