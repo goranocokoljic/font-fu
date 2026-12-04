@@ -247,9 +247,12 @@ function onFocusIn(e: FocusEvent): void {
         class="results"
         data-testid="catalog-update-result"
       >
-        <p v-for="result in run.results" :key="`${result.catalog}/${result.family}`">
-          {{ sentences(result).join(' ') }}
-        </p>
+        <template v-for="result in run.results" :key="`${result.catalog}/${result.family}`">
+          <p>{{ sentences(result).join(' ') }}</p>
+          <!-- A step after the swap that failed (the rescan, an activation): the files are
+               updated, the reason is said. -->
+          <p v-if="result.error" class="error"><ErrorText :error="result.error" /></p>
+        </template>
       </div>
       <p v-if="run.error" role="alert" class="error"><ErrorText :error="run.error" /></p>
 

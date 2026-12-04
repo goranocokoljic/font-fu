@@ -6448,6 +6448,7 @@ export const ERROR_KEYS = {
 	"catalog.notDownloaded": { code: "notFound", message: "{family} was never downloaded from {catalog}.", params: ["family", "catalog"], sample: { "family": "Lato", "catalog": "Google Fonts" } },
 	"catalog.noUpdate": { code: "conflict", message: "{catalog} has no newer version of {family}. Check for updates first.", params: ["catalog", "family"], sample: { "catalog": "Google Fonts", "family": "Lato" } },
 	"catalog.updateNotTrashed": { code: "io", message: "{family} was not updated: {file} could not be moved to the trash. Nothing was changed. {reason}", params: ["family", "file", "reason"], sample: { "family": "Lato", "file": "Lato-Bold.ttf", "reason": "The file is open in another app." } },
+	"catalog.updateNotDeactivated": { code: "io", message: "{family} was not updated: {font} could not be deactivated. Nothing was changed. {reason}", params: ["family", "font", "reason"], sample: { "family": "Lato", "font": "Lato Bold", "reason": "The system refused the change." } },
 	"catalog.updateNotSaved": { code: "io", message: "{family} was not updated: the new files could not be saved. The old files were put back. {reason}", params: ["family", "reason"], sample: { "family": "Lato", "reason": "The disk is full." } },
 	"endpoint.fileNotRemoved": { code: "io", message: "The local API file could not be removed.", params: [], sample: {  } },
 	"endpoint.tokenNotSaved": { code: "io", message: "The local API token could not be saved.", params: [], sample: {  } },

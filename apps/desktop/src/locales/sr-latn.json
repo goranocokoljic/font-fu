@@ -505,6 +505,7 @@
       "notDownloaded": "Porodica {family} nikad nije preuzeta iz kataloga {catalog}.",
       "noUpdate": "{catalog} nema noviju verziju porodice {family}. Prvo proveri ažuriranja.",
       "updateNotTrashed": "Porodica {family} nije ažurirana: {file} nije moguće premestiti u korpu za otpatke. Ništa nije promenjeno. {reason}",
+      "updateNotDeactivated": "Porodica {family} nije ažurirana: {font} nije moguće deaktivirati. Ništa nije promenjeno. {reason}",
       "updateNotSaved": "Porodica {family} nije ažurirana: nove fajlove nije moguće sačuvati. Stari fajlovi su vraćeni. {reason}"
     },
     "fontFile": {

@@ -371,3 +371,4 @@ catalog.notDownloaded notFound
 catalog.noUpdate conflict
 catalog.updateNotTrashed io
 catalog.updateNotSaved io
+catalog.updateNotDeactivated io

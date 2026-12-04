@@ -792,6 +792,8 @@ error_keys! {
         "{catalog} has no newer version of {family}. Check for updates first." { catalog: "Google Fonts", family: "Lato" };
     CatalogUpdateNotTrashed = "catalog.updateNotTrashed", Io,
         "{family} was not updated: {file} could not be moved to the trash. Nothing was changed. {reason}" { family: "Lato", file: "Lato-Bold.ttf", reason: "The file is open in another app." };
+    CatalogUpdateNotDeactivated = "catalog.updateNotDeactivated", Io,
+        "{family} was not updated: {font} could not be deactivated. Nothing was changed. {reason}" { family: "Lato", font: "Lato Bold", reason: "The system refused the change." };
     CatalogUpdateNotSaved = "catalog.updateNotSaved", Io,
         "{family} was not updated: the new files could not be saved. The old files were put back. {reason}" { family: "Lato", reason: "The disk is full." };
     EndpointFileNotRemoved = "endpoint.fileNotRemoved", Io,

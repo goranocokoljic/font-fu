@@ -12,20 +12,23 @@
 //! 2. **Fetch.** Every new file is fetched and checked to be a font before
 //!    anything on disk changes.
 //! 3. **Swap.** The family's active faces are deactivated through the
-//!    activation service, the old files go to the OS trash, the new files
+//!    activation service (a face it cannot deactivate stops the update before
+//!    any file moves), the old files go to the OS trash, the new files
 //!    are written. A file that cannot go to the trash, or new files that
 //!    cannot be saved, put back what was moved and activate the old faces
 //!    again: the folder is as it was.
 //! 4. **After.** The new files are recorded as the family's download, the
 //!    source is rescanned, what the user gave the old faces follows the new
 //!    ones by PostScript name, and the faces that were active are activated
-//!    again in their mode (rule 3: the app registered them).
+//!    again in their mode (rule 3: the app registered them). A step that
+//!    fails here is the answer's `error`: the swap is done and announced.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use fm_api::activation::{
-    ActivateRequest, ActivationMode, ActivationService, ActiveFace, DeactivateRequest, Target,
+    ActivateRequest, ActivationMode, ActivationOutcome, ActivationService, ActiveFace,
+    ConflictPolicy, DeactivateRequest, OutcomeStatus, Target,
 };
 use fm_api::catalog::{
     CatalogDownload, CatalogDownloadFile, CatalogUpdateStatus, LeftFile, LeftReason,
@@ -41,6 +44,7 @@ use fm_platform::trash::{Trash, Trashed};
 use super::{CoreApi, not_available};
 use crate::catalog::{Downloaded, now_rfc3339, place_fetched};
 use crate::error::FmError;
+use crate::index::FaceNames;
 
 /// What an update moves and leaves.
 #[derive(Debug, Default)]
@@ -203,7 +207,7 @@ impl CoreApi {
 
         // 3. Swap.
         let old_names = self.lock().face_names(&old_faces)?;
-        self.deactivate_faces(&was_active)?;
+        self.deactivate_faces(&req.family, &was_active, &old_names)?;
         let mut moved: Vec<Trashed> = Vec::with_capacity(plan.trash.len());
         for path in &plan.trash {
             match trash.trash(path) {
@@ -250,28 +254,61 @@ impl CoreApi {
         answer.skipped.clone_from(&placed.skipped);
         answer.error = placed.stopped.clone().map(ApiError::from);
 
-        // 4. After.
+        // 4. After. The files are swapped: a step that fails from here on is
+        // the answer's `error`, and the faces that were active are activated
+        // again whatever happened before (rule 3: the app registered them).
         let download = self.record_update(&req, &source, &placed, &mut answer);
-        self.scan_and_wait(&source)?;
+        if let Err(e) = self.scan_and_wait(&source) {
+            tracing::warn!(error = %e, "catalog update: rescan failed");
+            answer.error.get_or_insert(e);
+        }
         let new_paths: Vec<PathBuf> = placed.written.iter().map(|f| f.path.clone()).collect();
-        let new_faces = self.faces_at(os, &new_paths)?;
-        let new_names = self.lock().face_names(&new_faces)?;
-        let by_name: HashMap<&str, FaceId> = new_names
-            .iter()
-            .map(|n| (n.postscript_name.as_str(), n.face))
-            .collect();
-        let mut pairs = Vec::new();
-        for old in &old_names {
-            match by_name.get(old.postscript_name.as_str()) {
-                Some(&new) => pairs.push((old.face, new)),
-                None => answer.missing_styles.push(old.name.clone()),
+        let found = self.faces_at(os, &new_paths).and_then(|faces| {
+            let names = self.lock().face_names(&faces)?;
+            Ok((faces, names))
+        });
+        let (new_faces, pairs) = match found {
+            Ok((new_faces, new_names)) => {
+                let by_name: HashMap<&str, FaceId> = new_names
+                    .iter()
+                    .map(|n| (n.postscript_name.as_str(), n.face))
+                    .collect();
+                let mut pairs = Vec::new();
+                for old in &old_names {
+                    match by_name.get(old.postscript_name.as_str()) {
+                        Some(&new) => pairs.push((old.face, new)),
+                        None => answer.missing_styles.push(old.name.clone()),
+                    }
+                }
+                answer.missing_styles.sort();
+                answer.missing_styles.dedup();
+                (new_faces, pairs)
+            }
+            Err(e) => {
+                // The new faces are not known: the active ones cannot be
+                // activated again; each is named with the reason.
+                answer
+                    .outcomes
+                    .extend(was_active.iter().map(|a| ActivationOutcome {
+                        face: a.face,
+                        outcome: OutcomeStatus::Failed { error: e.clone() },
+                    }));
+                answer.error.get_or_insert(e);
+                (Vec::new(), Vec::new())
+            }
+        };
+        match self.lock().carry_face_meta(&pairs) {
+            Ok(changed) => self.updated(&changed),
+            Err(e) => {
+                tracing::warn!(error = %e, "catalog update: user data not carried");
+                answer.error.get_or_insert(e.into());
             }
         }
-        answer.missing_styles.sort();
-        answer.missing_styles.dedup();
-        let changed = self.lock().carry_face_meta(&pairs)?;
-        self.updated(&changed);
-        answer.outcomes = self.activate_again(&was_active, &pairs)?;
+        let (outcomes, failed) = self.activate_again(&was_active, &pairs);
+        answer.outcomes.extend(outcomes);
+        if let Some(e) = failed {
+            answer.error.get_or_insert(e);
+        }
         answer.faces = new_faces;
         answer.download = Some(download);
         self.send(Event::CatalogFamilyUpdated {
@@ -345,18 +382,61 @@ impl CoreApi {
         }
     }
 
-    /// Deactivates `active` through the activation service.
-    fn deactivate_faces(&self, active: &[ActiveFace]) -> ApiResult<()> {
+    /// Deactivates `active` through the activation service. A face the
+    /// service could not deactivate stops the update before any file moves:
+    /// the faces it did deactivate are activated again, and the error names
+    /// the face (`names`) that is still registered.
+    fn deactivate_faces(
+        &self,
+        family: &str,
+        active: &[ActiveFace],
+        names: &[FaceNames],
+    ) -> ApiResult<()> {
         if active.is_empty() {
             return Ok(());
         }
-        self.activation.deactivate(DeactivateRequest {
+        let outcomes = self.activation.deactivate(DeactivateRequest {
             target: Some(Target::Faces {
                 faces: active.iter().map(|a| a.face).collect(),
             }),
             except: None,
         })?;
-        Ok(())
+        let Some(stuck) = outcomes
+            .iter()
+            .find(|o| !matches!(o.outcome, OutcomeStatus::Done | OutcomeStatus::Unchanged))
+        else {
+            return Ok(());
+        };
+        let off: Vec<ActiveFace> = active
+            .iter()
+            .filter(|a| {
+                outcomes
+                    .iter()
+                    .any(|o| o.face == a.face && o.outcome == OutcomeStatus::Done)
+            })
+            .cloned()
+            .collect();
+        let pairs: Vec<(FaceId, FaceId)> = off.iter().map(|a| (a.face, a.face)).collect();
+        if let (_, Some(e)) = self.activate_again(&off, &pairs) {
+            tracing::warn!(error = %e, "update: faces not activated again");
+        }
+        let font = names
+            .iter()
+            .find(|n| n.face == stuck.face)
+            .map_or_else(|| stuck.face.0.to_string(), |n| n.name.clone());
+        let reason = match &stuck.outcome {
+            OutcomeStatus::Failed { error } => error.message.clone(),
+            OutcomeStatus::Skipped { reason } => reason.clone(),
+            _ => String::new(),
+        };
+        Err(ApiError::coded(
+            ErrorKey::CatalogUpdateNotDeactivated,
+            [
+                ("family", family.to_owned()),
+                ("font", font),
+                ("reason", reason),
+            ],
+        ))
     }
 
     /// Puts the files `moved` back from the trash and activates `active`
@@ -369,21 +449,30 @@ impl CoreApi {
             }
         }
         let pairs: Vec<(FaceId, FaceId)> = active.iter().map(|a| (a.face, a.face)).collect();
-        if let Err(e) = self.activate_again(active, &pairs) {
+        if let (_, Some(e)) = self.activate_again(active, &pairs) {
             tracing::warn!(error = %e, "update: faces not activated again");
         }
     }
 
     /// Activates the new face of each `(old, new)` pair whose old face was
     /// in `active`, in the old face's mode, with the conflict policy of the
-    /// settings.
+    /// settings. Each mode is its own request: one that fails does not stop
+    /// the other, and its faces are answered `Failed` with the reason, which
+    /// is also the second value.
     fn activate_again(
         &self,
         active: &[ActiveFace],
         pairs: &[(FaceId, FaceId)],
-    ) -> ApiResult<Vec<fm_api::activation::ActivationOutcome>> {
-        let on_conflict = self.settings.read()?.on_conflict;
+    ) -> (Vec<ActivationOutcome>, Option<ApiError>) {
+        let on_conflict = match self.settings.read() {
+            Ok(settings) => settings.on_conflict,
+            Err(e) => {
+                tracing::warn!(error = %e, "update: settings not read; the default conflict policy");
+                ConflictPolicy::default()
+            }
+        };
         let mut outcomes = Vec::new();
+        let mut failed = None;
         for mode in [ActivationMode::Session, ActivationMode::Permanent] {
             let faces: Vec<FaceId> = pairs
                 .iter()
@@ -393,12 +482,23 @@ impl CoreApi {
             if faces.is_empty() {
                 continue;
             }
-            outcomes.extend(self.activation.activate(ActivateRequest {
-                target: Target::Faces { faces },
+            match self.activation.activate(ActivateRequest {
+                target: Target::Faces {
+                    faces: faces.clone(),
+                },
                 mode,
                 on_conflict,
-            })?);
+            }) {
+                Ok(done) => outcomes.extend(done),
+                Err(e) => {
+                    outcomes.extend(faces.into_iter().map(|face| ActivationOutcome {
+                        face,
+                        outcome: OutcomeStatus::Failed { error: e.clone() },
+                    }));
+                    failed.get_or_insert(e);
+                }
+            }
         }
-        Ok(outcomes)
+        (outcomes, failed)
     }
 }

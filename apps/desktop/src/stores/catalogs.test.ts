@@ -563,6 +563,53 @@ describe('catalogs store: update a downloaded family (E62.6)', () => {
     expect(store.updateRun).toBeNull();
   });
 
+  it('"Update all" asks once for every family with the mark and updates each of them', async () => {
+    const client = createMockClient({ catalogUpdates: true });
+    const calls: { family: string; dryRun: boolean }[] = [];
+    // A second family with an update: Lato, answered here; Inter goes to the mock.
+    setClient({
+      ...client,
+      checkUpdates: async (req) => {
+        const got = await client.checkUpdates(req);
+        const inter = got.find((u) => u.family === 'Inter')!;
+        return [...got, { ...inter, family: 'Lato' }];
+      },
+      updateCatalogFamily: async (req) => {
+        calls.push({ family: req.family, dryRun: req.dryRun ?? false });
+        if (req.family !== 'Lato') return client.updateCatalogFamily(req);
+        return {
+          catalog: 'googleFonts',
+          family: 'Lato',
+          fromVersion: '2026-08-01',
+          toVersion: '2026-09-01',
+          trashed: ['/Users/demo/Fonts/Lato/Lato-Regular.ttf'],
+          left: [],
+          active: 0,
+          dryRun: req.dryRun ?? false,
+        };
+      },
+    });
+    const store = useCatalogsStore();
+    await store.load();
+    await store.setEnabled('googleFonts', true);
+    expect(await store.checkUpdates()).toBe(true);
+    expect(store.availableUpdates.map((u) => u.family)).toEqual(['Inter', 'Lato']);
+
+    await store.askUpdate(store.availableUpdates);
+    expect(store.updateRun?.phase).toBe('confirming');
+    expect(store.updateRun?.plans.map((p) => p.family)).toEqual(['Inter', 'Lato']);
+    expect(
+      calls.every((c) => c.dryRun),
+      'one question, nothing updated yet',
+    ).toBe(true);
+
+    await store.runUpdate();
+    expect(store.updateRun?.phase).toBe('done');
+    expect(calls.filter((c) => !c.dryRun).map((c) => c.family)).toEqual(['Inter', 'Lato']);
+    expect(store.updateRun?.results.map((r) => r.family)).toEqual(['Inter', 'Lato']);
+    expect(store.availableUpdates, 'both marks go').toEqual([]);
+  });
+
   it('closing the question updates nothing', async () => {
     const { calls, store } = await checked();
     await store.askUpdate(store.availableUpdates);

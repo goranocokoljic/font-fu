@@ -449,3 +449,113 @@ fn a_new_file_of_the_same_name_keeps_the_face_and_what_the_user_gave() {
     assert_eq!(active[0].face, face);
     assert_eq!(active[0].mode, ActivationMode::Session);
 }
+
+#[test]
+fn a_face_that_cannot_be_deactivated_stops_the_update_before_any_file_moves() {
+    let up = Updating::new("catalog-update-stuck", new_regular()).refreshed();
+    let bold = up.face("Lato-Bold.ttf");
+    let regular = up.face("Lato-Regular.ttf");
+    activate(&up.lib, regular, ActivationMode::Session);
+    activate(&up.lib, bold, ActivationMode::Permanent);
+    // The OS refuses to deregister the bold file.
+    up.lib.activator.fail_on(
+        up.folder.join("Lato-Bold.ttf"),
+        fm_platform::activator::ActivationErrorKind::Os,
+    );
+    let e = up.update(false).expect_err("still registered");
+    assert_eq!(e.code, ErrorCode::Io, "{e:?}");
+    assert!(e.message.contains("Asul Bold"), "{e:?}");
+    assert!(up.trashed().is_empty(), "no file moved");
+    assert_eq!(
+        up.in_folder(),
+        vec!["Lato-Bold.ttf".to_owned(), "Lato-Regular.ttf".to_owned()]
+    );
+    let mut active: Vec<(FaceId, ActivationMode)> = up
+        .lib
+        .api
+        .list_active()
+        .expect("active")
+        .into_iter()
+        .map(|a| (a.face, a.mode))
+        .collect();
+    active.sort_by_key(|(face, _)| *face);
+    let mut want = vec![
+        (bold, ActivationMode::Permanent),
+        (regular, ActivationMode::Session),
+    ];
+    want.sort_by_key(|(face, _)| *face);
+    assert_eq!(active, want, "the regular face is active again");
+    assert_eq!(up.lib.activator.list_active().expect("os").len(), 2);
+}
+
+/// A trash that makes the OS activation service fail once a file went in:
+/// every step after the swap then meets a failing activator.
+#[derive(Debug)]
+struct BreaksActivation {
+    inner: Arc<MockTrash>,
+    activator: Arc<MockActivator>,
+}
+
+impl Trash for BreaksActivation {
+    fn trash(
+        &self,
+        path: &std::path::Path,
+    ) -> Result<fm_platform::trash::Trashed, fm_platform::trash::TrashError> {
+        let item = self.inner.trash(path)?;
+        self.activator.set_unavailable(true);
+        Ok(item)
+    }
+
+    fn restore(
+        &self,
+        item: &fm_platform::trash::Trashed,
+    ) -> Result<(), fm_platform::trash::TrashError> {
+        self.inner.restore(item)
+    }
+}
+
+#[test]
+fn a_step_that_fails_after_the_swap_is_the_answers_error_and_the_update_is_announced() {
+    let up = Updating::named("catalog-update-after", "Lato-Book.ttf", new_regular()).refreshed();
+    let bold = up.face("Lato-Bold.ttf");
+    let regular = up.face("Lato-Regular.ttf");
+    activate(&up.lib, bold, ActivationMode::Session);
+    activate(&up.lib, regular, ActivationMode::Permanent);
+    let breaking = Arc::new(BreaksActivation {
+        inner: Arc::clone(&up.trash),
+        activator: Arc::clone(&up.lib.activator),
+    });
+    let up = Updating {
+        lib: Lib {
+            api: up.lib.api.with_trash(breaking as Arc<dyn Trash>),
+            ..up.lib
+        },
+        ..up
+    };
+    let rx = up.lib.api.subscribe();
+    let got = up.update(false).expect("the files are swapped: an answer");
+    assert_eq!(
+        up.trashed(),
+        vec!["Lato-Bold.ttf".to_owned(), "Lato-Regular.ttf".to_owned()]
+    );
+    assert!(up.folder.join("Lato-Book.ttf").is_file());
+    assert!(got.error.is_some(), "{got:?}");
+    let book = up.face("Lato-Book.ttf");
+    // The permanent group was tried although nothing works: the regular
+    // style's new face is named with the reason. Bold has no new face.
+    assert_eq!(got.missing_styles, vec!["Asul Bold".to_owned()], "{got:?}");
+    assert_eq!(got.outcomes.len(), 1, "{got:?}");
+    assert_eq!(got.outcomes[0].face, book);
+    assert!(
+        matches!(got.outcomes[0].outcome, OutcomeStatus::Failed { .. }),
+        "{got:?}"
+    );
+    let mut seen = false;
+    while let Ok(event) = rx.recv_timeout(Duration::from_millis(200)) {
+        if let Event::CatalogFamilyUpdated { family, .. } = event {
+            assert_eq!(family, "Lato");
+            seen = true;
+        }
+    }
+    assert!(seen, "the update is announced");
+}

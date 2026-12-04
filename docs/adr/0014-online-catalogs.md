@@ -191,7 +191,12 @@ E22.4 only reports a newer version. E62.6 lets the user take it:
   activation service before any file moves, and the new faces with the same
   PostScript name are activated again from the new files, each in its mode (session
   or permanent), with the conflict policy of the settings. The app registered them,
-  so it re-registers them; a style the new version no longer has stays off.
+  so it re-registers them; a style the new version no longer has stays off. A face
+  the OS does not deactivate stops the update before any file moves: the faces that
+  were deactivated are activated again and the error names the face. Once the files
+  are swapped, a later step that fails (the rescan, an activation) does not undo the
+  swap: it is the answer's error, every mode is still activated again (each face that
+  is not is named with the reason) and the update is announced.
 - **What the user gave the family.** After the rescan, each new face takes over the
   tags, manual collections, project sets, favorite, rating, notes and the Quick
   Collection place of the old face with the same PostScript name (a file of the same

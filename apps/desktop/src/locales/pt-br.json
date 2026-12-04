@@ -505,6 +505,7 @@
       "notDownloaded": "{family} nunca foi baixada de {catalog}.",
       "noUpdate": "{catalog} não tem uma versão mais recente de {family}. Verifique as atualizações primeiro.",
       "updateNotTrashed": "{family} não foi atualizada: não foi possível mover {file} para a lixeira. Nada foi alterado. {reason}",
+      "updateNotDeactivated": "{family} não foi atualizada: não foi possível desativar {font}. Nada foi alterado. {reason}",
       "updateNotSaved": "{family} não foi atualizada: não foi possível salvar os arquivos novos. Os arquivos antigos foram devolvidos. {reason}"
     },
     "fontFile": {
