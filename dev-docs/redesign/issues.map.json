@@ -1,4 +1,34 @@
 {
+  "E61.5": {
+    "number": 792,
+    "id": 6733399310,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/792"
+  },
+  "E61.4": {
+    "number": 791,
+    "id": 6733398876,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/791"
+  },
+  "E61.3": {
+    "number": 790,
+    "id": 6733398395,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/790"
+  },
+  "E61.2": {
+    "number": 789,
+    "id": 6733397839,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/789"
+  },
+  "E61.1": {
+    "number": 788,
+    "id": 6733397432,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/788"
+  },
+  "E61": {
+    "number": 787,
+    "id": 6733396967,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/787"
+  },
   "E60.11": {
     "number": 776,
     "id": 6710042700,
@@ -2029,34 +2059,44 @@
     "id": 5857317171,
     "url": "https://github.com/goranocokoljic/font-manager/issues/1"
   },
-  "E61": {
-    "number": 787,
-    "id": 6733396967,
-    "url": "https://github.com/goranocokoljic/font-manager/issues/787"
+  "E62": {
+    "number": 803,
+    "id": 6781508903,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/803"
   },
-  "E61.1": {
-    "number": 788,
-    "id": 6733397432,
-    "url": "https://github.com/goranocokoljic/font-manager/issues/788"
+  "E62.1": {
+    "number": 804,
+    "id": 6781509335,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/804"
   },
-  "E61.2": {
-    "number": 789,
-    "id": 6733397839,
-    "url": "https://github.com/goranocokoljic/font-manager/issues/789"
+  "E62.2": {
+    "number": 805,
+    "id": 6781509792,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/805"
   },
-  "E61.3": {
-    "number": 790,
-    "id": 6733398395,
-    "url": "https://github.com/goranocokoljic/font-manager/issues/790"
+  "E62.3": {
+    "number": 806,
+    "id": 6781510318,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/806"
   },
-  "E61.4": {
-    "number": 791,
-    "id": 6733398876,
-    "url": "https://github.com/goranocokoljic/font-manager/issues/791"
+  "E62.4": {
+    "number": 807,
+    "id": 6781510859,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/807"
   },
-  "E61.5": {
-    "number": 792,
-    "id": 6733399310,
-    "url": "https://github.com/goranocokoljic/font-manager/issues/792"
+  "E62.5": {
+    "number": 808,
+    "id": 6781511435,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/808"
+  },
+  "E62.6": {
+    "number": 809,
+    "id": 6781511921,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/809"
+  },
+  "E62.7": {
+    "number": 810,
+    "id": 6781512314,
+    "url": "https://github.com/goranocokoljic/font-manager/issues/810"
   }
 }
