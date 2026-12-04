@@ -18,6 +18,10 @@
 # `ci:full` (it wins over `ci:defer`), a push to main from such a PR and a
 # manual run (workflow_dispatch; the keeper starts one for main) are always full.
 #
+# One more light case: a PR push that changes light files only, on top of a
+# commit of the PR whose jobs already passed for the PR's scope (go-harness
+# pushes its parking-lot notes after a review). The `light` job runs alone.
+#
 # Check names are "windows", "macos" and "linux" (go-harness matches them as
 # `ci / windows` ... in go-harness.config.json `ci.required_checks`).
 name: ci
@@ -38,6 +42,8 @@ concurrency:
 permissions:
   contents: read
   pull-requests: read
+  # ci-scope.mjs reads the check runs of the PR's earlier commits.
+  checks: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -61,6 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PUSH_BEFORE: ${{ github.event.before }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node scripts/harness/ci-scope.mjs >> "$GITHUB_OUTPUT"
 
   light:
@@ -134,10 +141,11 @@ jobs:
     # "frontend" does.
     if: ${{ !cancelled() && needs.scope.outputs.scope != 'light' && needs.scope.outputs.scope != 'frontend' }}
     runs-on: ${{ matrix.os }}
-    # 90, not 60: the Windows job needs ~53 min on an ordinary runner now and
-    # passed 60 on a slow one (PR #569: every step ~30 % slower, cancelled
-    # in the end-to-end tests with no test failed).
-    timeout-minutes: 90
+    # 120, not 90: on 4 Dec 2026 the Windows job took 88 and 90 min with a cold
+    # build cache (PR #813, cancelled in its cleanup step with every test
+    # passed) and the macOS job 87 min. Before that, 90 and not 60: PR #569,
+    # every step ~30 % slower, cancelled in the end-to-end tests.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       # Scope linux (ci:defer): the Linux entry alone. Anything else, a failed

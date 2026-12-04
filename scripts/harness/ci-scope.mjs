@@ -25,6 +25,13 @@
 // labels are read from the API when the job runs, so a re-run after adding the
 // label sees it.
 //
+// A pull request whose newest pushes changed light files only, on top of a
+// commit its own scope already proved (the three OS jobs green for full, the
+// frontend job for frontend, the Linux job for linux), is light for this run:
+// the code is the code that passed. go-harness pushes such a commit after a
+// review (the parking-lot notes), and it must not cost another hour of the
+// matrix. A merge of main into the branch brings code, so it is never light.
+//
 // Everything this script cannot tell (no file list, an API error, a push of
 // 300 files or more, a manual run) is "full": the careful answer.
 
@@ -145,6 +152,41 @@ export function ciScope(paths, { labels = [] } = {}) {
   return 'full';
 }
 
+/** The jobs that prove a scope on a commit, by check name; null for light. */
+export function provingJobs(scope) {
+  return { full: ['windows', 'macos', 'linux'], linux: ['linux'], frontend: ['frontend'] }[scope] ?? null;
+}
+
+/**
+ * Did the jobs of `scope` pass on a commit? `runs`: its check runs
+ * ({ name, conclusion, started_at }). The newest run of a name counts, so a
+ * re-run that failed takes the proof away.
+ */
+export function proves(scope, runs) {
+  const jobs = provingJobs(scope);
+  if (!jobs) return false;
+  return jobs.every((job) => {
+    const mine = (runs ?? []).filter((r) => String(r.name).toLowerCase() === job);
+    if (!mine.length) return false;
+    const newest = mine.reduce((a, b) => (new Date(b.started_at ?? 0) > new Date(a.started_at ?? 0) ? b : a));
+    return newest.conclusion === 'success';
+  });
+}
+
+/**
+ * Does a comparison `proved...head` (the GitHub compare API) hold light files
+ * only? The head must be ahead of the proved commit and nothing else (a
+ * rebase or a force push is "diverged"), and the list must be complete.
+ */
+export function onlyLightSince(cmp) {
+  const files = cmp?.files ?? [];
+  if (cmp?.status !== 'ahead' || files.length === 0 || files.length >= 300) return false;
+  return files.every((f) => [f.filename, f.previous_filename].filter(Boolean).every(isLightPath));
+}
+
+/** How many commits back the proved commit is looked for. */
+const PROOF_DEPTH = 10;
+
 function api(args) {
   return execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
@@ -177,6 +219,29 @@ function changedFiles(env) {
   return null;
 }
 
+/**
+ * The commit of this pull request that already proved `scope`, when every
+ * push after it changed light files only; null otherwise. The newest proved
+ * commit decides: if code came after it, the answer is null.
+ */
+function provedBefore(env, scope) {
+  const repo = env.GITHUB_REPOSITORY;
+  const head = env.PR_HEAD;
+  if (env.GITHUB_EVENT_NAME !== 'pull_request' || !env.PR_NUMBER || !head || !provingJobs(scope)) return null;
+  const out = api(['--paginate', `repos/${repo}/pulls/${env.PR_NUMBER}/commits?per_page=100`, '--jq', '.[].sha']);
+  const shas = out.split('\n').filter(Boolean);
+  const at = shas.lastIndexOf(head);
+  if (at < 1) return null;
+  for (const sha of shas.slice(Math.max(0, at - PROOF_DEPTH), at).reverse()) {
+    const runs = JSON.parse(api([`repos/${repo}/commits/${sha}/check-runs?per_page=100`])).check_runs ?? [];
+    // The three OS jobs prove more than the frontend or the Linux job alone.
+    if (!proves(scope, runs) && !proves('full', runs)) continue;
+    const cmp = JSON.parse(api([`repos/${repo}/compare/${sha}...${head}`]));
+    return onlyLightSince(cmp) ? sha : null;
+  }
+  return null;
+}
+
 function main() {
   let paths;
   let names = [];
@@ -187,7 +252,19 @@ function main() {
     console.error(`ci-scope: cannot list the changed files or the labels, running everything: ${e.message}`);
     paths = null;
   }
-  const scope = ciScope(paths, { labels: names });
+  let scope = ciScope(paths, { labels: names });
+  let proved = null;
+  if (scope !== 'light' && !names.includes(FULL_LABEL)) {
+    try {
+      proved = provedBefore(process.env, scope);
+    } catch (e) {
+      console.error(`ci-scope: cannot look for a proved commit, keeping ${scope}: ${e.message}`);
+    }
+  }
+  if (proved) {
+    console.error(`ci-scope: ${scope} was proved at ${proved.slice(0, 8)} and only light files changed since`);
+    scope = 'light';
+  }
   const forced = [FULL_LABEL, DEFER_LABEL].filter((l) => names.includes(l)).map((l) => `, label ${l}`).join('');
   console.error(`ci-scope: ${scope} (${paths ? paths.length : 'unknown'} changed files${forced})`);
   process.stdout.write(`scope=${scope}\n`);
