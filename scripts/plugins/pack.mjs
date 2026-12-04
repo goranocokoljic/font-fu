@@ -49,7 +49,7 @@ export const PLUGINS = [
     slug: 'illustrator',
     kind: 'zxp',
     dist: 'plugins/adobe-cep-illustrator/dist',
-    id: 'org.fontmanager.illustrator',
+    id: 'app.fontfu.illustrator',
     host: 'ILST',
   },
 ];

@@ -2,14 +2,14 @@
 //!
 //! | Folder  | Path |
 //! |---------|------|
-//! | config  | `%APPDATA%\FontManager` (roams with the profile) |
-//! | data    | `%LOCALAPPDATA%\FontManager\data` |
-//! | cache   | `%LOCALAPPDATA%\FontManager\cache` |
-//! | logs    | `%LOCALAPPDATA%\FontManager\logs` |
+//! | config  | `%APPDATA%\FontFu` (roams with the profile) |
+//! | data    | `%LOCALAPPDATA%\FontFu\data` |
+//! | cache   | `%LOCALAPPDATA%\FontFu\cache` |
+//! | logs    | `%LOCALAPPDATA%\FontFu\logs` |
 //! | library | `%USERPROFILE%\Fonts` (not the OS per-user font folder) |
 
 //!
-//! The IPC pipe (ADR 0016) is `\\.\pipe\org.fontmanager.app-<%USERNAME%>`.
+//! The IPC pipe (ADR 0016) is `\\.\pipe\app.fontfu.desktop-<%USERNAME%>`.
 
 use crate::ipc::{IpcName, pipe_name};
 use crate::paths::{APP_DIR, AppPaths, Env, LIBRARY_DIR, PathError};
@@ -69,10 +69,10 @@ mod tests {
             ]),
         )
         .expect("resolves");
-        let local = PathBuf::from(r"D:\Local").join("FontManager");
+        let local = PathBuf::from(r"D:\Local").join("FontFu");
         assert_eq!(
             p.config,
-            PathBuf::from(r"C:\Users\ada\AppData\Roaming").join("FontManager")
+            PathBuf::from(r"C:\Users\ada\AppData\Roaming").join("FontFu")
         );
         assert_eq!(p.data, local.join("data"));
         assert_eq!(p.cache, local.join("cache"));
@@ -85,11 +85,8 @@ mod tests {
         let p = AppPaths::resolve(Os::Windows, env(&[("USERPROFILE", r"C:\Users\ada")]))
             .expect("resolves");
         let app_data = PathBuf::from(r"C:\Users\ada").join("AppData");
-        assert_eq!(p.config, app_data.join("Roaming").join("FontManager"));
-        assert_eq!(
-            p.logs,
-            app_data.join("Local").join("FontManager").join("logs")
-        );
+        assert_eq!(p.config, app_data.join("Roaming").join("FontFu"));
+        assert_eq!(p.logs, app_data.join("Local").join("FontFu").join("logs"));
     }
 
     #[test]
@@ -117,12 +114,12 @@ mod tests {
         let name = paths.ipc_name_for(Os::Windows, env(&[("USERNAME", "ada")]));
         assert_eq!(
             name,
-            crate::IpcName::Pipe(r"\\.\pipe\org.fontmanager.app-ada".into())
+            crate::IpcName::Pipe(r"\\.\pipe\app.fontfu.desktop-ada".into())
         );
         let nobody = paths.ipc_name_for(Os::Windows, env(&[]));
         assert_eq!(
             nobody,
-            crate::IpcName::Pipe(r"\\.\pipe\org.fontmanager.app-user".into())
+            crate::IpcName::Pipe(r"\\.\pipe\app.fontfu.desktop-user".into())
         );
     }
 }

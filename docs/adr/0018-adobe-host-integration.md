@@ -2,6 +2,9 @@
 
 Status: Accepted (2026-10-29, E30.0); "Distribution" added 2026-12-02 (E30.3)
 
+> The app's names in this ADR (identifier, folders, keys, pipe, plugin ids) follow
+> [ADR 0033](0033-the-apps-identity.md) since 2026-12-04 (E62.2).
+
 ## Context
 
 E29 and E30 make the design apps tell Font Fu which fonts a document
@@ -137,7 +140,7 @@ ids.
 **The ids.** Photoshop `8d1a4073`, InDesign `50f93fdc`, from Adobe's
 Developer Distribution portal (a free Adobe ID, 2 Dec 2026). A `.ccx` must
 carry the id the portal gave. Illustrator's CEP extension keeps
-`org.fontmanager.illustrator`: CEP has no portal id. Each plugin has its own
+`app.fontfu.illustrator`: CEP has no portal id. Each plugin has its own
 name ("Font Fu for Photoshop", "… for InDesign", "… for Illustrator")
 because the installer agent removes a plugin by its name.
 

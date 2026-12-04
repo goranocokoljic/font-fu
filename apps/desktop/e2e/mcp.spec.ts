@@ -63,7 +63,7 @@ test('the switch, the client segments and Copy work from the keyboard', async ({
   await expect(page.getByRole('status').filter({ hasText: 'Copied' }).last()).toBeVisible();
   const command = await page.evaluate(() => navigator.clipboard.readText());
   expect(command).toMatch(
-    /^claude mcp add --transport http font-manager http:\/\/127\.0\.0\.1:47613\/mcp --header "Authorization: Bearer [0-9a-f]{64}"$/,
+    /^claude mcp add --transport http font-fu http:\/\/127\.0\.0\.1:47613\/mcp --header "Authorization: Bearer [0-9a-f]{64}"$/,
   );
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'How to connect' })).toBeFocused();
@@ -76,7 +76,7 @@ test('the switch, the client segments and Copy work from the keyboard', async ({
   await page.getByRole('button', { name: 'Copy HTTP client config' }).press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe(command);
   const config = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
-  expect(config.mcpServers['font-manager']).toMatchObject({
+  expect(config.mcpServers['font-fu']).toMatchObject({
     type: 'http',
     url: 'http://127.0.0.1:47613/mcp',
   });
@@ -93,7 +93,7 @@ test('the switch, the client segments and Copy work from the keyboard', async ({
     .poll(async () => JSON.parse(await page.evaluate(() => navigator.clipboard.readText())))
     .toMatchObject({
       mcpServers: {
-        'font-manager': { command: '/Applications/Font Fu.app/Contents/MacOS/fm-mcp-stdio' },
+        'font-fu': { command: '/Applications/Font Fu.app/Contents/MacOS/fm-mcp-stdio' },
       },
     });
 

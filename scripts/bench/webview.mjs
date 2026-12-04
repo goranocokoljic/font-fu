@@ -113,7 +113,7 @@ function prepareHome(opts) {
   const win = os.platform() === 'win32';
   const local = win ? path.join(opts.home, 'Local') : path.join(opts.home, '.local', 'share');
   const roaming = win ? path.join(opts.home, 'Roaming') : path.join(opts.home, '.config');
-  const app = win ? 'FontManager' : 'font-manager';
+  const app = win ? 'FontFu' : 'fontfu';
   const data = path.join(local, app, 'data');
   const config = path.join(roaming, app);
   fs.mkdirSync(data, { recursive: true });
@@ -142,7 +142,7 @@ function prepareHome(opts) {
     // not from LOCALAPPDATA, so a running Font Fu would share it and
     // WebView2 refuses a second environment with other arguments
     // (0x8007139F). This variable overrides the folder the app passes.
-    env.WEBVIEW2_USER_DATA_FOLDER = path.join(local, 'FontManager', 'EBWebView');
+    env.WEBVIEW2_USER_DATA_FOLDER = path.join(local, 'FontFu', 'EBWebView');
     env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = `--remote-debugging-port=${opts.port}`;
   } else {
     env.HOME = opts.home;

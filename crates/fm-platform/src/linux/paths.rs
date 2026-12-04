@@ -2,15 +2,15 @@
 //!
 //! | Folder  | Path |
 //! |---------|------|
-//! | config  | `$XDG_CONFIG_HOME/font-manager` (default `~/.config`) |
-//! | data    | `$XDG_DATA_HOME/font-manager` (default `~/.local/share`) |
-//! | cache   | `$XDG_CACHE_HOME/font-manager` (default `~/.cache`) |
-//! | logs    | `$XDG_STATE_HOME/font-manager/logs` (default `~/.local/state`) |
+//! | config  | `$XDG_CONFIG_HOME/fontfu` (default `~/.config`) |
+//! | data    | `$XDG_DATA_HOME/fontfu` (default `~/.local/share`) |
+//! | cache   | `$XDG_CACHE_HOME/fontfu` (default `~/.cache`) |
+//! | logs    | `$XDG_STATE_HOME/fontfu/logs` (default `~/.local/state`) |
 //! | library | `~/Fonts` (not `~/.local/share/fonts`, which fontconfig activates) |
 //!
 //! Relative `XDG_*` values are ignored, as the specification requires.
 //!
-//! The IPC socket (ADR 0016) is `$XDG_RUNTIME_DIR/font-manager/fm.sock`, or
+//! The IPC socket (ADR 0016) is `$XDG_RUNTIME_DIR/fontfu/fm.sock`, or
 //! `fm.sock` in the data folder when `XDG_RUNTIME_DIR` is unset or relative.
 
 use std::path::PathBuf;
@@ -68,13 +68,10 @@ mod tests {
     fn defaults_follow_the_xdg_spec() {
         let p = AppPaths::resolve(Os::Linux, env(&[("HOME", "/home/ada")])).expect("resolves");
         let home = PathBuf::from("/home/ada");
-        let state = home.join(".local").join("state").join("font-manager");
-        assert_eq!(p.config, home.join(".config").join("font-manager"));
-        assert_eq!(
-            p.data,
-            home.join(".local").join("share").join("font-manager")
-        );
-        assert_eq!(p.cache, home.join(".cache").join("font-manager"));
+        let state = home.join(".local").join("state").join("fontfu");
+        assert_eq!(p.config, home.join(".config").join("fontfu"));
+        assert_eq!(p.data, home.join(".local").join("share").join("fontfu"));
+        assert_eq!(p.cache, home.join(".cache").join("fontfu"));
         assert_eq!(p.logs, state.join("logs"));
         assert_eq!(p.library, home.join("Fonts"));
     }
@@ -93,10 +90,10 @@ mod tests {
         )
         .expect("resolves");
         let home = PathBuf::from("/home/ada");
-        let state = home.join(".local").join("state").join("font-manager");
-        assert_eq!(p.config, PathBuf::from("/cfg").join("font-manager"));
-        assert_eq!(p.data, PathBuf::from("/data").join("font-manager"));
-        assert_eq!(p.cache, home.join(".cache").join("font-manager"));
+        let state = home.join(".local").join("state").join("fontfu");
+        assert_eq!(p.config, PathBuf::from("/cfg").join("fontfu"));
+        assert_eq!(p.data, PathBuf::from("/data").join("fontfu"));
+        assert_eq!(p.cache, home.join(".cache").join("fontfu"));
         assert_eq!(p.logs, state.join("logs"));
     }
 
@@ -119,7 +116,7 @@ mod tests {
             run,
             crate::IpcName::Socket(
                 PathBuf::from("/run/user/1000")
-                    .join("font-manager")
+                    .join("fontfu")
                     .join("fm.sock")
             )
         );

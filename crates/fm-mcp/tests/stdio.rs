@@ -207,7 +207,7 @@ fn the_shim_forwards_initialize_and_tools_list_to_the_app() {
     shim.send(INITIALIZE);
     let init = shim.next(ANSWER);
     assert_eq!(init["id"], 1, "{init}");
-    assert_eq!(init["result"]["serverInfo"]["name"], "font-manager");
+    assert_eq!(init["result"]["serverInfo"]["name"], "font-fu");
     assert_eq!(
         init["result"]["serverInfo"]["version"],
         API_VERSION.to_string()

@@ -44,12 +44,12 @@ pnpm --filter @fm/sketch-plugin build
 
 Vite builds the bundle (`build/bundle.ts`, `build/zip.ts`):
 
-- `dist/font-manager.sketchplugin/Contents/Sketch/manifest.json`: `manifest.json`
+- `dist/font-fu.sketchplugin/Contents/Sketch/manifest.json`: `manifest.json`
   with the workspace version (`[workspace.package]` of the root `Cargo.toml`),
   checked against `manifest.schema.json`;
-- `dist/font-manager.sketchplugin/Contents/Sketch/plugin.js`: the one script;
-- `dist/font-manager.sketchplugin/Contents/Resources/`: the licences;
-- `dist/font-manager.sketchplugin.zip`: the bundle as a zip. Two builds give the
+- `dist/font-fu.sketchplugin/Contents/Sketch/plugin.js`: the one script;
+- `dist/font-fu.sketchplugin/Contents/Resources/`: the licences;
+- `dist/font-fu.sketchplugin.zip`: the bundle as a zip. Two builds give the
   same bytes (sorted entries, fixed time stamps and permissions).
 
 CI builds it on all three platforms; the release workflow attaches the zip as

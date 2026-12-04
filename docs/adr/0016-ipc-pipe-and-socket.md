@@ -2,6 +2,9 @@
 
 Status: Accepted (2026-10-26, E29.1)
 
+> The app's names in this ADR (identifier, folders, keys, pipe, plugin ids) follow
+> [ADR 0033](0033-the-apps-identity.md) since 2026-12-04 (E62.2).
+
 ## Context
 
 The design-app plugins (E29) and other local programs need a way into the
@@ -29,9 +32,9 @@ and the quit path stops it. Only the real library (`CoreApi`) is served.
 
 | OS | Name |
 |----|------|
-| Windows | named pipe `\\.\pipe\org.fontmanager.app-<user>`; `<user>` is `%USERNAME%`, characters other than letters, digits, `-`, `_` and `.` become `_` |
-| macOS | socket `fm.sock` in the data folder (`~/Library/Application Support/org.fontmanager.app/`) |
-| Linux | socket `$XDG_RUNTIME_DIR/font-manager/fm.sock`; without an absolute `XDG_RUNTIME_DIR`, `fm.sock` in the data folder |
+| Windows | named pipe `\\.\pipe\app.fontfu.desktop-<user>`; `<user>` is `%USERNAME%`, characters other than letters, digits, `-`, `_` and `.` become `_` |
+| macOS | socket `fm.sock` in the data folder (`~/Library/Application Support/app.fontfu.desktop/`) |
+| Linux | socket `$XDG_RUNTIME_DIR/fontfu/fm.sock`; without an absolute `XDG_RUNTIME_DIR`, `fm.sock` in the data folder |
 
 The names are fixed per user, so a client needs no discovery file.
 

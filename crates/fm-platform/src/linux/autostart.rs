@@ -1,5 +1,5 @@
 //! Start at login on Linux (ADR 0011): an XDG autostart entry,
-//! `$XDG_CONFIG_HOME/autostart/org.fontmanager.app.desktop` (default
+//! `$XDG_CONFIG_HOME/autostart/app.fontfu.desktop.desktop` (default
 //! `~/.config/autostart`), that runs `<program> --autostart` when the user
 //! logs in to a desktop that follows the XDG Autostart specification. The
 //! user's own folder, so no admin rights.
@@ -25,7 +25,7 @@ use crate::autostart::{AUTOSTART_ARG, Autostart};
 use crate::paths::Env;
 
 /// The key that marks an entry this app wrote.
-pub const MARKER_KEY: &str = "X-FontManager-Autostart";
+pub const MARKER_KEY: &str = "X-FontFu-Autostart";
 
 /// An autostart entry `<app_id>.desktop` in `dir` that launches `program`.
 #[derive(Debug, Clone)]
@@ -259,7 +259,7 @@ mod tests {
         }
     }
 
-    const APP_ID: &str = "org.fontmanager.app";
+    const APP_ID: &str = "app.fontfu.desktop";
 
     fn entry(dir: &Path, program: &str) -> LinuxAutostart {
         LinuxAutostart::new(dir, APP_ID, Path::new(program)).expect("entry")
@@ -275,7 +275,7 @@ mod tests {
             text.contains("\nExec=\"/opt/Font Fu/fm-app\" --autostart\n"),
             "{text}"
         );
-        assert!(text.contains("\nX-FontManager-Autostart=true\n"), "{text}");
+        assert!(text.contains("\nX-FontFu-Autostart=true\n"), "{text}");
     }
 
     #[test]
@@ -315,11 +315,11 @@ mod tests {
         };
         assert_eq!(
             at(&[("HOME", "/home/ada"), ("XDG_CONFIG_HOME", "/cfg")]).expect("xdg"),
-            Path::new("/cfg/autostart/org.fontmanager.app.desktop")
+            Path::new("/cfg/autostart/app.fontfu.desktop.desktop")
         );
         assert_eq!(
             at(&[("HOME", "/home/ada"), ("XDG_CONFIG_HOME", "rel")]).expect("relative ignored"),
-            Path::new("/home/ada/.config/autostart/org.fontmanager.app.desktop")
+            Path::new("/home/ada/.config/autostart/app.fontfu.desktop.desktop")
         );
         assert_eq!(
             at(&[]).expect_err("no home").kind(),
@@ -364,8 +364,7 @@ mod tests {
         assert_eq!(fs::read_to_string(entry.file()).expect("kept"), foreign);
 
         // A marker outside [Desktop Entry] does not make it ours.
-        let other_group =
-            "[Desktop Entry]\nType=Application\n[Other]\nX-FontManager-Autostart=true\n";
+        let other_group = "[Desktop Entry]\nType=Application\n[Other]\nX-FontFu-Autostart=true\n";
         fs::write(entry.file(), other_group).expect("seed");
         assert!(!entry.disable().expect("not ours"));
         assert!(entry.file().exists());
@@ -448,7 +447,7 @@ mod tests {
         .expect("an entry outside a Flatpak");
         assert_eq!(
             entry.file(),
-            Path::new("/cfg/autostart/org.fontmanager.app.desktop")
+            Path::new("/cfg/autostart/app.fontfu.desktop.desktop")
         );
         assert!(
             entry.desktop_entry().contains(
@@ -476,10 +475,10 @@ Exec=\"/apps/fm.AppImage\" --autostart
 
         let exe = PathBuf::from("/tmp/.mount_fmXYZ/usr/bin/fm-app");
         assert_eq!(program(&Env(&none), exe.clone()), exe);
-        let appimage = test_env(&[("APPIMAGE", "/home/ada/Apps/Font_Manager.AppImage")]);
+        let appimage = test_env(&[("APPIMAGE", "/home/ada/Apps/Font_Fu.AppImage")]);
         assert_eq!(
             program(&Env(&appimage), exe),
-            Path::new("/home/ada/Apps/Font_Manager.AppImage")
+            Path::new("/home/ada/Apps/Font_Fu.AppImage")
         );
     }
 }

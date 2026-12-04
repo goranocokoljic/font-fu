@@ -3,9 +3,9 @@
 //!
 //! | OS | The entry | Admin rights |
 //! |----|-----------|--------------|
-//! | Windows | value `org.fontmanager.app` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | none |
-//! | macOS | `~/Library/LaunchAgents/org.fontmanager.app.autostart.plist` (a login item) | none |
-//! | Linux | `$XDG_CONFIG_HOME/autostart/org.fontmanager.app.desktop` (default `~/.config/autostart`) | none |
+//! | Windows | value `app.fontfu.desktop` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | none |
+//! | macOS | `~/Library/LaunchAgents/app.fontfu.desktop.autostart.plist` (a login item) | none |
+//! | Linux | `$XDG_CONFIG_HOME/autostart/app.fontfu.desktop.desktop` (default `~/.config/autostart`) | none |
 //!
 //! Inside a Flatpak sandbox ([`sandboxed`]) there is no entry: [`system`]
 //! answers `Unsupported` and the option is hidden.

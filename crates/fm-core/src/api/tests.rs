@@ -78,6 +78,20 @@ struct Lib {
 impl Lib {
     fn new(label: &str) -> Self {
         let dir = TempDir::new(label);
+        let base = dir.path();
+        let paths = AppPaths {
+            data: base.join("data"),
+            config: base.join("config"),
+            cache: base.join("cache"),
+            logs: base.join("logs"),
+            library: base.join("Fonts"),
+        };
+        Self::open(dir, paths)
+    }
+
+    /// A library folder in `dir` (the fixture fonts, not yet added), and the
+    /// core started on the app folders `paths`, as the app starts it.
+    fn open(dir: TempDir, paths: AppPaths) -> Self {
         let root = dir.path().join("Library");
         for folder in FOLDERS {
             let to = root.join(folder.rsplit('/').next().unwrap_or(folder));
@@ -89,14 +103,6 @@ impl Lib {
                 }
             }
         }
-        let base = dir.path();
-        let paths = AppPaths {
-            data: base.join("data"),
-            config: base.join("config"),
-            cache: base.join("cache"),
-            logs: base.join("logs"),
-            library: base.join("Fonts"),
-        };
         crate::startup::prepare(&paths).expect("app folders");
         let index = Index::open(&paths.data.join(INDEX_FILE))
             .expect("index")
@@ -1596,7 +1602,7 @@ fn inside_a_flatpak_start_at_login_is_hidden_and_the_notes_say_why() {
             "--nocapture",
         ])
         .env(FLATPAK_CHILD, "1")
-        .env("FLATPAK_ID", "org.fontmanager.app")
+        .env("FLATPAK_ID", "app.fontfu.desktop")
         .output()
         .expect("the child runs");
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -1605,6 +1611,160 @@ fn inside_a_flatpak_start_at_login_is_hidden_and_the_notes_say_why() {
         "{stdout}{}",
         String::from_utf8_lossy(&out.stderr)
     );
+}
+
+/// Every folder and file under `root`, relative, with the file's bytes;
+/// empty when `root` is not there.
+fn tree(root: &Path) -> Vec<(PathBuf, Option<Vec<u8>>)> {
+    let mut out = Vec::new();
+    let mut todo = vec![root.to_path_buf()];
+    while let Some(dir) = todo.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries {
+            let path = entry.expect("entry").path();
+            let rel = path.strip_prefix(root).expect("under").to_path_buf();
+            if path.is_dir() {
+                out.push((rel, None));
+                todo.push(path);
+            } else {
+                out.push((rel, Some(std::fs::read(&path).expect("read"))));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// E62.2 criterion 5: no migration. A test build kept its index, settings,
+/// cache and logs under the old names (`FontManager`, `org.fontmanager.app`,
+/// `font-manager`). The app starts on Font Fu's folders with an empty
+/// library, and every file under the old names is still there, unchanged.
+#[test]
+fn the_app_starts_empty_beside_an_old_font_manager_folder_and_leaves_it_alone() {
+    for os in [Os::Windows, Os::MacOs, Os::Linux] {
+        let home = TempDir::new("api-old-build-home");
+        let h = home.path();
+        let vars: Vec<(&str, PathBuf)> = vec![
+            ("USERPROFILE", h.to_path_buf()),
+            ("APPDATA", h.join("Roaming")),
+            ("LOCALAPPDATA", h.join("Local")),
+            ("HOME", h.to_path_buf()),
+            ("XDG_CONFIG_HOME", h.join(".config")),
+            ("XDG_DATA_HOME", h.join(".local").join("share")),
+            ("XDG_CACHE_HOME", h.join(".cache")),
+            ("XDG_STATE_HOME", h.join(".local").join("state")),
+        ];
+        let env = |name: &str| {
+            vars.iter()
+                .find(|(k, _)| *k == name)
+                .map(|(_, v)| std::ffi::OsString::from(v))
+        };
+        // The folders of a test build, by its names.
+        let library = h.join("Library");
+        let (old, old_roots) = match os {
+            Os::Windows => {
+                let local = h.join("Local").join("FontManager");
+                let roaming = h.join("Roaming").join("FontManager");
+                let paths = AppPaths {
+                    data: local.join("data"),
+                    config: roaming.clone(),
+                    cache: local.join("cache"),
+                    logs: local.join("logs"),
+                    library: h.join("Fonts"),
+                };
+                (paths, vec![local, roaming])
+            }
+            Os::MacOs => {
+                let support = library
+                    .join("Application Support")
+                    .join("org.fontmanager.app");
+                let caches = library.join("Caches").join("org.fontmanager.app");
+                let logs = library.join("Logs").join("org.fontmanager.app");
+                let paths = AppPaths {
+                    data: support.clone(),
+                    config: support.clone(),
+                    cache: caches.clone(),
+                    logs: logs.clone(),
+                    library: h.join("Fonts"),
+                };
+                (paths, vec![support, caches, logs])
+            }
+            Os::Linux => {
+                let config = h.join(".config").join("font-manager");
+                let data = h.join(".local").join("share").join("font-manager");
+                let cache = h.join(".cache").join("font-manager");
+                let state = h.join(".local").join("state").join("font-manager");
+                let paths = AppPaths {
+                    data: data.clone(),
+                    config: config.clone(),
+                    cache: cache.clone(),
+                    logs: state.join("logs"),
+                    library: h.join("Fonts"),
+                };
+                (paths, vec![config, data, cache, state])
+            }
+        };
+        {
+            let lib = Lib::open(TempDir::new("api-old-build-fonts"), old);
+            lib.api
+                .add_source(AddSourceRequest {
+                    path: lib.root.display().to_string(),
+                    mode: ImportMode::IndexInPlace,
+                })
+                .expect("source");
+            lib.scan(None, true);
+            assert!(!lib.names().is_empty(), "{os:?}: the old build has fonts");
+        }
+        // The old build's scan thread writes its last rows after the scan's
+        // events and closes the index when it ends: wait until the old
+        // folders stop changing before taking their picture.
+        let snapshot = || -> Vec<_> { old_roots.iter().map(|r| tree(r)).collect() };
+        let mut before = snapshot();
+        let deadline = Instant::now() + WAIT;
+        loop {
+            std::thread::sleep(Duration::from_millis(500));
+            let now = snapshot();
+            if now == before {
+                break;
+            }
+            assert!(Instant::now() < deadline, "{os:?}: the old build is quiet");
+            before = now;
+        }
+        assert!(
+            old_roots.iter().all(|r| r.is_dir()),
+            "{os:?}: the old folders are there"
+        );
+        assert!(
+            before
+                .iter()
+                .flatten()
+                .any(|(p, _)| p.ends_with(INDEX_FILE)),
+            "{os:?}: the old index is there"
+        );
+
+        let paths = AppPaths::resolve(os, env).expect("Font Fu's folders");
+        for p in [&paths.data, &paths.config, &paths.cache, &paths.logs] {
+            assert!(
+                old_roots
+                    .iter()
+                    .all(|r| !p.starts_with(r) && !r.starts_with(p)),
+                "{os:?}: {} is apart from the old folders",
+                p.display()
+            );
+        }
+        let lib = Lib::open(TempDir::new("api-new-build-fonts"), paths);
+        assert!(lib.names().is_empty(), "{os:?}: the library starts empty");
+        assert!(
+            lib.api.list_sources().expect("sources").is_empty(),
+            "{os:?}"
+        );
+        drop(lib);
+
+        let after: Vec<_> = old_roots.iter().map(|r| tree(r)).collect();
+        assert!(before == after, "{os:?}: the old folders are untouched");
+    }
 }
 
 #[test]
@@ -6469,7 +6629,7 @@ fn the_app_offers_claude_desktop_its_stdio_shim() {
         .expect("a Claude Desktop snippet");
     let json: serde_json::Value = serde_json::from_str(&desktop.text).expect("JSON");
     assert_eq!(
-        json["mcpServers"]["font-manager"]["command"],
+        json["mcpServers"]["font-fu"]["command"],
         shim.to_string_lossy().as_ref()
     );
     api.unpublish_endpoint().expect("unpublish");

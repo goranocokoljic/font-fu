@@ -9,7 +9,7 @@ export default defineConfig({
     lib: {
       entry: 'src/main.ts',
       formats: ['iife'],
-      name: 'FontManager',
+      name: 'FontFu',
       fileName: () => 'index.js',
     },
   },

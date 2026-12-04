@@ -2,6 +2,9 @@
 
 Status: Accepted (2026-10-18)
 
+> The app's names in this ADR (identifier, folders, keys, pipe, plugin ids) follow
+> [ADR 0033](0033-the-apps-identity.md) since 2026-12-04 (E62.2).
+
 ## Context
 
 Activation makes a font usable in other apps without copying or installing it (ADR
@@ -89,7 +92,7 @@ same results.
   startup unregisters session fonts the database still lists (a failure there because
   the user logged out since is expected and ignored).
 - **Linux: symlinks as planned.** A symlink to the file in place under
-  `$XDG_DATA_HOME/fonts/font-manager/` (permanent) or `…/font-manager/session/`
+  `$XDG_DATA_HOME/fonts/fontfu/` (permanent) or `…/fontfu/session/`
   (session), then `fc-cache` on that folder so other apps start fast. Quit and the next
   start after a crash remove the session links. The app creates both folders at first
   start, before any activation, because a running fontconfig app only notices changes

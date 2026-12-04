@@ -551,7 +551,7 @@ pub const MCP_PATH: &str = "/mcp";
 
 /// The name the MCP server reports in `initialize`, and the name the config
 /// snippets register it under.
-pub const MCP_SERVER_NAME: &str = "font-manager";
+pub const MCP_SERVER_NAME: &str = "font-fu";
 
 /// The MCP clients the app writes a config snippet for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

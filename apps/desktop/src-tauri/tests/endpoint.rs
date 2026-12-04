@@ -156,7 +156,7 @@ fn the_mcp_server_is_off_by_default_and_the_switch_applies_without_a_restart() -
     };
     let json: serde_json::Value = serde_json::from_str(&desktop.text)?;
     assert_eq!(
-        json["mcpServers"]["font-manager"]["command"],
+        json["mcpServers"]["font-fu"]["command"],
         shim.program.to_string_lossy().as_ref()
     );
     assert!(!desktop.text.contains(&token));

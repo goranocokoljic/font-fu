@@ -91,12 +91,12 @@ mod tests {
     #[test]
     fn inside_an_appimage_the_command_is_the_appimage_with_the_shim_argument() {
         // current_exe is inside the per-start mount; the AppImage file stays.
-        let env = test_env(&[("APPIMAGE", "/home/ada/Apps/Font_Manager.AppImage")]);
+        let env = test_env(&[("APPIMAGE", "/home/ada/Apps/Font_Fu.AppImage")]);
         let mounted = PathBuf::from("/tmp/.mount_FontMaAbC123/usr/bin/fm-app");
         let linux = command(Os::Linux, &mounted, &env).expect("a command");
         assert_eq!(
             linux.program,
-            PathBuf::from("/home/ada/Apps/Font_Manager.AppImage")
+            PathBuf::from("/home/ada/Apps/Font_Fu.AppImage")
         );
         assert_eq!(linux.args, vec![SHIM_ARG.to_owned()]);
         assert!(!linux.program.starts_with("/tmp/.mount_FontMaAbC123"));
@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn an_empty_or_relative_appimage_is_ignored_and_only_linux_reads_it() {
         let mounted = PathBuf::from("/tmp/.mount_x/usr/bin/fm-app");
-        for value in ["", "Font_Manager.AppImage"] {
+        for value in ["", "Font_Fu.AppImage"] {
             let env = test_env(&[("APPIMAGE", value)]);
             let linux = command(Os::Linux, &mounted, &env).expect("a command");
             assert_eq!(
@@ -113,7 +113,7 @@ mod tests {
                 PathBuf::from("/tmp/.mount_x/usr/bin/fm-mcp-stdio")
             );
         }
-        let env = test_env(&[("APPIMAGE", "/home/ada/Font_Manager.AppImage")]);
+        let env = test_env(&[("APPIMAGE", "/home/ada/Font_Fu.AppImage")]);
         let macos = command(Os::MacOs, &exe(), &env).expect("a command");
         assert!(macos.args.is_empty());
     }

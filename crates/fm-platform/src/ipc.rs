@@ -22,7 +22,7 @@ use crate::macos::ipc as imp;
 use crate::windows::ipc as imp;
 
 /// The pipe's name prefix on Windows; the user name follows.
-pub const PIPE_PREFIX: &str = r"\\.\pipe\org.fontmanager.app-";
+pub const PIPE_PREFIX: &str = r"\\.\pipe\app.fontfu.desktop-";
 
 /// The socket's file name on macOS and Linux.
 pub const SOCKET_FILE: &str = "fm.sock";
@@ -178,16 +178,16 @@ mod tests {
 
     #[test]
     fn a_pipe_name_keeps_plain_user_names_and_replaces_the_rest() {
-        assert_eq!(pipe_name("ada"), r"\\.\pipe\org.fontmanager.app-ada");
+        assert_eq!(pipe_name("ada"), r"\\.\pipe\app.fontfu.desktop-ada");
         assert_eq!(
             pipe_name(r"DOMAIN\Ada Lovelace"),
-            r"\\.\pipe\org.fontmanager.app-DOMAIN_Ada_Lovelace"
+            r"\\.\pipe\app.fontfu.desktop-DOMAIN_Ada_Lovelace"
         );
         assert_eq!(
             pipe_name("j.doe-2_x"),
-            r"\\.\pipe\org.fontmanager.app-j.doe-2_x"
+            r"\\.\pipe\app.fontfu.desktop-j.doe-2_x"
         );
-        assert_eq!(pipe_name(""), r"\\.\pipe\org.fontmanager.app-user");
+        assert_eq!(pipe_name(""), r"\\.\pipe\app.fontfu.desktop-user");
     }
 
     #[test]

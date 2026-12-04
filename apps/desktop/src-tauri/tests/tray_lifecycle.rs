@@ -110,7 +110,7 @@ mod os {
 
     fn ledger(root: &Path) -> String {
         format!(
-            r"Software\FontManager-test\tray-{}-{}",
+            r"Software\FontFu-test\tray-{}-{}",
             std::process::id(),
             root.file_name()
                 .map(|n| n.to_string_lossy().into_owned())
@@ -216,7 +216,7 @@ mod os {
         out.stdout.contains(&b'\n')
     }
 
-    /// The links go to `$XDG_DATA_HOME/fonts/font-manager`, with
+    /// The links go to `$XDG_DATA_HOME/fonts/fontfu`, with
     /// `XDG_DATA_HOME` the parent of the scratch data folder.
     pub fn activator(_root: &Path, paths: &AppPaths) -> Arc<dyn FontActivator> {
         Arc::new(LinuxActivator::new(paths))

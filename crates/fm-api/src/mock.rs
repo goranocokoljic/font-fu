@@ -5632,10 +5632,10 @@ impl SettingsService for MockApi {
 
     fn app_folders(&self) -> ApiResult<AppFolders> {
         Ok(AppFolders {
-            config: "/home/demo/.config/font-manager".into(),
-            data: "/home/demo/.local/share/font-manager".into(),
-            cache: "/home/demo/.cache/font-manager".into(),
-            logs: "/home/demo/.local/state/font-manager/logs".into(),
+            config: "/home/demo/.config/fontfu".into(),
+            data: "/home/demo/.local/share/fontfu".into(),
+            cache: "/home/demo/.cache/fontfu".into(),
+            logs: "/home/demo/.local/state/fontfu/logs".into(),
         })
     }
 
@@ -5788,19 +5788,19 @@ fn mock_mcp(enabled: bool, endpoint: &EndpointInfo, granted: &BTreeSet<String>) 
                 McpSnippet {
                     client: McpClient::ClaudeCode,
                     text: format!(
-                        "claude mcp add --transport http font-manager {url} --header \"Authorization: Bearer {token}\""
+                        "claude mcp add --transport http font-fu {url} --header \"Authorization: Bearer {token}\""
                     ),
                 },
                 McpSnippet {
                     client: McpClient::Http,
                     text: format!(
-                        "{{\"mcpServers\":{{\"font-manager\":{{\"type\":\"http\",\"url\":\"{url}\",\"headers\":{{\"Authorization\":\"Bearer {token}\"}}}}}}}}"
+                        "{{\"mcpServers\":{{\"font-fu\":{{\"type\":\"http\",\"url\":\"{url}\",\"headers\":{{\"Authorization\":\"Bearer {token}\"}}}}}}}}"
                     ),
                 },
                 McpSnippet {
                     client: McpClient::ClaudeDesktop,
                     text: format!(
-                        "{{\"mcpServers\":{{\"font-manager\":{{\"command\":\"{MOCK_MCP_SHIM}\"}}}}}}"
+                        "{{\"mcpServers\":{{\"font-fu\":{{\"command\":\"{MOCK_MCP_SHIM}\"}}}}}}"
                     ),
                 },
             ]

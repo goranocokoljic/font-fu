@@ -38,7 +38,7 @@ mod windows {
 
     #[test]
     fn the_run_value_is_seen_by_another_process_and_removed_again() {
-        let name = format!("org.fontmanager.test-autostart-{}", std::process::id());
+        let name = format!("app.fontfu.test-autostart-{}", std::process::id());
         let program = Path::new(r"C:\Font Fu Test\fm-app.exe");
         let entry = WindowsAutostart::new(RUN_KEY, &name, program);
         let _cleanup = Cleanup(&entry);
@@ -91,7 +91,7 @@ mod macos {
     fn the_launch_agent_is_valid_seen_by_another_process_and_removed_again() {
         let home = std::env::var_os("HOME").expect("HOME");
         let agents = PathBuf::from(home).join("Library").join("LaunchAgents");
-        let label = format!("org.fontmanager.test-autostart-{}", std::process::id());
+        let label = format!("app.fontfu.test-autostart-{}", std::process::id());
         // A harmless program, should a failed run leave the agent behind.
         let entry =
             MacosAutostart::new(&agents, &label, Path::new("/usr/bin/true")).expect("entry");
@@ -220,7 +220,7 @@ mod linux {
     fn the_xdg_entry_is_valid_launches_with_autostart_and_is_removed_alone() {
         let home = config_home("cycle");
         let autostart = home.0.join("autostart");
-        let file = autostart.join("org.fontmanager.app.desktop");
+        let file = autostart.join("app.fontfu.desktop.desktop");
         fs::create_dir_all(&autostart).expect("autostart folder");
         let other = autostart.join("org.example.other.desktop");
         fs::write(
@@ -258,7 +258,7 @@ Exec=\"{}\" --autostart
         let home = config_home("foreign");
         let autostart = home.0.join("autostart");
         fs::create_dir_all(&autostart).expect("autostart folder");
-        let file = autostart.join("org.fontmanager.app.desktop");
+        let file = autostart.join("app.fontfu.desktop.desktop");
         let mine = "[Desktop Entry]
 Type=Application
 Name=Mine

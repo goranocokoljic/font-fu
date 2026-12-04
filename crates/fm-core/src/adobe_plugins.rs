@@ -41,7 +41,7 @@ pub fn plugin_facts(host: AdobeHost) -> (&'static str, &'static str, &'static st
         AdobeHost::Photoshop => ("8d1a4073", "Font Fu for Photoshop", "photoshop"),
         AdobeHost::InDesign => ("50f93fdc", "Font Fu for InDesign", "indesign"),
         AdobeHost::Illustrator => (
-            "org.fontmanager.illustrator",
+            "app.fontfu.illustrator",
             "Font Fu for Illustrator",
             "illustrator",
         ),

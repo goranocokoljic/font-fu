@@ -22,8 +22,8 @@ comes with each Font Fu release.
 
 1. Open the Font Fu release on GitHub and download
    `font-fu_<version>_sketch-plugin.zip`.
-2. Unzip it. You get `font-manager.sketchplugin`.
-3. Double-click `font-manager.sketchplugin`. Sketch installs it.
+2. Unzip it. You get `font-fu.sketchplugin`.
+3. Double-click `font-fu.sketchplugin`. Sketch installs it.
 4. Start Font Fu, then open a document in Sketch.
 
 To see the plugin, open Sketch, then **Plugins › Manage Plugins…**. It is listed as
@@ -47,6 +47,6 @@ pnpm install
 pnpm --filter @fm/sketch-plugin build
 ```
 
-The build writes `plugins/sketch/dist/font-manager.sketchplugin` and
-`plugins/sketch/dist/font-manager.sketchplugin.zip`. Two builds of the same commit give
+The build writes `plugins/sketch/dist/font-fu.sketchplugin` and
+`plugins/sketch/dist/font-fu.sketchplugin.zip`. Two builds of the same commit give
 a byte-identical zip.

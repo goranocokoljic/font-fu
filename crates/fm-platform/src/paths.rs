@@ -15,11 +15,11 @@ use std::path::{Path, PathBuf};
 use crate::ipc::IpcName;
 
 /// The folder name under the per-user app-data roots (Windows, Linux).
-pub(crate) const APP_DIR: &str = "FontManager";
+pub(crate) const APP_DIR: &str = "FontFu";
 /// The folder name under `~/Library/*` on macOS: the bundle identifier.
-pub(crate) const BUNDLE_ID: &str = "org.fontmanager.app";
+pub(crate) const BUNDLE_ID: &str = "app.fontfu.desktop";
 /// The folder name under `$XDG_*_HOME` on Linux.
-pub(crate) const XDG_DIR: &str = "font-manager";
+pub(crate) const XDG_DIR: &str = "fontfu";
 /// The suggested library folder name under the user's home.
 pub(crate) const LIBRARY_DIR: &str = "Fonts";
 
@@ -114,8 +114,8 @@ impl AppPaths {
     }
 
     /// Where the IPC listener is on `os`: the named pipe
-    /// `\\.\pipe\org.fontmanager.app-<user>` on Windows; the socket
-    /// `fm.sock` in `$XDG_RUNTIME_DIR/font-manager/` on Linux (in the data
+    /// `\\.\pipe\app.fontfu.desktop-<user>` on Windows; the socket
+    /// `fm.sock` in `$XDG_RUNTIME_DIR/fontfu/` on Linux (in the data
     /// folder without one) and in the data folder on macOS.
     pub fn ipc_name_for(&self, os: Os, env: impl Fn(&str) -> Option<OsString>) -> IpcName {
         let env = Env(&env);
@@ -292,6 +292,28 @@ pub(crate) fn test_env(vars: &[(&str, &str)]) -> impl Fn(&str) -> Option<OsStrin
 mod tests {
     use super::test_env as env;
     use super::*;
+
+    /// E62.2: the identifier in `tauri.conf.json` and `BUNDLE_ID` are one
+    /// value (ADR 0033), so the macOS folders, the pipe and the autostart
+    /// entries cannot drift from the bundle. Tauri warns about an identifier
+    /// that ends in `.app` on macOS.
+    #[test]
+    fn the_bundle_id_is_the_tauri_identifier_and_names_font_fu() {
+        let conf = include_str!("../../../apps/desktop/src-tauri/tauri.conf.json");
+        let identifier = conf
+            .lines()
+            .find_map(|line| {
+                let rest = line.trim().strip_prefix("\"identifier\":")?;
+                Some(rest.trim().trim_end_matches(',').trim_matches('"'))
+            })
+            .expect("tauri.conf.json has an identifier");
+        assert_eq!(identifier, BUNDLE_ID);
+        assert_eq!(BUNDLE_ID, "app.fontfu.desktop");
+        assert!(!BUNDLE_ID.ends_with(".app"));
+        assert_eq!(APP_DIR, "FontFu");
+        assert_eq!(XDG_DIR, "fontfu");
+        assert_eq!(crate::ipc::PIPE_PREFIX, format!(r"\\.\pipe\{BUNDLE_ID}-"));
+    }
 
     #[test]
     fn system_font_folders_name_the_folders_each_os_reads() {

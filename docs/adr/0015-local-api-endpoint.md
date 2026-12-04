@@ -2,6 +2,9 @@
 
 Status: Accepted (2026-10-24, E25.1)
 
+> The app's names in this ADR (identifier, folders, keys, pipe, plugin ids) follow
+> [ADR 0033](0033-the-apps-identity.md) since 2026-12-04 (E62.2).
+
 ## Context
 
 The CLI (when the app is open), the MCP server's stdio shim and the design-app
@@ -231,7 +234,7 @@ called, so the switch applies at once and needs no restart. The mount
 builds rmcp's service on its first request and runs it stateless (no
 sessions, JSON answers; `GET` and `DELETE` get 405), so nothing runs while
 the server is off and nothing is left when it is turned off.
-`initialize` reports the server `font-manager` at `fm_api::API_VERSION`.
+`initialize` reports the server `font-fu` at `fm_api::API_VERSION`.
 Settings → AI assistants shows the switch and config snippets for Claude
 Code and generic HTTP clients, which `fm-core` writes with the real URL and
 token (`fm_core::mcp`); the port changes from run to run, so the snippets do

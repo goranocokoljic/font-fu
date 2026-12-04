@@ -233,11 +233,7 @@ fn a_plugin_loaded_by_hand_is_shown_and_left_alone() {
             .with_app(AdobeApp::Illustrator, "2025")
             .with_agent()
             .with_developer_plugin(AdobeApp::Photoshop, "8d1a4073", "0.1.0")
-            .with_developer_plugin(
-                AdobeApp::Illustrator,
-                "org.fontmanager.illustrator",
-                "0.1.0",
-            ),
+            .with_developer_plugin(AdobeApp::Illustrator, "app.fontfu.illustrator", "0.1.0"),
     );
     let p = plugins(&s, &machine);
     let status = p.status();

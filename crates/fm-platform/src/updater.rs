@@ -149,15 +149,15 @@ mod tests {
     }
 
     fn appimage(name: &str) -> Option<OsString> {
-        (name == APPIMAGE_ENV).then(|| "/home/u/Apps/Font_Manager.AppImage".into())
+        (name == APPIMAGE_ENV).then(|| "/home/u/Apps/Font_Fu.AppImage".into())
     }
 
     // Forward slashes: Windows reads them as separators, and so does the
     // test on macOS and Linux.
     const WIN_DIR: &str = "C:/Users/u/AppData/Local/Programs/Font Fu";
-    const WIN_EXE: &str = "C:/Users/u/AppData/Local/Programs/Font Fu/font-manager.exe";
-    const MAC_EXE: &str = "/Applications/Font Fu.app/Contents/MacOS/font-manager";
-    const LINUX_EXE: &str = "/tmp/.mount_FontMa/usr/bin/font-manager";
+    const WIN_EXE: &str = "C:/Users/u/AppData/Local/Programs/Font Fu/font-fu.exe";
+    const MAC_EXE: &str = "/Applications/Font Fu.app/Contents/MacOS/font-fu";
+    const LINUX_EXE: &str = "/tmp/.mount_FontFu/usr/bin/font-fu";
 
     fn exe(os: Os) -> &'static Path {
         Path::new(match os {

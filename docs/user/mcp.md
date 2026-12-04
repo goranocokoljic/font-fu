@@ -32,14 +32,14 @@ Claude Code talks to Font Fu over HTTP, on the address that Settings shows.
 2. Paste the command into a terminal and run it. It looks like this:
 
    ```
-   claude mcp add --transport http font-manager http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"
+   claude mcp add --transport http font-fu http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"
    ```
 
-3. Start Claude Code. Type `/mcp` to see that `font-manager` is connected, then ask it,
+3. Start Claude Code. Type `/mcp` to see that `font-fu` is connected, then ask it,
    for example, to find a serif family with Cyrillic.
 
 The address changes each time Font Fu starts, so this connection stops working after
-a restart of Font Fu. Then remove the old entry with `claude mcp remove font-manager`,
+a restart of Font Fu. Then remove the old entry with `claude mcp remove font-fu`,
 copy the command again, and run it again.
 
 ## Connect Claude Desktop
@@ -53,10 +53,10 @@ keeps working after a restart of Font Fu.
    and click **Copy**.
 2. In Claude Desktop, open **Settings → Developer → Edit Config**. This opens
    `claude_desktop_config.json` in a file manager.
-3. Open the file in a text editor and paste the `font-manager` entry into the `mcpServers`
+3. Open the file in a text editor and paste the `font-fu` entry into the `mcpServers`
    block. If the file is empty, paste the whole snippet. Save the file.
 4. Quit Claude Desktop fully, also from the tray or the menu bar, and start it again.
-5. In a new chat, the tools icon lists `font-manager`.
+5. In a new chat, the tools icon lists `font-fu`.
 
 If Font Fu is not running when Claude Desktop starts, the tools are listed but every
 call answers "Open Font Fu and turn on AI assistants in Settings." Start Font

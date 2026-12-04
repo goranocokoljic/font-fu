@@ -272,7 +272,7 @@ mod tests {
         assert_eq!(
             claude.text,
             format!(
-                "claude mcp add --transport http font-manager http://127.0.0.1:51234/mcp --header \"Authorization: Bearer {}\"",
+                "claude mcp add --transport http font-fu http://127.0.0.1:51234/mcp --header \"Authorization: Bearer {}\"",
                 "0a".repeat(32)
             )
         );
@@ -280,7 +280,7 @@ mod tests {
         let http = &st.snippets[1];
         assert_eq!(http.client, McpClient::Http);
         let json: serde_json::Value = serde_json::from_str(&http.text).expect("valid JSON");
-        let server = &json["mcpServers"]["font-manager"];
+        let server = &json["mcpServers"]["font-fu"];
         assert_eq!(server["type"], "http");
         assert_eq!(server["url"], "http://127.0.0.1:51234/mcp");
         assert_eq!(
@@ -319,7 +319,7 @@ mod tests {
         let desktop = &st.snippets[2];
         assert_eq!(desktop.client, McpClient::ClaudeDesktop);
         let json: serde_json::Value = serde_json::from_str(&desktop.text).expect("valid JSON");
-        let server = &json["mcpServers"]["font-manager"];
+        let server = &json["mcpServers"]["font-fu"];
         assert_eq!(server["command"], program.to_string_lossy().as_ref());
         assert_eq!(server["args"], serde_json::json!([]));
         assert!(
@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn the_appimage_snippet_starts_the_appimage_with_the_shim_argument() {
-        let appimage = PathBuf::from("/home/ada/Apps/Font_Manager.AppImage");
+        let appimage = PathBuf::from("/home/ada/Apps/Font_Fu.AppImage");
         let st = status(
             true,
             &endpoint(Some("http://127.0.0.1:51234")),
@@ -340,7 +340,7 @@ mod tests {
         );
         let json: serde_json::Value =
             serde_json::from_str(&st.snippets[2].text).expect("valid JSON");
-        let server = &json["mcpServers"]["font-manager"];
+        let server = &json["mcpServers"]["font-fu"];
         assert_eq!(server["command"], appimage.to_string_lossy().as_ref());
         assert_eq!(server["args"], serde_json::json!(["--mcp-stdio"]));
     }
