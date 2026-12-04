@@ -91,6 +91,7 @@ export const PER_SYSTEM_TAURI = [
   'apps/desktop/src-tauri/src/main.rs',
   'apps/desktop/src-tauri/src/menu.rs',
   'apps/desktop/src-tauri/src/quit_install.rs',
+  'apps/desktop/src-tauri/src/single_instance.rs',
   'apps/desktop/src-tauri/src/tray.rs',
   'apps/desktop/src-tauri/src/updater.rs',
   'apps/desktop/src-tauri/src/window_raise.rs',
