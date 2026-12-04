@@ -369,9 +369,10 @@ defineExpose({ focus: () => button.value?.focus() });
 .item:focus-visible {
   box-shadow: inset 0 0 0 2px var(--fm-accent);
 }
+/* The check mark is a drawing in the accent, never accent text (contrast.test). */
 .mark {
   visibility: hidden;
-  color: var(--fm-accent);
+  stroke: var(--fm-accent);
 }
 .item[aria-checked='true'] .mark {
   visibility: visible;
