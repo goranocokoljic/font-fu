@@ -923,34 +923,76 @@
   },
   "home": {
     "sort": {
-      "by": "Sorted by {key}",
-      "byDescending": "Sorted by {key}, descending",
-      "change": "change",
-      "changeLabel": "change sort order",
       "menu": "Sort order",
       "bestMatch": "Best match",
-      "descending": "Descending",
-      "keys": {
-        "bestMatch": "best match",
-        "activation": "activation",
-        "name": "name",
-        "styleCount": "styles",
-        "weightLine": "weight",
-        "weightRange": "weight",
-        "format": "format",
-        "version": "version",
-        "manufacturer": "manufacturer",
-        "location": "location",
-        "license": "license",
-        "added": "date added",
-        "tags": "tags",
-        "rating": "rating"
-      },
       "byLike": "Sorted by",
       "like": "{glyph} like {family}",
       "likeTail": "like {family}",
       "likeHint": "Sorted by how close each font's letter is to this one",
-      "removeLike": "Remove sort {name}"
+      "removeLike": "Remove sort {name}",
+      "label": "Sort",
+      "value": "{key}, {direction}",
+      "shuffle": "Shuffle",
+      "shuffleHint": "a new order each time",
+      "shuffleAgain": "Shuffle again",
+      "likeness": "Likeness",
+      "noDirection": "A shuffled list has no direction.",
+      "directionLabel": "Direction",
+      "groups": {
+        "font": "The font",
+        "maker": "Who made it",
+        "library": "In your library"
+      },
+      "direction": {
+        "name": {
+          "asc": "A to Z",
+          "desc": "Z to A"
+        },
+        "styleCount": {
+          "asc": "Fewest first",
+          "desc": "Most first"
+        },
+        "weight": {
+          "asc": "Lightest first",
+          "desc": "Boldest first"
+        },
+        "format": {
+          "asc": "A to Z",
+          "desc": "Z to A"
+        },
+        "version": {
+          "asc": "Lowest first",
+          "desc": "Highest first"
+        },
+        "manufacturer": {
+          "asc": "A to Z",
+          "desc": "Z to A"
+        },
+        "license": {
+          "asc": "A to Z",
+          "desc": "Z to A"
+        },
+        "dateAdded": {
+          "asc": "Oldest first",
+          "desc": "Newest first"
+        },
+        "rating": {
+          "asc": "Lowest first",
+          "desc": "Best first"
+        },
+        "tags": {
+          "asc": "A to Z",
+          "desc": "Z to A"
+        },
+        "activation": {
+          "asc": "Inactive first",
+          "desc": "Active first"
+        },
+        "location": {
+          "asc": "A to Z",
+          "desc": "Z to A"
+        }
+      }
     },
     "allFonts": "All fonts",
     "selected": "{count} selected",
@@ -1046,7 +1088,9 @@
       "findSimilar": "Find similar fonts",
       "openStudio": "Open the layout in Pairing Studio",
       "quickLook": "Quick look at the selected font",
-      "openFamily": "Open family page"
+      "openFamily": "Open family page",
+      "shuffle": "Shuffle the list",
+      "shuffleAgain": "Shuffle again"
     },
     "noMatchesTitle": "No fonts match",
     "noMatchesAction": "Clear search and filters",

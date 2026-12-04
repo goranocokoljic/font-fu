@@ -202,10 +202,12 @@ export const useCatalogsStore = defineStore('catalogs', () => {
     pending.add(page);
     const gen = generation;
     try {
+      const seed = shuffle.value;
       const got = await client().listCatalogFamilies({
         id,
         query: query.value,
         page: { offset: page * CATALOG_PAGE, limit: CATALOG_PAGE },
+        ...(seed === null ? {} : { shuffle: seed }),
       });
       if (gen !== generation) return;
       const next = families.value.slice();
@@ -221,6 +223,19 @@ export const useCatalogsStore = defineStore('catalogs', () => {
     } finally {
       if (gen === generation) pending.delete(page);
     }
+  }
+
+  /**
+   * The seed the catalog list is shuffled with (E62.4), or `null` for the order by name: the
+   * catalog view's Sort, set by the home view from the views store; the seed lives for the
+   * session only.
+   */
+  const shuffle = ref<number | null>(null);
+  /** Orders the catalog lists by `seed` (`null`: by name); reads the open one again. */
+  function setShuffle(seed: number | null): void {
+    if (seed === shuffle.value) return;
+    shuffle.value = seed;
+    if (current.value?.enabled) void relist();
   }
 
   /** Starts the open catalog's list again from its first page. */
@@ -586,6 +601,8 @@ export const useCatalogsStore = defineStore('catalogs', () => {
 
   return {
     catalogs,
+    shuffle,
+    setShuffle,
     open,
     current,
     query,

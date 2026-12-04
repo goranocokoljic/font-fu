@@ -103,6 +103,11 @@ export interface TableConfig {
   hidden: ColumnId[];
   /** `null`: the API's default order (A to Z). */
   sort: TableSort | null;
+  /**
+   * A shuffled order (E62.4): a view preference, kept over a restart. The seed is not stored;
+   * the views store holds it for the session. While on, `sort` is `null`.
+   */
+  shuffle: boolean;
   /** Preview strip size in px; `null` follows the toolbar size. */
   stripSizePx: number | null;
 }
@@ -111,6 +116,7 @@ export const defaultTable = (): TableConfig => ({
   order: COLUMNS.map((c) => c.id),
   hidden: [],
   sort: null,
+  shuffle: false,
   stripSizePx: null,
 });
 
@@ -142,11 +148,12 @@ export function normalizeTable(raw: unknown): TableConfig {
     s && typeof s === 'object' && isColumnId(s.column) && columnById(s.column).sortKey
       ? { column: s.column, descending: s.descending === true }
       : null;
+  const shuffle = r.shuffle === true;
   const stripSizePx =
     typeof r.stripSizePx === 'number' && Number.isFinite(r.stripSizePx)
       ? clampSetting(r.stripSizePx, SIZE, SIZE.min)
       : null;
-  return { order, hidden, sort, stripSizePx };
+  return { order, hidden, sort: shuffle ? null : sort, shuffle, stripSizePx };
 }
 
 /** The shown columns, in order. */
@@ -173,20 +180,20 @@ export function toggleColumn(config: TableConfig, id: ColumnId): TableConfig {
 /**
  * A header click: ascending, then descending, then back to the default order; the rating
  * column starts descending (highest first), then ascending. A column that does not sort
- * leaves the order as it is.
+ * leaves the order as it is. A click on a sorting header leaves Shuffle (E62.4).
  */
 export function cycleSort(config: TableConfig, id: ColumnId): TableConfig {
   const col = columnById(id);
   if (!col.sortKey) return config;
   const first = col.descendingFirst;
-  const s = config.sort;
+  const s = config.shuffle ? null : config.sort;
   const sort: TableSort | null =
     s?.column !== id
       ? { column: id, descending: first }
       : s.descending !== first
         ? null
         : { column: id, descending: !first };
-  return { ...config, sort };
+  return { ...config, sort, shuffle: false };
 }
 
 /** The columns the count line's menu sorts by: one per API key (Style sorts as Weight does). */
@@ -194,8 +201,31 @@ export const SORT_COLUMNS: readonly ColumnId[] = COLUMNS.filter(
   (c) => c.sortKey && c.id !== 'weightLine',
 ).map((c) => c.id);
 
-/** The API order of a configuration. */
-export function orderOf(config: TableConfig): FamilyOrder | null {
+/**
+ * The groups of the Sort menu (E62.4, board 21), under Shuffle: every key of `SORT_COLUMNS`,
+ * each in one group. `heading` is the `home.sort.groups.<heading>` string.
+ */
+export const SORT_GROUPS: readonly { heading: 'font' | 'maker' | 'library'; ids: ColumnId[] }[] = [
+  { heading: 'font', ids: ['name', 'styleCount', 'weightRange', 'format', 'version'] },
+  { heading: 'maker', ids: ['manufacturer', 'license'] },
+  { heading: 'library', ids: ['added', 'rating', 'tags', 'activation', 'location'] },
+];
+
+/**
+ * The string key of the name of a direction (E62.4): `home.sort.direction.<key>.<asc|desc>`,
+ * by the column's API key, so the Style column reads as Weight does.
+ */
+export function directionKey(id: ColumnId, descending: boolean): string {
+  const key = columnById(id).sortKey ?? 'name';
+  return `home.sort.direction.${key}.${descending ? 'desc' : 'asc'}`;
+}
+
+/**
+ * The API order of a configuration; `seed` is the shuffle seed the views store holds for the
+ * session (E62.4).
+ */
+export function orderOf(config: TableConfig, seed = 0): FamilyOrder | null {
+  if (config.shuffle) return { by: 'shuffle', seed };
   const by = config.sort && columnById(config.sort.column).sortKey;
   return config.sort && by ? { by, descending: config.sort.descending } : null;
 }

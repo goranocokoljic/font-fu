@@ -16,6 +16,8 @@ let wrapper: VueWrapper | undefined;
 
 /** The line over a library whose search finds `total` families and knows Serbian (Latin). */
 async function mountLine(total = 212) {
+  // The view setups are saved: start every test from the defaults.
+  localStorage.clear();
   const pinia = createPinia();
   setActivePinia(pinia);
   const client = createMockClient();
@@ -52,7 +54,9 @@ describe('the count line above the wall', () => {
     });
     await flushPromises();
     expect(w.get('[role="status"]').text()).toBe('212 families · Sans serif · Serbian (Latin)');
-    expect(w.get('.sort').text().replace(/\s+/g, ' ')).toBe('Sorted by name · change');
+    expect(w.get('[data-testid="sort-button"]').text().replace(/\s+/g, ' ')).toBe(
+      'Sort Name, A to Z',
+    );
   });
 
   it('with several selected, reads "N selected" and how to select (E44.1)', async () => {
@@ -78,48 +82,201 @@ describe('the count line above the wall', () => {
 
   it('follows the view sort, and names a text search best match until one is chosen', async () => {
     const { w, store } = await mountLine();
-    const sort = () => w.get('.sort span').text();
+    const value = () => w.get('[data-testid="sort-value"]').text();
     store.setText('sample');
     store.query = 'sample';
     await flushPromises();
-    expect(sort()).toBe('Sorted by best match');
+    expect(value()).toBe('Best match');
     useViewsStore().setSort(ALL_FONTS_VIEW, 'added', true);
     await flushPromises();
-    expect(sort()).toBe('Sorted by date added, descending');
+    expect(value()).toBe('Date added, Newest first');
+    useViewsStore().setSort(ALL_FONTS_VIEW, 'rating', false);
+    await flushPromises();
+    expect(value()).toBe('Rating, Lowest first');
   });
 
-  it('offers each API key once, Style and Weight being one', async () => {
-    const { w } = await mountLine();
-    await w.get('button.change').trigger('click');
+  it('puts the keys in groups under Shuffle, Best match first while a search is typed', async () => {
+    const { w, store } = await mountLine();
+    await openMenu(w);
+    expect(entries()).toEqual([
+      'Shuffle',
+      'Name',
+      'Styles',
+      'Weight',
+      'Format',
+      'Version',
+      'Manufacturer',
+      'License',
+      'Date added',
+      'Rating',
+      'Tags',
+      'Activation',
+      'Location',
+    ]);
+    const headings = [...menu()!.querySelectorAll('.heading')].map((h) => h.textContent!.trim());
+    expect(headings).toEqual(['The font', 'Who made it', 'In your library']);
+    // A heading is not a stop: it is no menu entry, and its group is named by it.
+    const groups = [...menu()!.querySelectorAll('[role="group"][data-group]')];
+    expect(groups.map((g) => g.getAttribute('data-group'))).toEqual(['font', 'maker', 'library']);
+    expect(groups.every((g) => g.querySelector('.heading:not([role="menuitemradio"])'))).toBe(true);
+    // No key is lost against the old menu: one row per API key, Style and Weight being one.
+    expect(entries()).not.toContain('Style');
+    expect(entries()).not.toContain('Notes');
+    await closeMenu(w);
+
+    store.setText('sample');
+    store.query = 'sample';
     await flushPromises();
-    const rows = w.findAll('.menu label').map((l) => l.text());
-    expect(rows.filter((r) => r === 'Weight' || r === 'Style')).toHaveLength(1);
-    expect(rows).toContain('Name');
-    expect(rows).not.toContain('Notes');
+    await openMenu(w);
+    expect(entries()[0]).toBe('Best match');
+    expect(entries()[1]).toBe('Shuffle');
   });
 
   it('marks the Weight key current for a table sorted by the Style column', async () => {
     const { w } = await mountLine();
     useViewsStore().sortBy(ALL_FONTS_VIEW, 'weightLine');
-    await w.get('button.change').trigger('click');
-    await flushPromises();
-    const checked = w.findAll('.menu input[type="radio"]').filter((r) => {
-      return (r.element as HTMLInputElement).checked;
-    });
-    expect(checked).toHaveLength(1);
-    expect(checked[0]!.element.closest('label')!.textContent!.trim()).toBe('Weight');
+    await openMenu(w);
+    const checked = [...menu()!.querySelectorAll('[role="menuitemradio"][aria-checked="true"]')];
+    expect(checked.map((c) => c.textContent!.trim())).toEqual(['Weight', 'Lightest first']);
   });
 
-  it('closes on Escape and gives focus back to change', async () => {
+  it('names the two directions after the key and sorts by the one chosen', async () => {
     const { w } = await mountLine();
-    await w.get('button.change').trigger('click');
+    const views = useViewsStore();
+    await openMenu(w);
+    expect(directions()).toEqual(['A to Z', 'Z to A']);
+    await closeMenu(w);
+    views.setSort(ALL_FONTS_VIEW, 'added', false);
+    await openMenu(w);
+    expect(directions()).toEqual(['Oldest first', 'Newest first']);
+    const newest = [...menu()!.querySelectorAll<HTMLElement>('.seg')][1]!;
+    newest.click();
     await flushPromises();
-    await w.get('.menu input').trigger('keydown', { key: 'Escape' });
+    expect(views.orderFor(ALL_FONTS_VIEW)).toEqual({ by: 'dateAdded', descending: true });
+    // The menu closed; the focus is back on the Sort button.
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(w.get('[data-testid="sort-button"]').element);
+    views.setSort(ALL_FONTS_VIEW, 'rating', true);
+    await openMenu(w);
+    expect(directions()).toEqual(['Lowest first', 'Best first']);
+  });
+
+  it('moves with the arrow keys, Home, End and a letter; Esc gives the focus back', async () => {
+    const { w } = await mountLine();
+    await openMenu(w);
+    // The chosen key has the focus first.
+    expect(focused()).toBe('Name');
+    await key('ArrowDown');
+    expect(focused()).toBe('Styles');
+    await key('ArrowUp');
+    await key('ArrowUp');
+    expect(focused()).toBe('Shuffle');
+    await key('End');
+    expect(focused()).toBe('Z to A');
+    await key('Home');
+    expect(focused()).toBe('Shuffle');
+    await key('l');
+    expect(focused()).toBe('License');
+    await key('l');
+    expect(focused()).toBe('Location');
+    await key('Escape');
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(w.get('[data-testid="sort-button"]').element);
+  });
+
+  it('Enter on a key chooses it, ends Shuffle, and gives the focus back', async () => {
+    const { w } = await mountLine();
+    const views = useViewsStore();
+    views.shuffle(ALL_FONTS_VIEW);
+    await openMenu(w);
+    expect(focused()).toBe('Shuffle');
+    await key('ArrowDown');
+    (document.activeElement as HTMLElement).click(); // a button's Enter is its click
     await flushPromises();
-    expect(w.find('.menu').exists()).toBe(false);
-    expect(document.activeElement).toBe(w.get('button.change').element);
+    expect(views.shuffledFor(ALL_FONTS_VIEW)).toBe(false);
+    expect(views.orderFor(ALL_FONTS_VIEW)).toEqual({ by: 'name', descending: false });
+    expect(document.activeElement).toBe(w.get('[data-testid="sort-button"]').element);
   });
 });
+
+describe('Shuffle (E62.4)', () => {
+  it('asks with a new seed, reads "Shuffle", and "Shuffle again" asks with another', async () => {
+    const { w } = await mountLine();
+    const views = useViewsStore();
+    const library = useLibraryStore();
+    expect(w.find('[data-testid="shuffle-again"]').exists()).toBe(false);
+    await openMenu(w);
+    (menu()!.querySelector('[data-testid="sort-shuffle"]') as HTMLElement).click();
+    await flushPromises();
+    await library.setOrder(views.orderFor(ALL_FONTS_VIEW));
+    const first = library.order;
+    expect(first).toEqual({ by: 'shuffle', seed: views.seedFor(ALL_FONTS_VIEW) });
+    expect(w.get('[data-testid="sort-value"]').text()).toBe('Shuffle');
+    const again = w.get('[data-testid="shuffle-again"]');
+    expect(again.text()).toBe('Shuffle again');
+    // "Shuffle again" stands before the Sort button.
+    expect(again.element.nextElementSibling).toBe(w.get('[data-testid="sort-button"]').element);
+    await again.trigger('click');
+    await flushPromises();
+    await library.setOrder(views.orderFor(ALL_FONTS_VIEW));
+    expect(library.order?.by).toBe('shuffle');
+    expect(library.order?.seed).not.toBe(first?.seed);
+  });
+
+  it('fades the direction while shuffled and says why', async () => {
+    const { w } = await mountLine();
+    useViewsStore().shuffle(ALL_FONTS_VIEW);
+    await openMenu(w);
+    const pair = menu()!.querySelector('[data-testid="sort-direction"]')!;
+    expect(pair.classList.contains('off')).toBe(true);
+    const segs = [...pair.querySelectorAll('.seg')];
+    expect(segs.every((s) => s.getAttribute('aria-disabled') === 'true')).toBe(true);
+    expect(segs.every((s) => s.getAttribute('aria-checked') === 'false')).toBe(true);
+    expect(menu()!.querySelector('[data-testid="sort-no-direction"]')!.textContent!.trim()).toBe(
+      'A shuffled list has no direction.',
+    );
+    // Off entries are not stops, and a click on one changes nothing.
+    await key('End');
+    expect(focused()).toBe('Location');
+    (segs[1] as HTMLElement).click();
+    await flushPromises();
+    expect(useViewsStore().shuffledFor(ALL_FONTS_VIEW)).toBe(true);
+  });
+
+  it('a sorted list has its direction on, and no line about Shuffle', async () => {
+    const { w } = await mountLine();
+    await openMenu(w);
+    const pair = menu()!.querySelector('[data-testid="sort-direction"]')!;
+    expect(pair.classList.contains('off')).toBe(false);
+    expect(menu()!.querySelector('[data-testid="sort-no-direction"]')).toBeNull();
+  });
+});
+
+/** The open Sort menu (a layer in the body), or null. */
+const menu = () => document.querySelector<HTMLElement>('[data-testid="sort-menu"]');
+/** The key entries of the menu, by their name, without the direction pair. */
+const entries = () =>
+  [...menu()!.querySelectorAll('.item[role="menuitemradio"] .name')].map((e) =>
+    e.textContent!.trim(),
+  );
+const directions = () =>
+  [...menu()!.querySelectorAll('.seg[role="menuitemradio"]')].map((e) => e.textContent!.trim());
+const focused = () => (document.activeElement as HTMLElement | null)?.dataset.label;
+async function openMenu(w: VueWrapper): Promise<void> {
+  await w.get('[data-testid="sort-button"]').trigger('click');
+  await flushPromises();
+  await flushPromises();
+}
+async function closeMenu(w: VueWrapper): Promise<void> {
+  await key('Escape');
+  expect(menu()).toBeNull();
+  void w;
+}
+async function key(k: string): Promise<void> {
+  const target = (document.activeElement ?? menu()) as HTMLElement;
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+  await flushPromises();
+}
 
 describe('the count line with your own text (E43.1)', () => {
   const SERBIAN = 'Ljubazni fenjerdžija čađavog lica hoće da mi pokaže štos.';
@@ -292,7 +449,7 @@ describe('the likeness sort chip (E49.9)', () => {
     const { w, store } = await mountLine();
     store.setLikeGlyph({ face: 3, codePoint: 82, glyph: 'R', family: 'Inter' });
     await flushPromises();
-    expect(w.get('.sort').text().replace(/\s+/g, ' ')).toBe('Sorted by R like Inter · change');
+    expect(w.get('.sort').text().replace(/\s+/g, ' ')).toBe('Sorted by R like Inter Sort Likeness');
     const glyph = w.get('[data-testid="like-glyph"]');
     expect(glyph.text()).toBe('R');
     expect(glyph.attributes('style')).toContain('fm-face-3');
@@ -302,23 +459,28 @@ describe('the likeness sort chip (E49.9)', () => {
     await flushPromises();
     expect(store.likeGlyph).toBeNull();
     expect(w.find('[data-testid="like-chip"]').exists()).toBe(false);
-    expect(w.get('.sort').text().replace(/\s+/g, ' ')).toBe('Sorted by name · change');
-    // The chip is gone: the focus is on the menu's button, not on the body.
-    expect(document.activeElement).toBe(w.get('.change').element);
+    expect(w.get('.sort').text().replace(/\s+/g, ' ')).toBe('Sort Name, A to Z');
+    // The chip is gone: the focus is on the Sort button, not on the body.
+    expect(document.activeElement).toBe(w.get('[data-testid="sort-button"]').element);
   });
 
   it('a sort chosen in the menu ends the likeness sort', async () => {
     const { w, store } = await mountLine();
     store.setLikeGlyph({ face: 3, codePoint: 82, glyph: 'R', family: 'Inter' });
     await flushPromises();
-    await w.get('.change').trigger('click');
-    await flushPromises();
+    await openMenu(w);
     // No row is the current one: any of them changes the sort.
-    expect(w.findAll('.menu input[type="radio"]').some((r) => r.element.matches(':checked'))).toBe(
-      false,
-    );
-    await w.findAll('.menu input[type="radio"]')[0]!.setValue(true);
+    expect(menu()!.querySelector('[aria-checked="true"]')).toBeNull();
+    (menu()!.querySelector('.item[data-key="name"]') as HTMLElement).click();
     await flushPromises();
     expect(store.likeGlyph).toBeNull();
+    // The chip keeps its place until then, and Shuffle ends a likeness sort too.
+    store.setLikeGlyph({ face: 3, codePoint: 82, glyph: 'R', family: 'Inter' });
+    await flushPromises();
+    await openMenu(w);
+    (menu()!.querySelector('[data-testid="sort-shuffle"]') as HTMLElement).click();
+    await flushPromises();
+    expect(store.likeGlyph).toBeNull();
+    expect(useViewsStore().shuffledFor(ALL_FONTS_VIEW)).toBe(true);
   });
 });

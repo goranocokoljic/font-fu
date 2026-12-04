@@ -219,13 +219,13 @@ test('the count line reads the count, the filters and the sort', async ({ page }
   await open(page);
   const status = line(page).getByRole('status');
   await expect(status).toHaveText('60 families');
-  await expect(line(page)).toContainText('Sorted by name');
+  await expect(line(page).getByTestId('sort-button')).toHaveText(/Sort\s*Name, A to Z/);
   await chooseTwo(page);
 
   const count = (await status.locator('strong').textContent())!;
   expect(count).toMatch(/^\d+ famil(y|ies)$/);
   await expect(status).toHaveText(`${count} · Sans serif · Serbian (Cyrillic)`);
-  await expect(line(page)).toContainText('Sorted by name · change');
+  await expect(line(page).getByTestId('sort-button')).toHaveText(/Sort\s*Name, A to Z/);
   // The count is the families the wall shows.
   const n = Number(count.split(' ')[0]);
   await expect(
@@ -239,50 +239,56 @@ const names = (page: Page) =>
     .locator('[aria-level="1"]')
     .evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label')!.split(',')[0]!));
 
-test('change sorts the list, with filters on or off, and the line says so', async ({ page }) => {
-  await open(page, '?mockFaces=2&mockStyles=4');
-  const change = line(page).getByRole('button', { name: 'change sort order' });
-  const menu = page.getByRole('group', { name: 'Sort order' });
-  await change.click();
-  await expect(menu.getByRole('radio', { name: 'Name' })).toBeFocused();
-  await expect(menu.getByRole('radio', { name: 'Name' })).toBeChecked();
+const sortValue = (page: Page) => line(page).getByTestId('sort-value');
 
-  await menu.getByRole('checkbox', { name: 'Descending' }).check();
-  await expect(line(page)).toContainText('Sorted by name, descending');
+test('the Sort menu sorts the list, with filters on or off, and the button says so', async ({
+  page,
+}) => {
+  await open(page, '?mockFaces=2&mockStyles=4');
+  const button = line(page).getByTestId('sort-button');
+  const menu = page.getByRole('menu', { name: 'Sort order' });
+  await button.click();
+  await expect(menu.getByRole('menuitemradio', { name: 'Name' })).toBeFocused();
+  await expect(menu.getByRole('menuitemradio', { name: 'Name' })).toBeChecked();
+
+  await menu.getByRole('menuitemradio', { name: 'Z to A' }).click();
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(sortValue(page)).toHaveText('Name, Z to A');
   await expect
     .poll(() => names(page))
     .toEqual(['Sample 2', 'Sample 1', 'Legacy Grotesk', 'JetBrains Mono', 'Inter']);
 
   // The order holds with a filter on: search results take it too.
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(change).toBeFocused();
   const drawer = await openFilters(page);
   await facet(drawer, 'Slant', /^Italic/).click();
   await expect.poll(() => names(page)).toEqual(['Sample 2', 'Sample 1']);
   await drawer.getByRole('button', { name: 'Close' }).click();
 
-  // Other key, ascending again.
-  await change.click();
-  await menu.getByRole('checkbox', { name: 'Descending' }).uncheck();
-  await expect(line(page)).toContainText('Sorted by name');
+  // Ascending again, then another key.
+  await button.click();
+  await menu.getByRole('menuitemradio', { name: 'A to Z' }).click();
+  await expect(sortValue(page)).toHaveText('Name, A to Z');
   await expect.poll(() => names(page)).toEqual(['Sample 1', 'Sample 2']);
-  await menu.getByRole('radio', { name: 'Date added' }).check();
-  await expect(line(page)).toContainText('Sorted by date added');
+  await button.click();
+  await menu.getByRole('menuitemradio', { name: 'Date added' }).click();
+  await expect(sortValue(page)).toHaveText('Date added, Oldest first');
 });
 
 test('a text search says best match, and the menu goes back to it', async ({ page }) => {
   await open(page, '?mockFaces=2&mockStyles=4');
   await page.getByRole('searchbox', { name: 'Search fonts' }).fill('sample');
-  await expect(line(page)).toContainText('Sorted by best match');
-  await line(page).getByRole('button', { name: 'change sort order' }).click();
-  const menu = page.getByRole('group', { name: 'Sort order' });
-  await expect(menu.getByRole('radio', { name: 'Best match' })).toBeChecked();
-  await expect(menu.getByRole('checkbox', { name: 'Descending' })).toBeDisabled();
-  await menu.getByRole('radio', { name: 'Name' }).check();
-  await expect(line(page)).toContainText('Sorted by name');
-  await menu.getByRole('radio', { name: 'Best match' }).check();
-  await expect(line(page)).toContainText('Sorted by best match');
+  await expect(sortValue(page)).toHaveText('Best match');
+  const button = line(page).getByTestId('sort-button');
+  await button.click();
+  const menu = page.getByRole('menu', { name: 'Sort order' });
+  await expect(menu.getByRole('menuitemradio', { name: 'Best match' })).toBeChecked();
+  await expect(menu.getByRole('menuitemradio', { name: 'Z to A' })).toBeDisabled();
+  await menu.getByRole('menuitemradio', { name: 'Name' }).click();
+  await expect(sortValue(page)).toHaveText('Name, A to Z');
+  await button.click();
+  await menu.getByRole('menuitemradio', { name: 'Best match' }).click();
+  await expect(sortValue(page)).toHaveText('Best match');
 });
 
 test('a sort chosen in the table holds in the wall', async ({ page }) => {
@@ -293,7 +299,7 @@ test('a sort chosen in the table holds in the wall', async ({ page }) => {
   await header.getByRole('button').click();
   await header.getByRole('button').click();
   await expect(header).toHaveAttribute('aria-sort', 'descending');
-  await expect(line(page)).toContainText('Sorted by name, descending');
+  await expect(sortValue(page)).toHaveText('Name, Z to A');
   await modes.getByRole('button', { name: 'List' }).click();
   await expect.poll(async () => (await names(page))[0]).toBe('Sample 2');
 });

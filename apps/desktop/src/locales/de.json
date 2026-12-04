@@ -923,34 +923,76 @@
   },
   "home": {
     "sort": {
-      "by": "Sortiert nach {key}",
-      "byDescending": "Sortiert nach {key}, absteigend",
-      "change": "ändern",
-      "changeLabel": "ändern: Sortierung",
       "menu": "Sortierung",
       "bestMatch": "Beste Übereinstimmung",
-      "descending": "Absteigend",
-      "keys": {
-        "bestMatch": "bester Übereinstimmung",
-        "activation": "Aktivierung",
-        "name": "Name",
-        "styleCount": "Schnitten",
-        "weightLine": "Stärke",
-        "weightRange": "Stärke",
-        "format": "Format",
-        "version": "Version",
-        "manufacturer": "Hersteller",
-        "location": "Speicherort",
-        "license": "Lizenz",
-        "added": "Datum hinzugefügt",
-        "tags": "Tags",
-        "rating": "Bewertung"
-      },
       "byLike": "Sortiert nach",
       "like": "{glyph} wie {family}",
       "likeTail": "wie {family}",
       "likeHint": "Sortiert danach, wie nah der Buchstabe jeder Schrift diesem ist",
-      "removeLike": "Sortierung {name} entfernen"
+      "removeLike": "Sortierung {name} entfernen",
+      "label": "Sortieren",
+      "value": "{key}, {direction}",
+      "shuffle": "Mischen",
+      "shuffleHint": "jedes Mal eine neue Reihenfolge",
+      "shuffleAgain": "Neu mischen",
+      "likeness": "Ähnlichkeit",
+      "noDirection": "Eine gemischte Liste hat keine Richtung.",
+      "directionLabel": "Richtung",
+      "groups": {
+        "font": "Die Schrift",
+        "maker": "Wer sie gemacht hat",
+        "library": "In deiner Bibliothek"
+      },
+      "direction": {
+        "name": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "styleCount": {
+          "asc": "Wenigste Schnitte zuerst",
+          "desc": "Meiste Schnitte zuerst"
+        },
+        "weight": {
+          "asc": "Leichteste zuerst",
+          "desc": "Fetteste zuerst"
+        },
+        "format": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "version": {
+          "asc": "Niedrigste zuerst",
+          "desc": "Höchste zuerst"
+        },
+        "manufacturer": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "license": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "dateAdded": {
+          "asc": "Älteste zuerst",
+          "desc": "Neueste zuerst"
+        },
+        "rating": {
+          "asc": "Niedrigste zuerst",
+          "desc": "Beste zuerst"
+        },
+        "tags": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "activation": {
+          "asc": "Inaktive zuerst",
+          "desc": "Aktive zuerst"
+        },
+        "location": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        }
+      }
     },
     "allFonts": "Alle Schriften",
     "selected": "{count} ausgewählt",
@@ -1046,7 +1088,9 @@
       "findSimilar": "Ähnliche Schriften finden",
       "openStudio": "Satzbild im Pairing Studio öffnen",
       "quickLook": "Ausgewählte Schrift in der Übersicht ansehen",
-      "openFamily": "Familienseite öffnen"
+      "openFamily": "Familienseite öffnen",
+      "shuffle": "Liste mischen",
+      "shuffleAgain": "Neu mischen"
     },
     "noMatchesTitle": "Keine Schriften gefunden",
     "noMatchesAction": "Suche und Filter zurücksetzen",

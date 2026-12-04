@@ -137,7 +137,8 @@ async function openDrawer(page: Page) {
   return (await probe(page, 'enterSeen'))!;
 }
 
-const SORT_MENU = '[role="group"][aria-label="Sort order"]';
+// The Sort menu (E62.4) is a UiPopover layer: the layer moves, the menu is its child.
+const SORT_MENU = '[data-ui-popover]:has([data-testid="sort-menu"])';
 // Named by its visible title (aria-labelledby, E54.8), so it is found by its test id.
 const OPTIONS = '[data-testid="preview-options"]';
 
@@ -194,9 +195,7 @@ test.describe('drawers, popovers, selection bar and toasts (E46.3)', () => {
       { property: 'transform', duration: 120, easing: EASE, from: 'translate(0px, 4px)' },
     ];
     await open(page);
-    expect(
-      await enterPanel(page, SORT_MENU, page.getByRole('button', { name: 'change sort order' })),
-    ).toEqual(RISE);
+    expect(await enterPanel(page, SORT_MENU, page.getByTestId('sort-button'))).toEqual(RISE);
     await page.keyboard.press('Escape');
     await expect(page.locator(SORT_MENU)).toHaveCount(0);
     expect(

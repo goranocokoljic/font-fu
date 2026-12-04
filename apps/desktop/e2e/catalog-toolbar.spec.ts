@@ -208,6 +208,8 @@ test.describe('the longest locale (de-DE)', () => {
         toolbar(page).locator('.segmented'),
         page.getByTestId('size-slider'),
         page.getByTestId('catalog-refreshed'),
+        // The Sort button (E62.4) stands in the catalog's row too.
+        toolbar(page).getByTestId('sort-button'),
       ];
       for (const c of controls) {
         const b = (await c.boundingBox())!;
@@ -263,6 +265,10 @@ test.describe('the longest locale (de-DE)', () => {
     const after = await box(bar.locator('.segmented'));
     expect(check.x + check.width).toBeLessThanOrEqual(squeezed.x + squeezed.width + 0.5);
     expect(squeezed.x + squeezed.width).toBeLessThanOrEqual(after.x + 0.5);
+    // The Sort button stays in the row, before the date.
+    const sort = await box(bar.getByTestId('sort-button'));
+    expect(sort.x).toBeGreaterThanOrEqual(squeezed.x - 0.5);
+    expect(sort.x + sort.width).toBeLessThanOrEqual(dateBox.x + 0.5);
     // The count is still whole: the date gave way first.
     const count = page.locator('.browser .count');
     expect(await count.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
