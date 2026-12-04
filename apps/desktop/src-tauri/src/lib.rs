@@ -78,6 +78,7 @@ pub mod interface_size;
 pub mod menu;
 pub mod quit_install;
 pub mod shell_text;
+pub mod single_instance;
 pub mod tray;
 pub mod updater;
 pub mod window_raise;
@@ -1850,26 +1851,30 @@ pub fn setup<R: Runtime>(builder: tauri::Builder<R>, api: Arc<dyn Api>) -> tauri
 
 /// Registers this state and every command on a builder.
 pub fn setup_state<R: Runtime>(builder: tauri::Builder<R>, state: AppState) -> tauri::Builder<R> {
-    // The core orders `list_languages` by the language of the menu's strings
-    // from the start (E58.1); `set_shell_locale` updates it. Handed over
-    // before the subscription: nothing has read the order yet, so the UI's
-    // stream does not start with a `languageOrderChanged`.
-    let settings = state.current_settings();
-    let locale = shell_text::initial_locale(settings.language);
-    state.set_system_language(&locale);
-    // The interface size (E58.7, ADR 0029): the webview's zoom from the start.
-    let zoom = settings.interface_size.factor();
-    // Subscribe before the first command can run, so no event is missed; a
-    // thread forwards the stream to the webview until the API drops it.
-    let events = state.api.subscribe();
-    let tray_api = Arc::clone(&state.api);
-    let tray = state.tray.clone();
-    let core = state.core.clone();
-    let on_quit = quit_install::OnQuit::new(state.quit_install.clone());
-    interface_size::wire(builder, zoom)
-        .manage(shell_text::ShellLocale::new(locale))
-        .manage(on_quit)
-        .manage(state)
+    setup_with(builder, move || state)
+}
+
+/// The UI's event stream, subscribed with the state and taken once by the
+/// thread that forwards it to the webview.
+struct UiEvents(Mutex<Option<std::sync::mpsc::Receiver<fm_api::Event>>>);
+
+/// Registers every command on a builder, and the state `make` returns.
+/// `make` runs in a plugin registered after every plugin already on
+/// `builder`, as the app is built: after the single-instance plugin of
+/// [`run`] (E62.5), so a second launch has exited before the state, the
+/// index and the activation start-up exist.
+pub fn setup_with<R, F>(builder: tauri::Builder<R>, make: F) -> tauri::Builder<R>
+where
+    R: Runtime,
+    F: FnOnce() -> AppState + Send + 'static,
+{
+    let state_plugin = tauri::plugin::Builder::<R>::new("fm-state")
+        .setup(move |app, _api| {
+            manage_state(app, make());
+            Ok(())
+        })
+        .build();
+    interface_size::wire(builder.plugin(state_plugin))
         .manage(updater::PendingUpdate::default())
         .manage(auto_update::AutoCheck::default())
         .manage(tray::TrayState::new(TraySupport::Unavailable(
@@ -1891,6 +1896,20 @@ pub fn setup_state<R: Runtime>(builder: tauri::Builder<R>, state: AppState) -> t
             });
         })
         .setup(move |app| {
+            let (tray, tray_api, core) = {
+                let state = app.state::<AppState>();
+                (
+                    state.tray.clone(),
+                    Arc::clone(&state.api),
+                    state.core.clone(),
+                )
+            };
+            let events = app
+                .state::<UiEvents>()
+                .0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .take();
             // What the install at the last quit did (E55.9), for the UI to say once.
             quit_install::resolve_at_start(app.handle());
             // The tray is made once the event loop runs (macOS needs that).
@@ -1923,6 +1942,9 @@ pub fn setup_state<R: Runtime>(builder: tauri::Builder<R>, state: AppState) -> t
             // The check at start and once a day, when the user turned it on
             // (E55.7); off its own thread, so the window never waits for it.
             auto_update::refresh(app.handle());
+            let Some(events) = events else {
+                return Ok(());
+            };
             let handle = app.handle().clone();
             std::thread::Builder::new()
                 .name("fm-events".into())
@@ -2093,6 +2115,27 @@ pub fn setup_state<R: Runtime>(builder: tauri::Builder<R>, state: AppState) -> t
         ])
 }
 
+/// Manages `state` and what is made from it: the menu's language, the zoom
+/// at start, the quit's update install and the UI's event stream.
+fn manage_state<R: Runtime>(app: &AppHandle<R>, state: AppState) {
+    // The core orders `list_languages` by the language of the menu's strings
+    // from the start (E58.1); `set_shell_locale` updates it. Handed over
+    // before the subscription: nothing has read the order yet, so the UI's
+    // stream does not start with a `languageOrderChanged`.
+    let settings = state.current_settings();
+    let locale = shell_text::initial_locale(settings.language);
+    state.set_system_language(&locale);
+    // The interface size (E58.7, ADR 0029): the webview's zoom from the start.
+    interface_size::manage(app, settings.interface_size.factor());
+    // Subscribe before the first command can run, so no event is missed; a
+    // thread forwards the stream to the webview until the API drops it.
+    let events = state.api.subscribe();
+    app.manage(UiEvents(Mutex::new(Some(events))));
+    app.manage(shell_text::ShellLocale::new(locale));
+    app.manage(quit_install::OnQuit::new(state.quit_install.clone()));
+    app.manage(state);
+}
+
 /// What the app does once its tray item is made: the window starts hidden
 /// (tauri.conf.json); a start at login (`args` has `--autostart`, ADR 0011)
 /// leaves it so, every other launch shows it. Then the local API and the IPC
@@ -2174,9 +2217,68 @@ pub fn serve(
 
 /// Starts the desktop app.
 pub fn run() {
-    // App folders, settings and the rotating log file. The guard lives until
-    // `run` returns so buffered log lines are flushed on exit. A failure here
-    // is reported but does not stop the app: it runs on default settings.
+    // The start-up (app folders, settings, the log, the index) is made by
+    // `start` once the single-instance plugin let this launch through
+    // (E62.5): a second launch hands its arguments to the running copy and
+    // exits before it, so it never opens the index nor touches activation.
+    // The startup lives until the app exits so buffered log lines are
+    // flushed then.
+    let startup: Arc<Mutex<Option<fm_core::startup::Startup>>> = Arc::default();
+    let builder = help::with_help_menu(
+        tauri::Builder::default()
+            // First, before every other plugin (E62.5).
+            .plugin(single_instance::plugin())
+            .plugin(tauri_plugin_dialog::init())
+            .plugin(tauri_plugin_updater::Builder::new().build()),
+    );
+    let slot = Arc::clone(&startup);
+    let builder = setup_with(builder, move || {
+        let (state, started) = start();
+        *slot.lock().unwrap_or_else(PoisonError::into_inner) = started;
+        state
+    });
+    let mut context = tauri::generate_context!();
+    // The lock is per user on every OS (macOS adds the user's id, ADR 0010).
+    let lock = fm_platform::single_instance::lock_identifier(&context.config().identifier);
+    context.config_mut().identifier = lock;
+    let take_startup = move || {
+        startup
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+    };
+    let app = match builder.build(context) {
+        Ok(app) => app,
+        Err(e) => {
+            tracing::error!(error = %e, "Font Fu failed to start");
+            eprintln!("Font Fu failed to start: {e}");
+            drop(take_startup()); // flush the log before exit skips destructors
+            std::process::exit(1);
+        }
+    };
+    // Every quit ends here: the tray's Quit, the app menu's Quit, closing the
+    // window without a tray item, the restart after an update.
+    app.run(move |handle, event| match event {
+        // The last window closed: the user's quit (E55.9). A logout or a
+        // shutdown closes no window this way.
+        RunEvent::ExitRequested { code, .. } => quit_install::on_exit_requested(handle, code),
+        RunEvent::Exit => {
+            // The quit path, then, once, an update kept for the quit (E55.9).
+            quit_install::on_exit(&handle.state::<AppState>(), || {
+                quit_install::at_exit(handle, || drop(take_startup()));
+            });
+            // `run` may exit the process without returning: flush the log now.
+            drop(take_startup());
+        }
+        _ => {}
+    });
+}
+
+/// The app's start-up: app folders, settings and the rotating log file, the
+/// index, activation, the tray, "install when I quit" and the IPC name. A
+/// failure of the folders or the settings is reported but does not stop the
+/// app: it runs on default settings.
+fn start() -> (AppState, Option<fm_core::startup::Startup>) {
     let mut startup = match fm_core::startup::init() {
         Ok(startup) => Some(startup),
         Err(e) => {
@@ -2201,11 +2303,6 @@ pub fn run() {
         }
         None => AppState::new(Arc::new(MockApi::new())),
     };
-    let builder = help::with_help_menu(
-        tauri::Builder::default()
-            .plugin(tauri_plugin_dialog::init())
-            .plugin(tauri_plugin_updater::Builder::new().build()),
-    );
     let state = state.with_tray(fm_platform::tray::system());
     let state = match &startup {
         Some(startup) => state.with_quit_install(&startup.paths),
@@ -2216,31 +2313,7 @@ pub fn run() {
         Some(startup) => state.with_ipc(startup.paths.ipc_name()),
         None => state,
     };
-    let app = match setup_state(builder, state).build(tauri::generate_context!()) {
-        Ok(app) => app,
-        Err(e) => {
-            tracing::error!(error = %e, "Font Fu failed to start");
-            eprintln!("Font Fu failed to start: {e}");
-            drop(startup); // flush the log before exit skips destructors
-            std::process::exit(1);
-        }
-    };
-    // Every quit ends here: the tray's Quit, the app menu's Quit, closing the
-    // window without a tray item, the restart after an update.
-    app.run(move |handle, event| match event {
-        // The last window closed: the user's quit (E55.9). A logout or a
-        // shutdown closes no window this way.
-        RunEvent::ExitRequested { code, .. } => quit_install::on_exit_requested(handle, code),
-        RunEvent::Exit => {
-            // The quit path, then, once, an update kept for the quit (E55.9).
-            quit_install::on_exit(&handle.state::<AppState>(), || {
-                quit_install::at_exit(handle, || drop(startup.take()));
-            });
-            // `run` may exit the process without returning: flush the log now.
-            drop(startup.take());
-        }
-        _ => {}
-    });
+    (state, startup)
 }
 
 /// What the app does as it quits: session fonts end with the app (ADR 0008);

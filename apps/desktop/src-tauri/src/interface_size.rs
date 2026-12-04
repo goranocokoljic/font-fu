@@ -58,12 +58,15 @@ impl InterfaceZoom {
     }
 }
 
-/// Registers the zoom at start and the page-load hook that keeps every
-/// webview at it.
-pub fn wire<R: Runtime>(builder: tauri::Builder<R>, factor: f64) -> tauri::Builder<R> {
-    builder
-        .manage(InterfaceZoom::new(factor))
-        .on_page_load(on_page_load)
+/// Registers the page-load hook that keeps every webview at the zoom
+/// [`manage`] registers.
+pub fn wire<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    builder.on_page_load(on_page_load)
+}
+
+/// Registers the zoom at start, before any window is made.
+pub fn manage<R: Runtime>(app: &AppHandle<R>, factor: f64) {
+    app.manage(InterfaceZoom::new(factor));
 }
 
 /// Zooms every webview of the app to the factor applied now (the setup
