@@ -1,0 +1,18 @@
+{
+  "id": "after-an-irreversible-step-a-later-failure-must-not-skip-put",
+  "title": "After an irreversible step, a later failure must not skip putting user state back",
+  "category": "data-integrity",
+  "rule": "When a flow deactivates fonts or moves files and then runs steps that can fail (a rescan, an index lookup, a metadata carry, a reactivation), the steps after the point of no return must not use `?` to return early: collect their errors into the answer, always run the restore step (activate again, each mode as its own request so one failure does not skip the other), and always send the Event that announces the change. Test it with a stand-in (for example a Trash wrapper that makes the activator unavailable once a file went in) and assert the answer is Ok with an error, the failed faces are named, and the event was sent.",
+  "rationale": "E62.6 (#809): an error after the files were swapped returned early, leaving the user's activations off with no record and no CatalogFamilyUpdated event.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    809
+  ],
+  "file_globs": [
+    "crates/fm-core/src/api/**/*.rs"
+  ],
+  "first_seen": "2026-12-04T13:36:46.635Z",
+  "last_seen": "2026-12-04T13:36:46.635Z"
+}

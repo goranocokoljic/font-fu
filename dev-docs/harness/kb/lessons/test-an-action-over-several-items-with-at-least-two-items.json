@@ -1,0 +1,21 @@
+{
+  "id": "test-an-action-over-several-items-with-at-least-two-items",
+  "title": "Test an action over several items with at least two items",
+  "category": "testing",
+  "rule": "When a UI or CLI action runs over a list (Update all, Install all, a batch apply), at least one test must run it with two or more items and assert every item was acted on in order and has its result; a check that the button is visible, or tests with a single target, pass when the handler passes an empty list or the loop stops after the first item. In the UI, also click the real button once in Playwright. If the mock seeds only one item, add a second one in the test's client wrapper.",
+  "rationale": "E62.6 (#809): \"Update all\" was only checked for visibility, and every runUpdate test had one target.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    809
+  ],
+  "file_globs": [
+    "apps/desktop/src/stores/**/*.ts",
+    "apps/desktop/src/components/**/*.vue",
+    "apps/desktop/e2e/**/*.ts",
+    "crates/fm-cli/src/**/*.rs"
+  ],
+  "first_seen": "2026-12-04T13:36:46.635Z",
+  "last_seen": "2026-12-04T13:36:46.635Z"
+}
