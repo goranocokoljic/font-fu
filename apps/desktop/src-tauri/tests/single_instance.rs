@@ -53,7 +53,7 @@ const SETTLE: Duration = Duration::from_secs(5);
 const QUIET: Duration = Duration::from_secs(3);
 
 /// The tests of this binary, by name.
-const TESTS: [(&str, fn()); 5] = [
+const TESTS: [(&str, fn()); 6] = [
     (
         "a_second_launch_shows_the_window_hidden_in_the_tray",
         second_launch_shows_a_hidden_window,
@@ -73,6 +73,10 @@ const TESTS: [(&str, fn()); 5] = [
     (
         "the_shim_and_the_fm_command_are_not_launches",
         shim_and_cli_are_not_launches,
+    ),
+    (
+        "the_app_registers_the_plugin_first_and_starts_after_it",
+        run_registers_the_plugin_first,
     ),
 ];
 
@@ -523,4 +527,72 @@ fn shim_and_cli_are_not_launches() {
     let shim_at = main.find("is_shim_launch").expect("the shim check");
     let run_at = main.find("fm_app_lib::run()").expect("the app start");
     assert!(shim_at < run_at, "the shim returns before the app is built");
+}
+
+/// The real app's `run()` cannot be launched here (it has no scratch home and
+/// would reach the developer's Font Fu), so its order is checked in its
+/// source: the single-instance plugin is the first plugin; the start-up (the
+/// index, activation) is made only by the state plugin `setup_with` adds
+/// after it; the plugin hands every second launch to `on_second_launch`.
+/// Criterion 1 and "a second launch never opens the index" fail here when
+/// `run()` drops the plugin, moves it, or starts before the app is built.
+fn run_registers_the_plugin_first() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let lib = std::fs::read_to_string(src.join("lib.rs"))
+        .expect("lib.rs")
+        .replace("\r\n", "\n");
+    let body_at = lib.find("pub fn run()").expect("run()");
+    let body_end = body_at + lib[body_at..].find("\n}\n").expect("the end of run()");
+    let run = &lib[body_at..body_end];
+    let at = |needle: &str| {
+        run.find(needle)
+            .unwrap_or_else(|| panic!("run() has `{needle}`"))
+    };
+
+    let plugin = at(".plugin(single_instance::plugin())");
+    let plugins: Vec<usize> = run.match_indices(".plugin(").map(|(i, _)| i).collect();
+    assert_eq!(
+        plugins.first(),
+        Some(&plugin),
+        "the single-instance plugin is the first plugin in run()"
+    );
+    let state = at("setup_with(builder");
+    let start = at("start()");
+    let build = at("builder.build(");
+    assert!(
+        plugin < state,
+        "the state plugin comes after the single-instance plugin"
+    );
+    assert!(
+        state < start && start < build,
+        "start() runs only in the state plugin"
+    );
+    assert_eq!(
+        run.matches("start()").count(),
+        1,
+        "run() starts in one place"
+    );
+    assert_eq!(
+        lib.matches("startup::init(").count(),
+        1,
+        "only start() opens the app's start-up"
+    );
+    let start_fn = lib.find("fn start()").expect("fn start()");
+    assert!(
+        lib[start_fn..].contains("startup::init("),
+        "the start-up is opened in start()"
+    );
+
+    let shell = std::fs::read_to_string(src.join("single_instance.rs"))
+        .expect("single_instance.rs")
+        .replace("\r\n", "\n");
+    let plugin_fn = shell.find("pub fn plugin").expect("plugin()");
+    let plugin_end = plugin_fn
+        + shell[plugin_fn..]
+            .find("\n}\n")
+            .expect("the end of plugin()");
+    assert!(
+        shell[plugin_fn..plugin_end].contains("on_second_launch("),
+        "the plugin hands every second launch to on_second_launch"
+    );
 }
