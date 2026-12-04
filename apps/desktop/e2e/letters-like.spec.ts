@@ -7,7 +7,7 @@ import { openFilters } from './filters';
 // 'An R like this one' (E49.9): a Letters card's letters, and the glyph card of the Family
 // page's Characters section, offer 'Fonts with an R like this'. It sorts the wall by how close
 // each font's drawing of the letter is to that face's (the API ranks; the mock stands in with
-// its own distance), the count line reads 'Sorted by R like <family>' with a removable chip,
+// its own distance), the count line reads 'Sorted by R like <family>' with a removable chip before the Sort button,
 // and removing the chip brings back the sort that was on before. Filters stay on throughout.
 const files = wallFixtures();
 
@@ -46,11 +46,10 @@ const names = (wall: Locator) =>
 
 /** Sets the count line's sort to name, descending: a sort that is not the default. */
 async function sortByNameDescending(page: Page): Promise<void> {
-  await line(page).getByRole('button', { name: 'change sort order' }).click();
-  const menu = page.getByRole('group', { name: 'Sort order' });
-  await menu.getByRole('checkbox', { name: 'Descending' }).check();
-  await page.keyboard.press('Escape');
-  await expect(line(page)).toContainText('Sorted by name, descending');
+  await line(page).getByTestId('sort-button').click();
+  const menu = page.getByRole('menu', { name: 'Sort order' });
+  await menu.getByRole('menuitemradio', { name: 'Z to A' }).click();
+  await expect(line(page).getByTestId('sort-value')).toHaveText('Name, Z to A');
 }
 
 test('a card letter sorts the wall by that glyph; removing the chip restores the sort', async ({
@@ -95,10 +94,10 @@ test('a card letter sorts the wall by that glyph; removing the chip restores the
 
   await likeChip(page).click();
   await expect(likeChip(page)).toHaveCount(0);
-  await expect(line(page)).toContainText('Sorted by name, descending');
+  await expect(line(page).getByTestId('sort-value')).toHaveText('Name, Z to A');
   await expect.poll(() => names(wall)).toEqual(before);
-  // The chip is gone; the focus is on the sort menu's button, not lost to the page.
-  await expect(line(page).getByRole('button', { name: 'change sort order' })).toBeFocused();
+  // The chip is gone; the focus is on the Sort button, not lost to the page.
+  await expect(line(page).getByTestId('sort-button')).toBeFocused();
   await expect(formatChip).toBeVisible();
 });
 

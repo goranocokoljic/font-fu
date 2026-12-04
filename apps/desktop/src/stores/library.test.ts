@@ -250,6 +250,26 @@ describe('library store', () => {
     expect(family).toHaveBeenCalledTimes(1);
   });
 
+  it('a new shuffle seed fetches the list again; the same seed does not (E62.4)', async () => {
+    client = createMockClient();
+    const list = vi.spyOn(client, 'listFamilies');
+    setClient(client);
+    const store = useLibraryStore();
+    await store.load();
+    await store.setOrder({ by: 'shuffle', seed: 1 });
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ order: { by: 'shuffle', seed: 1 } }),
+    );
+    const calls = list.mock.calls.length;
+    await store.setOrder({ by: 'shuffle', seed: 1 });
+    expect(list.mock.calls.length).toBe(calls);
+    await store.setOrder({ by: 'shuffle', seed: 2 });
+    expect(list.mock.calls.length).toBe(calls + 1);
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ order: { by: 'shuffle', seed: 2 } }),
+    );
+  });
+
   it('an activation reload keeps the sort order, and a new order overtakes it', async () => {
     client = createMockClient();
     setClient(client);

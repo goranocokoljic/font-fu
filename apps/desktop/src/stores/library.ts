@@ -108,7 +108,12 @@ export const useLibraryStore = defineStore('library', () => {
   /** Orders the families by `next`; fetches them again once the store has loaded. */
   async function setOrder(next: FamilyOrder | null): Promise<void> {
     const now = order.value;
-    if (now?.by === next?.by && !!now?.descending === !!next?.descending) return;
+    if (
+      now?.by === next?.by &&
+      !!now?.descending === !!next?.descending &&
+      (now?.seed ?? 0) === (next?.seed ?? 0)
+    )
+      return;
     order.value = next;
     if (unsubscribe) await fetchFamilies();
   }

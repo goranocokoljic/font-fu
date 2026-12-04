@@ -927,34 +927,76 @@
   },
   "home": {
     "sort": {
-      "by": "Ordenado por {key}",
-      "byDescending": "Ordenado por {key}, descendente",
-      "change": "alterar",
-      "changeLabel": "alterar a ordenação",
       "menu": "Ordenação",
       "bestMatch": "Melhor correspondência",
-      "descending": "Descendente",
-      "keys": {
-        "bestMatch": "melhor correspondência",
-        "activation": "ativação",
-        "name": "nome",
-        "styleCount": "estilos",
-        "weightLine": "peso",
-        "weightRange": "peso",
-        "format": "formato",
-        "version": "versão",
-        "manufacturer": "fabricante",
-        "location": "localização",
-        "license": "licença",
-        "added": "data de adição",
-        "tags": "etiquetas",
-        "rating": "classificação"
-      },
       "byLike": "Ordenado por",
       "like": "{glyph} parecido com {family}",
       "likeTail": "parecido com {family}",
       "likeHint": "Ordenado pela semelhança da letra de cada tipo de letra com esta",
-      "removeLike": "Remover a ordenação {name}"
+      "removeLike": "Remover a ordenação {name}",
+      "label": "Ordenar",
+      "value": "{key}, {direction}",
+      "shuffle": "Aleatório",
+      "shuffleHint": "uma ordem nova de cada vez",
+      "shuffleAgain": "Baralhar de novo",
+      "likeness": "Semelhança",
+      "noDirection": "Uma lista baralhada não tem direção.",
+      "directionLabel": "Direção",
+      "groups": {
+        "font": "O tipo de letra",
+        "maker": "Quem o fez",
+        "library": "Na tua biblioteca"
+      },
+      "direction": {
+        "name": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "styleCount": {
+          "asc": "Menos estilos primeiro",
+          "desc": "Mais estilos primeiro"
+        },
+        "weight": {
+          "asc": "Menor peso primeiro",
+          "desc": "Maior peso primeiro"
+        },
+        "format": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "version": {
+          "asc": "Mais baixa primeiro",
+          "desc": "Mais alta primeiro"
+        },
+        "manufacturer": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "license": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "dateAdded": {
+          "asc": "Mais antigos primeiro",
+          "desc": "Mais recentes primeiro"
+        },
+        "rating": {
+          "asc": "Pior avaliados primeiro",
+          "desc": "Mais bem avaliados primeiro"
+        },
+        "tags": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "activation": {
+          "asc": "Inativos primeiro",
+          "desc": "Ativos primeiro"
+        },
+        "location": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        }
+      }
     },
     "allFonts": "Todos os tipos de letra",
     "selected": "{count} selecionados",
@@ -1056,7 +1098,9 @@
       "findSimilar": "Procurar tipos de letra semelhantes",
       "openStudio": "Abrir o layout no Pairing Studio",
       "quickLook": "Vista rápida do tipo de letra selecionado",
-      "openFamily": "Abrir a página da família"
+      "openFamily": "Abrir a página da família",
+      "shuffle": "Baralhar a lista",
+      "shuffleAgain": "Baralhar de novo"
     },
     "noMatchesTitle": "Nenhum tipo de letra corresponde",
     "noMatchesAction": "Limpar a pesquisa e os filtros",

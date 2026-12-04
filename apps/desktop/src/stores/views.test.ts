@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { defaultTable } from '../list/columns';
 import { ALL_FONTS_VIEW } from './preview';
-import { useViewsStore, VIEW_MODES, VIEWS_STORAGE_KEY } from './views';
+import { newSeed, useViewsStore, VIEW_MODES, VIEWS_STORAGE_KEY } from './views';
 
 function freshStore() {
   setActivePinia(createPinia());
@@ -155,5 +155,53 @@ describe('views store', () => {
       }),
     );
     expect(freshStore().layoutFor(ALL_FONTS_VIEW)).toBe('columns');
+  });
+});
+
+describe('Shuffle (E62.4)', () => {
+  it('shuffles with a new seed each time, and a key chosen ends it', () => {
+    const store = freshStore();
+    store.sortBy(ALL_FONTS_VIEW, 'rating');
+    store.shuffle(ALL_FONTS_VIEW);
+    const first = store.seedFor(ALL_FONTS_VIEW);
+    expect(store.orderFor(ALL_FONTS_VIEW)).toEqual({ by: 'shuffle', seed: first });
+    expect(store.tableFor(ALL_FONTS_VIEW).sort).toBeNull();
+    store.shuffle(ALL_FONTS_VIEW);
+    expect(store.seedFor(ALL_FONTS_VIEW)).not.toBe(first);
+    store.setSort(ALL_FONTS_VIEW, 'name');
+    expect(store.shuffledFor(ALL_FONTS_VIEW)).toBe(false);
+    expect(store.orderFor(ALL_FONTS_VIEW)).toEqual({ by: 'name', descending: false });
+  });
+
+  it('the order stays while nothing asks for another: modes, other views', () => {
+    const store = freshStore();
+    store.shuffle(ALL_FONTS_VIEW);
+    const order = store.orderFor(ALL_FONTS_VIEW);
+    store.setMode(ALL_FONTS_VIEW, 'table');
+    store.setMode(ALL_FONTS_VIEW, 'grid');
+    store.shuffle('catalog');
+    expect(store.orderFor(ALL_FONTS_VIEW)).toEqual(order);
+  });
+
+  it('after a restart the view is still shuffled, with a new seed; the seed is not saved', async () => {
+    const store = freshStore();
+    store.shuffle(ALL_FONTS_VIEW);
+    const seed = store.seedFor(ALL_FONTS_VIEW);
+    await nextTick();
+    const saved = localStorage.getItem(VIEWS_STORAGE_KEY)!;
+    expect(saved).not.toContain(String(seed));
+    expect(saved).not.toContain('seed');
+    const again = freshStore();
+    expect(again.shuffledFor(ALL_FONTS_VIEW)).toBe(true);
+    expect(again.orderFor(ALL_FONTS_VIEW)?.by).toBe('shuffle');
+    expect(again.seedFor(ALL_FONTS_VIEW)).not.toBe(seed);
+  });
+
+  it('a new seed is never the one before', () => {
+    for (let i = 0; i < 50; i++) {
+      const a = newSeed();
+      expect(newSeed(a)).not.toBe(a);
+      expect(Number.isInteger(a) && a >= 0 && a <= 0xffffffff).toBe(true);
+    }
   });
 });

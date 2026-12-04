@@ -64,7 +64,7 @@ import { ALL_FONTS_VIEW, listPreview, usePreviewStore } from '../stores/preview'
 import { useQuickCollectionStore } from '../stores/quickCollection';
 import { useQuickLookStore } from '../stores/quickLook';
 import { useRatingsStore } from '../stores/ratings';
-import { useCatalogsStore } from '../stores/catalogs';
+import { CATALOG_VIEW, useCatalogsStore } from '../stores/catalogs';
 import { useDuplicateSummaryStore } from '../stores/duplicateSummary';
 import { useSearchStore } from '../stores/search';
 import { useSetsStore } from '../stores/sets';
@@ -113,6 +113,12 @@ const router = useRouter();
 watch(
   () => views.orderFor(ALL_FONTS_VIEW),
   (order) => void library.setOrder(order),
+  { immediate: true },
+);
+// The catalogs' Sort (E62.4): Shuffle with its seed, or by name.
+watch(
+  () => (views.shuffledFor(CATALOG_VIEW) ? views.seedFor(CATALOG_VIEW) : null),
+  (seed) => catalogs.setShuffle(seed),
   { immediate: true },
 );
 const mode = computed(() => views.modeFor(ALL_FONTS_VIEW));
@@ -550,6 +556,51 @@ watch(
   { immediate: true },
 );
 onBeforeUnmount(() => unregisterSaved.splice(0).forEach((u) => u()));
+
+// Shuffle from the palette (E62.4): the list on screen, the library's or the open catalog's. A
+// likeness sort ends, as choosing Shuffle in the menu ends it. "Shuffle again" is listed only
+// while that list is shuffled.
+const sortView = computed(() => (catalogs.current ? CATALOG_VIEW : ALL_FONTS_VIEW));
+function shuffleList(): void {
+  if (sortView.value === ALL_FONTS_VIEW) search.setLikeGlyph(null);
+  views.shuffle(sortView.value);
+}
+useActions([
+  {
+    id: 'sort.shuffle',
+    get title() {
+      return t('home.actions.shuffle');
+    },
+    get group() {
+      return t('palette.groups.view');
+    },
+    enabled: () => !quick.open,
+    run: shuffleList,
+  },
+]);
+let unregisterAgain: (() => void) | null = null;
+watch(
+  () =>
+    views.shuffledFor(sortView.value) && !(sortView.value === ALL_FONTS_VIEW && search.likeGlyph),
+  (shuffled) => {
+    unregisterAgain?.();
+    unregisterAgain = shuffled
+      ? commands.register({
+          id: 'sort.shuffleAgain',
+          get title() {
+            return t('home.actions.shuffleAgain');
+          },
+          get group() {
+            return t('palette.groups.view');
+          },
+          enabled: () => !quick.open,
+          run: shuffleList,
+        })
+      : null;
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => unregisterAgain?.());
 
 const settingsChord = chordOf(ACTIONS.settings)!;
 

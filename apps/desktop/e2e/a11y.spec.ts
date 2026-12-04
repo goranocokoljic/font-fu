@@ -513,6 +513,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await violations(page), 'Pangram, metric lines on').toEqual([]);
     });
 
+    test('the Sort menu, sorted and shuffled (E62.4)', async ({ page }) => {
+      await open(page);
+      await expect(page.getByRole('treeitem').first()).toBeVisible();
+      await inTheme(page);
+      const button = page.getByTestId('sort-button');
+      const menu = page.getByRole('menu', { name: 'Sort order' });
+      await button.click();
+      await expect(menu).toBeVisible();
+      expect(await violations(page), 'the menu, by name').toEqual([]);
+      await menu.getByRole('menuitemradio', { name: /^Shuffle/ }).click();
+      await expect(page.getByTestId('shuffle-again')).toBeVisible();
+      expect(await violations(page), 'shuffled').toEqual([]);
+      await button.click();
+      await expect(menu.getByText('A shuffled list has no direction.')).toBeVisible();
+      expect(await violations(page), 'the menu, shuffled').toEqual([]);
+    });
+
     test('the top line with filters on and Clear all (E61.2)', async ({ page }) => {
       await open(page);
       await expect(page.getByRole('treeitem').first()).toBeVisible();
