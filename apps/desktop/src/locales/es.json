@@ -927,34 +927,76 @@
   },
   "home": {
     "sort": {
-      "by": "Ordenado por {key}",
-      "byDescending": "Ordenado por {key}, descendente",
-      "change": "cambiar",
-      "changeLabel": "cambiar el orden",
       "menu": "Orden",
       "bestMatch": "Mejor coincidencia",
-      "descending": "Descendente",
-      "keys": {
-        "bestMatch": "mejor coincidencia",
-        "activation": "activación",
-        "name": "nombre",
-        "styleCount": "estilos",
-        "weightLine": "peso",
-        "weightRange": "peso",
-        "format": "formato",
-        "version": "versión",
-        "manufacturer": "fabricante",
-        "location": "ubicación",
-        "license": "licencia",
-        "added": "fecha de adición",
-        "tags": "etiquetas",
-        "rating": "valoración"
-      },
       "byLike": "Ordenado por",
       "like": "{glyph} como en {family}",
       "likeTail": "como en {family}",
       "likeHint": "Ordenado por lo cerca que está la letra de cada fuente de esta",
-      "removeLike": "Quitar el orden {name}"
+      "removeLike": "Quitar el orden {name}",
+      "label": "Ordenar",
+      "value": "{key}, {direction}",
+      "shuffle": "Aleatorio",
+      "shuffleHint": "un orden nuevo cada vez",
+      "shuffleAgain": "Volver a mezclar",
+      "likeness": "Parecido",
+      "noDirection": "Una lista aleatoria no tiene dirección.",
+      "directionLabel": "Dirección",
+      "groups": {
+        "font": "La fuente",
+        "maker": "Quién la hizo",
+        "library": "En tu biblioteca"
+      },
+      "direction": {
+        "name": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "styleCount": {
+          "asc": "Menos estilos primero",
+          "desc": "Más estilos primero"
+        },
+        "weight": {
+          "asc": "Menor peso primero",
+          "desc": "Mayor peso primero"
+        },
+        "format": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "version": {
+          "asc": "Más baja primero",
+          "desc": "Más alta primero"
+        },
+        "manufacturer": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "license": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "dateAdded": {
+          "asc": "Más antiguas primero",
+          "desc": "Más recientes primero"
+        },
+        "rating": {
+          "asc": "Peor valoradas primero",
+          "desc": "Mejor valoradas primero"
+        },
+        "tags": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "activation": {
+          "asc": "Inactivas primero",
+          "desc": "Activas primero"
+        },
+        "location": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        }
+      }
     },
     "allFonts": "Todas las fuentes",
     "selected": "{count} seleccionadas",
@@ -1056,7 +1098,9 @@
       "findSimilar": "Buscar fuentes parecidas",
       "openStudio": "Abrir la composición en Pairing Studio",
       "quickLook": "Vista rápida de la fuente seleccionada",
-      "openFamily": "Abrir la página de la familia"
+      "openFamily": "Abrir la página de la familia",
+      "shuffle": "Mezclar la lista",
+      "shuffleAgain": "Volver a mezclar"
     },
     "noMatchesTitle": "Ninguna fuente coincide",
     "noMatchesAction": "Borrar la búsqueda y los filtros",

@@ -2942,6 +2942,10 @@ function createMockCatalogs(
     },
     listCatalogFamilies: async (req) => {
       site(req.id);
+      // The shuffle seed of every list request is kept in `window.__fmMockCatalogShuffles`
+      // (`null` for the order by name), so the browser tests see what the Sort asks (E62.4).
+      const w = globalThis as { __fmMockCatalogShuffles?: (number | null)[] };
+      (w.__fmMockCatalogShuffles ??= []).push(req.shuffle ?? null);
       const query = (req.query ?? '').trim().toLowerCase();
       const families = enabled.has(req.id) ? (caches.get(req.id)?.families ?? []) : [];
       const found = families.filter((f) => f.name.toLowerCase().includes(query));

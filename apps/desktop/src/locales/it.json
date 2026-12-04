@@ -927,34 +927,76 @@
   },
   "home": {
     "sort": {
-      "by": "Ordinati per {key}",
-      "byDescending": "Ordinati per {key}, decrescente",
-      "change": "cambia",
-      "changeLabel": "cambia l’ordinamento",
       "menu": "Ordinamento",
       "bestMatch": "Più pertinenti",
-      "descending": "Decrescente",
-      "keys": {
-        "bestMatch": "pertinenza",
-        "activation": "attivazione",
-        "name": "nome",
-        "styleCount": "stili",
-        "weightLine": "peso",
-        "weightRange": "peso",
-        "format": "formato",
-        "version": "versione",
-        "manufacturer": "produttore",
-        "location": "posizione",
-        "license": "licenza",
-        "added": "data di aggiunta",
-        "tags": "tag",
-        "rating": "valutazione"
-      },
       "byLike": "Ordinati per",
       "like": "{glyph} simile a {family}",
       "likeTail": "simile a {family}",
       "likeHint": "Ordinati in base a quanto la lettera di ogni font è vicina a questa",
-      "removeLike": "Rimuovi l’ordinamento {name}"
+      "removeLike": "Rimuovi l’ordinamento {name}",
+      "label": "Ordina",
+      "value": "{key}, {direction}",
+      "shuffle": "Casuale",
+      "shuffleHint": "un ordine nuovo ogni volta",
+      "shuffleAgain": "Rimescola",
+      "likeness": "Somiglianza",
+      "noDirection": "Un elenco mescolato non ha direzione.",
+      "directionLabel": "Direzione",
+      "groups": {
+        "font": "Il font",
+        "maker": "Chi l’ha creato",
+        "library": "Nella tua libreria"
+      },
+      "direction": {
+        "name": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "styleCount": {
+          "asc": "Meno stili prima",
+          "desc": "Più stili prima"
+        },
+        "weight": {
+          "asc": "Peso minore prima",
+          "desc": "Peso maggiore prima"
+        },
+        "format": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "version": {
+          "asc": "Più bassa prima",
+          "desc": "Più alta prima"
+        },
+        "manufacturer": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "license": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "dateAdded": {
+          "asc": "Meno recenti prima",
+          "desc": "Più recenti prima"
+        },
+        "rating": {
+          "asc": "Voto più basso prima",
+          "desc": "Voto migliore prima"
+        },
+        "tags": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "activation": {
+          "asc": "Inattivi prima",
+          "desc": "Attivi prima"
+        },
+        "location": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        }
+      }
     },
     "allFonts": "Tutti i font",
     "selected": "{count} selezionati",
@@ -1056,7 +1098,9 @@
       "findSimilar": "Trova font simili",
       "openStudio": "Apri il layout in Pairing Studio",
       "quickLook": "Anteprima rapida del font selezionato",
-      "openFamily": "Apri la pagina della famiglia"
+      "openFamily": "Apri la pagina della famiglia",
+      "shuffle": "Mescola l’elenco",
+      "shuffleAgain": "Rimescola"
     },
     "noMatchesTitle": "Nessun font corrisponde",
     "noMatchesAction": "Cancella ricerca e filtri",

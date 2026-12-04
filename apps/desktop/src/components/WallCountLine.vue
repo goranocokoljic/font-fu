@@ -1,16 +1,16 @@
 <script setup lang="ts">
 // The line above the wall: how many families there are, which filters gave them, the one
-// selected row with its state (several: 'N selected' and how to select, E44.1), and how they are sorted, with a menu to change that. The API
-// does the sorting. With your own text past Basic Latin on the wall it says how many of the
+// selected row with its state (several: 'N selected' and how to select, E44.1), and at its end
+// the Sort button with its menu (E62.4, board 21): the key and direction, or Shuffle with
+// "Shuffle again". The API does the sorting. With your own text past Basic Latin on the wall it says how many of the
 // families render it completely (E43.1; the API checks the coverage), and the reading rows
 // add their body size and line height. A switch beside the count hides the families with
 // missing glyphs (E43.3): a filter remembered with the view, shown as a chip by the Filters.
-// A likeness sort (E49.9) reads 'Sorted by R like Inter': a chip with the reference glyph in its
-// own face, removable; removing it, or choosing a sort in the menu, ends it.
+// A likeness sort (E49.9) keeps its chip before the button, 'Sorted by R like Inter': the
+// reference glyph in its own face, removable; removing it, or choosing a sort in the menu, ends it.
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
-import { t, type MessageKey } from '../i18n';
-import { FmSlide } from '../motion';
-import { columnById, SORT_COLUMNS, type ColumnId } from '../list/columns';
+import { t } from '../i18n';
+import { SORT_GROUPS, type ColumnId } from '../list/columns';
 import { rowStateLabel, styleName } from '../list/rows';
 import { faceFamily, useFaceLoader } from '../preview/faceLoader';
 import { useActiveFilters } from '../search/activeFilters';
@@ -19,6 +19,7 @@ import { useFontListStore } from '../stores/fontList';
 import { usePreviewStore } from '../stores/preview';
 import { useSearchStore } from '../stores/search';
 import { useViewsStore } from '../stores/views';
+import SortMenu from './SortMenu.vue';
 import UiSwitch from './ui/UiSwitch.vue';
 import ErrorText from './ErrorText.vue';
 
@@ -113,60 +114,36 @@ onBeforeUnmount(() => {
 const likeGlyphStyle = computed(() =>
   like.value ? { fontFamily: `"${faceFamily(like.value.face)}", system-ui, sans-serif` } : {},
 );
-/** Removes the likeness sort; the chip goes, so the focus goes to the menu's button. */
+/** Removes the likeness sort; the chip goes, so the focus goes to the Sort button. */
 async function removeLike(): Promise<void> {
   search.setLikeGlyph(null);
   await nextTick();
-  button.value?.focus();
+  sortMenu.value?.focus();
 }
 
+const sortMenu = ref<InstanceType<typeof SortMenu> | null>(null);
 const sort = computed(() => views.tableFor(props.view).sort);
+const shuffled = computed(() => views.shuffledFor(props.view));
 const typing = computed(() => search.query.trim() !== '');
 /** The API's default: best match for a text search, else A to Z. */
-const column = computed<ColumnId | null>(
-  () => sort.value?.column ?? (typing.value ? null : 'name'),
+const current = computed<ColumnId | 'shuffle' | null>(() =>
+  shuffled.value ? 'shuffle' : (sort.value?.column ?? (typing.value ? null : 'name')),
 );
-const sortText = computed(() => {
-  const key = t(`home.sort.keys.${column.value ?? 'bestMatch'}` as MessageKey);
-  return t(sort.value?.descending ? 'home.sort.byDescending' : 'home.sort.by', { key });
-});
-/** A menu row stands for its API key: the table's Style column is the Weight row here. */
-const isCurrent = (id: ColumnId) =>
-  !like.value &&
-  column.value !== null &&
-  columnById(column.value).sortKey === columnById(id).sortKey;
 
-/** A sort chosen in the menu replaces a likeness sort. */
+/** A sort chosen in the menu replaces a likeness sort and Shuffle. */
 function choose(id: ColumnId | null): void {
   search.setLikeGlyph(null);
   views.setSort(props.view, id, id !== null && !!sort.value?.descending);
 }
+/** Shuffle, and "Shuffle again": a new seed each time; a likeness sort ends. */
+function shuffle(): void {
+  search.setLikeGlyph(null);
+  views.shuffle(props.view);
+}
 function setDescending(on: boolean): void {
-  views.setSort(props.view, column.value, on);
-}
-
-const open = ref(false);
-const button = ref<HTMLButtonElement | null>(null);
-const panel = ref<HTMLElement | null>(null);
-
-async function toggle(): Promise<void> {
-  open.value = !open.value;
-  if (!open.value) return;
-  await nextTick();
-  const inputs = panel.value;
-  (
-    inputs?.querySelector<HTMLElement>('input:checked') ??
-    inputs?.querySelector<HTMLElement>('input')
-  )?.focus();
-}
-function close(): void {
-  open.value = false;
-  button.value?.focus();
-}
-function onFocusOut(e: FocusEvent): void {
-  const next = e.relatedTarget as Node | null;
-  if (next && (panel.value?.contains(next) || button.value?.contains(next))) return;
-  open.value = false;
+  const c = current.value;
+  if (c === null || c === 'shuffle') return;
+  views.setSort(props.view, c, on);
 }
 </script>
 
@@ -211,7 +188,7 @@ function onFocusOut(e: FocusEvent): void {
       <span data-testid="selected-row-state">{{ rowStateLabel(selectedRow) }}</span>
     </p>
     <p v-if="rows" class="body" data-testid="body-size">{{ bodyText }}</p>
-    <div class="sort" @keydown.esc.stop="close">
+    <div class="sort">
       <template v-if="like">
         <span>{{ t('home.sort.byLike') + ' ' }}</span>
         <button
@@ -230,55 +207,19 @@ function onFocusOut(e: FocusEvent): void {
             <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" />
           </svg>
         </button>
+        {{ ' ' }}
       </template>
-      <span v-else>{{ sortText }}</span> ·
-      <button
-        ref="button"
-        type="button"
-        class="change"
-        :aria-label="t('home.sort.changeLabel')"
-        :aria-expanded="open"
-        :aria-controls="`${uid}-menu`"
-        @click="toggle"
-      >
-        {{ t('home.sort.change') }}
-      </button>
-      <!-- tabindex: in WebKit a click on a radio does not focus it; the focus stays in here. -->
-      <FmSlide from="bottom" distance="4px" speed="fast" reduced="fade">
-        <div
-          v-if="open"
-          :id="`${uid}-menu`"
-          ref="panel"
-          class="menu"
-          role="group"
-          tabindex="-1"
-          :aria-label="t('home.sort.menu')"
-          @focusout="onFocusOut"
-        >
-          <label v-if="typing">
-            <input
-              type="radio"
-              :name="uid"
-              :checked="!like && column === null"
-              @change="choose(null)"
-            />
-            {{ t('home.sort.bestMatch') }}
-          </label>
-          <label v-for="id in SORT_COLUMNS" :key="id">
-            <input type="radio" :name="uid" :checked="isCurrent(id)" @change="choose(id)" />
-            {{ columnById(id).label }}
-          </label>
-          <label class="direction">
-            <input
-              type="checkbox"
-              :checked="!!sort?.descending"
-              :disabled="column === null"
-              @change="setDescending(($event.target as HTMLInputElement).checked)"
-            />
-            {{ t('home.sort.descending') }}
-          </label>
-        </div>
-      </FmSlide>
+      <SortMenu
+        ref="sortMenu"
+        :groups="SORT_GROUPS"
+        :current="current"
+        :descending="!!sort?.descending"
+        :best-match="typing"
+        :like="!!like"
+        @choose="choose"
+        @shuffle="shuffle"
+        @direction="setDescending"
+      />
     </div>
   </div>
 </template>
@@ -348,21 +289,12 @@ function onFocusOut(e: FocusEvent): void {
   white-space: nowrap;
 }
 .sort {
-  position: relative;
+  display: flex;
   flex: none;
+  align-items: baseline;
+  gap: var(--fm-space-2);
+  margin-inline-start: auto;
   white-space: nowrap;
-}
-.change {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.change:hover {
-  color: var(--fm-fg);
 }
 /* The likeness sort's chip (E49.9): the reference glyph in its own face, an accent edge, as
    the glyph-trait chips have. */
@@ -390,32 +322,5 @@ function onFocusOut(e: FocusEvent): void {
   font-size: 1.15em;
   font-weight: 400;
   line-height: 1;
-}
-.menu {
-  position: absolute;
-  z-index: var(--fm-z-popover);
-  top: calc(100% + 4px);
-  inset-inline-end: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--fm-space-1);
-  min-width: 180px;
-  padding: var(--fm-space-2);
-  border: 1px solid var(--fm-border);
-  border-radius: var(--fm-radius-md);
-  outline: none;
-  background-color: var(--fm-surface-2);
-  box-shadow: var(--fm-shadow-2);
-  color: var(--fm-fg);
-}
-.menu label {
-  display: flex;
-  align-items: center;
-  gap: var(--fm-space-2);
-}
-.direction {
-  margin-top: var(--fm-space-1);
-  padding-top: var(--fm-space-2);
-  border-top: 1px solid var(--fm-border);
 }
 </style>

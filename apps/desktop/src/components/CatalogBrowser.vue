@@ -28,6 +28,7 @@ import CatalogFamilyItem from './CatalogFamilyItem.vue';
 import CatalogInstall from './CatalogInstall.vue';
 import PreviewControls from './PreviewControls.vue';
 import SearchBox from './SearchBox.vue';
+import SortMenu, { type SortGroup } from './SortMenu.vue';
 import UiButton from './ui/UiButton.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 import type { SegmentOption } from './ui/UiSegmentedControl.vue';
@@ -39,6 +40,12 @@ const props = withDefaults(defineProps<{ overscan?: number }>(), { overscan: 2 }
 const store = useCatalogsStore();
 const previews = usePreviewStore();
 const views = useViewsStore();
+/**
+ * A catalog's Sort (E62.4): the keys a catalog has, Name and Shuffle. Its core lists by name
+ * only, A to Z, so the menu has no direction pair.
+ */
+const CATALOG_SORT: readonly SortGroup[] = [{ heading: 'font', ids: ['name'] }];
+const catalogSort = computed(() => (views.shuffledFor(CATALOG_VIEW) ? 'shuffle' : 'name'));
 
 type CatalogMode = 'list' | 'grid' | 'waterfall';
 /** The library's modes a catalog cannot show, and why (E51.4: off, never hidden). */
@@ -233,6 +240,15 @@ function downloadClosed(): void {
             t('home.families', { count: store.total })
           }}</template>
         </p>
+        <SortMenu
+          v-if="catalog.enabled && store.listed"
+          class="catalog-sort"
+          :groups="CATALOG_SORT"
+          :current="catalogSort"
+          :directions="false"
+          @choose="views.setSort(CATALOG_VIEW, null)"
+          @shuffle="views.shuffle(CATALOG_VIEW)"
+        />
         <!-- The date gives way first: it shortens, the full text in its tooltip, so it never
              pushes a button out of the bar in a long language. -->
         <span class="refreshed" data-testid="catalog-refreshed" :title="refreshedLabel">{{
@@ -357,6 +373,11 @@ function downloadClosed(): void {
 }
 .count {
   flex: 0 1 auto;
+}
+/* The Sort button gives way with the date (the same shrink weight), its value shortened; the
+   count stays whole the longest. */
+.catalog-sort {
+  flex: 0 1000 auto;
 }
 /* The date gives way first (a far larger shrink weight); the count only once it is gone. */
 .refreshed {

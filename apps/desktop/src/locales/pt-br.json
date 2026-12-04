@@ -927,34 +927,76 @@
   },
   "home": {
     "sort": {
-      "by": "Ordenado por {key}",
-      "byDescending": "Ordenado por {key}, decrescente",
-      "change": "alterar",
-      "changeLabel": "alterar a ordem",
       "menu": "Ordem",
       "bestMatch": "Melhor correspondência",
-      "descending": "Decrescente",
-      "keys": {
-        "bestMatch": "melhor correspondência",
-        "activation": "ativação",
-        "name": "nome",
-        "styleCount": "estilos",
-        "weightLine": "peso",
-        "weightRange": "peso",
-        "format": "formato",
-        "version": "versão",
-        "manufacturer": "fabricante",
-        "location": "local",
-        "license": "licença",
-        "added": "data de inclusão",
-        "tags": "tags",
-        "rating": "avaliação"
-      },
       "byLike": "Ordenado por",
       "like": "{glyph} parecido com {family}",
       "likeTail": "parecido com {family}",
       "likeHint": "Ordenado pela semelhança da letra de cada fonte com esta",
-      "removeLike": "Remover a ordem {name}"
+      "removeLike": "Remover a ordem {name}",
+      "label": "Ordenar",
+      "value": "{key}, {direction}",
+      "shuffle": "Aleatório",
+      "shuffleHint": "uma ordem nova a cada vez",
+      "shuffleAgain": "Embaralhar de novo",
+      "likeness": "Semelhança",
+      "noDirection": "Uma lista embaralhada não tem direção.",
+      "directionLabel": "Direção",
+      "groups": {
+        "font": "A fonte",
+        "maker": "Quem fez",
+        "library": "Na sua biblioteca"
+      },
+      "direction": {
+        "name": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "styleCount": {
+          "asc": "Menos estilos primeiro",
+          "desc": "Mais estilos primeiro"
+        },
+        "weight": {
+          "asc": "Menor peso primeiro",
+          "desc": "Maior peso primeiro"
+        },
+        "format": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "version": {
+          "asc": "Mais baixa primeiro",
+          "desc": "Mais alta primeiro"
+        },
+        "manufacturer": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "license": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "dateAdded": {
+          "asc": "Mais antigas primeiro",
+          "desc": "Mais recentes primeiro"
+        },
+        "rating": {
+          "asc": "Pior avaliadas primeiro",
+          "desc": "Mais bem avaliadas primeiro"
+        },
+        "tags": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "activation": {
+          "asc": "Inativas primeiro",
+          "desc": "Ativas primeiro"
+        },
+        "location": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        }
+      }
     },
     "allFonts": "Todas as fontes",
     "selected": "{count} selecionadas",
@@ -1056,7 +1098,9 @@
       "findSimilar": "Encontrar fontes parecidas",
       "openStudio": "Abrir o layout no Pairing Studio",
       "quickLook": "Visualização rápida da fonte selecionada",
-      "openFamily": "Abrir a página da família"
+      "openFamily": "Abrir a página da família",
+      "shuffle": "Embaralhar a lista",
+      "shuffleAgain": "Embaralhar de novo"
     },
     "noMatchesTitle": "Nenhuma fonte corresponde",
     "noMatchesAction": "Limpar pesquisa e filtros",
