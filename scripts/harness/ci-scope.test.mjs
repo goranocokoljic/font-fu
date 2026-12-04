@@ -7,7 +7,7 @@ import { describe, test } from 'node:test';
 import { readFileSync } from 'node:fs';
 
 import { DEFAULT_CONFIG, withLight, standIns, HARNESS_LABELS, loadConfig } from './lib.mjs';
-import { isFrontendPath, ciScope, FULL_LABEL } from './ci-scope.mjs';
+import { isFrontendPath, ciScope, FULL_LABEL, proves, onlyLightSince, provingJobs } from './ci-scope.mjs';
 import { missingLabels } from './issue.mjs';
 import { matchCheck, verdictChecks } from './ci-wait.mjs';
 import { decide } from './merge-check.mjs';
@@ -57,6 +57,46 @@ describe('ci-scope: light, frontend, full', () => {
     assert.equal(ciScope(['apps/desktop/src/App.vue'], { labels: ['ci:full'] }), 'full');
     assert.equal(ciScope(['dev-docs/a.md'], { labels: ['bench', 'ci:full'] }), 'full');
     assert.equal(ciScope(['apps/desktop/src/App.vue'], { labels: ['bench'] }), 'frontend');
+  });
+
+  test('a commit proves a scope when the newest run of each of its jobs passed', () => {
+    const run = (name, conclusion, started_at = '2026-12-04T10:00:00Z') => ({ name, conclusion, started_at });
+    const green = [run('windows', 'success'), run('macos', 'success'), run('linux', 'success'), run('scope', 'success')];
+    assert.deepEqual(provingJobs('full'), ['windows', 'macos', 'linux']);
+    assert.equal(provingJobs('light'), null);
+    assert.equal(proves('full', green), true);
+    assert.equal(proves('linux', green), true);
+    assert.equal(proves('frontend', green), false, 'no frontend job ran');
+    assert.equal(proves('frontend', [run('frontend', 'success')]), true);
+    assert.equal(proves('full', green.filter((r) => r.name !== 'macos')), false, 'a job is missing');
+    assert.equal(proves('full', [...green.slice(1), run('windows', 'skipped')]), false, 'a skipped job proves nothing');
+    assert.equal(proves('full', [...green.slice(1), run('windows', 'cancelled')]), false);
+    assert.equal(proves('full', [...green, run('windows', 'failure', '2026-12-04T11:00:00Z')]), false, 'a later re-run failed');
+    assert.equal(proves('full', [run('windows', 'failure', '2026-12-04T09:00:00Z'), ...green]), true, 'a later re-run passed');
+    assert.equal(proves('light', [run('light', 'success')]), false, 'light is never inherited from');
+    assert.equal(proves('full', null), false);
+  });
+
+  test('only light files since the proved commit: ahead, complete, every name light', () => {
+    const cmp = (status, ...files) => ({ status, files });
+    const notes = { filename: 'dev-docs/harness/parking-lot.md' };
+    assert.equal(onlyLightSince(cmp('ahead', notes)), true);
+    assert.equal(onlyLightSince(cmp('ahead', notes, { filename: 'dev-docs/harness/kb/lessons/a.json' })), true);
+    assert.equal(onlyLightSince(cmp('ahead', notes, { filename: 'crates/fm-core/src/lib.rs' })), false, 'code came after');
+    assert.equal(onlyLightSince(cmp('ahead', { filename: 'dev-docs/a.md', previous_filename: 'docs/user/a.md' })), false, 'a rename out of a path that is not light');
+    assert.equal(onlyLightSince(cmp('diverged', notes)), false, 'a rebase or a force push');
+    assert.equal(onlyLightSince(cmp('behind', notes)), false);
+    assert.equal(onlyLightSince(cmp('ahead')), false, 'no file list');
+    assert.equal(onlyLightSince(cmp('ahead', ...Array.from({ length: 300 }, () => notes))), false, 'the API lists 300 files at most');
+    assert.equal(onlyLightSince(null), false);
+  });
+
+  test('ci.yml gives ci-scope the PR head and the right to read check runs; the manual names the case', () => {
+    const yml = read('../../.github/workflows/ci.yml');
+    assert.ok(yml.includes('PR_HEAD: ${{ github.event.pull_request.head.sha }}'));
+    const permissions = yml.slice(yml.indexOf('\npermissions:\n'), yml.indexOf('\nenv:\n'));
+    assert.ok(permissions.includes('  checks: read'));
+    assert.match(read('../../dev-docs/harness/go-harness.md'), /light files only since a commit of the PR that already passed/);
   });
 
   test('ci:full is a harness label; /fix-main puts it on its PR; the manual names it', () => {

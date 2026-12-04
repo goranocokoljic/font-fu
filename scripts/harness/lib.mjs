@@ -35,7 +35,7 @@ export const DEFAULT_CONFIG = {
     bench_check: 'bench / bench',
     bench_workflow: 'bench.yml',
     bench_artifact: 'bench-report',
-    timeout_min: 75,
+    timeout_min: 120,
     poll_sec: 30,
     retry_budget: 3,
   },
