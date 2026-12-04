@@ -1,6 +1,6 @@
 # Font Fu privacy policy
 
-Last changed: 3 December 2026
+Last changed: 4 December 2026
 
 Font Fu is a font manager that runs on your computer. This page says what it
 does with your data. The short answer: Font Fu collects no data about you.
@@ -57,7 +57,8 @@ privacy policies:
 
 - GitHub: <https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement>
 - Google Fonts: <https://developers.google.com/fonts/faq/privacy> and <https://policies.google.com/privacy>
-- Fontshare (Indian Type Foundry): <https://www.fontshare.com/privacy-policy>
+- Fontshare (Indian Type Foundry): we found no privacy policy on its site
+  (December 2026). About Fontshare: <https://www.fontshare.com/about>
 - Adobe Fonts: <https://www.adobe.com/privacy/policy.html>
 
 ## Programs on your computer that talk to Font Fu
