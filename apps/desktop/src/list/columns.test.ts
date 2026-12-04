@@ -3,6 +3,7 @@ import {
   ariaSort,
   COLUMNS,
   cycleSort,
+  directionKey,
   dateText,
   defaultTable,
   formatBadges,
@@ -11,6 +12,8 @@ import {
   moveColumn,
   normalizeTable,
   orderOf,
+  SORT_COLUMNS,
+  SORT_GROUPS,
   toggleColumn,
   visibleColumns,
   weightPosition,
@@ -176,5 +179,44 @@ describe('detail list columns', () => {
     expect(weightPosition(1)).toBe(0);
     expect(dateText('2026-10-01T23:30:00Z', 'en-US')).toBe('Oct 1, 2026');
     expect(dateText('not a date', 'en-US')).toBe('');
+  });
+});
+
+describe('Shuffle and the Sort menu (E62.4)', () => {
+  it('a shuffled table asks for the shuffle with its seed, and has no sort arrow', () => {
+    const t = { ...cycleSort(defaultTable(), 'version'), sort: null, shuffle: true };
+    expect(orderOf(t, 42)).toEqual({ by: 'shuffle', seed: 42 });
+    expect(ariaSort(t, 'version')).toBe('none');
+    expect(orderOf({ ...t, shuffle: false }, 42)).toBeNull();
+  });
+
+  it('a header click leaves Shuffle and sorts by its column', () => {
+    const t = { ...defaultTable(), shuffle: true };
+    const clicked = cycleSort(t, 'version');
+    expect(clicked.shuffle).toBe(false);
+    expect(orderOf(clicked, 42)).toEqual({ by: 'version', descending: false });
+    // A column that does not sort changes nothing, Shuffle included.
+    expect(cycleSort(t, 'notes')).toEqual(t);
+  });
+
+  it('keeps Shuffle over a restart as a view preference, without a sort', () => {
+    expect(normalizeTable({ shuffle: true, sort: { column: 'name' } })).toMatchObject({
+      shuffle: true,
+      sort: null,
+    });
+    expect(normalizeTable({ shuffle: 'yes' }).shuffle).toBe(false);
+    expect(defaultTable().shuffle).toBe(false);
+  });
+
+  it('puts every key of the menu in exactly one group', () => {
+    const grouped = SORT_GROUPS.flatMap((g) => g.ids);
+    expect([...grouped].sort()).toEqual([...SORT_COLUMNS].sort());
+    expect(new Set(grouped).size).toBe(grouped.length);
+  });
+
+  it('names the directions by the API key, so Style reads as Weight', () => {
+    expect(directionKey('name', false)).toBe('home.sort.direction.name.asc');
+    expect(directionKey('added', true)).toBe('home.sort.direction.dateAdded.desc');
+    expect(directionKey('weightLine', true)).toBe(directionKey('weightRange', true));
   });
 });

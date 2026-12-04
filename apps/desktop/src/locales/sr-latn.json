@@ -932,34 +932,76 @@
   },
   "home": {
     "sort": {
-      "by": "Redosled: {key}",
-      "byDescending": "Redosled: {key}, opadajuće",
-      "change": "promeni",
-      "changeLabel": "promeni redosled",
       "menu": "Redosled",
       "bestMatch": "Najbolje poklapanje",
-      "descending": "Opadajuće",
-      "keys": {
-        "bestMatch": "najbolje poklapanje",
-        "activation": "aktivacija",
-        "name": "naziv",
-        "styleCount": "broj stilova",
-        "weightLine": "debljina",
-        "weightRange": "debljina",
-        "format": "format",
-        "version": "verzija",
-        "manufacturer": "proizvođač",
-        "location": "lokacija",
-        "license": "licenca",
-        "added": "datum dodavanja",
-        "tags": "oznake",
-        "rating": "ocena"
-      },
       "byLike": "Redosled po sličnosti sa",
       "like": "{glyph} iz porodice {family}",
       "likeTail": "iz porodice {family}",
       "likeHint": "Redosled prema tome koliko je slovo svakog fonta blizu ovom",
-      "removeLike": "Ukloni redosled {name}"
+      "removeLike": "Ukloni redosled {name}",
+      "label": "Sortiraj",
+      "value": "{key}, {direction}",
+      "shuffle": "Nasumično",
+      "shuffleHint": "svaki put novi redosled",
+      "shuffleAgain": "Ponovo izmešaj",
+      "likeness": "Sličnost",
+      "noDirection": "Izmešana lista nema smer.",
+      "directionLabel": "Smer",
+      "groups": {
+        "font": "Font",
+        "maker": "Ko ga je napravio",
+        "library": "U tvojoj biblioteci"
+      },
+      "direction": {
+        "name": {
+          "asc": "Od A do Ž",
+          "desc": "Od Ž do A"
+        },
+        "styleCount": {
+          "asc": "Najmanje stilova prvo",
+          "desc": "Najviše stilova prvo"
+        },
+        "weight": {
+          "asc": "Najmanja debljina prvo",
+          "desc": "Najveća debljina prvo"
+        },
+        "format": {
+          "asc": "Od A do Ž",
+          "desc": "Od Ž do A"
+        },
+        "version": {
+          "asc": "Najniža prvo",
+          "desc": "Najviša prvo"
+        },
+        "manufacturer": {
+          "asc": "Od A do Ž",
+          "desc": "Od Ž do A"
+        },
+        "license": {
+          "asc": "Od A do Ž",
+          "desc": "Od Ž do A"
+        },
+        "dateAdded": {
+          "asc": "Najstariji prvo",
+          "desc": "Najnoviji prvo"
+        },
+        "rating": {
+          "asc": "Najslabije ocenjeni prvo",
+          "desc": "Najbolje ocenjeni prvo"
+        },
+        "tags": {
+          "asc": "Od A do Ž",
+          "desc": "Od Ž do A"
+        },
+        "activation": {
+          "asc": "Neaktivni prvo",
+          "desc": "Aktivni prvo"
+        },
+        "location": {
+          "asc": "Od A do Ž",
+          "desc": "Od Ž do A"
+        }
+      }
     },
     "allFonts": "Svi fontovi",
     "selected": "Izabrano: {count}",
@@ -1061,7 +1103,9 @@
       "findSimilar": "Pronađi slične fontove",
       "openStudio": "Otvori prelom u alatu Pairing Studio",
       "quickLook": "Brzi pregled izabranog fonta",
-      "openFamily": "Otvori stranicu porodice"
+      "openFamily": "Otvori stranicu porodice",
+      "shuffle": "Izmešaj listu",
+      "shuffleAgain": "Ponovo izmešaj"
     },
     "noMatchesTitle": "Nijedan font ne odgovara",
     "noMatchesAction": "Obriši pretragu i filtere",

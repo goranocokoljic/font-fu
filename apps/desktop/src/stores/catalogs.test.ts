@@ -172,6 +172,41 @@ describe('catalogs store: online catalogs (E22.2)', () => {
     expect(store.total).toBe(1);
   });
 
+  it('lists the open catalog shuffled by a seed, and by name again without (E62.4)', async () => {
+    const client = createMockClient();
+    const asked: (number | null | undefined)[] = [];
+    setClient({
+      ...client,
+      listCatalogFamilies: async (req) => {
+        asked.push(req.shuffle);
+        return client.listCatalogFamilies(req);
+      },
+    });
+    const store = useCatalogsStore();
+    await store.load();
+    await store.setEnabled('googleFonts', true);
+    store.show('googleFonts');
+    await flushPromises();
+    const byName = store.families.map((f) => f?.name);
+    expect(asked.at(-1)).toBeUndefined();
+    store.setShuffle(7);
+    await flushPromises();
+    expect(asked.at(-1)).toBe(7);
+    const shuffled = store.families.map((f) => f?.name);
+    expect([...shuffled].sort()).toEqual([...byName].sort());
+    // The same seed keeps the order through a search, and back.
+    store.setQuery('o');
+    await flushPromises();
+    expect(asked.at(-1)).toBe(7);
+    store.setQuery('');
+    await flushPromises();
+    expect(store.families.map((f) => f?.name)).toEqual(shuffled);
+    store.setShuffle(null);
+    await flushPromises();
+    expect(asked.at(-1)).toBeUndefined();
+    expect(store.families.map((f) => f?.name)).toEqual(byName);
+  });
+
   it('a failed refresh keeps the cached list and reads as offline', async () => {
     setClient(createMockClient({ catalog: 'offline' }));
     const store = useCatalogsStore();

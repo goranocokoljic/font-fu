@@ -717,3 +717,4 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E62.3 #806] docs/user/cli.md:30 — the `fm search` synopsis already lacks `--foundry` (E50.11).
 - [E62.6 #809] crates/fm-core/src/catalog.rs:802 — `place_fetched` (moved code) joins the catalog's file names to the folder; whether a `..` or absolute name is rejected before that point was not checked.
 - [E62.6 #809] crates/fm-core/src/api/install.rs:257 — this and resolve/cleanup.rs:753 hash a whole file inline like the new `hash_of` in update_family.rs; there is no shared helper.
+- [E62.4 #807] apps/desktop/src/styles/theme.css — in the dark theme --fm-surface and --fm-surface-2 are both #262628, so a popover's hover fill on surface gives no feedback.
