@@ -436,6 +436,7 @@ describe('the accent in the style sheets', () => {
     ['pressed tag', 'components/TagsSidebar.vue', ".chip[aria-pressed='true']"],
     ['toast action', 'components/ToastMessage.vue', '.action'],
     ['active segment', 'components/ui/UiSegmentedControl.vue', ".seg[aria-pressed='true']"],
+    ['chosen sort direction', 'components/SortMenu.vue', ".seg[aria-checked='true']"],
     ['active Compare mode', 'components/CompareSheet.vue', '.mode:has(input:checked)'],
   ])('%s fills with the accent and writes on-accent (%s)', (_, file, selector) => {
     const body = ruleOf(file, selector);

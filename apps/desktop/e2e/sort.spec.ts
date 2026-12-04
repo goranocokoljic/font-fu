@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { shuffleByName } from '../src/api/mockShuffle';
 
 // The Sort button and its menu, and Shuffle (E62.4, board 21): the button at the end of the
 // count line, the menu in groups, Shuffle with "Shuffle again", an order that stays until the
@@ -221,17 +222,38 @@ test('the Google Fonts view has the same button with Name and Shuffle', async ({
   await sort.click();
   const m = menu(page);
   await expect(m.getByRole('menuitemradio')).toHaveText([/^Shuffle/, 'Name']);
+  // The seed each list request carried (the mock keeps them; `null`: by name).
+  const seeds = () =>
+    page.evaluate(
+      () =>
+        (globalThis as { __fmMockCatalogShuffles?: (number | null)[] }).__fmMockCatalogShuffles ??
+        [],
+    );
+  const lastSeed = async () => (await seeds()).at(-1);
+  const names = () => rows.locator('[data-family-name]').allTextContents();
+  expect(await lastSeed()).toBeNull();
+
   await m.getByRole('menuitemradio', { name: /^Shuffle/ }).click();
   await expect(browser.getByTestId('sort-value')).toHaveText('Shuffle');
   await expect(browser.getByTestId('shuffle-again')).toBeVisible();
-  await expect(rows).toHaveCount(4);
-  const shuffled = await rows.locator('[data-family-name]').allTextContents();
-  expect([...shuffled].sort()).toEqual([...byName].sort());
+  // Choosing Shuffle asks the core with a seed, and the list is in that seed's order.
+  await expect.poll(lastSeed).toEqual(expect.any(Number));
+  const first = (await lastSeed()) as number;
+  await expect.poll(names).toEqual(shuffleByName(first, byName, (n) => n));
 
+  // Shuffle again asks with another seed, and the list follows it.
+  await browser.getByTestId('shuffle-again').click();
+  await expect.poll(lastSeed).not.toBe(first);
+  const second = (await lastSeed()) as number;
+  expect(second).toEqual(expect.any(Number));
+  await expect.poll(names).toEqual(shuffleByName(second, byName, (n) => n));
+
+  // Name asks by name again.
   await sort.click();
   await m.getByRole('menuitemradio', { name: 'Name' }).click();
   await expect(browser.getByTestId('sort-value')).toHaveText('Name, A to Z');
-  await expect.poll(() => rows.locator('[data-family-name]').allTextContents()).toEqual(byName);
+  await expect.poll(lastSeed).toBeNull();
+  await expect.poll(names).toEqual(byName);
 });
 
 // Review screenshots of board 21 at both review sizes (FM_SCREENS_DIR, as screens.spec).

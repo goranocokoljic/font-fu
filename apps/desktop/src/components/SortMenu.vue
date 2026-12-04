@@ -139,8 +139,11 @@ function onMenuKey(e: KeyboardEvent): void {
   else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') go(at - 1);
   else if (e.key === 'Home') go(0);
   else if (e.key === 'End') go(all.length - 1);
-  else if (e.key === 'Tab') close(false);
-  else if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  else if (e.key === 'Tab') {
+    // The layer ends <body>, so Tab from it would leave the page: it goes on from the button.
+    button.value?.focus();
+    close(false);
+  } else if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
     // A typed letter: the next entry whose label starts with it, after the focused one.
     const letter = e.key.toLocaleLowerCase();
     for (let step = 1; step <= all.length; step++) {
@@ -424,14 +427,16 @@ defineExpose({ focus: () => button.value?.focus() });
   font: inherit;
   cursor: pointer;
 }
+/* The chosen direction fills with the accent, as the segmented control's pressed segment does:
+   a fill only a shade off its track would not reach 3:1 (review E62.4 A11Y-2). */
 .seg[aria-checked='true'] {
-  background-color: var(--fm-bg);
-  box-shadow: var(--fm-shadow-1);
-  color: var(--fm-fg);
+  background-color: var(--fm-accent);
+  color: var(--fm-on-accent);
 }
+/* The ring stands outside the segment, never inside an accent fill. */
 .seg:focus-visible {
   outline: 2px solid var(--fm-accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 /* Shuffled (or best match): the pair is faded and off, as Preview options does (board 12). */
 .pair.off {

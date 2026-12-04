@@ -184,6 +184,17 @@ describe('the count line above the wall', () => {
     expect(document.activeElement).toBe(w.get('[data-testid="sort-button"]').element);
   });
 
+  it('Tab closes the menu and goes on from the button, not from the end of the page', async () => {
+    const { w } = await mountLine();
+    await openMenu(w);
+    expect(focused()).toBe('Name');
+    // The layer is teleported to the end of <body>: the focus must be back on the button
+    // before the browser moves it, so Tab continues from there.
+    await key('Tab');
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(w.get('[data-testid="sort-button"]').element);
+  });
+
   it('Enter on a key chooses it, ends Shuffle, and gives the focus back', async () => {
     const { w } = await mountLine();
     const views = useViewsStore();
