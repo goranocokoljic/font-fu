@@ -69,7 +69,7 @@ front. Nothing opens a file from there yet.
 
 | | Windows | macOS | Linux |
 |-|---------|-------|-------|
-| Lock | a named mutex and a hidden message window, in the logon session | the socket `/tmp/org_fontmanager_app_u<uid>_si.sock` (the identifier with `_`, then the user id) | the name `<identifier>.SingleInstance` on the session bus |
+| Lock | a named mutex and a hidden message window, in the logon session | the socket `/tmp/app_fontfu_desktop_u<uid>_si.sock` (the identifier with `_`, then the user id) | the name `<identifier>.SingleInstance` on the session bus |
 | Per user | yes: each logon session has its own names | yes: the lock name has the user's id (`fm_platform::single_instance`); the plugin's own name would be shared by every user | yes: each user has a session bus |
 | A second launch from the Dock or Finder | — | never starts: LaunchServices reopens the running copy | — |
 | A second launch from a terminal, a shortcut or the menu | hands over, exits | hands over, exits | hands over, exits |

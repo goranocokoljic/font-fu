@@ -274,7 +274,7 @@ impl Scratch {
         Self {
             dir,
             // D-Bus name elements may not start with a digit.
-            id: format!("org.fontmanager.test.si{label}p{pid}"),
+            id: format!("app.fontfu.test.si{label}p{pid}"),
             children: Vec::new(),
         }
     }

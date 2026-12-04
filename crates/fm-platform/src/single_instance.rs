@@ -49,13 +49,13 @@ fn user_id() -> Option<u32> {
 mod tests {
     use super::*;
 
-    const ID: &str = "org.fontmanager.app";
+    const ID: &str = "app.fontfu.desktop";
 
     #[test]
     fn macos_locks_per_user() {
         assert_eq!(
             lock_identifier_for(Os::MacOs, ID, Some(501)),
-            "org.fontmanager.app.u501"
+            "app.fontfu.desktop.u501"
         );
         assert_ne!(
             lock_identifier_for(Os::MacOs, ID, Some(501)),
