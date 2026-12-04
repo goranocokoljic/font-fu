@@ -239,7 +239,7 @@ fn refresh_through_http_from_a_local_server() {
     assert_eq!(server.hits(), 1);
 
     let page = catalogs
-        .families(CatalogId::GoogleFonts, "lato", Default::default())
+        .families(CatalogId::GoogleFonts, "lato", Default::default(), None)
         .expect("families");
     assert_eq!(page.total, 1);
     assert_lato(&page.items[0]);

@@ -709,3 +709,9 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E61.3 #790] apps/desktop/src/stores/search.ts:89 — `resultCount` falls back to the whole library when `hits` is null, also after a failed search with filters on, so the count line and the drawer foot then show the library count.
 - [E36.2 #204] apps/desktop/src/components/AdobeFontsNote.vue:54 — `@auxclick` also fires on a right click in Chromium, so a right click on the "Open Adobe Fonts" link opens the browser (the pattern is copied in AboutSettings.vue's privacy link).
 - [E36.2 #204] crates/fm-core/src/catalog/fontshare.rs:7 — Fontshare file URLs are scheme-relative (`//cdn.fontshare.com`) and built at run time, so the privacy host scan sees that host only through a comment; a bare host constant would not be checked.
+
+## 2026-12-04
+
+- [E62.3 #806] apps/desktop/src/stores/library.ts:111 — `setOrder` compares only `by` and `descending`, not `seed`, so a reshuffle with a new seed (the E62 Shuffle button story) would be skipped and the list not reload.
+- [E62.3 #806] apps/desktop/src/api/mock.ts:2054 — the TS mock's name tie-break compares UTF-16 code units while Rust compares UTF-8 bytes; pre-existing, visible under Shuffle only on a 32-bit rank collision.
+- [E62.3 #806] docs/user/cli.md:30 — the `fm search` synopsis already lacks `--foundry` (E50.11).

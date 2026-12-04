@@ -599,6 +599,7 @@ fn families_sort_by_rating_highest_first_unrated_last_ties_by_name() {
     let order = Some(FamilyOrder {
         by: FamilySortKey::Rating,
         descending: true,
+        seed: 0,
     });
     let searched: Vec<String> = index
         .search(&SearchRequest {

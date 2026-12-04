@@ -293,7 +293,7 @@ fn refresh_and_resolve_through_http_from_a_local_server() {
     assert!(dir.path().join("catalogs/fontshare.json").is_file());
 
     let page = catalogs
-        .families(CatalogId::Fontshare, "litera", Default::default())
+        .families(CatalogId::Fontshare, "litera", Default::default(), None)
         .expect("families");
     assert_eq!(page.total, 1);
     assert_literata(&page.items[0]);

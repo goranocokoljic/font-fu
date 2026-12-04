@@ -2336,6 +2336,11 @@ export type FamilyOrder = {
 	by: FamilySortKey,
 	/**  Largest (or Z, or newest) first. */
 	descending?: boolean,
+	/**
+	 *  The seed of [`FamilySortKey::Shuffle`] (E62.3); absent is 0, ignored
+	 *  by every other key.
+	 */
+	seed?: number,
 };
 
 /**  Family list order. */
@@ -2375,7 +2380,13 @@ export type FamilySortKey =
  *  The family's rating (E60.1): its highest-rated face. With
  *  `descending` the highest comes first; unrated families come last.
  */
-"rating";
+"rating" | 
+/**
+ *  A shuffled order (E62.3): by [`shuffle_rank`] of
+ *  [`FamilyOrder::seed`] and the family's id. The same seed gives the
+ *  same order on every page and call; `descending` has no effect.
+ */
+"shuffle";
 
 /**  One row of the family list. */
 export type FamilySummary = {
@@ -3864,6 +3875,12 @@ export type ListCatalogFamiliesRequest = {
 	query?: string,
 	/**  The window; `limit` is capped at 500. */
 	page?: Page,
+	/**
+	 *  Shuffle the families with this seed (E62.3), by
+	 *  [`shuffle_by_name`](crate::library::shuffle_by_name); absent keeps
+	 *  the order by name.
+	 */
+	shuffle?: number | null,
 };
 
 /**  One page of duplicate sets ([`LibraryService::list_duplicate_sets`]). */

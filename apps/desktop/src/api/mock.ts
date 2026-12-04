@@ -46,6 +46,7 @@ import {
 import { coded } from './errorKeys';
 import { mockPlanCleanup } from './mockCleanup';
 import { withFailNext } from './mockFail';
+import { shuffleByName, shuffleRank } from './mockShuffle';
 import {
   applyDraftUpdate,
   overviewFromPlan,
@@ -1989,7 +1990,7 @@ function compareNatural(a: string, b: string): number {
 }
 
 /** The value a row has for `by`; `null` when it has none. Mirrors `FamilyOrder` in fm-api. */
-function sortValue(f: FamilySummary, by: FamilySortKey): string | number | null {
+function sortValue(f: FamilySummary, by: FamilySortKey, seed = 0): string | number | null {
   const text = (s: string | null | undefined) => (s?.trim() ? s.trim().toLowerCase() : null);
   switch (by) {
     case 'activation':
@@ -2025,12 +2026,16 @@ function sortValue(f: FamilySummary, by: FamilySortKey): string | number | null 
         : null;
     case 'rating':
       return f.rating ?? null;
+    case 'shuffle':
+      return shuffleRank(seed, String(f.id));
   }
 }
 
 /** Sorts like `FamilyOrder::sort`: missing values last, ties by name, then id. */
-function sortFamilies(rows: FamilySummary[], order: FamilyOrder): FamilySummary[] {
-  const keyed = rows.map((row) => ({ row, value: sortValue(row, order.by) }));
+export function sortFamilies(rows: FamilySummary[], order: FamilyOrder): FamilySummary[] {
+  const keyed = rows.map((row) => ({ row, value: sortValue(row, order.by, order.seed ?? 0) }));
+  // `descending` has no effect on a shuffled order (E62.3).
+  const direction = order.descending && order.by !== 'shuffle' ? -1 : 1;
   const cmp = (x: string | number, y: string | number) =>
     order.by === 'version'
       ? compareNatural(String(x), String(y))
@@ -2045,7 +2050,7 @@ function sortFamilies(rows: FamilySummary[], order: FamilyOrder): FamilySummary[
     const byValue =
       a.value === null || b.value === null
         ? Number(a.value === null) - Number(b.value === null)
-        : cmp(a.value, b.value) * (order.descending ? -1 : 1);
+        : cmp(a.value, b.value) * direction;
     const an = a.row.name.toLowerCase();
     const bn = b.row.name.toLowerCase();
     return byValue || (an < bn ? -1 : an > bn ? 1 : 0) || a.row.id - b.row.id;
@@ -2939,7 +2944,11 @@ function createMockCatalogs(
       site(req.id);
       const query = (req.query ?? '').trim().toLowerCase();
       const families = enabled.has(req.id) ? (caches.get(req.id)?.families ?? []) : [];
-      const hits = families.filter((f) => f.name.toLowerCase().includes(query));
+      const found = families.filter((f) => f.name.toLowerCase().includes(query));
+      const hits =
+        req.shuffle === undefined || req.shuffle === null
+          ? found
+          : shuffleByName(req.shuffle, found, (f) => f.name);
       const offset = req.page?.offset ?? 0;
       const limit = Math.min(req.page?.limit ?? 100, 500);
       return { items: structuredClone(hits.slice(offset, offset + limit)), total: hits.length };

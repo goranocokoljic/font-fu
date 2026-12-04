@@ -2366,7 +2366,9 @@ impl CatalogService for CoreApi {
         &self,
         req: ListCatalogFamiliesRequest,
     ) -> ApiResult<Paged<CatalogFamily>> {
-        Ok(self.catalogs()?.families(req.id, &req.query, req.page)?)
+        Ok(self
+            .catalogs()?
+            .families(req.id, &req.query, req.page, req.shuffle)?)
     }
 
     /// Each family judged against its preview file as `sample_texts` judges

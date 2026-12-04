@@ -94,7 +94,9 @@ fn catalogs_are_off_by_default_and_refused_while_off() {
     assert_eq!(e.code(), ErrorCode::Conflict);
     let e = c.resolve_files(GOOGLE, "Lato").expect_err("off");
     assert_eq!(e.code(), ErrorCode::Conflict);
-    let page = c.families(GOOGLE, "", Page::default()).expect("families");
+    let page = c
+        .families(GOOGLE, "", Page::default(), None)
+        .expect("families");
     assert_eq!(page.total, 0);
     assert_eq!(fetcher.calls(), 0, "nothing fetched while off");
     assert!(!dir.path().join(CATALOGS_DIR).exists(), "nothing written");
@@ -107,7 +109,7 @@ fn only_refresh_fetches() {
     let c = catalogs(&dir, &fetcher);
     c.set_enabled(GOOGLE, true).expect("on");
     c.list().expect("list");
-    c.families(GOOGLE, "lato", Page::default())
+    c.families(GOOGLE, "lato", Page::default(), None)
         .expect("families");
     assert_eq!(fetcher.calls(), 0);
     c.refresh(GOOGLE).expect_err("offline");
@@ -138,7 +140,9 @@ fn a_refresh_is_cached_with_its_time_and_read_after_a_restart() {
     let catalog = &c.list().expect("list")[0];
     assert!(catalog.enabled, "on/off survives the restart");
     assert_eq!(catalog.refreshed_at.as_deref(), Some(at.as_str()));
-    let page = c.families(GOOGLE, "", Page::default()).expect("families");
+    let page = c
+        .families(GOOGLE, "", Page::default(), None)
+        .expect("families");
     assert_eq!(
         names(&page),
         [
@@ -196,7 +200,7 @@ fn a_failed_or_malformed_refresh_leaves_the_cache_untouched() {
         assert_eq!(fs::read(&file).expect("cache"), bytes, "file untouched");
         assert_eq!(c.list().expect("list"), before, "state untouched");
         assert_eq!(
-            c.families(GOOGLE, "", Page::default())
+            c.families(GOOGLE, "", Page::default(), None)
                 .expect("families")
                 .total,
             5
@@ -217,7 +221,7 @@ fn turning_a_catalog_off_hides_its_families_and_keeps_the_cache() {
     assert!(!off.enabled);
     assert_eq!(off.family_count, 5, "cache kept");
     assert_eq!(
-        c.families(GOOGLE, "", Page::default())
+        c.families(GOOGLE, "", Page::default(), None)
             .expect("families")
             .total,
         0
@@ -228,7 +232,7 @@ fn turning_a_catalog_off_hides_its_families_and_keeps_the_cache() {
     );
     c.set_enabled(GOOGLE, true).expect("on");
     assert_eq!(
-        c.families(GOOGLE, "", Page::default())
+        c.families(GOOGLE, "", Page::default(), None)
             .expect("families")
             .total,
         5
@@ -241,7 +245,7 @@ fn families_are_found_by_name_and_paged() {
     let dir = TempDir::new("catalog-query");
     let (c, _) = refreshed(&dir);
     let page = |query: &str, offset, limit| {
-        c.families(GOOGLE, query, Page { offset, limit })
+        c.families(GOOGLE, query, Page { offset, limit }, None)
             .expect("families")
     };
     assert_eq!(names(&page("  SANS ", 0, 10)), ["Noto Sans JP"]);
@@ -281,6 +285,7 @@ fn a_page_is_capped_at_500_families() {
                 offset: 0,
                 limit: 10_000,
             },
+            None,
         )
         .expect("families");
     assert_eq!(page.total, 600);
@@ -297,13 +302,13 @@ fn a_damaged_cache_asks_for_a_refresh_and_a_refresh_repairs_it() {
     let fetcher = Scripted::answering(Ok(index_fixture()));
     let c = catalogs(&dir, &fetcher);
     let e = c
-        .families(GOOGLE, "", Page::default())
+        .families(GOOGLE, "", Page::default(), None)
         .expect_err("damaged");
     assert_eq!(e.code(), ErrorCode::Io);
     assert!(e.message().contains("Refresh the catalog"), "{e}");
     c.refresh(GOOGLE).expect("refresh");
     assert_eq!(
-        c.families(GOOGLE, "", Page::default())
+        c.families(GOOGLE, "", Page::default(), None)
             .expect("families")
             .total,
         5
@@ -1243,4 +1248,47 @@ fn any_enabled_follows_the_switches_and_reads_no_cache() {
     c.set_enabled(GOOGLE, false).expect("off");
     assert!(!c.any_enabled());
     assert_eq!(fetcher.calls(), 0, "no network request");
+}
+
+/// E62.3: a catalog's families stay by name by default and are shuffled by
+/// the shared function with a seed; a query narrows without reordering.
+#[test]
+fn families_are_by_name_or_shuffled_by_a_seed() {
+    let dir = TempDir::new("catalog-shuffle");
+    let (c, _fetcher) = refreshed(&dir);
+    let names = |query: &str, shuffle: Option<u32>| -> Vec<String> {
+        c.families(GOOGLE, query, Page::default(), shuffle)
+            .expect("families")
+            .items
+            .into_iter()
+            .map(|f| f.name)
+            .collect()
+    };
+    let by_name = names("", None);
+    assert_eq!(by_name.len(), 5);
+    let mut sorted = by_name.clone();
+    sorted.sort();
+    assert_eq!(by_name, sorted, "by name when not shuffled");
+
+    let mut expected = by_name.clone();
+    fm_api::library::shuffle_by_name(3, &mut expected, |n| n);
+    let shuffled = names("", Some(3));
+    assert_eq!(shuffled, expected);
+    assert_eq!(
+        names("", Some(3)),
+        shuffled,
+        "the same seed, the same order"
+    );
+    assert!(
+        (0..8).any(|seed| names("", Some(seed)) != shuffled),
+        "another seed, another order"
+    );
+
+    let narrowed = names("o", Some(3));
+    let kept: Vec<String> = shuffled
+        .iter()
+        .filter(|n| n.to_lowercase().contains('o'))
+        .cloned()
+        .collect();
+    assert_eq!(narrowed, kept);
 }

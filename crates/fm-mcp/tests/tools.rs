@@ -877,3 +877,62 @@ async fn the_duplicates_tools_list_compare_and_plan_but_never_apply() {
     assert!(tools.iter().all(|t| !t.name.contains("apply")));
     client.close().await;
 }
+
+/// E62.3: `search_fonts` takes `sort: "shuffle"` and a `seed`, and answers
+/// the API's shuffled order for that seed.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_fonts_shuffles_by_the_seed() {
+    use fm_api::library::{FamilyOrder, FamilySortKey};
+    use fm_api::search::SearchRequest;
+    let (api, client) = mock(Arc::new(AllowAll)).await;
+    let ids = |found: &Value| -> Vec<u64> {
+        found["families"]
+            .as_array()
+            .expect("families")
+            .iter()
+            .map(|h| h["family"]["id"].as_u64().expect("id"))
+            .collect()
+    };
+    let direct: Vec<u64> = api
+        .search(SearchRequest {
+            order: Some(FamilyOrder {
+                by: FamilySortKey::Shuffle,
+                descending: false,
+                seed: 7,
+            }),
+            page: Page {
+                offset: 0,
+                limit: 100,
+            },
+            ..SearchRequest::default()
+        })
+        .expect("search")
+        .families
+        .iter()
+        .map(|h| u64::from(h.family.id.0))
+        .collect();
+    assert!(direct.len() > 2, "enough families to shuffle");
+
+    let found = client
+        .ok(
+            "search_fonts",
+            json!({ "sort": "shuffle", "seed": 7, "limit": 100 }),
+        )
+        .await;
+    assert_eq!(ids(&found), direct, "{found}");
+    let again = client
+        .ok(
+            "search_fonts",
+            json!({ "sort": "shuffle", "seed": 7, "limit": 100 }),
+        )
+        .await;
+    assert_eq!(ids(&again), direct, "the same seed, the same order");
+    let other = client
+        .ok(
+            "search_fonts",
+            json!({ "sort": "shuffle", "seed": 8, "limit": 100 }),
+        )
+        .await;
+    assert_ne!(ids(&other), direct, "another seed, another order");
+    client.close().await;
+}

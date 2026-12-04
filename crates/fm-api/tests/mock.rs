@@ -1842,7 +1842,11 @@ fn family_rows_without_the_newer_fields_still_read() {
 
 fn names_in(api: &Arc<dyn Api>, by: FamilySortKey, descending: bool) -> Vec<String> {
     let page = api.list_families(ListFamiliesRequest {
-        order: Some(FamilyOrder { by, descending }),
+        order: Some(FamilyOrder {
+            by,
+            descending,
+            seed: 0,
+        }),
         ..Default::default()
     });
     page.map(|p| p.items.into_iter().map(|f| f.name).collect())
@@ -1910,6 +1914,7 @@ fn families_sort_by_any_detail_list_column() {
             order: Some(FamilyOrder {
                 by: FamilySortKey::Name,
                 descending: false,
+                seed: 0,
             }),
             ..Default::default()
         })
@@ -3669,6 +3674,7 @@ fn catalogs_are_off_until_turned_on_and_list_from_the_refreshed_cache() {
             id,
             query: query.into(),
             page: Page::default(),
+            shuffle: None,
         })
         .expect("families")
     };
@@ -4859,6 +4865,7 @@ fn a_family_rating_rates_its_faces_sorts_and_is_announced() {
     let order = Some(FamilyOrder {
         by: FamilySortKey::Rating,
         descending: true,
+        seed: 0,
     });
     let sorted = families(order);
     assert_eq!(sorted[0], ("Inter".to_owned(), Some(5)));
