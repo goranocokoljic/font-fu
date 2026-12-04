@@ -111,7 +111,7 @@ fn the_name_is_free_again_after_the_listener_drops() {
 /// E29.4 criterion 3: a client of an app that quit (or never ran) gets a
 /// plain "not running" error at once, not a wait.
 #[test]
-fn connecting_where_nothing_listens_says_font_manager_is_not_running() {
+fn connecting_where_nothing_listens_says_font_fu_is_not_running() {
     let never = Scratch::new();
     let quit = Scratch::new();
     drop(IpcListener::bind(&quit.name).expect("bind"));

@@ -15,6 +15,7 @@ use fm_api::catalog::{
     CatalogSampleText, CatalogSampleTextRequest, CatalogService, CatalogUpdate,
     CheckUpdatesRequest, DownloadFamilyRequest, DownloadFamilyResponse, InstallFamilyRequest,
     InstallFamilyResponse, ListCatalogFamiliesRequest, SetCatalogEnabledRequest,
+    UpdateCatalogFamilyRequest, UpdateCatalogFamilyResponse,
 };
 use fm_api::common::{Page, Paged};
 use fm_api::comparison::{
@@ -860,6 +861,16 @@ async fn check_updates(
     req: CheckUpdatesRequest,
 ) -> ApiResult<Vec<CatalogUpdate>> {
     call(&state, move |api| api.check_updates(req)).await
+}
+
+/// Updates a downloaded family to its catalog's newer version, or with
+/// `dryRun` says what it would do (E62.6).
+#[tauri::command]
+async fn update_catalog_family(
+    state: State<'_, AppState>,
+    req: UpdateCatalogFamilyRequest,
+) -> ApiResult<UpdateCatalogFamilyResponse> {
+    call(&state, move |api| api.update_catalog_family(req)).await
 }
 
 /// Every saved comparison, by name (E13.2).
@@ -2045,6 +2056,7 @@ where
             install_family,
             list_catalog_downloads,
             check_updates,
+            update_catalog_family,
             render_preview,
             activate,
             deactivate,

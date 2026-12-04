@@ -22,10 +22,10 @@ own folders on your computer:
 
 | Folder | Windows | macOS | Linux |
 |--------|---------|-------|-------|
-| Settings | `%APPDATA%\FontManager` | `~/Library/Application Support/org.fontmanager.app` | `~/.config/font-manager` |
-| Index and data | `%LOCALAPPDATA%\FontManager\data` | `~/Library/Application Support/org.fontmanager.app` | `~/.local/share/font-manager` |
-| Cache | `%LOCALAPPDATA%\FontManager\cache` | `~/Library/Caches/org.fontmanager.app` | `~/.cache/font-manager` |
-| Logs and crash logs | `%LOCALAPPDATA%\FontManager\logs` | `~/Library/Logs/org.fontmanager.app` | `~/.local/state/font-manager/logs` |
+| Settings | `%APPDATA%\FontFu` | `~/Library/Application Support/app.fontfu.desktop` | `~/.config/fontfu` |
+| Index and data | `%LOCALAPPDATA%\FontFu\data` | `~/Library/Application Support/app.fontfu.desktop` | `~/.local/share/fontfu` |
+| Cache | `%LOCALAPPDATA%\FontFu\cache` | `~/Library/Caches/app.fontfu.desktop` | `~/.cache/fontfu` |
+| Logs and crash logs | `%LOCALAPPDATA%\FontFu\logs` | `~/Library/Logs/app.fontfu.desktop` | `~/.local/state/fontfu/logs` |
 
 On Linux, the `XDG_*_HOME` variables move these folders when you set them.
 A crash log is a file named `crash-<time>.log` in the logs folder. Font Fu keeps

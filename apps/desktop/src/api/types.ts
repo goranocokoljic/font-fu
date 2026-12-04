@@ -1984,6 +1984,19 @@ activated: FaceId[];
 /**  Now inactive. */
 deactivated: FaceId[] } | 
 /**
+ *  A downloaded catalog family was updated to a newer version (E62.6):
+ *  its provenance records the version, so the update check no longer
+ *  reports it. The faces come and go with the rescan's
+ *  `LibraryChanged`.
+ */
+{ type: "catalogFamilyUpdated"; 
+/**  The catalog. */
+catalog: CatalogId; 
+/**  The family. */
+family: string; 
+/**  The version it has now. */
+version?: string | null } | 
+/**
  *  An AI assistant (an MCP client) wants to run a tool that needs the
  *  user's Allow (E27.6); the call waits for
  *  `SettingsService::answer_mcp_confirmation` or the timeout.
@@ -3755,6 +3768,29 @@ export type LayoutVersion = {
 	/**  Why that content cannot be used; none when it can. */
 	broken?: string | null,
 };
+
+/**  A file an update left where it is. */
+export type LeftFile = {
+	/**  Where it is. */
+	path: string,
+	/**  Why it was left. */
+	reason: LeftReason,
+};
+
+/**  Why an update left a file of the family's folder where it is. */
+export type LeftReason = 
+/**
+ *  The download did not write it: the user put it there, or another
+ *  app did.
+ */
+"notDownloaded" | 
+/**  The download wrote it, but its bytes changed since. */
+"changed" | 
+/**
+ *  The download wrote it, and the user moved it out of the family's
+ *  folder.
+ */
+"moved";
 
 /**  The sets of one level and what a cleanup would do with them. */
 export type LevelSummary = {
@@ -5816,6 +5852,76 @@ export type UntagFacesRequest = {
 	tags: TagId[],
 };
 
+/**
+ *  Updates a downloaded family to the newer version its catalog has (E62.6,
+ *  ADR 0014): what [`CatalogService::check_updates`] reports as
+ *  [`CatalogUpdateStatus::UpdateAvailable`]. Runs only when the user asks.
+ */
+export type UpdateCatalogFamilyRequest = {
+	/**  The catalog. */
+	id: CatalogId,
+	/**  The family's name, as its download recorded it. */
+	family: string,
+	/**
+	 *  Only say what the update would do: which files go to the trash,
+	 *  which are left alone and how many faces are active. Nothing is
+	 *  fetched and nothing changes.
+	 */
+	dryRun?: boolean,
+};
+
+/**
+ *  What an update did, or with [`UpdateCatalogFamilyRequest::dry_run`]
+ *  would do.
+ */
+export type UpdateCatalogFamilyResponse = {
+	/**  The catalog. */
+	catalog: CatalogId,
+	/**  The family. */
+	family: string,
+	/**  The version recorded at the download being replaced. */
+	fromVersion?: string | null,
+	/**  The version the catalog has now. */
+	toVersion?: string | null,
+	/**
+	 *  The files moved to the OS trash (a dry run: the files that would
+	 *  be), by path.
+	 */
+	trashed: string[],
+	/**  The files of the family left where they are, and why. */
+	left: LeftFile[],
+	/**
+	 *  How many of the family's faces were active (a dry run: are); they
+	 *  are deactivated before the files move and activated again from the
+	 *  new files, each in its mode.
+	 */
+	active: number,
+	/**  Whether this was a dry run. */
+	dryRun?: boolean,
+	/**  The provenance recorded for the new files; `None` in a dry run. */
+	download?: CatalogDownload | null,
+	/**  The faces of the new files, by id. */
+	faces?: FaceId[],
+	/**  What activating the new faces again did. */
+	outcomes?: ActivationOutcome[],
+	/**
+	 *  The styles the old files had and the new ones do not, by name
+	 *  (`Lato Hairline Italic`); what the user gave them stays on the old
+	 *  faces in the trash.
+	 */
+	missingStyles?: string[],
+	/**
+	 *  New files not written because a file left in the folder has the
+	 *  name; it is never replaced.
+	 */
+	skipped?: string[],
+	/**
+	 *  Why the update stopped after some new files were written (a file
+	 *  that could not be saved); `None` when it finished.
+	 */
+	error?: ApiError | null,
+};
+
 /**  What a check for updates found. */
 export type UpdateCheck = {
 	/**  The version running now. */
@@ -6339,6 +6445,11 @@ export const ERROR_KEYS = {
 	"catalog.badFile": { code: "io", message: "The catalog sent a file Font Fu cannot read.", params: [], sample: {  } },
 	"catalog.cacheNotSaved": { code: "io", message: "The catalog cache could not be saved.", params: [], sample: {  } },
 	"catalog.familyNotFound": { code: "notFound", message: "The {catalog} family \"{family}\" was not found.", params: ["catalog", "family"], sample: { "catalog": "Fontshare", "family": "Satoshi" } },
+	"catalog.notDownloaded": { code: "notFound", message: "{family} was never downloaded from {catalog}.", params: ["family", "catalog"], sample: { "family": "Lato", "catalog": "Google Fonts" } },
+	"catalog.noUpdate": { code: "conflict", message: "{catalog} has no newer version of {family}. Check for updates first.", params: ["catalog", "family"], sample: { "catalog": "Google Fonts", "family": "Lato" } },
+	"catalog.updateNotTrashed": { code: "io", message: "{family} was not updated: {file} could not be moved to the trash. Nothing was changed. {reason}", params: ["family", "file", "reason"], sample: { "family": "Lato", "file": "Lato-Bold.ttf", "reason": "The file is open in another app." } },
+	"catalog.updateNotDeactivated": { code: "io", message: "{family} was not updated: {font} could not be deactivated. Nothing was changed. {reason}", params: ["family", "font", "reason"], sample: { "family": "Lato", "font": "Lato Bold", "reason": "The system refused the change." } },
+	"catalog.updateNotSaved": { code: "io", message: "{family} was not updated: the new files could not be saved. The old files were put back. {reason}", params: ["family", "reason"], sample: { "family": "Lato", "reason": "The disk is full." } },
 	"endpoint.fileNotRemoved": { code: "io", message: "The local API file could not be removed.", params: [], sample: {  } },
 	"endpoint.tokenNotSaved": { code: "io", message: "The local API token could not be saved.", params: [], sample: {  } },
 	"endpoint.fileNotWritten": { code: "io", message: "The local API file could not be written.", params: [], sample: {  } },

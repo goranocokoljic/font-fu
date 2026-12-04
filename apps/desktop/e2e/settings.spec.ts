@@ -35,7 +35,7 @@ test('Ctrl/Cmd+, opens Settings with its ten sections; Escape closes it', async 
     '60',
   );
   await expect(
-    page.getByRole('button', { name: /^Copy path of the logs folder: .*font-manager\/logs$/ }),
+    page.getByRole('button', { name: /^Copy path of the logs folder: .*fontfu\/logs$/ }),
   ).toBeVisible();
 
   await page.keyboard.press('Escape');

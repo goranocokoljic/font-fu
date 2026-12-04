@@ -209,6 +209,7 @@ service!(CatalogService {
     install_family(req: InstallFamilyRequest) -> InstallFamilyResponse;
     list_catalog_downloads() -> Vec<CatalogDownload>;
     check_updates(req: CheckUpdatesRequest) -> Vec<CatalogUpdate>;
+    update_catalog_family(req: UpdateCatalogFamilyRequest) -> UpdateCatalogFamilyResponse;
 });
 
 /// Not through the macro: a token this client regenerates replaces its own,

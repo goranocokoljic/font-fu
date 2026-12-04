@@ -77,13 +77,13 @@ export function endpointFilePath(
   switch (platform) {
     case 'win32': {
       const local = env.LOCALAPPDATA ?? `${home}\\AppData\\Local`;
-      return `${local}\\FontManager\\data\\endpoint.json`;
+      return `${local}\\FontFu\\data\\endpoint.json`;
     }
     case 'darwin':
-      return `${home}/Library/Application Support/org.fontmanager.app/endpoint.json`;
+      return `${home}/Library/Application Support/app.fontfu.desktop/endpoint.json`;
     default: {
       const data = env.XDG_DATA_HOME?.startsWith('/') ? env.XDG_DATA_HOME : `${home}/.local/share`;
-      return `${data}/font-manager/endpoint.json`;
+      return `${data}/fontfu/endpoint.json`;
     }
   }
 }

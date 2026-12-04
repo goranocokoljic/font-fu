@@ -186,8 +186,8 @@ Font Fu adds itself to the apps that your system starts at login:
 | System | The login entry |
 |--------|-----------------|
 | Windows | A value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
-| macOS | A login item, `~/Library/LaunchAgents/org.fontmanager.app.autostart.plist` |
-| Linux | `~/.config/autostart/org.fontmanager.app.desktop` (or under `$XDG_CONFIG_HOME`) |
+| macOS | A login item, `~/Library/LaunchAgents/app.fontfu.desktop.autostart.plist` |
+| Linux | `~/.config/autostart/app.fontfu.desktop.desktop` (or under `$XDG_CONFIG_HOME`) |
 
 Turn the switch off to remove the entry. Font Fu removes only an entry that it
 wrote. If you wrote a file with the same name yourself, Font Fu does not change

@@ -27,6 +27,7 @@ import ActivationDot from './ActivationDot.vue';
 import MissingGlyphs from './MissingGlyphs.vue';
 import SpecimenText from './SpecimenText';
 import UiBadge from './ui/UiBadge.vue';
+import UiButton from './ui/UiButton.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 
 const props = withDefaults(
@@ -150,6 +151,15 @@ const arcStyle = computed(() => {
           })
         "
         >{{ t('catalogs.updates.badge') }}</UiBadge
+      >
+      <!-- E62.6: the update itself, beside its mark; the dialog says what goes to the trash. -->
+      <UiButton
+        v-if="update"
+        data-testid="update-family"
+        :aria-label="t('catalogs.updates.updateLabel', { family: family.name })"
+        :disabled="catalogs.updateRun !== null"
+        @click.stop="catalogs.askUpdate([update])"
+        >{{ t('catalogs.updates.update') }}</UiButton
       >
       <UiBadge
         v-if="fallback"

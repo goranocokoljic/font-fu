@@ -146,7 +146,7 @@ describe('findInstallers', () => {
   });
 
   test('finds the .dmg on macOS and the AppImage on Linux', () => {
-    const root = bundle(['dmg/Font Fu_0.1.0_aarch64.dmg', 'appimage/font-manager_0.1.0_amd64.AppImage']);
+    const root = bundle(['dmg/Font Fu_0.1.0_aarch64.dmg', 'appimage/font-fu_0.1.0_amd64.AppImage']);
     try {
       assert.equal(findInstallers(root, 'macos', 'arm64', build)[0].name, 'font-fu_0.1.0-1a2b3c4_macos_arm64.dmg');
       assert.equal(findInstallers(root, 'linux', 'x64', build)[0].name, 'font-fu_0.1.0-1a2b3c4_linux_x64.AppImage');
@@ -182,7 +182,7 @@ describe('CLI', () => {
   });
 
   test('collect copies the installers under their release names', () => {
-    const root = bundle(['appimage/font-manager_0.1.0_amd64.AppImage']);
+    const root = bundle(['appimage/font-fu_0.1.0_amd64.AppImage']);
     const out = join(root, 'out');
     try {
       execFileSync(process.execPath, [
@@ -190,7 +190,7 @@ describe('CLI', () => {
       ]);
       const [name] = readdirSync(out);
       assert.match(name, /^font-fu_\d+\.\d+\.\d+-1a2b3c4_linux_x64\.AppImage$/);
-      assert.equal(readFileSync(join(out, name), 'utf8'), 'appimage/font-manager_0.1.0_amd64.AppImage');
+      assert.equal(readFileSync(join(out, name), 'utf8'), 'appimage/font-fu_0.1.0_amd64.AppImage');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

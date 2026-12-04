@@ -57,7 +57,7 @@ we support.
 ## How it reaches the app
 
 Through the app's IPC endpoint (ADR 0016) when the app listens on it: the
-named pipe `\\.\pipe\org.fontmanager.app-<user>` on Windows, the `fm.sock`
+named pipe `\\.\pipe\app.fontfu.desktop-<user>` on Windows, the `fm.sock`
 socket on macOS. No token is needed. The manifest turns Node on
 (`--enable-nodejs`, `--mixed-context`) for this. When the pipe or socket
 cannot be opened, it tries the local API (ADR 0015) through `endpoint.json`;
@@ -74,7 +74,7 @@ real apps do.
 pnpm --filter @fm/adobe-cep-illustrator build    # dist/: CSXS/manifest.xml, index.html, index.js, jsx/host.jsx
 ```
 
-Copy `dist/` as a folder named `org.fontmanager.illustrator` into the user's
+Copy `dist/` as a folder named `app.fontfu.illustrator` into the user's
 CEP extensions folder:
 
 - Windows: `%APPDATA%\Adobe\CEP\extensions\`

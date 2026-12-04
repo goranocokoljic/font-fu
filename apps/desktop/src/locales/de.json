@@ -501,7 +501,12 @@
       "badFileList": "Der Katalog hat eine Dateiliste geschickt, die Font Fu nicht lesen kann.",
       "badFile": "Der Katalog hat eine Datei geschickt, die Font Fu nicht lesen kann.",
       "cacheNotSaved": "Der Katalog-Cache konnte nicht gespeichert werden.",
-      "familyNotFound": "Die Familie „{family}“ wurde in {catalog} nicht gefunden."
+      "familyNotFound": "Die Familie „{family}“ wurde in {catalog} nicht gefunden.",
+      "notDownloaded": "{family} wurde nie aus {catalog} geladen.",
+      "noUpdate": "{catalog} hat keine neuere Version von {family}. Suche zuerst nach Updates.",
+      "updateNotTrashed": "{family} wurde nicht aktualisiert: {file} konnte nicht in den Papierkorb verschoben werden. Nichts wurde geändert. {reason}",
+      "updateNotDeactivated": "{family} wurde nicht aktualisiert: {font} konnte nicht deaktiviert werden. Nichts wurde geändert. {reason}",
+      "updateNotSaved": "{family} wurde nicht aktualisiert: Die neuen Dateien konnten nicht gespeichert werden. Die alten Dateien wurden zurückgelegt. {reason}"
     },
     "fontFile": {
       "notRead": "Die Schriftdatei konnte nicht gelesen werden.",
@@ -923,34 +928,76 @@
   },
   "home": {
     "sort": {
-      "by": "Sortiert nach {key}",
-      "byDescending": "Sortiert nach {key}, absteigend",
-      "change": "ändern",
-      "changeLabel": "ändern: Sortierung",
       "menu": "Sortierung",
       "bestMatch": "Beste Übereinstimmung",
-      "descending": "Absteigend",
-      "keys": {
-        "bestMatch": "bester Übereinstimmung",
-        "activation": "Aktivierung",
-        "name": "Name",
-        "styleCount": "Schnitten",
-        "weightLine": "Stärke",
-        "weightRange": "Stärke",
-        "format": "Format",
-        "version": "Version",
-        "manufacturer": "Hersteller",
-        "location": "Speicherort",
-        "license": "Lizenz",
-        "added": "Datum hinzugefügt",
-        "tags": "Tags",
-        "rating": "Bewertung"
-      },
       "byLike": "Sortiert nach",
       "like": "{glyph} wie {family}",
       "likeTail": "wie {family}",
       "likeHint": "Sortiert danach, wie nah der Buchstabe jeder Schrift diesem ist",
-      "removeLike": "Sortierung {name} entfernen"
+      "removeLike": "Sortierung {name} entfernen",
+      "label": "Sortieren",
+      "value": "{key}, {direction}",
+      "shuffle": "Mischen",
+      "shuffleHint": "jedes Mal eine neue Reihenfolge",
+      "shuffleAgain": "Neu mischen",
+      "likeness": "Ähnlichkeit",
+      "noDirection": "Eine gemischte Liste hat keine Richtung.",
+      "directionLabel": "Richtung",
+      "groups": {
+        "font": "Die Schrift",
+        "maker": "Wer sie gemacht hat",
+        "library": "In deiner Bibliothek"
+      },
+      "direction": {
+        "name": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "styleCount": {
+          "asc": "Wenigste Schnitte zuerst",
+          "desc": "Meiste Schnitte zuerst"
+        },
+        "weight": {
+          "asc": "Leichteste zuerst",
+          "desc": "Fetteste zuerst"
+        },
+        "format": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "version": {
+          "asc": "Niedrigste zuerst",
+          "desc": "Höchste zuerst"
+        },
+        "manufacturer": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "license": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "dateAdded": {
+          "asc": "Älteste zuerst",
+          "desc": "Neueste zuerst"
+        },
+        "rating": {
+          "asc": "Niedrigste zuerst",
+          "desc": "Beste zuerst"
+        },
+        "tags": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        },
+        "activation": {
+          "asc": "Inaktive zuerst",
+          "desc": "Aktive zuerst"
+        },
+        "location": {
+          "asc": "A bis Z",
+          "desc": "Z bis A"
+        }
+      }
     },
     "allFonts": "Alle Schriften",
     "selected": "{count} ausgewählt",
@@ -1046,7 +1093,9 @@
       "findSimilar": "Ähnliche Schriften finden",
       "openStudio": "Satzbild im Pairing Studio öffnen",
       "quickLook": "Ausgewählte Schrift in der Übersicht ansehen",
-      "openFamily": "Familienseite öffnen"
+      "openFamily": "Familienseite öffnen",
+      "shuffle": "Liste mischen",
+      "shuffleAgain": "Neu mischen"
     },
     "noMatchesTitle": "Keine Schriften gefunden",
     "noMatchesAction": "Suche und Filter zurücksetzen",
@@ -2896,7 +2945,33 @@
         "one": "{count} geladene Familie hat ein Update.",
         "other": "{count} geladene Familien haben ein Update."
       },
-      "noLongerListed": "Nicht mehr im Katalog: {names}"
+      "noLongerListed": "Nicht mehr im Katalog: {names}",
+      "update": "Aktualisieren",
+      "updateLabel": "{family} aktualisieren",
+      "updateAll": "Alle aktualisieren",
+      "dialog": {
+        "title": "{family} aktualisieren?",
+        "titleAll": "Alle Familien mit einem Update aktualisieren?",
+        "planning": "Die Dateien werden geprüft…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Diese Dateien kommen in den Papierkorb:",
+        "noTrash": "Keine Datei kommt in den Papierkorb.",
+        "left": "Diese Dateien bleiben, wo sie sind:",
+        "leftNotDownloaded": "nicht aus dem Download",
+        "leftChanged": "seit dem Download geändert",
+        "leftMoved": "von dir verschoben",
+        "active": "Ihre aktiven Schnitte werden deaktiviert und aus den neuen Dateien wieder aktiviert.",
+        "kept": "Tags, Bewertungen, Sammlungen und die Schnellsammlung bleiben bei den Schnitten.",
+        "confirm": "Aktualisieren",
+        "updating": "{family} wird aktualisiert… ({done} von {total})",
+        "close": "Schließen"
+      },
+      "result": {
+        "updated": "{family} wurde auf {version} aktualisiert.",
+        "left": "Geblieben, wo sie waren: {files}.",
+        "skipped": "Nicht geschrieben, weil der Name vergeben ist: {names}.",
+        "missing": "Nicht mehr in der neuen Version: {styles}."
+      }
     }
   },
   "similar": {

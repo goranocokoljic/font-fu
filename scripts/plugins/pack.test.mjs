@@ -108,7 +108,7 @@ test('each package opens with its id, the app version and its host', () => {
       signed: false,
     });
     assert.deepEqual(inspect(join(out, 'font-fu-illustrator_0.7.2.zxp')), {
-      id: 'org.fontmanager.illustrator',
+      id: 'app.fontfu.illustrator',
       version: '0.7.2',
       host: 'ILST',
       signed: true,
@@ -134,10 +134,10 @@ test('the check names a wrong id, a wrong version, an unsigned zxp and a missing
     const ps = join(out, 'font-fu-photoshop_0.7.2.ccx');
     writeFileSync(
       ps,
-      zip([{ name: 'manifest.json', data: Buffer.from(JSON.stringify({ id: 'org.fontmanager.photoshop', version: '0.1.0', host: { app: 'PS' } })) }]),
+      zip([{ name: 'manifest.json', data: Buffer.from(JSON.stringify({ id: 'app.fontfu.photoshop', version: '0.1.0', host: { app: 'PS' } })) }]),
     );
     assert.deepEqual(check(out, '0.7.2', { signed: false }), [
-      'font-fu-photoshop_0.7.2.ccx: id org.fontmanager.photoshop, expected 8d1a4073',
+      'font-fu-photoshop_0.7.2.ccx: id app.fontfu.photoshop, expected 8d1a4073',
       'font-fu-photoshop_0.7.2.ccx: version 0.1.0, expected 0.7.2',
     ]);
   } finally {
@@ -149,7 +149,7 @@ test('the check names a wrong id, a wrong version, an unsigned zxp and a missing
 test('the CEP manifest takes the app version for the bundle and its extension', () => {
   const stamped = stampCepManifest(CEP_MANIFEST, '2.3.4');
   assert.match(stamped, /ExtensionBundleVersion="2\.3\.4"/);
-  assert.match(stamped, /<Extension Id="org\.fontmanager\.illustrator\.watcher" Version="2\.3\.4"/);
+  assert.match(stamped, /<Extension Id="app.fontfu.illustrator\.watcher" Version="2\.3\.4"/);
   assert.match(stamped, /ExtensionBundleName="Font Fu for Illustrator"/);
 });
 

@@ -14,6 +14,7 @@ import type {
   InstallFamilyResponse,
   JobId,
   SourceId,
+  UpdateCatalogFamilyResponse,
 } from '../api/types';
 import { t } from '../i18n';
 import { useQuickCollectionStore } from './quickCollection';
@@ -105,6 +106,26 @@ export function installPath(folder: string, catalog: Catalog, family: string): s
   return [base, catalog.folderName ?? catalog.name, family].join(sep);
 }
 
+/**
+ * Where an Update of downloaded families is (E62.6): `planning` (the core says what each
+ * update would move), `confirming` (the dialog asks once), `updating` (one family after the
+ * other; `done` of the targets so far), then `done` or `failed`.
+ */
+export type UpdatePhase = 'planning' | 'confirming' | 'updating' | 'done' | 'failed';
+
+/** The Update dialog: one family, or every family with an update ("Update all"). */
+export interface CatalogUpdateRun {
+  /** The families to update, in the check's order. */
+  targets: CatalogUpdate[];
+  phase: UpdatePhase;
+  /** What each update would do (the core's dry run), in `targets` order. */
+  plans: UpdateCatalogFamilyResponse[];
+  /** What each update did, in order; fewer than `targets` while it runs or after a failure. */
+  results: UpdateCatalogFamilyResponse[];
+  /** Why the plan or an update failed; the families updated before it stay updated. */
+  error: ApiError | null;
+}
+
 function toApiError(e: unknown): ApiError {
   if (e && typeof e === 'object' && 'code' in e && 'message' in e) return e as ApiError;
   return { code: 'internal', message: String(e), detail: null };
@@ -159,6 +180,8 @@ export const useCatalogsStore = defineStore('catalogs', () => {
   const checking = ref(false);
   /** Why the last "Check for updates" failed. */
   const checkError = ref<ApiError | null>(null);
+  /** The Update dialog (E62.6); `null` when it is closed. */
+  const updateRun = ref<CatalogUpdateRun | null>(null);
   /** Bumped by every new list, so pages of an older one are dropped. */
   let generation = 0;
   const pending = new Set<number>();
@@ -202,10 +225,12 @@ export const useCatalogsStore = defineStore('catalogs', () => {
     pending.add(page);
     const gen = generation;
     try {
+      const seed = shuffle.value;
       const got = await client().listCatalogFamilies({
         id,
         query: query.value,
         page: { offset: page * CATALOG_PAGE, limit: CATALOG_PAGE },
+        ...(seed === null ? {} : { shuffle: seed }),
       });
       if (gen !== generation) return;
       const next = families.value.slice();
@@ -221,6 +246,19 @@ export const useCatalogsStore = defineStore('catalogs', () => {
     } finally {
       if (gen === generation) pending.delete(page);
     }
+  }
+
+  /**
+   * The seed the catalog list is shuffled with (E62.4), or `null` for the order by name: the
+   * catalog view's Sort, set by the home view from the views store; the seed lives for the
+   * session only.
+   */
+  const shuffle = ref<number | null>(null);
+  /** Orders the catalog lists by `seed` (`null`: by name); reads the open one again. */
+  function setShuffle(seed: number | null): void {
+    if (seed === shuffle.value) return;
+    shuffle.value = seed;
+    if (current.value?.enabled) void relist();
   }
 
   /** Starts the open catalog's list again from its first page. */
@@ -317,6 +355,7 @@ export const useCatalogsStore = defineStore('catalogs', () => {
     try {
       updates.value = await client().checkUpdates({ cachedOnly });
       checkError.value = null;
+      followUpdates();
       return true;
     } catch (e) {
       checkError.value = toApiError(e);
@@ -351,6 +390,87 @@ export const useCatalogsStore = defineStore('catalogs', () => {
         (u) => u.status === 'updateAvailable' && u.catalog === catalog && u.family === family,
       ) ?? null
     );
+  }
+
+  /** The families the last check found an update for ("Update all"). */
+  const availableUpdates = computed(
+    () => updates.value?.filter((u) => u.status === 'updateAvailable') ?? [],
+  );
+
+  /** Takes the mark off a family that was updated (here or by `fm`). */
+  function forget(catalog: CatalogId, family: string): void {
+    if (updates.value)
+      updates.value = updates.value.filter((u) => !(u.catalog === catalog && u.family === family));
+  }
+
+  /**
+   * The Update button of a family with the mark, or "Update all" (E62.6): asks the core what
+   * each update would move to the trash and leave (a dry run: no request, nothing changes),
+   * then the dialog asks once. Nothing updates without the dialog's confirmation (rule 7).
+   */
+  async function askUpdate(targets: CatalogUpdate[]): Promise<void> {
+    if (!targets.length || updateRun.value?.phase === 'updating') return;
+    updateRun.value = {
+      targets: [...targets],
+      phase: 'planning',
+      plans: [],
+      results: [],
+      error: null,
+    };
+    // The reactive run: what changes on it shows in the dialog.
+    const run = updateRun.value;
+    try {
+      for (const u of run.targets)
+        run.plans.push(
+          await client().updateCatalogFamily({ id: u.catalog, family: u.family, dryRun: true }),
+        );
+      run.phase = 'confirming';
+    } catch (e) {
+      run.error = toApiError(e);
+      run.phase = 'failed';
+    }
+  }
+
+  /** The dialog's confirmation: updates the families one after the other. */
+  async function runUpdate(): Promise<void> {
+    const run = updateRun.value;
+    if (!run || run.phase !== 'confirming') return;
+    run.phase = 'updating';
+    for (const u of run.targets) {
+      try {
+        const got = await client().updateCatalogFamily({ id: u.catalog, family: u.family });
+        run.results.push(got);
+        forget(u.catalog, u.family);
+      } catch (e) {
+        run.error = toApiError(e);
+        run.phase = 'failed';
+        return;
+      }
+    }
+    run.phase = 'done';
+  }
+
+  /** Closes the dialog; a running update keeps it. */
+  function closeUpdate(): void {
+    if (updateRun.value?.phase !== 'updating' && updateRun.value?.phase !== 'planning')
+      updateRun.value = null;
+  }
+
+  // An update made anywhere (the dialog, `fm`) takes the family's mark off. The store
+  // listens once it has marks to take off: after the first comparison.
+  let listening = false;
+  function followUpdates(): void {
+    if (listening) return;
+    listening = true;
+    void Promise.resolve()
+      .then(() =>
+        client().onEvent((event) => {
+          if (event.type === 'catalogFamilyUpdated') forget(event.catalog, event.family);
+        }),
+      )
+      .catch(() => {
+        listening = false;
+      });
   }
 
   /** The update of the library family named `family`, from any catalog it came from. */
@@ -586,6 +706,8 @@ export const useCatalogsStore = defineStore('catalogs', () => {
 
   return {
     catalogs,
+    shuffle,
+    setShuffle,
     open,
     current,
     query,
@@ -624,5 +746,10 @@ export const useCatalogsStore = defineStore('catalogs', () => {
     checkUpdates,
     updateOf,
     libraryUpdate,
+    availableUpdates,
+    updateRun,
+    askUpdate,
+    runUpdate,
+    closeUpdate,
   };
 });

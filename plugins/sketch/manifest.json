@@ -1,7 +1,7 @@
 {
   "$schema": "./manifest.schema.json",
   "name": "Font Fu",
-  "identifier": "org.fontmanager.sketch",
+  "identifier": "app.fontfu.sketch",
   "description": "Activates the fonts of a document from your Font Fu library when it opens, and applies a font copied in Font Fu to the selected text.",
   "author": "Font Fu",
   "compatibleVersion": "70",
@@ -9,7 +9,7 @@
   "commands": [
     {
       "name": "Font Fu document events",
-      "identifier": "org.fontmanager.sketch.documents",
+      "identifier": "app.fontfu.sketch.documents",
       "script": "plugin.js",
       "handlers": {
         "actions": {
@@ -20,13 +20,13 @@
     },
     {
       "name": "Apply Copied Font",
-      "identifier": "org.fontmanager.sketch.fontswitch",
+      "identifier": "app.fontfu.sketch.fontswitch",
       "script": "plugin.js",
       "handler": "onApplyCopiedFont"
     }
   ],
   "menu": {
     "title": "Font Fu",
-    "items": ["org.fontmanager.sketch.fontswitch"]
+    "items": ["app.fontfu.sketch.fontswitch"]
   }
 }

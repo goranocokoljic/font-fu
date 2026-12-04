@@ -36,7 +36,7 @@ export interface IpcHost {
 /** The envelope's major version this client speaks (ADR 0016). */
 export const IPC_VERSION = 1;
 
-const PIPE_PREFIX = '\\\\.\\pipe\\org.fontmanager.app-';
+const PIPE_PREFIX = '\\\\.\\pipe\\app.fontfu.desktop-';
 const SOCKET_FILE = 'fm.sock';
 
 /** The app's pipe or socket name, as `AppPaths::ipc_name` makes it (ADR 0016). */
@@ -51,12 +51,12 @@ export function ipcPath(
       return `${PIPE_PREFIX}${user === '' ? 'user' : user}`;
     }
     case 'darwin':
-      return `${home}/Library/Application Support/org.fontmanager.app/${SOCKET_FILE}`;
+      return `${home}/Library/Application Support/app.fontfu.desktop/${SOCKET_FILE}`;
     default: {
       const run = env.XDG_RUNTIME_DIR;
-      if (run?.startsWith('/')) return `${run}/font-manager/${SOCKET_FILE}`;
+      if (run?.startsWith('/')) return `${run}/fontfu/${SOCKET_FILE}`;
       const data = env.XDG_DATA_HOME?.startsWith('/') ? env.XDG_DATA_HOME : `${home}/.local/share`;
-      return `${data}/font-manager/${SOCKET_FILE}`;
+      return `${data}/fontfu/${SOCKET_FILE}`;
     }
   }
 }

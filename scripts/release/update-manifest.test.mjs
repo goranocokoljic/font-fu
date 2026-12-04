@@ -155,8 +155,8 @@ describe('findReleaseFiles', () => {
       'dmg/Font Fu_0.2.0_aarch64.dmg',
       'macos/Font Fu.app.tar.gz',
       'macos/Font Fu.app.tar.gz.sig',
-      'appimage/font-manager_0.2.0_amd64.AppImage',
-      'appimage/font-manager_0.2.0_amd64.AppImage.sig',
+      'appimage/font-fu_0.2.0_amd64.AppImage',
+      'appimage/font-fu_0.2.0_amd64.AppImage.sig',
     ]);
     const names = (os, arch) => findReleaseFiles(root, os, arch, V).map((f) => f.name).sort();
     assert.deepEqual(names('windows', 'x64'), [
@@ -176,7 +176,7 @@ describe('findReleaseFiles', () => {
   });
 
   test('fails when an updater artifact is not signed', () => {
-    const root = bundle(['appimage/font-manager_0.2.0_amd64.AppImage']);
+    const root = bundle(['appimage/font-fu_0.2.0_amd64.AppImage']);
     assert.throws(() => findReleaseFiles(root, 'linux', 'x64', V), /no \.sig/);
   });
 

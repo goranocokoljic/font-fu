@@ -147,7 +147,7 @@ jobs:
         run: |
           pnpm --filter @fm/sketch-plugin build
           mkdir -p release-assets
-          cp plugins/sketch/dist/font-manager.sketchplugin.zip             "release-assets/font-fu_${{ needs.plan.outputs.version }}_sketch-plugin.zip"
+          cp plugins/sketch/dist/font-fu.sketchplugin.zip             "release-assets/font-fu_${{ needs.plan.outputs.version }}_sketch-plugin.zip"
           ls -l release-assets
 
       - uses: actions/upload-artifact@v4

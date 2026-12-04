@@ -1,17 +1,17 @@
 // The `.sketchplugin` bundle and its zip, as a Vite plugin: Vite writes the
 // bundle folder, this adds the manifest and the resources and zips the result.
 //
-//   font-manager.sketchplugin/Contents/Sketch/manifest.json
-//   font-manager.sketchplugin/Contents/Sketch/plugin.js
-//   font-manager.sketchplugin/Contents/Resources/…
-//   font-manager.sketchplugin.zip (next to the folder)
+//   font-fu.sketchplugin/Contents/Sketch/manifest.json
+//   font-fu.sketchplugin/Contents/Sketch/plugin.js
+//   font-fu.sketchplugin/Contents/Resources/…
+//   font-fu.sketchplugin.zip (next to the folder)
 
 import { writeFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { zip } from './zip.ts';
 
 /** The bundle folder; Sketch installs a `.sketchplugin` on double-click. */
-export const BUNDLE = 'font-manager.sketchplugin';
+export const BUNDLE = 'font-fu.sketchplugin';
 export const SCRIPT = 'Contents/Sketch/plugin.js';
 export const MANIFEST = 'Contents/Sketch/manifest.json';
 export const RESOURCES = 'Contents/Resources';

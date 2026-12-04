@@ -2,6 +2,9 @@
 
 Status: Accepted (2026-10-16; layouts folder added 2026-10-21, E12.5; exports folder added 2026-11-04, E45.5; no telemetry at launch 2026-12-03, E36.2)
 
+> The app's names in this ADR (identifier, folders, keys, pipe, plugin ids) follow
+> [ADR 0033](0033-the-apps-identity.md) since 2026-12-04 (E62.2).
+
 ## Context
 
 The app keeps its own files: the index database, caches, a settings file and logs. Each
@@ -17,10 +20,10 @@ tested on every host; only `AppPaths::current()` picks the host's rules.
 
 | Folder  | Windows | macOS | Linux |
 |---------|---------|-------|-------|
-| config  | `%APPDATA%\FontManager` | `~/Library/Application Support/org.fontmanager.app` | `$XDG_CONFIG_HOME/font-manager` |
-| data    | `%LOCALAPPDATA%\FontManager\data` | `~/Library/Application Support/org.fontmanager.app` | `$XDG_DATA_HOME/font-manager` |
-| cache   | `%LOCALAPPDATA%\FontManager\cache` | `~/Library/Caches/org.fontmanager.app` | `$XDG_CACHE_HOME/font-manager` |
-| logs    | `%LOCALAPPDATA%\FontManager\logs` | `~/Library/Logs/org.fontmanager.app` | `$XDG_STATE_HOME/font-manager/logs` |
+| config  | `%APPDATA%\FontFu` | `~/Library/Application Support/app.fontfu.desktop` | `$XDG_CONFIG_HOME/fontfu` |
+| data    | `%LOCALAPPDATA%\FontFu\data` | `~/Library/Application Support/app.fontfu.desktop` | `$XDG_DATA_HOME/fontfu` |
+| cache   | `%LOCALAPPDATA%\FontFu\cache` | `~/Library/Caches/app.fontfu.desktop` | `$XDG_CACHE_HOME/fontfu` |
+| logs    | `%LOCALAPPDATA%\FontFu\logs` | `~/Library/Logs/app.fontfu.desktop` | `$XDG_STATE_HOME/fontfu/logs` |
 | library | `%USERPROFILE%\Fonts` | `~/Fonts` | `~/Fonts` |
 
 - Unset, empty or relative variables fall back to the documented defaults (XDG

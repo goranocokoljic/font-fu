@@ -79,7 +79,7 @@ impl McpServer {
 }
 
 impl ServerHandler for McpServer {
-    /// `font-manager` at the `fm-api` contract version, with tools,
+    /// `font-fu` at the `fm-api` contract version, with tools,
     /// resources and prompts.
     fn get_info(&self) -> ServerConfig {
         let capabilities = ServerCapabilities::builder()
@@ -264,9 +264,9 @@ mod tests {
     }
 
     #[test]
-    fn the_server_is_font_manager_at_the_api_version_with_tools_resources_and_prompts() {
+    fn the_server_is_font_fu_at_the_api_version_with_tools_resources_and_prompts() {
         let info = McpServer::new(Arc::new(MockApi::new())).get_info();
-        assert_eq!(info.server_info.name, "font-manager");
+        assert_eq!(info.server_info.name, "font-fu");
         assert_eq!(info.server_info.version, API_VERSION.to_string());
         assert!(info.capabilities.tools.is_some());
         assert!(info.capabilities.resources.is_some());

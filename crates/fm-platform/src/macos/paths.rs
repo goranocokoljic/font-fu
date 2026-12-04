@@ -2,10 +2,10 @@
 //!
 //! | Folder  | Path |
 //! |---------|------|
-//! | config  | `~/Library/Application Support/org.fontmanager.app` |
-//! | data    | `~/Library/Application Support/org.fontmanager.app` |
-//! | cache   | `~/Library/Caches/org.fontmanager.app` |
-//! | logs    | `~/Library/Logs/org.fontmanager.app` |
+//! | config  | `~/Library/Application Support/app.fontfu.desktop` |
+//! | data    | `~/Library/Application Support/app.fontfu.desktop` |
+//! | cache   | `~/Library/Caches/app.fontfu.desktop` |
+//! | logs    | `~/Library/Logs/app.fontfu.desktop` |
 //! | library | `~/Fonts` (not `~/Library/Fonts`, which the OS activates) |
 //!
 //! The IPC socket (ADR 0016) is `fm.sock` in the data folder.
@@ -55,11 +55,11 @@ mod tests {
     fn uses_the_library_folders() {
         let p = AppPaths::resolve(Os::MacOs, env(&[("HOME", "/Users/ada")])).expect("resolves");
         let lib = PathBuf::from("/Users/ada").join("Library");
-        let support = lib.join("Application Support").join("org.fontmanager.app");
+        let support = lib.join("Application Support").join("app.fontfu.desktop");
         assert_eq!(p.config, support);
         assert_eq!(p.data, support);
-        assert_eq!(p.cache, lib.join("Caches").join("org.fontmanager.app"));
-        assert_eq!(p.logs, lib.join("Logs").join("org.fontmanager.app"));
+        assert_eq!(p.cache, lib.join("Caches").join("app.fontfu.desktop"));
+        assert_eq!(p.logs, lib.join("Logs").join("app.fontfu.desktop"));
         assert_eq!(p.library, PathBuf::from("/Users/ada").join("Fonts"));
     }
 

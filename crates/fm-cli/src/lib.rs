@@ -203,6 +203,15 @@ pub enum Command {
         #[command(subcommand)]
         command: DuplicatesCommand,
     },
+    /// Update fonts downloaded from an online catalog (Google Fonts,
+    /// Fontshare) to the newer version the catalog has. Fetches the
+    /// catalogs first (a request); the old files go to the OS trash, a file
+    /// the download did not write is left where it is and named.
+    Catalogs {
+        /// What to do with catalog fonts.
+        #[command(subcommand)]
+        command: CatalogsCommand,
+    },
     /// Export or import project sets.
     Sets {
         /// What to do with sets.
@@ -311,6 +320,27 @@ impl KindFlags {
             _ => TargetKind::Font,
         }
     }
+}
+
+/// The `fm catalogs` commands.
+#[derive(Debug, Subcommand)]
+pub enum CatalogsCommand {
+    /// Update one downloaded family, or every one with an update, to the
+    /// catalog's newer version; prints what went to the trash, what was
+    /// left and the styles the new version no longer has. Active fonts are
+    /// activated again from the new files (that needs the app running).
+    Update {
+        /// The family, as it was downloaded.
+        #[arg(required_unless_present = "all", conflicts_with = "all")]
+        family: Option<String>,
+        /// Every downloaded family the catalogs have a newer version of.
+        #[arg(long)]
+        all: bool,
+        /// Only print what the update would do; nothing is fetched but the
+        /// catalogs, and nothing changes.
+        #[arg(long)]
+        dry_run: bool,
+    },
 }
 
 /// The `fm sets` commands.
@@ -494,6 +524,17 @@ pub fn run_with_input(
             commands::doctor(api),
             |d, o| output::doctor(api, d, o),
             Doctor::exit,
+        ),
+        Command::Catalogs {
+            command:
+                CatalogsCommand::Update {
+                    family,
+                    all,
+                    dry_run,
+                },
+        } => output.print(
+            commands::update_families(api, family.as_deref(), *all, *dry_run),
+            |u, o| output::updated_families(u, o),
         ),
         Command::Sets {
             command: SetsCommand::Export { set, out },

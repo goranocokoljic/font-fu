@@ -2,6 +2,9 @@
 
 Status: Accepted (2026-10-21)
 
+> The app's names in this ADR (identifier, folders, keys, pipe, plugin ids) follow
+> [ADR 0033](0033-the-apps-identity.md) since 2026-12-04 (E62.2).
+
 ## Context
 
 Session fonts live as long as the app (ADR 0008), and the app can wait in
@@ -18,9 +21,9 @@ running program with `--autostart` (`fm_platform::AUTOSTART_ARG`).
 
 | | Windows | macOS | Linux |
 |-|---------|-------|-------|
-| Entry | `REG_SZ` value `org.fontmanager.app` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | launch agent `~/Library/LaunchAgents/org.fontmanager.app.autostart.plist` (`RunAtLoad`, GUI session only) | XDG autostart entry `$XDG_CONFIG_HOME/autostart/org.fontmanager.app.desktop` (default `~/.config`) |
+| Entry | `REG_SZ` value `app.fontfu.desktop` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | launch agent `~/Library/LaunchAgents/app.fontfu.desktop.autostart.plist` (`RunAtLoad`, GUI session only) | XDG autostart entry `$XDG_CONFIG_HOME/autostart/app.fontfu.desktop.desktop` (default `~/.config`) |
 | Data | `"<program>" --autostart` | `ProgramArguments` = program, `--autostart` | `Exec="<program>" --autostart` (inside an AppImage the program is `$APPIMAGE`) |
-| Ours when | the value carries `" --autostart` | the file has our label and `--autostart` | `[Desktop Entry]` has `X-FontManager-Autostart=true` |
+| Ours when | the value carries `" --autostart` | the file has our label and `--autostart` | `[Desktop Entry]` has `X-FontFu-Autostart=true` |
 
 - **The OS is the state.** `is_enabled` reads the entry on every request;
   `config.json` never stores it. The settings service reports it as

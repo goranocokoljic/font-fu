@@ -42,6 +42,7 @@ answer.
 | `fm specimen <family> [--html] --out <file.html> [--force]` | Write a specimen page of a family. `--pdf` needs the app running; when the app is closed, `fm` exits with code 4. |
 | `fm preview <font> --text "..." [--size 48] [--fg "#1a1a1a"] [--bg "#ffffff"] --out <file.png> [--force]` | Draw the text in the font and write a PNG. `--out -` writes the PNG to stdout. |
 | `fm doctor` | Check the library for duplicates, broken files and activation conflicts. Changes nothing. Exits with code 5 when it finds something. When the library has duplicate sets, the last line names `fm duplicates`. |
+| `fm catalogs update <family>` / `--all` `[--dry-run]` | Update a family that you downloaded from an online catalog, or every family that has an update, to the newer version. `fm` first gets the lists of the catalogs again. The old files go to the trash; a file that the download did not write, or that changed, stays and is named. `--dry-run` only shows what would change. Active fonts are activated again from the new files; that needs the app. Read [Online catalogs](sources.md#update-a-family). |
 | `fm duplicates list` / `folders` / `compare` / `plan` / `apply` / `sessions` / `undo` | Find and clean up duplicate fonts. Read [Cleaning up duplicates](duplicates.md). |
 | `fm --help` | Show every command and the exit codes |
 

@@ -22,7 +22,8 @@ use crate::catalog::{
     CatalogFontRequest, CatalogFontSource, CatalogId, CatalogRef, CatalogSampleText,
     CatalogSampleTextRequest, CatalogService, CatalogStyle, CatalogUpdate, CatalogUpdateStatus,
     CheckUpdatesRequest, DownloadFamilyRequest, DownloadFamilyResponse, InstallFamilyRequest,
-    InstallFamilyResponse, ListCatalogFamiliesRequest, SetCatalogEnabledRequest,
+    InstallFamilyResponse, LeftFile, LeftReason, ListCatalogFamiliesRequest,
+    SetCatalogEnabledRequest, UpdateCatalogFamilyRequest, UpdateCatalogFamilyResponse,
 };
 use crate::common::{
     Axis, AxisValue, Classification, Embedding, FeatureGroup, FeatureInfo, FontFormat, Health,
@@ -5631,10 +5632,10 @@ impl SettingsService for MockApi {
 
     fn app_folders(&self) -> ApiResult<AppFolders> {
         Ok(AppFolders {
-            config: "/home/demo/.config/font-manager".into(),
-            data: "/home/demo/.local/share/font-manager".into(),
-            cache: "/home/demo/.cache/font-manager".into(),
-            logs: "/home/demo/.local/state/font-manager/logs".into(),
+            config: "/home/demo/.config/fontfu".into(),
+            data: "/home/demo/.local/share/fontfu".into(),
+            cache: "/home/demo/.cache/fontfu".into(),
+            logs: "/home/demo/.local/state/fontfu/logs".into(),
         })
     }
 
@@ -5787,19 +5788,19 @@ fn mock_mcp(enabled: bool, endpoint: &EndpointInfo, granted: &BTreeSet<String>) 
                 McpSnippet {
                     client: McpClient::ClaudeCode,
                     text: format!(
-                        "claude mcp add --transport http font-manager {url} --header \"Authorization: Bearer {token}\""
+                        "claude mcp add --transport http font-fu {url} --header \"Authorization: Bearer {token}\""
                     ),
                 },
                 McpSnippet {
                     client: McpClient::Http,
                     text: format!(
-                        "{{\"mcpServers\":{{\"font-manager\":{{\"type\":\"http\",\"url\":\"{url}\",\"headers\":{{\"Authorization\":\"Bearer {token}\"}}}}}}}}"
+                        "{{\"mcpServers\":{{\"font-fu\":{{\"type\":\"http\",\"url\":\"{url}\",\"headers\":{{\"Authorization\":\"Bearer {token}\"}}}}}}}}"
                     ),
                 },
                 McpSnippet {
                     client: McpClient::ClaudeDesktop,
                     text: format!(
-                        "{{\"mcpServers\":{{\"font-manager\":{{\"command\":\"{MOCK_MCP_SHIM}\"}}}}}}"
+                        "{{\"mcpServers\":{{\"font-fu\":{{\"command\":\"{MOCK_MCP_SHIM}\"}}}}}}"
                     ),
                 },
             ]
@@ -7242,6 +7243,124 @@ impl CatalogService for MockApi {
                 .then_with(|| a.family.cmp(&b.family))
         });
         Ok(updates)
+    }
+
+    /// The rules of the core without a request or a file: a family never
+    /// downloaded is `NotFound`; an off catalog, or a family the cached list
+    /// has no newer version of, `Conflict`. The files of the newest download
+    /// the library still has in its folder go to the "trash"; one it no
+    /// longer has is left as changed, one outside the folder as moved. The
+    /// mock's faces stay (it has no files), so active faces stay active and
+    /// nothing is activated again. The new download is recorded with the
+    /// cached version and `CatalogFamilyUpdated` is sent.
+    fn update_catalog_family(
+        &self,
+        req: UpdateCatalogFamilyRequest,
+    ) -> ApiResult<UpdateCatalogFamilyResponse> {
+        let mut st = self.state();
+        let recorded = st
+            .catalog_downloads
+            .iter()
+            .rev()
+            .find(|d| d.catalog == req.id && d.family == req.family)
+            .cloned()
+            .ok_or_else(|| {
+                ApiError::coded(
+                    ErrorKey::CatalogNotDownloaded,
+                    [
+                        ("family", req.family.clone()),
+                        ("catalog", req.id.to_string()),
+                    ],
+                )
+            })?;
+        if !st.catalogs_on.contains(&req.id) {
+            return Err(ApiError::coded(ErrorKey::CatalogOff, [("catalog", req.id)]));
+        }
+        let available = st
+            .catalog_cache
+            .get(&req.id)
+            .and_then(|(_, families)| families.iter().find(|f| f.name == req.family))
+            .and_then(|f| f.version.clone().or_else(|| f.last_modified.clone()));
+        let newer = match (&available, &recorded.version) {
+            (Some(now), Some(had)) => now > had,
+            _ => false,
+        };
+        if !newer {
+            return Err(ApiError::coded(
+                ErrorKey::CatalogNoUpdate,
+                [
+                    ("catalog", req.id.to_string()),
+                    ("family", req.family.clone()),
+                ],
+            ));
+        }
+        let folder = format!("{}/", recorded.folder.trim_end_matches('/'));
+        let mut trashed = Vec::new();
+        let mut left = Vec::new();
+        for file in &recorded.files {
+            match &file.path {
+                Some(path) if path.starts_with(&folder) => trashed.push(path.clone()),
+                Some(path) => left.push(LeftFile {
+                    path: path.clone(),
+                    reason: LeftReason::Moved,
+                }),
+                None => left.push(LeftFile {
+                    path: format!("{folder}{}", file.name),
+                    reason: LeftReason::Changed,
+                }),
+            }
+        }
+        let faces: Vec<FaceId> = st
+            .faces
+            .iter()
+            .filter(|f| f.detail.face.family_name == req.family)
+            .map(|f| f.detail.face.id)
+            .collect();
+        let active = u32::try_from(faces.iter().filter(|f| st.active.contains_key(f)).count())
+            .unwrap_or(u32::MAX);
+        let mut answer = UpdateCatalogFamilyResponse {
+            catalog: req.id,
+            family: req.family.clone(),
+            from_version: recorded.version.clone(),
+            to_version: available.clone(),
+            trashed,
+            left,
+            active,
+            dry_run: req.dry_run,
+            download: None,
+            faces: Vec::new(),
+            outcomes: Vec::new(),
+            missing_styles: Vec::new(),
+            skipped: Vec::new(),
+            error: None,
+        };
+        if req.dry_run {
+            return Ok(answer);
+        }
+        let download = CatalogDownload {
+            version: available.clone(),
+            downloaded_at: MOCK_NOW.to_owned(),
+            files: recorded
+                .files
+                .iter()
+                .enumerate()
+                .map(|(i, f)| CatalogDownloadFile {
+                    name: f.name.clone(),
+                    hash: format!("{:064x}", i + 101),
+                    path: Some(format!("{folder}{}", f.name)),
+                })
+                .collect(),
+            ..recorded
+        };
+        st.catalog_downloads.push(download.clone());
+        st.emit(Event::CatalogFamilyUpdated {
+            catalog: req.id,
+            family: req.family,
+            version: available,
+        });
+        answer.download = Some(download);
+        answer.faces = faces;
+        Ok(answer)
     }
 }
 

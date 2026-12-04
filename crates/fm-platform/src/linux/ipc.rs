@@ -1,5 +1,5 @@
 //! The IPC socket on Linux (ADR 0016): `fm.sock` in
-//! `$XDG_RUNTIME_DIR/font-manager/`, or in the data folder.
+//! `$XDG_RUNTIME_DIR/fontfu/`, or in the data folder.
 //!
 //! The folder is made `0700` before the socket is bound, and the socket is
 //! `0600` from the start: interprocess sets the mode on the socket before

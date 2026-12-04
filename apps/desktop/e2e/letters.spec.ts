@@ -131,11 +131,10 @@ test('filters and the sort apply unchanged; preset and glyphs are kept per view'
     .click();
   await drawer.getByRole('button', { name: 'Serbian (Cyrillic)' }).click();
   await drawer.getByRole('button', { name: 'Close' }).click();
-  await line(page).getByRole('button', { name: 'change sort order' }).click();
-  const menu = page.getByRole('group', { name: 'Sort order' });
-  await menu.getByRole('radio', { name: 'Date added' }).check();
-  await page.keyboard.press('Escape');
-  await expect(line(page)).toContainText('Sorted by date added');
+  await line(page).getByTestId('sort-button').click();
+  const menu = page.getByRole('menu', { name: 'Sort order' });
+  await menu.getByRole('menuitemradio', { name: 'Date added' }).click();
+  await expect(line(page).getByTestId('sort-value')).toHaveText('Date added, Oldest first');
 
   const status = line(page).getByRole('status');
   const count = await status.textContent();
@@ -145,7 +144,7 @@ test('filters and the sort apply unchanged; preset and glyphs are kept per view'
   await chip(page, 'Letters').click();
   await field(page).fill('ROag');
   await expect(status).toHaveText(count!);
-  await expect(line(page)).toContainText('Sorted by date added');
+  await expect(line(page).getByTestId('sort-value')).toHaveText('Date added, Oldest first');
   await expect.poll(() => names(wall)).toEqual(before);
 
   await page.reload();

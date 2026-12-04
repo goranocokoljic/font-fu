@@ -172,6 +172,41 @@ describe('catalogs store: online catalogs (E22.2)', () => {
     expect(store.total).toBe(1);
   });
 
+  it('lists the open catalog shuffled by a seed, and by name again without (E62.4)', async () => {
+    const client = createMockClient();
+    const asked: (number | null | undefined)[] = [];
+    setClient({
+      ...client,
+      listCatalogFamilies: async (req) => {
+        asked.push(req.shuffle);
+        return client.listCatalogFamilies(req);
+      },
+    });
+    const store = useCatalogsStore();
+    await store.load();
+    await store.setEnabled('googleFonts', true);
+    store.show('googleFonts');
+    await flushPromises();
+    const byName = store.families.map((f) => f?.name);
+    expect(asked.at(-1)).toBeUndefined();
+    store.setShuffle(7);
+    await flushPromises();
+    expect(asked.at(-1)).toBe(7);
+    const shuffled = store.families.map((f) => f?.name);
+    expect([...shuffled].sort()).toEqual([...byName].sort());
+    // The same seed keeps the order through a search, and back.
+    store.setQuery('o');
+    await flushPromises();
+    expect(asked.at(-1)).toBe(7);
+    store.setQuery('');
+    await flushPromises();
+    expect(store.families.map((f) => f?.name)).toEqual(shuffled);
+    store.setShuffle(null);
+    await flushPromises();
+    expect(asked.at(-1)).toBeUndefined();
+    expect(store.families.map((f) => f?.name)).toEqual(byName);
+  });
+
   it('a failed refresh keeps the cached list and reads as offline', async () => {
     setClient(createMockClient({ catalog: 'offline' }));
     const store = useCatalogsStore();
@@ -515,5 +550,130 @@ describe('catalogs store: progressOf (E50.6)', () => {
       done: null,
       total: null,
     });
+  });
+});
+
+describe('catalogs store: update a downloaded family (E62.6)', () => {
+  /** The mock with three earlier downloads and the check run; the update calls it gets. */
+  async function checked() {
+    const client = createMockClient({ catalogUpdates: true });
+    const calls: { family: string; dryRun: boolean }[] = [];
+    setClient({
+      ...client,
+      updateCatalogFamily: (req) => {
+        calls.push({ family: req.family, dryRun: req.dryRun ?? false });
+        return client.updateCatalogFamily(req);
+      },
+    });
+    const store = useCatalogsStore();
+    await store.load();
+    await store.setEnabled('googleFonts', true);
+    expect(await store.checkUpdates()).toBe(true);
+    return { client, calls, store };
+  }
+
+  it('says what goes to the trash, updates only after the confirmation and takes the mark off', async () => {
+    const { client, calls, store } = await checked();
+    const inter = store.libraryUpdate('Inter')!;
+    await store.askUpdate([inter]);
+    expect(store.updateRun?.phase).toBe('confirming');
+    expect(calls, 'only a dry run before the question').toEqual([
+      { family: 'Inter', dryRun: true },
+    ]);
+    const plan = store.updateRun!.plans[0]!;
+    expect(plan.trashed).toEqual(['/Users/demo/Fonts/Inter/Inter-Regular.ttf']);
+    expect(plan.left).toEqual([
+      { path: '/Users/demo/Fonts/Inter/Inter-Bold.ttf', reason: 'changed' },
+    ]);
+    expect(store.libraryUpdate('Inter'), 'still marked while asking').not.toBeNull();
+
+    await store.runUpdate();
+    expect(calls.at(-1)).toEqual({ family: 'Inter', dryRun: false });
+    expect(store.updateRun?.phase).toBe('done');
+    expect(store.updateRun?.results[0]?.toVersion).toBe('2026-09-01');
+    expect(store.libraryUpdate('Inter'), 'the mark goes').toBeNull();
+    expect(store.availableUpdates).toEqual([]);
+    expect((await client.listCatalogDownloads())[0]?.version).toBe('2026-09-01');
+    store.closeUpdate();
+    expect(store.updateRun).toBeNull();
+  });
+
+  it('"Update all" asks once for every family with the mark and updates each of them', async () => {
+    const client = createMockClient({ catalogUpdates: true });
+    const calls: { family: string; dryRun: boolean }[] = [];
+    // A second family with an update: Lato, answered here; Inter goes to the mock.
+    setClient({
+      ...client,
+      checkUpdates: async (req) => {
+        const got = await client.checkUpdates(req);
+        const inter = got.find((u) => u.family === 'Inter')!;
+        return [...got, { ...inter, family: 'Lato' }];
+      },
+      updateCatalogFamily: async (req) => {
+        calls.push({ family: req.family, dryRun: req.dryRun ?? false });
+        if (req.family !== 'Lato') return client.updateCatalogFamily(req);
+        return {
+          catalog: 'googleFonts',
+          family: 'Lato',
+          fromVersion: '2026-08-01',
+          toVersion: '2026-09-01',
+          trashed: ['/Users/demo/Fonts/Lato/Lato-Regular.ttf'],
+          left: [],
+          active: 0,
+          dryRun: req.dryRun ?? false,
+        };
+      },
+    });
+    const store = useCatalogsStore();
+    await store.load();
+    await store.setEnabled('googleFonts', true);
+    expect(await store.checkUpdates()).toBe(true);
+    expect(store.availableUpdates.map((u) => u.family)).toEqual(['Inter', 'Lato']);
+
+    await store.askUpdate(store.availableUpdates);
+    expect(store.updateRun?.phase).toBe('confirming');
+    expect(store.updateRun?.plans.map((p) => p.family)).toEqual(['Inter', 'Lato']);
+    expect(
+      calls.every((c) => c.dryRun),
+      'one question, nothing updated yet',
+    ).toBe(true);
+
+    await store.runUpdate();
+    expect(store.updateRun?.phase).toBe('done');
+    expect(calls.filter((c) => !c.dryRun).map((c) => c.family)).toEqual(['Inter', 'Lato']);
+    expect(store.updateRun?.results.map((r) => r.family)).toEqual(['Inter', 'Lato']);
+    expect(store.availableUpdates, 'both marks go').toEqual([]);
+  });
+
+  it('closing the question updates nothing', async () => {
+    const { calls, store } = await checked();
+    await store.askUpdate(store.availableUpdates);
+    store.closeUpdate();
+    expect(store.updateRun).toBeNull();
+    expect(calls.every((c) => c.dryRun)).toBe(true);
+    expect(store.libraryUpdate('Inter')).not.toBeNull();
+  });
+
+  it('an update made elsewhere (fm) takes the mark off through its event', async () => {
+    const { client, store } = await checked();
+    await client.updateCatalogFamily({ id: 'googleFonts', family: 'Inter' });
+    await flushPromises();
+    expect(store.libraryUpdate('Inter')).toBeNull();
+  });
+
+  it('a failed update says why and keeps the mark', async () => {
+    const { client, store } = await checked();
+    setClient({
+      ...client,
+      updateCatalogFamily: async (req) => {
+        if (req.dryRun) return client.updateCatalogFamily(req);
+        throw { code: 'io', message: 'Inter was not updated.', detail: null };
+      },
+    });
+    await store.askUpdate([store.libraryUpdate('Inter')!]);
+    await store.runUpdate();
+    expect(store.updateRun?.phase).toBe('failed');
+    expect(store.updateRun?.error?.code).toBe('io');
+    expect(store.libraryUpdate('Inter')).not.toBeNull();
   });
 });

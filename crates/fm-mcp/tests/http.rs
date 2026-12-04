@@ -111,7 +111,7 @@ async fn an_rmcp_client_with_the_token_initializes_and_lists_tools() {
     let client = served.client(&served.token()).await.expect("initialize");
     let info = client.peer_info().expect("server info");
     let server = info.server_info.as_ref().expect("implementation");
-    assert_eq!(server.name, "font-manager");
+    assert_eq!(server.name, "font-fu");
     assert_eq!(server.version, API_VERSION.to_string());
     assert!(info.capabilities.tools.is_some());
 

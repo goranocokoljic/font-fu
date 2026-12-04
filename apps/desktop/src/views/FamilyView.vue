@@ -23,6 +23,7 @@ import TaggingPanel from '../components/TaggingPanel.vue';
 import CompareSheet from '../components/CompareSheet.vue';
 import CompareToggle from '../components/CompareToggle.vue';
 import UiRating from '../components/ui/UiRating.vue';
+import UiBadge from '../components/ui/UiBadge.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiEmptyState from '../components/ui/UiEmptyState.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
@@ -137,6 +138,10 @@ async function openCollection(id: CollectionId): Promise<void> {
 
 /** No candidate in the library: the library shows the first online catalog to browse. */
 const catalogs = useCatalogsStore();
+/** The update the last check found for this family (E62.6), from any catalog. */
+const catalogUpdate = computed(() =>
+  page.summary ? catalogs.libraryUpdate(page.summary.name) : null,
+);
 async function browseCatalogs(): Promise<void> {
   await catalogs.load();
   const first = catalogs.catalogs[0];
@@ -432,6 +437,30 @@ onBeforeUnmount(() => {
         {{ t('family.nextHint') }}
       </p>
       <span class="actions">
+        <!-- E62.6: a family downloaded from a catalog with a newer version: the mark, and
+             the update itself beside it. -->
+        <template v-if="catalogUpdate">
+          <UiBadge
+            tone="accent"
+            data-testid="update-available"
+            :title="
+              t('catalogs.updates.badgeTitle', {
+                catalog:
+                  catalogs.catalogs.find((c) => c.id === catalogUpdate?.catalog)?.name ??
+                  catalogUpdate.catalog,
+                version: catalogUpdate.availableVersion ?? '',
+              })
+            "
+            >{{ t('catalogs.updates.badge') }}</UiBadge
+          >
+          <UiButton
+            data-testid="update-family"
+            :aria-label="t('catalogs.updates.updateLabel', { family: catalogUpdate.family })"
+            :disabled="catalogs.updateRun !== null"
+            @click="catalogs.askUpdate([catalogUpdate])"
+            >{{ t('catalogs.updates.update') }}</UiButton
+          >
+        </template>
         <UiIconButton
           :icon="page.favorite ? 'heartFilled' : 'heart'"
           :label="t('family.favorite')"

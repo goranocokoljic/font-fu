@@ -1,5 +1,5 @@
 //! Start at login on macOS (ADR 0011): a per-user launch agent,
-//! `~/Library/LaunchAgents/org.fontmanager.app.autostart.plist`, that runs
+//! `~/Library/LaunchAgents/app.fontfu.desktop.autostart.plist`, that runs
 //! `<program> --autostart` once at login (`RunAtLoad`) in the user's GUI
 //! session. macOS lists it under System Settings → General → Login Items.
 //! The user's own folder, so no admin rights.
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use crate::autostart::{AUTOSTART_ARG, Autostart};
 
 /// The label of the launch agent; the file is `<label>.plist`.
-pub const AGENT_LABEL: &str = "org.fontmanager.app.autostart";
+pub const AGENT_LABEL: &str = "app.fontfu.desktop.autostart";
 
 /// A launch agent `<label>.plist` in `dir` that launches `program`.
 #[derive(Debug, Clone)]
@@ -198,7 +198,11 @@ mod tests {
             "/Applications/Font & Co.app/Contents/MacOS/fm-app",
         )
         .plist();
-        assert!(plist.contains("<string>org.fontmanager.app.autostart</string>"));
+        assert!(plist.contains("<string>app.fontfu.desktop.autostart</string>"));
+        assert_eq!(
+            AGENT_LABEL,
+            format!("{}.autostart", crate::paths::BUNDLE_ID)
+        );
         assert!(plist.contains(
             "<string>/Applications/Font &amp; Co.app/Contents/MacOS/fm-app</string>\n\t\t<string>--autostart</string>"
         ));

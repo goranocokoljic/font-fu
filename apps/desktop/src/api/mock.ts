@@ -181,6 +181,7 @@ import {
   MetadataConflict,
   MetadataField,
   MetadataValue,
+  UpdateCatalogFamilyResponse,
 } from './types';
 
 /** The mock's glyph trait catalog (E49.5): one enum and one scalar trait, no face measured. */
@@ -801,10 +802,10 @@ export function mockEndpointToken(generation: number): string {
 }
 
 export const mockFolders: AppFolders = {
-  config: '/home/demo/.config/font-manager',
-  data: '/home/demo/.local/share/font-manager',
-  cache: '/home/demo/.cache/font-manager',
-  logs: '/home/demo/.local/state/font-manager/logs',
+  config: '/home/demo/.config/fontfu',
+  data: '/home/demo/.local/share/fontfu',
+  cache: '/home/demo/.cache/fontfu',
+  logs: '/home/demo/.local/state/fontfu/logs',
 };
 
 // The characters the mock faces map: basic Latin and Latin-1 (Western European);
@@ -2825,6 +2826,8 @@ interface MockInstallHooks {
   ) => Promise<ActivationOutcome[]>;
   /** Resolves when the scan `job` has finished. */
   scanned: (job: JobId) => Promise<void>;
+  /** Sends an event to the subscribers. */
+  emit?: (event: Event) => void;
 }
 
 /**
@@ -2851,6 +2854,7 @@ function createMockCatalogs(
   | 'suggestedDownloadFolder'
   | 'listCatalogDownloads'
   | 'checkUpdates'
+  | 'updateCatalogFamily'
 > {
   // Every catalog of the Rust mock, in its order (`CatalogId::ALL`).
   const sites: [CatalogId, string, string, string][] = [
@@ -2875,7 +2879,23 @@ function createMockCatalogs(
         downloadedAt: MOCK_CATALOG_CACHED_AT,
         source: 1,
         folder: `/Users/demo/Fonts/${family}`,
-        files: [],
+        // Inter's bold file changed since it was downloaded: the library no longer has it
+        // with the recorded bytes, so an update leaves it (E62.6).
+        files:
+          family === 'Inter'
+            ? [
+                {
+                  name: 'Inter-Bold.ttf',
+                  hash: '2'.padStart(64, '0'),
+                  path: null,
+                },
+                {
+                  name: 'Inter-Regular.ttf',
+                  hash: '1'.padStart(64, '0'),
+                  path: `/Users/demo/Fonts/${family}/Inter-Regular.ttf`,
+                },
+              ]
+            : [],
       }))
     : [];
   const caches = new Map<CatalogId, { refreshedAt: string; families: CatalogFamily[] }>(
@@ -2942,6 +2962,10 @@ function createMockCatalogs(
     },
     listCatalogFamilies: async (req) => {
       site(req.id);
+      // The shuffle seed of every list request is kept in `window.__fmMockCatalogShuffles`
+      // (`null` for the order by name), so the browser tests see what the Sort asks (E62.4).
+      const w = globalThis as { __fmMockCatalogShuffles?: (number | null)[] };
+      (w.__fmMockCatalogShuffles ??= []).push(req.shuffle ?? null);
       const query = (req.query ?? '').trim().toLowerCase();
       const families = enabled.has(req.id) ? (caches.get(req.id)?.families ?? []) : [];
       const found = families.filter((f) => f.name.toLowerCase().includes(query));
@@ -3062,8 +3086,76 @@ function createMockCatalogs(
       );
     },
   };
+  // The rules of the core (`update_catalog_family` of the Rust mock, E62.6): a family never
+  // downloaded is not found; an off catalog, or a family the cached list has no newer version
+  // of, a conflict. The newest download's files still in its folder go to the "trash"; one
+  // the library no longer has is left as changed, one outside the folder as moved. The
+  // mock's faces stay, so active faces stay active. The new download is recorded with the
+  // cached version and `catalogFamilyUpdated` is sent.
+  const updateCatalogFamily: FmClient['updateCatalogFamily'] = async (req) => {
+    const [, name] = site(req.id);
+    const recorded = downloads.find((d) => d.catalog === req.id && d.family === req.family);
+    if (!recorded) throw coded('catalog.notDownloaded', { family: req.family, catalog: name });
+    if (!enabled.has(req.id)) throw coded('catalog.off', { catalog: name });
+    const listed = caches.get(req.id)?.families.find((f) => f.name === req.family);
+    const available = listed ? (listed.version ?? listed.lastModified ?? null) : null;
+    if (!(available && recorded.version && available > recorded.version))
+      throw coded('catalog.noUpdate', { catalog: name, family: req.family });
+    const folder = `${recorded.folder.replace(/\/$/, '')}/`;
+    const trashed: string[] = [];
+    const left: UpdateCatalogFamilyResponse['left'] = [];
+    for (const f of recorded.files) {
+      if (f.path && f.path.startsWith(folder)) trashed.push(f.path);
+      else if (f.path) left.push({ path: f.path, reason: 'moved' });
+      else left.push({ path: `${folder}${f.name}`, reason: 'changed' });
+    }
+    const faces = hooks?.familyFaces(req.family) ?? [];
+    const answer: UpdateCatalogFamilyResponse = {
+      catalog: req.id,
+      family: req.family,
+      fromVersion: recorded.version ?? null,
+      toVersion: available,
+      trashed,
+      left,
+      active: faces.filter((f) => hooks?.isActive(f)).length,
+      dryRun: req.dryRun ?? false,
+      download: null,
+      faces: [],
+      outcomes: [],
+      missingStyles: [],
+      skipped: [],
+      error: null,
+    };
+    if (req.dryRun) return answer;
+    if (download.ms > 0) await new Promise((r) => setTimeout(r, download.ms));
+    if (download.result === 'fail')
+      throw {
+        code: 'io',
+        message: `${req.family} could not be downloaded. The catalog could not be reached. Check the connection and try again.`,
+        detail: 'offline',
+      };
+    const record: CatalogDownload = {
+      ...structuredClone(recorded),
+      version: available,
+      downloadedAt: MOCK_NOW,
+      files: recorded.files.map((f, i) => ({
+        name: f.name,
+        hash: (i + 101).toString(16).padStart(64, '0'),
+        path: `${folder}${f.name}`,
+      })),
+    };
+    downloads.unshift(record);
+    hooks?.emit?.({
+      type: 'catalogFamilyUpdated',
+      catalog: req.id,
+      family: req.family,
+      version: available,
+    });
+    return { ...answer, download: structuredClone(record), faces };
+  };
   return {
     ...api,
+    updateCatalogFamily,
     suggestedDownloadFolder: async () => MOCK_SUGGESTED_DOWNLOAD_FOLDER,
     // The rules of the core (`install_family` of the Rust mock): no download folder, an off
     // catalog or a system font folder is a conflict; a family already downloaded is not
@@ -3419,14 +3511,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       snippets: [
         {
           client: 'claudeCode',
-          text: `claude mcp add --transport http font-manager ${url} --header "Authorization: Bearer ${token}"`,
+          text: `claude mcp add --transport http font-fu ${url} --header "Authorization: Bearer ${token}"`,
         },
         {
           client: 'http',
           text: JSON.stringify(
             {
               mcpServers: {
-                'font-manager': {
+                'font-fu': {
                   type: 'http',
                   url,
                   headers: { Authorization: `Bearer ${token}` },
@@ -3440,7 +3532,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         {
           client: 'claudeDesktop',
           text: JSON.stringify(
-            { mcpServers: { 'font-manager': { command: MOCK_MCP_SHIM, args: [] } } },
+            { mcpServers: { 'font-fu': { command: MOCK_MCP_SHIM, args: [] } } },
             null,
             2,
           ),
@@ -4336,6 +4428,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         familyFaces: (family) =>
           faces.filter((f) => f.face.familyName === family).map((f) => f.face.id),
         isActive: (face) => active.has(face),
+        emit: (event) => emit(event),
         activate: (list, mode, onConflict) =>
           activateFaces({ target: { kind: 'faces', faces: list }, mode, onConflict }),
         scanned: (job) =>

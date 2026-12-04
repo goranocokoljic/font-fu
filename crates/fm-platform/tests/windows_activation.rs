@@ -118,10 +118,7 @@ struct Fixture {
 impl Fixture {
     fn new(name: &str) -> Self {
         Self {
-            ledger: format!(
-                r"Software\FontManager-test\it-{}-{name}",
-                std::process::id()
-            ),
+            ledger: format!(r"Software\FontFu-test\it-{}-{name}", std::process::id()),
         }
     }
 

@@ -501,7 +501,12 @@
       "badFileList": "O catálogo enviou uma lista de arquivos que o Font Fu não consegue ler.",
       "badFile": "O catálogo enviou um arquivo que o Font Fu não consegue ler.",
       "cacheNotSaved": "Não foi possível salvar o cache do catálogo.",
-      "familyNotFound": "A família “{family}” de {catalog} não foi encontrada."
+      "familyNotFound": "A família “{family}” de {catalog} não foi encontrada.",
+      "notDownloaded": "{family} nunca foi baixada de {catalog}.",
+      "noUpdate": "{catalog} não tem uma versão mais recente de {family}. Verifique as atualizações primeiro.",
+      "updateNotTrashed": "{family} não foi atualizada: não foi possível mover {file} para a lixeira. Nada foi alterado. {reason}",
+      "updateNotDeactivated": "{family} não foi atualizada: não foi possível desativar {font}. Nada foi alterado. {reason}",
+      "updateNotSaved": "{family} não foi atualizada: não foi possível salvar os arquivos novos. Os arquivos antigos foram devolvidos. {reason}"
     },
     "fontFile": {
       "notRead": "Não foi possível ler o arquivo da fonte.",
@@ -927,34 +932,76 @@
   },
   "home": {
     "sort": {
-      "by": "Ordenado por {key}",
-      "byDescending": "Ordenado por {key}, decrescente",
-      "change": "alterar",
-      "changeLabel": "alterar a ordem",
       "menu": "Ordem",
       "bestMatch": "Melhor correspondência",
-      "descending": "Decrescente",
-      "keys": {
-        "bestMatch": "melhor correspondência",
-        "activation": "ativação",
-        "name": "nome",
-        "styleCount": "estilos",
-        "weightLine": "peso",
-        "weightRange": "peso",
-        "format": "formato",
-        "version": "versão",
-        "manufacturer": "fabricante",
-        "location": "local",
-        "license": "licença",
-        "added": "data de inclusão",
-        "tags": "tags",
-        "rating": "avaliação"
-      },
       "byLike": "Ordenado por",
       "like": "{glyph} parecido com {family}",
       "likeTail": "parecido com {family}",
       "likeHint": "Ordenado pela semelhança da letra de cada fonte com esta",
-      "removeLike": "Remover a ordem {name}"
+      "removeLike": "Remover a ordem {name}",
+      "label": "Ordenar",
+      "value": "{key}, {direction}",
+      "shuffle": "Aleatório",
+      "shuffleHint": "uma ordem nova a cada vez",
+      "shuffleAgain": "Embaralhar de novo",
+      "likeness": "Semelhança",
+      "noDirection": "Uma lista embaralhada não tem direção.",
+      "directionLabel": "Direção",
+      "groups": {
+        "font": "A fonte",
+        "maker": "Quem fez",
+        "library": "Na sua biblioteca"
+      },
+      "direction": {
+        "name": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "styleCount": {
+          "asc": "Menos estilos primeiro",
+          "desc": "Mais estilos primeiro"
+        },
+        "weight": {
+          "asc": "Menor peso primeiro",
+          "desc": "Maior peso primeiro"
+        },
+        "format": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "version": {
+          "asc": "Mais baixa primeiro",
+          "desc": "Mais alta primeiro"
+        },
+        "manufacturer": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "license": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "dateAdded": {
+          "asc": "Mais antigas primeiro",
+          "desc": "Mais recentes primeiro"
+        },
+        "rating": {
+          "asc": "Pior avaliadas primeiro",
+          "desc": "Mais bem avaliadas primeiro"
+        },
+        "tags": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        },
+        "activation": {
+          "asc": "Inativas primeiro",
+          "desc": "Ativas primeiro"
+        },
+        "location": {
+          "asc": "A a Z",
+          "desc": "Z a A"
+        }
+      }
     },
     "allFonts": "Todas as fontes",
     "selected": "{count} selecionadas",
@@ -1056,7 +1103,9 @@
       "findSimilar": "Encontrar fontes parecidas",
       "openStudio": "Abrir o layout no Pairing Studio",
       "quickLook": "Visualização rápida da fonte selecionada",
-      "openFamily": "Abrir a página da família"
+      "openFamily": "Abrir a página da família",
+      "shuffle": "Embaralhar a lista",
+      "shuffleAgain": "Embaralhar de novo"
     },
     "noMatchesTitle": "Nenhuma fonte corresponde",
     "noMatchesAction": "Limpar pesquisa e filtros",
@@ -2977,7 +3026,33 @@
         "many": "{count} de famílias baixadas têm uma atualização.",
         "other": "{count} famílias baixadas têm uma atualização."
       },
-      "noLongerListed": "Não está mais no catálogo: {names}"
+      "noLongerListed": "Não está mais no catálogo: {names}",
+      "update": "Atualizar",
+      "updateLabel": "Atualizar {family}",
+      "updateAll": "Atualizar todas",
+      "dialog": {
+        "title": "Atualizar {family}?",
+        "titleAll": "Atualizar todas as famílias com uma atualização?",
+        "planning": "Verificando os arquivos…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Estes arquivos vão para a lixeira:",
+        "noTrash": "Nenhum arquivo vai para a lixeira.",
+        "left": "Estes arquivos ficam onde estão:",
+        "leftNotDownloaded": "não são do download",
+        "leftChanged": "alterado depois do download",
+        "leftMoved": "movido por você",
+        "active": "Os estilos ativos dela são desativados e ativados de novo a partir dos arquivos novos.",
+        "kept": "Tags, avaliações, coleções e a Coleção rápida ficam com os estilos.",
+        "confirm": "Atualizar",
+        "updating": "Atualizando {family}… ({done} de {total})",
+        "close": "Fechar"
+      },
+      "result": {
+        "updated": "{family} foi atualizada para {version}.",
+        "left": "Ficaram onde estavam: {files}.",
+        "skipped": "Não gravados porque o nome já existe: {names}.",
+        "missing": "Não estão mais na nova versão: {styles}."
+      }
     }
   },
   "similar": {

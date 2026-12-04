@@ -501,7 +501,12 @@
       "badFileList": "Il catalogo ha inviato un elenco di file che Font Fu non riesce a leggere.",
       "badFile": "Il catalogo ha inviato un file che Font Fu non riesce a leggere.",
       "cacheNotSaved": "Non è stato possibile salvare la cache del catalogo.",
-      "familyNotFound": "La famiglia «{family}» di {catalog} non è stata trovata."
+      "familyNotFound": "La famiglia «{family}» di {catalog} non è stata trovata.",
+      "notDownloaded": "{family} non è mai stata scaricata da {catalog}.",
+      "noUpdate": "{catalog} non ha una versione più recente di {family}. Cerca prima gli aggiornamenti.",
+      "updateNotTrashed": "{family} non è stata aggiornata: non è stato possibile spostare {file} nel cestino. Non è stato cambiato nulla. {reason}",
+      "updateNotDeactivated": "{family} non è stata aggiornata: non è stato possibile disattivare {font}. Non è stato cambiato nulla. {reason}",
+      "updateNotSaved": "{family} non è stata aggiornata: non è stato possibile salvare i nuovi file. I vecchi file sono stati rimessi al loro posto. {reason}"
     },
     "fontFile": {
       "notRead": "Non è stato possibile leggere il file del font.",
@@ -927,34 +932,76 @@
   },
   "home": {
     "sort": {
-      "by": "Ordinati per {key}",
-      "byDescending": "Ordinati per {key}, decrescente",
-      "change": "cambia",
-      "changeLabel": "cambia l’ordinamento",
       "menu": "Ordinamento",
       "bestMatch": "Più pertinenti",
-      "descending": "Decrescente",
-      "keys": {
-        "bestMatch": "pertinenza",
-        "activation": "attivazione",
-        "name": "nome",
-        "styleCount": "stili",
-        "weightLine": "peso",
-        "weightRange": "peso",
-        "format": "formato",
-        "version": "versione",
-        "manufacturer": "produttore",
-        "location": "posizione",
-        "license": "licenza",
-        "added": "data di aggiunta",
-        "tags": "tag",
-        "rating": "valutazione"
-      },
       "byLike": "Ordinati per",
       "like": "{glyph} simile a {family}",
       "likeTail": "simile a {family}",
       "likeHint": "Ordinati in base a quanto la lettera di ogni font è vicina a questa",
-      "removeLike": "Rimuovi l’ordinamento {name}"
+      "removeLike": "Rimuovi l’ordinamento {name}",
+      "label": "Ordina",
+      "value": "{key}, {direction}",
+      "shuffle": "Casuale",
+      "shuffleHint": "un ordine nuovo ogni volta",
+      "shuffleAgain": "Rimescola",
+      "likeness": "Somiglianza",
+      "noDirection": "Un elenco mescolato non ha direzione.",
+      "directionLabel": "Direzione",
+      "groups": {
+        "font": "Il font",
+        "maker": "Chi l’ha creato",
+        "library": "Nella tua libreria"
+      },
+      "direction": {
+        "name": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "styleCount": {
+          "asc": "Meno stili prima",
+          "desc": "Più stili prima"
+        },
+        "weight": {
+          "asc": "Peso minore prima",
+          "desc": "Peso maggiore prima"
+        },
+        "format": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "version": {
+          "asc": "Più bassa prima",
+          "desc": "Più alta prima"
+        },
+        "manufacturer": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "license": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "dateAdded": {
+          "asc": "Meno recenti prima",
+          "desc": "Più recenti prima"
+        },
+        "rating": {
+          "asc": "Voto più basso prima",
+          "desc": "Voto migliore prima"
+        },
+        "tags": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        },
+        "activation": {
+          "asc": "Inattivi prima",
+          "desc": "Attivi prima"
+        },
+        "location": {
+          "asc": "Dalla A alla Z",
+          "desc": "Dalla Z alla A"
+        }
+      }
     },
     "allFonts": "Tutti i font",
     "selected": "{count} selezionati",
@@ -1056,7 +1103,9 @@
       "findSimilar": "Trova font simili",
       "openStudio": "Apri il layout in Pairing Studio",
       "quickLook": "Anteprima rapida del font selezionato",
-      "openFamily": "Apri la pagina della famiglia"
+      "openFamily": "Apri la pagina della famiglia",
+      "shuffle": "Mescola l’elenco",
+      "shuffleAgain": "Rimescola"
     },
     "noMatchesTitle": "Nessun font corrisponde",
     "noMatchesAction": "Cancella ricerca e filtri",
@@ -2977,7 +3026,33 @@
         "many": "{count} di famiglie scaricate hanno un aggiornamento.",
         "other": "{count} famiglie scaricate hanno un aggiornamento."
       },
-      "noLongerListed": "Non più nel catalogo: {names}"
+      "noLongerListed": "Non più nel catalogo: {names}",
+      "update": "Aggiorna",
+      "updateLabel": "Aggiorna {family}",
+      "updateAll": "Aggiorna tutte",
+      "dialog": {
+        "title": "Aggiornare {family}?",
+        "titleAll": "Aggiornare tutte le famiglie con un aggiornamento?",
+        "planning": "Controllo dei file in corso…",
+        "versions": "{family}: {from} → {to}",
+        "trash": "Questi file vanno nel cestino:",
+        "noTrash": "Nessun file va nel cestino.",
+        "left": "Questi file restano dove sono:",
+        "leftNotDownloaded": "non vengono dal download",
+        "leftChanged": "modificato dopo il download",
+        "leftMoved": "spostato da te",
+        "active": "I suoi stili attivi vengono disattivati e riattivati dai nuovi file.",
+        "kept": "Tag, valutazioni, raccolte e la Raccolta rapida restano con gli stili.",
+        "confirm": "Aggiorna",
+        "updating": "Aggiornamento di {family}… ({done} di {total})",
+        "close": "Chiudi"
+      },
+      "result": {
+        "updated": "{family} è stata aggiornata alla {version}.",
+        "left": "Rimasti dov’erano: {files}.",
+        "skipped": "Non scritti perché il nome è già usato: {names}.",
+        "missing": "Non più nella nuova versione: {styles}."
+      }
     }
   },
   "similar": {

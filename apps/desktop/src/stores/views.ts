@@ -96,6 +96,18 @@ function readSaved(storage: Storage | undefined): Record<string, ViewState> {
   return views;
 }
 
+/**
+ * A new shuffle seed (E62.4): a random 32-bit number, never `previous`, so "Shuffle again"
+ * always asks for another order.
+ */
+export function newSeed(previous?: number): number {
+  const one = new Uint32Array(1);
+  do {
+    globalThis.crypto.getRandomValues(one);
+  } while (one[0] === previous);
+  return one[0]!;
+}
+
 function browserStorage(): Storage | undefined {
   try {
     return globalThis.localStorage;
@@ -112,6 +124,12 @@ function browserStorage(): Storage | undefined {
 export const useViewsStore = defineStore('views', () => {
   const storage = browserStorage();
   const views = ref<Record<string, ViewState>>(readSaved(storage));
+  /**
+   * The shuffle seed per view, for this session only (E62.4): never saved, so a restart
+   * shuffles anew. A view with none uses `startSeed`, drawn once when the app starts.
+   */
+  const seeds = ref<Record<string, number>>({});
+  const startSeed = newSeed();
 
   function stateOf(view: string): ViewState {
     return (
@@ -133,9 +151,23 @@ export const useViewsStore = defineStore('views', () => {
   const presetFor = (view: string): LayoutPreset => stateOf(view).preset;
   const layoutFor = (view: string): string => stateOf(view).layout;
 
+  /** The shuffle seed `view` asks with while shuffled (E62.4). */
+  const seedFor = (view: string): number => seeds.value[view] ?? startSeed;
+  /** `view` is in a shuffled order (E62.4). */
+  const shuffledFor = (view: string): boolean => stateOf(view).table.shuffle;
+
   /** The API order of `view`, in every mode: the count line says it and offers to change it. */
   function orderFor(view: string): FamilyOrder | null {
-    return orderOf(stateOf(view).table);
+    return orderOf(stateOf(view).table, seedFor(view));
+  }
+
+  /**
+   * Shuffles `view` with a new seed (E62.4): choosing Shuffle, and "Shuffle again". The order
+   * then stays until the user asks for another.
+   */
+  function shuffle(view: string): void {
+    seeds.value = { ...seeds.value, [view]: newSeed(seedFor(view)) };
+    updateTable(view, (t) => ({ ...t, sort: null, shuffle: true }));
   }
 
   function setMode(view: string, mode: ViewMode): void {
@@ -155,9 +187,9 @@ export const useViewsStore = defineStore('views', () => {
   }
 
   const sortBy = (view: string, id: ColumnId) => updateTable(view, (t) => cycleSort(t, id));
-  /** Sorts by this column; `null`: the default order (best match, or A to Z). */
+  /** Sorts by this column; `null`: the default order (best match, or A to Z). Ends Shuffle. */
   const setSort = (view: string, column: ColumnId | null, descending = false) =>
-    updateTable(view, (t) => ({ ...t, sort: column && { column, descending } }));
+    updateTable(view, (t) => ({ ...t, sort: column && { column, descending }, shuffle: false }));
   const moveColumn = (view: string, id: ColumnId, to: number) =>
     updateTable(view, (t) => moveIn(t, id, to));
   const toggleColumn = (view: string, id: ColumnId) => updateTable(view, (t) => toggleIn(t, id));
@@ -190,6 +222,9 @@ export const useViewsStore = defineStore('views', () => {
     presetFor,
     layoutFor,
     orderFor,
+    seedFor,
+    shuffledFor,
+    shuffle,
     setMode,
     setPreset,
     setLayout,

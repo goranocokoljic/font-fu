@@ -137,11 +137,11 @@ fn developer_plugins_are_read_from_their_folders() {
         Some("0.10.0".into())
     );
     tree.file(
-        "CEP/extensions/org.fontmanager.illustrator/CSXS/manifest.xml",
-        r#"<ExtensionManifest Version="11.0" ExtensionBundleId="org.fontmanager.illustrator" ExtensionBundleVersion="0.3.1">"#,
+        "CEP/extensions/app.fontfu.illustrator/CSXS/manifest.xml",
+        r#"<ExtensionManifest Version="11.0" ExtensionBundleId="app.fontfu.illustrator" ExtensionBundleVersion="0.3.1">"#,
     );
     assert_eq!(
-        layout.developer_plugin(AdobeApp::Illustrator, "org.fontmanager.illustrator"),
+        layout.developer_plugin(AdobeApp::Illustrator, "app.fontfu.illustrator"),
         Some("0.3.1".into())
     );
     assert_eq!(
