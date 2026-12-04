@@ -20,6 +20,7 @@ use fm_api::library::{
     ImportMode, ListDuplicateSetsRequest, ListFamiliesRequest, Problem, ProblemKind,
     ResolveFontRequest, ScanRequest, Source,
 };
+use fm_api::library::{FamilyOrder, FamilySortKey};
 use fm_api::organization::{ImportSetResponse, ProjectSet, SetExport, UserMetaUpdate};
 use fm_api::preview::PreviewRequest;
 use fm_api::search::{
@@ -171,8 +172,9 @@ fn scan_one(
     }
 }
 
-/// `fm list`: every family, A to Z.
-pub fn families(api: &dyn Api) -> Result<Vec<FamilySummary>, Failure> {
+/// `fm list [--sort <key> [--seed <n>]]`: every family in `order` (E62.3);
+/// `None` is the default order, A to Z.
+pub fn families(api: &dyn Api, order: Option<FamilyOrder>) -> Result<Vec<FamilySummary>, Failure> {
     let mut rows = Vec::new();
     loop {
         let page = api.list_families(ListFamiliesRequest {
@@ -180,6 +182,7 @@ pub fn families(api: &dyn Api) -> Result<Vec<FamilySummary>, Failure> {
                 offset: rows.len() as u32,
                 limit: PAGE,
             },
+            order,
             ..ListFamiliesRequest::default()
         })?;
         let last = page.items.is_empty();
@@ -226,6 +229,32 @@ pub struct SearchFlags {
     pub traits: Vec<TraitFilter>,
     /// `--foundry`: foundries, any one of them (E50.11).
     pub foundries: Vec<String>,
+    /// `--sort` and `--seed` (E62.3): the order of the hits; `None` is by
+    /// relevance.
+    pub order: Option<FamilyOrder>,
+}
+
+/// The order `--sort` names, as the command line spells it (E62.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum SortArg {
+    /// By family name, A to Z.
+    Name,
+    /// Shuffled by `--seed`: the same seed gives the same order.
+    Shuffle,
+}
+
+impl SortArg {
+    /// The [`FamilyOrder`] of this key with `seed` (used by `shuffle` only).
+    pub fn order(self, seed: u32) -> FamilyOrder {
+        FamilyOrder {
+            by: match self {
+                Self::Name => FamilySortKey::Name,
+                Self::Shuffle => FamilySortKey::Shuffle,
+            },
+            descending: false,
+            seed,
+        }
+    }
 }
 
 impl SearchFlags {
@@ -248,7 +277,7 @@ pub fn search(api: &dyn Api, query: &str, flags: &SearchFlags) -> Result<Vec<Fam
     loop {
         let page = api.search(SearchRequest {
             faces: None,
-            order: None,
+            order: flags.order,
             query: query.into(),
             filters: flags.filters(),
             rule: None,

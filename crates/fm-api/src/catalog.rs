@@ -160,6 +160,11 @@ pub struct ListCatalogFamiliesRequest {
     /// The window; `limit` is capped at 500.
     #[serde(default)]
     pub page: Page,
+    /// Shuffle the families with this seed (E62.3), by
+    /// [`shuffle_by_name`](crate::library::shuffle_by_name); absent keeps
+    /// the order by name.
+    #[serde(default)]
+    pub shuffle: Option<u32>,
 }
 
 /// The preview file of one catalog family (E22.2).
@@ -397,8 +402,9 @@ pub trait CatalogService {
     /// fetched; a failed or malformed answer is an error and the previous
     /// cache stays as it was.
     fn refresh_catalog(&self, req: CatalogRef) -> ApiResult<Catalog>;
-    /// A page of the cached families by name, ignoring case; makes no
-    /// request. An off catalog, or one never refreshed, has none.
+    /// A page of the cached families by name, or shuffled with
+    /// [`ListCatalogFamiliesRequest::shuffle`]; the query matches names
+    /// ignoring case. Makes no request. An off catalog, or one never refreshed, has none.
     fn list_catalog_families(
         &self,
         req: ListCatalogFamiliesRequest,

@@ -325,6 +325,130 @@ fn an_empty_query_lists_every_family_by_name() {
     );
 }
 
+/// `families` of a search in a shuffled order with `seed` (E62.3), with
+/// `query` and `filters`.
+fn shuffled(index: &Index, seed: u32, query: &str, filters: Filters) -> SearchResponse {
+    index
+        .search(&SearchRequest {
+            query: query.into(),
+            filters,
+            order: Some(FamilyOrder {
+                by: FamilySortKey::Shuffle,
+                descending: false,
+                seed,
+            }),
+            page: Page {
+                offset: 0,
+                limit: 100,
+            },
+            ..SearchRequest::default()
+        })
+        .expect("search")
+}
+
+#[test]
+fn a_shuffled_order_is_fm_api_s_and_the_same_on_every_page_and_call() {
+    let (index, _) = indexed(&library());
+    let all = shuffled(&index, 7, "", Filters::default());
+    let mut expected: Vec<FamilySummary> = all.families.iter().map(|h| h.family.clone()).collect();
+    fm_api::library::FamilyOrder {
+        by: FamilySortKey::Shuffle,
+        descending: false,
+        seed: 7,
+    }
+    .sort(&mut expected);
+    let ids = |res: &SearchResponse| res.families.iter().map(|h| h.family.id).collect::<Vec<_>>();
+    assert_eq!(ids(&all), expected.iter().map(|f| f.id).collect::<Vec<_>>());
+    assert_eq!(ids(&shuffled(&index, 7, "", Filters::default())), ids(&all));
+    // Page by page gives the same order as one page.
+    let mut paged = Vec::new();
+    for offset in (0..6).step_by(2) {
+        let res = index
+            .search(&SearchRequest {
+                order: Some(FamilyOrder {
+                    by: FamilySortKey::Shuffle,
+                    descending: true,
+                    seed: 7,
+                }),
+                page: Page { offset, limit: 2 },
+                ..SearchRequest::default()
+            })
+            .expect("page");
+        paged.extend(ids(&res));
+    }
+    assert_eq!(paged, ids(&all), "pages, and descending has no effect");
+    let others: Vec<_> = (0..4)
+        .map(|seed| ids(&shuffled(&index, seed, "", Filters::default())))
+        .collect();
+    assert!(
+        others.iter().any(|o| *o != ids(&all)),
+        "another seed, another order"
+    );
+
+    // The list of families orders by the same function.
+    let listed = index
+        .list_families(&ListFamiliesRequest {
+            order: Some(FamilyOrder {
+                by: FamilySortKey::Shuffle,
+                descending: false,
+                seed: 7,
+            }),
+            ..ListFamiliesRequest::default()
+        })
+        .expect("list");
+    assert_eq!(
+        listed.items.iter().map(|f| f.id).collect::<Vec<_>>(),
+        ids(&all)
+    );
+}
+
+#[test]
+fn a_filter_or_a_query_narrows_a_shuffled_list_without_reordering_it() {
+    let (index, _) = indexed(&library());
+    for seed in [0, 7, 42] {
+        let all: Vec<String> = names(&shuffled(&index, seed, "", Filters::default()))
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        for (query, filters) in [
+            ("roboto", Filters::default()),
+            (
+                "",
+                Filters {
+                    weight: Some(WeightRange { min: 600, max: 900 }),
+                    ..Filters::default()
+                },
+            ),
+        ] {
+            let some = shuffled(&index, seed, query, filters);
+            let kept: Vec<&str> = names(&some);
+            assert!(kept.len() >= 2 && kept.len() < all.len(), "{kept:?}");
+            let subsequence: Vec<&str> = all
+                .iter()
+                .map(String::as_str)
+                .filter(|n| kept.contains(n))
+                .collect();
+            assert_eq!(kept, subsequence, "seed {seed}, {query:?}");
+        }
+    }
+}
+
+#[test]
+fn a_shuffled_order_keeps_the_faces_of_a_family_in_their_order() {
+    let (index, _) = indexed(&library());
+    let plain = search(&index, "");
+    for seed in [0, 7, 42] {
+        let res = shuffled(&index, seed, "", Filters::default());
+        for family in ["Roboto", "Helvetica Neue", "Roboto Condensed"] {
+            assert_eq!(
+                styles(&index, &res, family),
+                styles(&index, &plain, family),
+                "seed {seed}: {family}"
+            );
+        }
+    }
+}
+
 #[test]
 fn an_order_replaces_the_ranking_before_the_page_window() {
     let (index, _) = indexed(&library());
@@ -335,6 +459,7 @@ fn an_order_replaces_the_ranking_before_the_page_window() {
                 order: Some(FamilyOrder {
                     by: FamilySortKey::Name,
                     descending: true,
+                    seed: 0,
                 }),
                 page,
                 ..SearchRequest::default()
@@ -1233,6 +1358,30 @@ fn time_queries(index: &Index, label: &str) {
         assert!(
             elapsed < BUDGET,
             "{label}: {query:?} {filters:?} took {elapsed:?}"
+        );
+    }
+    // E62.3 criterion 6: a shuffled order.
+    for query in ["", "sans"] {
+        let req = SearchRequest {
+            query: query.to_owned(),
+            order: Some(FamilyOrder {
+                by: FamilySortKey::Shuffle,
+                descending: false,
+                seed: 7,
+            }),
+            ..SearchRequest::default()
+        };
+        index.search(&req).expect("search");
+        let start = Instant::now();
+        let res = index.search(&req).expect("search");
+        let elapsed = start.elapsed();
+        eprintln!(
+            "{label}: {query:?} shuffled -> {} families in {elapsed:?}",
+            res.total
+        );
+        assert!(
+            elapsed < BUDGET,
+            "{label}: {query:?} shuffled took {elapsed:?}"
         );
     }
     // E50.11 criterion 4: filtering by foundry.

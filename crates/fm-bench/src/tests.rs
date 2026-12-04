@@ -166,7 +166,11 @@ fn search_times_every_query_for_every_round() {
     // E50.11: three foundry filters (the largest, the three largest, the
     // unknown foundry: the fixtures have all three), two queries each.
     assert_eq!(res.foundry_samples, 3 * 2 * 3, "{res:?}");
-    assert_eq!(res.samples, QUERIES.len() * 3 + res.foundry_samples);
+    // E62.3: the shuffled queries count in the same samples.
+    assert_eq!(
+        res.samples,
+        (QUERIES.len() + SHUFFLE_QUERIES.len()) * 3 + res.foundry_samples
+    );
     assert!(res.foundry_p95_ms <= res.max_ms, "{res:?}");
     assert!(res.families > 10, "{res:?}");
     assert!(
@@ -174,7 +178,9 @@ fn search_times_every_query_for_every_round() {
         "{res:?}"
     );
     assert!(
-        QUERIES.contains(&res.slowest.as_str()) || res.slowest.contains("(foundries "),
+        QUERIES.contains(&res.slowest.as_str())
+            || res.slowest.contains("(foundries ")
+            || res.slowest.ends_with("(shuffled)"),
         "{res:?}"
     );
 }

@@ -19,7 +19,9 @@ use fm_api::library::{FontMatch, ResolveFontRequest};
 use fm_api::search::{MergeFoundriesRequest, Supports, TraitFilter, UnmergeFoundryRequest};
 use fm_api::{Api, ApiError, ErrorKey};
 
-pub use commands::{Doctor, PreviewFlags, PreviewOut, Previewed, Scanned, SearchFlags, TargetKind};
+pub use commands::{
+    Doctor, PreviewFlags, PreviewOut, Previewed, Scanned, SearchFlags, SortArg, TargetKind,
+};
 pub use duplicates::{DuplicatesCommand, Level, PlanFlags, PlanScopeFlags, ScopeFlags};
 pub use exit::{EXIT_CODES, Exit};
 pub use generate::{
@@ -65,8 +67,14 @@ pub enum Command {
     /// List the families, or the faces of one family.
     List {
         /// List the faces of this family (a family name or any font argument).
-        #[arg(long, value_name = "FONT")]
+        #[arg(long, value_name = "FONT", conflicts_with = "sort")]
         family: Option<String>,
+        /// The order of the families: by name (the default) or shuffled.
+        #[arg(long, value_enum)]
+        sort: Option<SortArg>,
+        /// The seed of `--sort shuffle`: the same seed gives the same order.
+        #[arg(long, default_value_t = 0, requires = "sort")]
+        seed: u32,
     },
     /// Search the library; prints the families that match.
     Search {
@@ -93,6 +101,13 @@ pub enum Command {
         /// with none.
         #[arg(long, value_name = "FOUNDRY")]
         foundry: Vec<String>,
+        /// The order of the hits: by name, or shuffled; by relevance when
+        /// absent.
+        #[arg(long, value_enum)]
+        sort: Option<SortArg>,
+        /// The seed of `--sort shuffle`: the same seed gives the same order.
+        #[arg(long, default_value_t = 0, requires = "sort")]
+        seed: u32,
     },
     /// List the glyph traits a search can ask for, with how many fonts of
     /// the library have each value.
@@ -375,12 +390,17 @@ pub fn run_with_input(
             let scanned = commands::scan(api, path.as_deref(), output.progress());
             output.check(scanned, |s, o| output::scanned(s, o), |s| Scanned::exit(s))
         }
-        Command::List { family: None } => {
-            output.print(commands::families(api), |f, o| output::families(f, o))
-        }
-        Command::List { family: Some(font) } => {
-            output.print(commands::faces(api, font), |f, o| output::face_rows(f, o))
-        }
+        Command::List {
+            family: None,
+            sort,
+            seed,
+        } => output.print(
+            commands::families(api, sort.map(|s| s.order(*seed))),
+            |f, o| output::families(f, o),
+        ),
+        Command::List {
+            family: Some(font), ..
+        } => output.print(commands::faces(api, font), |f, o| output::face_rows(f, o)),
         Command::Search {
             query,
             supports,
@@ -388,6 +408,8 @@ pub fn run_with_input(
             variable,
             glyph_trait,
             foundry,
+            sort,
+            seed,
         } => {
             let flags = SearchFlags {
                 supports: supports.clone(),
@@ -395,6 +417,7 @@ pub fn run_with_input(
                 variable: *variable,
                 traits: glyph_trait.clone(),
                 foundries: foundry.clone(),
+                order: sort.map(|s| s.order(*seed)),
             };
             output.print(commands::search(api, query, &flags), |h, o| {
                 output::hits(h, o)

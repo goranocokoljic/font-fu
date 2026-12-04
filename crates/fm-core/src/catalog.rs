@@ -553,6 +553,7 @@ impl Catalogs {
         id: CatalogId,
         query: &str,
         page: Page,
+        shuffle: Option<u32>,
     ) -> FmResult<Paged<CatalogFamily>> {
         self.adapter(id)?;
         let empty = Paged {
@@ -566,11 +567,14 @@ impl Catalogs {
             return Ok(empty);
         };
         let query = query.trim().to_lowercase();
-        let hits: Vec<&CatalogFamily> = cache
+        let mut hits: Vec<&CatalogFamily> = cache
             .families
             .iter()
             .filter(|f| query.is_empty() || f.name.to_lowercase().contains(&query))
             .collect();
+        if let Some(seed) = shuffle {
+            fm_api::library::shuffle_by_name(seed, &mut hits, |f| &f.name);
+        }
         Ok(Paged {
             total: count(hits.len()),
             items: hits
