@@ -243,6 +243,12 @@ impl CatalogService for Previews {
     ) -> ApiResult<Vec<fm_api::catalog::CatalogUpdate>> {
         Err(ApiError::new(ErrorCode::Unsupported, "not in this test"))
     }
+    fn update_catalog_family(
+        &self,
+        _: fm_api::catalog::UpdateCatalogFamilyRequest,
+    ) -> ApiResult<fm_api::catalog::UpdateCatalogFamilyResponse> {
+        Err(ApiError::new(ErrorCode::Unsupported, "not in this test"))
+    }
 }
 
 /// The path the UI builds: the family name's UTF-8 as hex.

@@ -280,6 +280,7 @@ fn every_route_gives_the_same_result_and_error_as_the_mock() {
     same!(seen, d, c; install_family, json!({ "id": "googleFonts", "family": "Inter", "kind": "static" }));
     same!(seen, d, c; list_catalog_downloads);
     same!(seen, d, c; check_updates, json!({ "cachedOnly": true }));
+    same!(seen, d, c; update_catalog_family, json!({ "id": "googleFonts", "family": "Inter", "dryRun": true }));
 
     let called: BTreeSet<&str> = seen.into_iter().collect();
     let routes: BTreeSet<&str> = ROUTES.iter().copied().collect();

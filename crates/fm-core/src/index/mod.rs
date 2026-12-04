@@ -28,6 +28,7 @@ mod collections;
 mod comparisons;
 mod drops;
 mod duplicates;
+mod face_carry;
 mod faces;
 mod family_license;
 mod family_notes;
@@ -67,6 +68,7 @@ use crate::error::{FmError, FmResult};
 use fm_api::ErrorKey;
 
 pub(crate) use activation::{ActiveRow, FaceRow, platform_mode};
+pub use face_carry::FaceNames;
 pub use faces::{FaceLocation, WebExportFace};
 pub use family_license::{DeclaredLicense, LicenseTarget};
 pub use files::{BATCH_SIZE, Persisted};

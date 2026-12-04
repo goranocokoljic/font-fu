@@ -501,7 +501,12 @@
       "badFileList": "Le catalogue a envoyé une liste de fichiers que Font Fu ne peut pas lire.",
       "badFile": "Le catalogue a envoyé un fichier que Font Fu ne peut pas lire.",
       "cacheNotSaved": "Impossible d’enregistrer le cache du catalogue.",
-      "familyNotFound": "La famille {catalog} « {family} » est introuvable."
+      "familyNotFound": "La famille {catalog} « {family} » est introuvable.",
+      "notDownloaded": "{family} n’a jamais été téléchargée depuis {catalog}.",
+      "noUpdate": "{catalog} n’a pas de version plus récente de {family}. Recherche d’abord les mises à jour.",
+      "updateNotTrashed": "{family} n’a pas été mise à jour : impossible de placer {file} dans la corbeille. Rien n’a été modifié. {reason}",
+      "updateNotDeactivated": "{family} n’a pas été mise à jour : impossible de désactiver {font}. Rien n’a été modifié. {reason}",
+      "updateNotSaved": "{family} n’a pas été mise à jour : impossible d’enregistrer les nouveaux fichiers. Les anciens fichiers ont été remis en place. {reason}"
     },
     "fontFile": {
       "notRead": "Impossible de lire le fichier de police.",
@@ -3021,7 +3026,33 @@
         "many": "{count} de familles téléchargées ont une mise à jour.",
         "other": "{count} familles téléchargées ont une mise à jour."
       },
-      "noLongerListed": "Ne figure plus dans le catalogue : {names}"
+      "noLongerListed": "Ne figure plus dans le catalogue : {names}",
+      "update": "Mettre à jour",
+      "updateLabel": "Mettre à jour {family}",
+      "updateAll": "Tout mettre à jour",
+      "dialog": {
+        "title": "Mettre à jour {family} ?",
+        "titleAll": "Mettre à jour toutes les familles qui ont une mise à jour ?",
+        "planning": "Examen des fichiers…",
+        "versions": "{family} : {from} → {to}",
+        "trash": "Ces fichiers vont dans la corbeille :",
+        "noTrash": "Aucun fichier ne va dans la corbeille.",
+        "left": "Ces fichiers restent où ils sont :",
+        "leftNotDownloaded": "pas issu du téléchargement",
+        "leftChanged": "modifié depuis le téléchargement",
+        "leftMoved": "déplacé par toi",
+        "active": "Ses styles actifs sont désactivés puis réactivés depuis les nouveaux fichiers.",
+        "kept": "Les étiquettes, les notes, les collections et la Collection rapide restent avec les styles.",
+        "confirm": "Mettre à jour",
+        "updating": "Mise à jour de {family}… ({done} sur {total})",
+        "close": "Fermer"
+      },
+      "result": {
+        "updated": "{family} a été mise à jour vers {version}.",
+        "left": "Restés où ils étaient : {files}.",
+        "skipped": "Non écrits, car le nom est déjà pris : {names}.",
+        "missing": "Absents de la nouvelle version : {styles}."
+      }
     }
   },
   "similar": {

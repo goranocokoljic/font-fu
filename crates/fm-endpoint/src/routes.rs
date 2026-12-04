@@ -234,6 +234,7 @@ routes! {
     install_family(req),
     list_catalog_downloads(),
     check_updates(req),
+    update_catalog_family(req),
 }
 
 fn parse<T: DeserializeOwned>(body: &[u8]) -> ApiResult<T> {

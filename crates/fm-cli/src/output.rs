@@ -8,6 +8,7 @@ use std::path::Path;
 
 use comfy_table::{Table, presets};
 use fm_api::activation::{ActivationOutcome, Clash, ClashWinner, ConflictWith, OutcomeStatus};
+use fm_api::catalog::{LeftReason, UpdateCatalogFamilyResponse};
 use fm_api::common::Health;
 use fm_api::export::{ExportWebResponse, SpecimenResponse};
 use fm_api::library::{AppInfo, FaceDetail, FaceSummary, FamilySummary, FontMatch};
@@ -670,6 +671,60 @@ pub fn imported(
 pub fn exported(exported: &ExportWebResponse, out: &mut dyn Write) -> io::Result<()> {
     for file in &exported.files {
         writeln!(out, "{file}")?;
+    }
+    Ok(())
+}
+
+/// `fm catalogs update`: per family, the versions, the files trashed and
+/// left, and the styles the new version no longer has.
+pub fn updated_families(
+    updates: &[UpdateCatalogFamilyResponse],
+    out: &mut dyn Write,
+) -> io::Result<()> {
+    if updates.is_empty() {
+        return writeln!(out, "Every downloaded family is up to date.");
+    }
+    for u in updates {
+        let from = u.from_version.as_deref().unwrap_or("?");
+        let to = u.to_version.as_deref().unwrap_or("?");
+        if u.dry_run {
+            writeln!(out, "{}: would update from {from} to {to}", u.family)?;
+        } else {
+            writeln!(out, "{}: updated from {from} to {to}", u.family)?;
+        }
+        let trash = if u.dry_run {
+            "would go to the trash"
+        } else {
+            "moved to the trash"
+        };
+        for path in &u.trashed {
+            writeln!(out, "  {trash}: {path}")?;
+        }
+        for left in &u.left {
+            let why = match left.reason {
+                LeftReason::NotDownloaded => "not from the download",
+                LeftReason::Changed => "changed since the download",
+                LeftReason::Moved => "moved by you",
+            };
+            writeln!(out, "  left alone ({why}): {}", left.path)?;
+        }
+        for name in &u.skipped {
+            writeln!(out, "  not written, the name is taken: {name}")?;
+        }
+        for style in &u.missing_styles {
+            writeln!(out, "  not in the new version: {style}")?;
+        }
+        if u.active > 0 {
+            let again = if u.dry_run {
+                "would be activated again"
+            } else {
+                "activated again"
+            };
+            writeln!(out, "  {} active font(s) {again}", u.active)?;
+        }
+        if let Some(e) = &u.error {
+            writeln!(out, "  stopped: {}", e.message)?;
+        }
     }
     Ok(())
 }

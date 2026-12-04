@@ -413,6 +413,10 @@ pub fn types() -> specta::Types {
         catalog::CatalogUpdateStatus,
         catalog::CatalogUpdate,
         catalog::CheckUpdatesRequest,
+        catalog::UpdateCatalogFamilyRequest,
+        catalog::LeftReason,
+        catalog::LeftFile,
+        catalog::UpdateCatalogFamilyResponse,
         common::Paged<catalog::CatalogFamily>,
     )
 }
