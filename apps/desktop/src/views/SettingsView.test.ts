@@ -15,6 +15,7 @@ import { setLocale } from '../i18n';
 import { createAppRouter } from '../router';
 import { useCatalogsStore } from '../stores/catalogs';
 import { pickOption, selectOptions } from '../components/ui/testing';
+import { poolSize } from '../list/virtual';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }));
 
@@ -916,6 +917,37 @@ describe('Settings window', () => {
     await dialog.trigger('keydown', { key: 'Escape' });
     await flushPromises();
     expect(wrapper.find('[data-testid="licenses-dialog"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  // Criterion 8: a real build ships hundreds of libraries; the list renders only the rows in view.
+  it('renders only the licence rows in view, and the next ones on a scroll', async () => {
+    const libraries = Array.from({ length: 200 }, (_, i) => ({
+      name: `lib-${String(i).padStart(3, '0')}`,
+      version: '1.0.0',
+      license: 'MIT',
+      url: 'https://example.org',
+      kind: 'crate' as const,
+    }));
+    const own = (await client.listLicenses({ query: null })).own;
+    client.listLicenses = async () => ({ total: 200, libraries, own });
+    const { wrapper } = await mountAt('/settings?section=about');
+    await wrapper.get('[data-testid="about-tile-licenses"]').trigger('click');
+    await flushPromises();
+    const dialog = wrapper.get('[data-testid="licenses-dialog"]');
+    const names = () =>
+      dialog.findAll('[data-testid="license-row"]').map((r) => r.text().slice(0, 'lib-000'.length));
+    // The 7 rows in view, a partly seen one and 4 at each edge: never the 200.
+    const pool = poolSize(7 * 36, 36, 4);
+    expect(names().length).toBeLessThanOrEqual(pool);
+    expect(names()).toContain('lib-000');
+    expect(names()).not.toContain('lib-100');
+    const scroller = dialog.get('[data-testid="licenses-list"]');
+    (scroller.element as HTMLElement).scrollTop = 100 * 36;
+    await scroller.trigger('scroll');
+    expect(names()).toContain('lib-100');
+    expect(names()).not.toContain('lib-000');
+    expect(names().length).toBeLessThanOrEqual(pool);
     wrapper.unmount();
   });
 
