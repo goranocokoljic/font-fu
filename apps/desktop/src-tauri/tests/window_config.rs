@@ -106,7 +106,37 @@ fn the_build_makes_the_list_of_licences() {
         .as_str()
         .unwrap_or_default()
         .to_owned();
-    let build = before.find("pnpm build").expect("frontend build");
-    let licenses = before.find("pnpm licenses").expect("licence list");
+    let build = before.find("pnpm build &&").expect("frontend build");
+    let licenses = before.find("pnpm build:licenses").expect("licence list");
     assert!(build < licenses, "{before}");
+}
+
+/// Every `pnpm <name>` step of the installer build names a script of the
+/// desktop package. `pnpm licenses` was pnpm's own command, not the script,
+/// and failed the Tauri build (E62.7, CI on PR #819).
+#[test]
+fn every_build_step_runs_a_script_of_the_package() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(dir.join("../package.json")).expect("package.json");
+    let package: Value = serde_json::from_str(&text).expect("package.json is JSON");
+    let scripts = package["scripts"].as_object().expect("scripts");
+    let before = config()["build"]["beforeBuildCommand"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    for step in before.split("&&").map(str::trim) {
+        let name = step
+            .strip_prefix("pnpm ")
+            .unwrap_or_else(|| panic!("{step} is not a pnpm script"));
+        let name = name.strip_prefix("run ").unwrap_or(name);
+        // pnpm runs its own command of this name and not the script.
+        assert!(
+            !matches!(
+                name,
+                "licenses" | "install" | "update" | "list" | "publish" | "pack"
+            ),
+            "{name} is a pnpm command"
+        );
+        assert!(scripts.contains_key(name), "no script {name}: {before}");
+    }
 }
