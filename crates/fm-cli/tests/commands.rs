@@ -40,6 +40,32 @@ fn version_prints_the_app_and_api_versions() {
     assert!(v["version"].is_string());
 }
 
+/// E62.7 criterion 4: `fm version --json` says who made Font Fu and where it
+/// lives, the same as the app (`AppInfo::font_fu`).
+#[test]
+fn version_json_carries_the_author_licence_and_addresses() {
+    let (_, out, _) = fm(&["version", "--json"]);
+    let v = json(&out);
+    let app = serde_json::to_value(MockApi::new().app_info().expect("info")).expect("json");
+    for key in [
+        "author",
+        "copyright",
+        "license",
+        "website",
+        "repository",
+        "reportProblemUrl",
+        "translationsUrl",
+        "releaseNotesUrl",
+        "commit",
+        "buildDate",
+    ] {
+        assert!(v[key].is_string(), "{key}: {out}");
+        assert_eq!(v[key], app[key], "{key}");
+    }
+    assert_eq!(v["author"], "Goran Ocokoljic");
+    assert_eq!(v["website"], "https://fontfu.app");
+}
+
 #[test]
 fn version_reports_the_mode() {
     let api = MockApi::new();

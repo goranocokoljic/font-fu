@@ -67,3 +67,31 @@ export their collections and uninstall the test build first; the release notes s
 - The repository keeps its name `font-manager`; the harness's worktree folders follow
   the repository, not the app.
 - The identifier must not change again after 1.0 without a migration ADR.
+
+## Who made it, its licence and its version (E62.7, 5 Dec 2026)
+
+- **Version 1.0.0.** The `[workspace.package]` version of `Cargo.toml` is the only place
+  that says the app's version. The Adobe UXP and CEP manifests get it when they are
+  built (`plugins/adobe-uxp/vite.config.ts`, `plugins/adobe-cep-illustrator/vite.config.ts`),
+  as the Sketch plugin does; the source manifests carry none (UXP) or `0.0.0` (CEP).
+- **One place for the facts.** The author (`authors`), the licence, the website
+  (`homepage`) and the repository are `[workspace.package]` fields; `fm_api::about` reads
+  them and `AppInfo::font_fu` fills `AppInfo` with them, the copyright line, the addresses
+  of the release notes, of a new bug report (version, API version and system filled in,
+  nothing else) and of the translators' guide, and the build's commit and date. The core,
+  `MockApi`, `fm version --json` and the MCP server's `initialize` (title, description,
+  website) all say the same. The commit and the date come from `FM_COMMIT` and
+  `SOURCE_DATE_EPOCH` (the commit's time) at compile time, which
+  `scripts/release/build.mjs` sets; the release build stays reproducible. A local build
+  has neither.
+- **The installers** say the publisher (Goran Ocokoljic), the copyright, the website,
+  a short and a long description and the category (`tauri.conf.json` → `bundle`); Linux
+  packages carry AppStream data (`src-tauri/linux/app.fontfu.desktop.metainfo.xml`).
+- **The licences of the shipped libraries.** The installer build makes the list
+  (`scripts/licenses/licenses.mjs`): the Rust crates the app links, from `cargo about`
+  (a build tool, not a dependency; `about.toml` accepts deny.toml's licences), and the
+  npm packages the frontend bundle imports, recorded by a vite plugin. Each has its name,
+  version, licence, licence text and project page; a library without a text fails the
+  build. `fm-app` embeds the list (`build.rs`, `[]` when the build made none) and the core
+  serves it through `list_licenses` and `license_text`. The release and the nightly
+  attach it per system as `font-fu_<version>_<os>_licenses.txt`.

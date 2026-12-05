@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream data of Font Fu (E62.7): who made it, its licence and website, for software
+     centres. tauri.conf.json installs it to /usr/share/metainfo/ in the .deb, .rpm and AppImage. -->
+<component type="desktop-application">
+  <id>app.fontfu.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <name>Font Fu</name>
+  <summary>A free, open-source font manager</summary>
+  <developer id="app.fontfu">
+    <name>Goran Ocokoljic</name>
+  </developer>
+  <description>
+    <p>
+      Font Fu indexes the fonts in the folders you choose, where they are, and lets you
+      search, compare, preview and activate them. It runs on Windows, macOS and Linux, works
+      offline and collects no data.
+    </p>
+  </description>
+  <url type="homepage">https://fontfu.app</url>
+  <url type="vcs-browser">https://github.com/goranocokoljic/font-manager</url>
+  <url type="bugtracker">https://github.com/goranocokoljic/font-manager/issues</url>
+  <categories>
+    <category>Graphics</category>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+</component>

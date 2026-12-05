@@ -35,13 +35,22 @@ export interface SourceManifest {
   [key: string]: unknown;
 }
 
-export type HostManifest = Omit<SourceManifest, '$schema' | 'host'> & { host: HostEntry };
+export type HostManifest = Omit<SourceManifest, '$schema' | 'host'> & {
+  host: HostEntry;
+  version: string;
+};
 
 /**
  * The manifest for one host: `host` as an object, the id and the name for that
- * host, no `$schema`. The panel's label stays the source's ("Font Fu").
+ * host, no `$schema`, and `version` the app's (E62.7: the workspace version of
+ * Cargo.toml is the only place that says it; the source manifest has none). The
+ * panel's label stays the source's ("Font Fu").
  */
-export function hostManifest(source: SourceManifest, host: HostEntry): HostManifest {
+export function hostManifest(
+  source: SourceManifest,
+  host: HostEntry,
+  version: string,
+): HostManifest {
   const id = HOST_IDS[host.app];
   const name = HOST_NAMES[host.app];
   if (!HOST_FOLDERS[host.app] || !id || !name) {
@@ -49,10 +58,12 @@ export function hostManifest(source: SourceManifest, host: HostEntry): HostManif
   }
   const rest: Record<string, unknown> = { ...source };
   delete rest.$schema;
-  return { ...rest, id, name, host } as HostManifest;
+  return { ...rest, id, name, version, host } as HostManifest;
 }
 
-/** Every host's manifest, by its dist folder. */
-export function hostManifests(source: SourceManifest): Map<string, HostManifest> {
-  return new Map(source.host.map((h) => [HOST_FOLDERS[h.app] ?? h.app, hostManifest(source, h)]));
+/** Every host's manifest at the app's `version`, by its dist folder. */
+export function hostManifests(source: SourceManifest, version: string): Map<string, HostManifest> {
+  return new Map(
+    source.host.map((h) => [HOST_FOLDERS[h.app] ?? h.app, hostManifest(source, h, version)]),
+  );
 }

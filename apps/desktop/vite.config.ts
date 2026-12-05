@@ -1,9 +1,12 @@
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
+import { npmLicenses } from '../../scripts/licenses/licenses.mjs';
 
 // Tauri expects a fixed port and must see Rust errors in the terminal.
+// npmLicenses: the npm packages of the bundle and their licences, for Settings → About →
+// Licenses (E62.7, scripts/licenses/licenses.mjs).
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), npmLicenses()],
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
   test: {

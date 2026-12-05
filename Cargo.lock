@@ -1336,7 +1336,7 @@ dependencies = [
 
 [[package]]
 name = "fm-api"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "semver",
  "serde",
@@ -1348,7 +1348,7 @@ dependencies = [
 
 [[package]]
 name = "fm-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fm-api",
  "fm-core",
@@ -1368,7 +1368,7 @@ dependencies = [
 
 [[package]]
 name = "fm-bench"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fm-api",
  "fm-core",
@@ -1379,7 +1379,7 @@ dependencies = [
 
 [[package]]
 name = "fm-cli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "fm-client"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fm-api",
  "fm-core",
@@ -1409,7 +1409,7 @@ dependencies = [
 
 [[package]]
 name = "fm-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "blake3",
  "brotli",
@@ -1435,7 +1435,7 @@ dependencies = [
 
 [[package]]
 name = "fm-endpoint"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fm-api",
  "fm-core",
@@ -1451,7 +1451,7 @@ dependencies = [
 
 [[package]]
 name = "fm-mcp"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fm-api",
  "fm-client",
@@ -1466,7 +1466,7 @@ dependencies = [
 
 [[package]]
 name = "fm-platform"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "block2",
  "dispatch2",

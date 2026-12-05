@@ -20,6 +20,7 @@
 //!   and reports through [`Event`]s;
 //! - [`mock::MockApi`] implements every trait on in-memory sample data.
 
+pub mod about;
 pub mod activation;
 pub mod adobe;
 pub mod catalog;
@@ -73,8 +74,8 @@ use serde::{Deserialize, Serialize};
 /// bump is the only place a breaking change may land, and it must move
 /// [`NEGOTIATED_MAJOR`] too (ADR 0015).
 pub const API_VERSION: ApiVersion = ApiVersion {
-    major: 0,
-    minor: 26,
+    major: 1,
+    minor: 0,
     patch: 0,
 };
 
@@ -151,6 +152,12 @@ pub fn types() -> specta::Types {
         Event,
         // library
         library::AppInfo,
+        about::LibraryKind,
+        about::LibraryLicense,
+        about::ListLicensesRequest,
+        about::OwnLicense,
+        about::LicenseList,
+        about::LicenseTextRequest,
         library::Source,
         library::AddSourceRequest,
         library::SetSourcePausedRequest,
@@ -427,13 +434,13 @@ mod tests {
 
     #[test]
     fn api_version_displays_as_semver() {
-        assert_eq!(API_VERSION.to_string(), "0.26.0");
+        assert_eq!(API_VERSION.to_string(), "1.0.0");
     }
 
     #[test]
     fn api_version_round_trips_through_json() {
         let json = serde_json::to_string(&API_VERSION).unwrap();
-        assert_eq!(json, r#"{"major":0,"minor":26,"patch":0}"#);
+        assert_eq!(json, r#"{"major":1,"minor":0,"patch":0}"#);
         let back: ApiVersion = serde_json::from_str(&json).unwrap();
         assert_eq!(back, API_VERSION);
     }

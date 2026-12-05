@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import { manifestVersion } from '../../scripts/release/dev-build.mjs';
 import { type SourceManifest, hostManifests } from './manifests';
+
+/** The app's version (the workspace version of Cargo.toml): every manifest carries it. */
+const version = manifestVersion(readFileSync('../../Cargo.toml', 'utf-8'));
 
 // UXP loads `index.html` and a classic script; its own modules (`uxp`,
 // `indesign`, `photoshop`, `os`, `fs`) come from the host at run time.
@@ -22,7 +26,7 @@ export default defineConfig({
         delete bundle['index.js'];
         const source = JSON.parse(readFileSync('manifest.json', 'utf-8')) as SourceManifest;
         const html = readFileSync('index.html', 'utf-8');
-        for (const [folder, manifest] of hostManifests(source)) {
+        for (const [folder, manifest] of hostManifests(source, version)) {
           const json = `${JSON.stringify(manifest, null, 2)}\n`;
           this.emitFile({ type: 'asset', fileName: `${folder}/manifest.json`, source: json });
           this.emitFile({ type: 'asset', fileName: `${folder}/index.html`, source: html });

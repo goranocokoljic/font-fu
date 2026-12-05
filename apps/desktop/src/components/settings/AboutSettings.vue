@@ -1,11 +1,15 @@
 <script setup lang="ts">
 // Settings › About (board 15): one quiet panel with the logotype, one line on what Font Fu
-// is and the version; then, where this copy updates itself, the state of updates as the
-// title of one setting row, the update levels as choice cards, and the platform notes in a
-// quiet panel; last, the privacy line (E36.2): Font Fu collects no data, and a link to the policy.
+// is, the version, "API 1.0 · <system>" and "Copy details"; under a hairline in the same
+// panel, who made it and its licence (E62.7). Under the panel six tiles: Website, Source
+// code, What's new, Report a problem, Help translate (links that open in the browser, and only
+// on a click: rule 7) and Licenses (the dialog). Then, where this copy updates itself, the
+// state of updates as the title of one setting row, the update levels as choice cards, and the
+// platform notes in a quiet panel; last, the privacy line (E36.2): Font Fu collects no data,
+// and a link to the policy. Every fact and address comes from AppInfo (fm_api::about).
 import { computed, ref } from 'vue';
+import { aboutDetails, apiShort, platformName } from '../../api/about';
 import { useClient } from '../../api/client';
-import { formatApiVersion } from '../../api/version';
 import type { UpdateLevel } from '../../api/types';
 import { errorCode, errorMessage, formatDate, t, type MessageKey } from '../../i18n';
 import { useAppStore } from '../../stores/app';
@@ -14,6 +18,10 @@ import { useUpdatesStore } from '../../stores/updates';
 import AppLogo from '../AppLogo.vue';
 import ErrorText from '../ErrorText.vue';
 import UiButton from '../ui/UiButton.vue';
+import UiIcon from '../ui/UiIcon.vue';
+import type { IconName } from '../ui/icons';
+import { useCopy } from '../useCopy';
+import LicensesDialog from './LicensesDialog.vue';
 import UiChoiceCards, { type ChoiceCard } from '../ui/UiChoiceCards.vue';
 import UiSettingGroup from '../ui/UiSettingGroup.vue';
 import UiSettingRow from '../ui/UiSettingRow.vue';
@@ -80,6 +88,87 @@ const lastCheckText = computed(() => {
   return t('updates.lastCheck.upToDate', { when });
 });
 
+/** "Copy details": the build's facts as plain text, with "Copied" next to the button. */
+const { status: detailsStatus, copy: copyDetails } = useCopy();
+
+/** One of the five link tiles: its address comes from AppInfo; none without it (an old build). */
+interface LinkTile {
+  id: string;
+  icon: IconName;
+  title: string;
+  line: string;
+  url: string;
+}
+
+const tiles = computed<LinkTile[]>(() => {
+  const info = app.info;
+  if (!info) return [];
+  const host = (url: string) => url.replace(/^https:\/\//, '').replace(/\/$/, '');
+  const all: (LinkTile | null)[] = [
+    info.website
+      ? {
+          id: 'website',
+          icon: 'globe',
+          title: t('settings.about.tiles.website'),
+          line: host(info.website),
+          url: info.website,
+        }
+      : null,
+    info.repository
+      ? {
+          id: 'source',
+          icon: 'code',
+          title: t('settings.about.tiles.source'),
+          line: t('settings.about.tiles.sourceLine'),
+          url: info.repository,
+        }
+      : null,
+    info.releaseNotesUrl
+      ? {
+          id: 'whats-new',
+          icon: 'sparkles',
+          title: t('settings.about.tiles.whatsNew'),
+          line: t('settings.about.tiles.whatsNewLine', { version: info.version }),
+          url: info.releaseNotesUrl,
+        }
+      : null,
+    info.reportProblemUrl
+      ? {
+          id: 'report',
+          icon: 'alert',
+          title: t('settings.about.tiles.report'),
+          line: t('settings.about.tiles.reportLine'),
+          url: info.reportProblemUrl,
+        }
+      : null,
+    info.translationsUrl
+      ? {
+          id: 'translate',
+          icon: 'languages',
+          title: t('settings.about.tiles.translate'),
+          line: t('settings.about.tiles.translateLine'),
+          url: info.translationsUrl,
+        }
+      : null,
+  ];
+  return all.filter((tile): tile is LinkTile => tile !== null);
+});
+
+/** A failed opening of a tile's address, said under the tiles. */
+const linkError = ref<unknown>(null);
+
+/** Opens a tile's address in the default browser: a user action (rule 7). */
+async function openTile(url: string): Promise<void> {
+  linkError.value = null;
+  try {
+    await useClient().openUrl(url);
+  } catch (e) {
+    linkError.value = e;
+  }
+}
+
+const licensesOpen = ref(false);
+
 /** A failed opening of the privacy policy, said under its line. */
 const privacyError = ref<unknown>(null);
 
@@ -104,22 +193,73 @@ const checkError = computed(() =>
     <template v-if="app.info">
       <!-- The board's wordmark only stands in for the logotype, at its size. -->
       <div class="hero" data-testid="app-info">
-        <div class="identity">
-          <AppLogo class="brand" data-testid="app-logo" />
-          <p class="tagline">{{ t('settings.about.tagline') }}</p>
+        <div class="hero-top">
+          <div class="identity">
+            <AppLogo class="brand" data-testid="app-logo" />
+            <p class="tagline">{{ t('settings.about.tagline') }}</p>
+          </div>
+          <div class="version">
+            <span class="number"
+              ><span class="sr-only">{{ app.info.name }} </span
+              ><bdi>{{ app.info.version }}</bdi></span
+            >
+            <span class="meta"
+              >{{ t('settings.about.api', { version: apiShort(app.info.apiVersion) }) }} ·
+              <span class="sr-only">{{ t('home.info.platform') }} </span
+              ><bdi>{{ platformName(app.info.platform) }}</bdi></span
+            >
+            <span class="copy-details">
+              <span class="status" role="status" data-testid="copy-details-status">
+                <template v-if="detailsStatus === 'copied'">{{ t('common.copied') }}</template>
+                <template v-else-if="detailsStatus === 'failed'">{{ t('copy.failed') }}</template>
+              </span>
+              <UiButton
+                variant="secondary"
+                data-testid="copy-details"
+                @click="copyDetails(aboutDetails(app.info))"
+              >
+                {{ t('settings.about.copyDetails') }}
+              </UiButton>
+            </span>
+          </div>
         </div>
-        <p class="version">
-          <span class="number"
-            ><span class="sr-only">{{ app.info.name }} </span
-            ><bdi>{{ app.info.version }}</bdi></span
-          >
-          <span class="meta"
-            >{{ t('settings.about.api', { version: formatApiVersion(app.info.apiVersion) }) }} ·
-            <span class="sr-only">{{ t('home.info.platform') }} </span
-            ><bdi>{{ app.info.platform }}</bdi></span
-          >
+        <p class="credits" data-testid="about-credits">
+          <span v-if="app.info.author" data-testid="about-author">{{
+            t('settings.about.madeBy', { author: app.info.author })
+          }}</span>
+          <span data-testid="about-copyright">{{
+            t('settings.about.copyright', { year: String(app.info.copyrightYear ?? 2026) })
+          }}</span>
         </p>
       </div>
+      <nav class="tiles" :aria-label="t('settings.about.links')" data-testid="about-tiles">
+        <a
+          v-for="tile in tiles"
+          :key="tile.id"
+          class="tile"
+          :href="tile.url"
+          :data-testid="`about-tile-${tile.id}`"
+          @click.prevent="openTile(tile.url)"
+          @auxclick.prevent="openTile(tile.url)"
+        >
+          <UiIcon :name="tile.icon" :size="20" class="tile-icon" />
+          <span class="tile-title">{{ tile.title }}</span>
+          <span class="tile-line">{{ tile.line }}</span>
+        </a>
+        <button
+          type="button"
+          class="tile"
+          aria-haspopup="dialog"
+          data-testid="about-tile-licenses"
+          @click="licensesOpen = true"
+        >
+          <UiIcon name="bookmark" :size="20" class="tile-icon" />
+          <span class="tile-title">{{ t('settings.about.tiles.licenses') }}</span>
+          <span class="tile-line">{{ t('settings.about.tiles.licensesLine') }}</span>
+        </button>
+      </nav>
+      <p v-if="linkError" role="alert" class="link-error"><ErrorText :error="linkError" /></p>
+      <LicensesDialog v-model:open="licensesOpen" />
       <!-- Hidden where Flatpak or a package manager installs the updates; the
            platform notes below say so (ADR 0012). -->
       <section v-if="updates.support?.offered" class="updates" aria-labelledby="updates-title">
@@ -211,13 +351,82 @@ const checkError = computed(() =>
   background-color: var(--fm-surface);
 }
 .hero {
+  margin: var(--fm-space-4) 0 var(--fm-space-4);
+  padding: var(--fm-space-6) var(--fm-space-5) var(--fm-space-4);
+}
+.hero-top {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--fm-space-3) var(--fm-space-5);
-  margin: var(--fm-space-4) 0 var(--fm-space-5);
-  padding: var(--fm-space-6) var(--fm-space-5);
+}
+/* Under a hairline in the same panel: the author at the start, the licence at the end. */
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--fm-space-1) var(--fm-space-4);
+  margin: var(--fm-space-5) 0 0;
+  padding-top: var(--fm-space-3);
+  border-top: 1px solid var(--fm-border);
+  color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
+}
+.copy-details {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fm-space-2);
+  margin-top: var(--fm-space-2);
+}
+.status {
+  color: var(--fm-muted);
+  font-size: var(--fm-text-xs);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fm-space-3);
+  margin: 0 0 var(--fm-space-5);
+}
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--fm-space-3);
+  align-items: center;
+  padding: var(--fm-space-3) var(--fm-space-4);
+  border: 0;
+  border-radius: var(--fm-radius-lg);
+  background-color: var(--fm-surface);
+  color: var(--fm-fg);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tile:focus-visible {
+  outline: 2px solid var(--fm-accent);
+  outline-offset: 2px;
+}
+.tile-icon {
+  grid-row: 1 / span 2;
+  color: var(--fm-muted);
+}
+.tile-title {
+  font-weight: 600;
+}
+.tile-line {
+  overflow: hidden;
+  color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-error {
+  margin: 0 0 var(--fm-space-5);
+  color: var(--fm-danger);
+  font-size: var(--fm-text-sm);
 }
 .identity {
   min-width: 0;

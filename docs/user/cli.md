@@ -22,7 +22,7 @@ answer.
 
 | Command | What it does |
 |---------|--------------|
-| `fm version` | Show the app version, the API version that the app serves, and the mode (`endpoint` or `direct`) |
+| `fm version` | Show the app version, the API version that the app serves, and the mode (`endpoint` or `direct`). With `--json` it also gives who made Font Fu, its licence, its website, source code and the addresses for problem reports, translations and the release notes, and the commit and date of the build |
 | `fm resolve <font>` | Show which font a name or id stands for |
 | `fm scan [folder]` | Add the folder to the library and scan it. Without a folder, scan every folder of the library. Progress goes to stderr. A folder that fails to scan does not stop the others; `fm` then exits with the code of the first failure. |
 | `fm list` | List the families |

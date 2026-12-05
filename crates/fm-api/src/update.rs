@@ -420,6 +420,19 @@ mod tests {
         assert_eq!(kind("0.9.0", "1.0.0"), Some(UpdateKind::Major));
     }
 
+    /// E62.7 criterion 3: a test build still updates to 1.0.0, and a nightly
+    /// of 1.0.0 is older than 1.0.0 itself.
+    #[test]
+    fn a_test_build_sees_one_point_oh_as_an_update() {
+        assert_eq!(kind("0.1.0", "1.0.0"), Some(UpdateKind::Major));
+        assert_eq!(kind("0.1.0-1a2b3c4", "1.0.0"), Some(UpdateKind::Major));
+        assert_eq!(kind("0.1.0-1a2b3c4", "v1.0.0"), Some(UpdateKind::Major));
+        assert_eq!(kind("1.0.0-1a2b3c4", "1.0.0"), Some(UpdateKind::Patch));
+        assert_eq!(kind("1.0.0", "1.0.0-1a2b3c4"), None);
+        let nightly = semver::Version::parse("1.0.0-1a2b3c4").expect("semver");
+        assert!(nightly < semver::Version::parse("1.0.0").expect("semver"));
+    }
+
     #[test]
     fn the_same_or_an_older_version_is_no_update() {
         assert_eq!(kind("1.2.3", "1.2.3"), None);

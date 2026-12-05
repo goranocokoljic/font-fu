@@ -64,6 +64,8 @@ import {
   type FoundryInfo,
   type AppFolders,
   type AppInfo,
+  type LibraryKind,
+  type LicenseList,
   type DragFilesRequest,
   type Catalog,
   type CatalogDownload,
@@ -300,17 +302,78 @@ export function wallTraitValue(family: FamilyId, trait: GlyphTraitInfo): string 
 /** Why the mock (browser mode) cannot drag files out, as the Rust mock says (E44.4). */
 export const MOCK_NO_FILE_DRAG = 'Dragging font files out needs the desktop app.';
 
+/** Font Fu's addresses, as `fm_api::about` sets them (E62.7). */
+const REPOSITORY = 'https://github.com/goranocokoljic/font-manager';
+
 export const mockAppInfo: AppInfo = {
   name: 'Font Fu (mock)',
   version: '0.1.0',
   apiVersion: API_VERSION,
   platform: 'linux',
+  // Who made it and where it lives (E62.7), as the Rust mock says (fm_api::about).
+  author: 'Goran Ocokoljic',
+  copyright: '© 2026 Goran Ocokoljic',
+  copyrightYear: 2026,
+  license: 'MIT OR Apache-2.0',
+  website: 'https://fontfu.app',
+  repository: REPOSITORY,
+  reportProblemUrl: `${REPOSITORY}/issues/new?template=bug_report.yml&os=Linux&app-version=0.1.0&api-version=${API_VERSION.major}.${API_VERSION.minor}.${API_VERSION.patch}`,
+  translationsUrl: `${REPOSITORY}/blob/main/apps/desktop/src/locales/README.md`,
+  releaseNotesUrl: `${REPOSITORY}/releases/tag/v0.1.0`,
+  commit: '1a2b3c4',
+  buildDate: '2026-12-05T12:00:00Z',
+  arch: 'x86_64',
   // What fm-core says on a Linux desktop without a StatusNotifier host (lifecycle.rs).
   platformNotes: [
     'This desktop shows no tray items (no StatusNotifier host), so closing the window quits Font Fu and ends session activations. KDE Plasma and GNOME with the AppIndicator extension show the tray item.',
     'Apps that are already running can take up to 30 seconds to see a font you activate; some see it only after a restart.',
   ],
 };
+
+/** The libraries the mock says the app ships (E62.7), as the Rust mock's `mock_libraries`. */
+export const MOCK_LIBRARIES: {
+  kind: LibraryKind;
+  name: string;
+  version: string;
+  license: string;
+  url: string;
+}[] = [
+  {
+    kind: 'crate',
+    name: 'serde',
+    version: '1.0.228',
+    license: 'MIT OR Apache-2.0',
+    url: 'https://serde.rs',
+  },
+  {
+    kind: 'crate',
+    name: 'tauri',
+    version: '2.12.4',
+    license: 'Apache-2.0 OR MIT',
+    url: 'https://tauri.app',
+  },
+  {
+    kind: 'crate',
+    name: 'skrifa',
+    version: '0.40.0',
+    license: 'MIT OR Apache-2.0',
+    url: 'https://github.com/googlefonts/fontations',
+  },
+  { kind: 'npm', name: 'vue', version: '3.5.44', license: 'MIT', url: 'https://vuejs.org' },
+  { kind: 'npm', name: 'pinia', version: '4.1.0', license: 'MIT', url: 'https://pinia.vuejs.org' },
+];
+
+/** Font Fu's own licences in the mock: their opening lines (the app carries the full texts). */
+const MOCK_OWN_LICENSES: LicenseList['own'] = [
+  {
+    id: 'MIT',
+    text: 'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software.',
+  },
+  {
+    id: 'Apache-2.0',
+    text: 'Apache License\nVersion 2.0, January 2004\nhttp://www.apache.org/licenses/',
+  },
+];
 
 const ofl = {
   description: 'SIL Open Font License 1.1',
@@ -4330,6 +4393,29 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   }
 
   const client: FmClient = {
+    // E62.7: the list by name (case-insensitive), then version, as fm_api::about::license_list.
+    listLicenses: async (req) => {
+      const needle = (req.query ?? '').trim().toLowerCase();
+      const libraries = MOCK_LIBRARIES.filter(
+        (l) => !needle || l.name.toLowerCase().includes(needle),
+      )
+        .map((l) => ({ ...l }))
+        .sort(
+          (a, b) =>
+            a.name.toLowerCase().localeCompare(b.name.toLowerCase()) ||
+            a.version.localeCompare(b.version),
+        );
+      return {
+        total: MOCK_LIBRARIES.length,
+        libraries,
+        own: MOCK_OWN_LICENSES.map((l) => ({ ...l })),
+      };
+    },
+    licenseText: async (req) => {
+      const lib = MOCK_LIBRARIES.find((l) => l.name === req.name && l.version === req.version);
+      if (!lib) throw coded('license.notFound', { name: req.name, version: req.version });
+      return `${lib.name} ${lib.version} is licensed under ${lib.license}.`;
+    },
     getAppInfo: async () => {
       const base: AppInfo = {
         ...mockAppInfo,

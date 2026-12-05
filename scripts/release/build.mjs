@@ -88,11 +88,14 @@ function checkOs(os) {
  * The environment that makes cargo output independent of when and where it is built:
  * the commit time as SOURCE_DATE_EPOCH, and the checkout and cargo home paths remapped
  * out of panic messages and debug info. `rustflags` is a list; `run` passes it as
- * CARGO_ENCODED_RUSTFLAGS so paths with spaces survive.
+ * CARGO_ENCODED_RUSTFLAGS so paths with spaces survive. `commit` (the short hash) is
+ * FM_COMMIT: Settings → About and `fm version` name it, with the commit time as the build
+ * date (E62.7); both are the commit's, so the build stays reproducible.
  */
-export function reproEnv({ root, cargoHome, epoch }) {
+export function reproEnv({ root, cargoHome, epoch, commit }) {
   return {
     SOURCE_DATE_EPOCH: epoch,
+    ...(commit ? { FM_COMMIT: commit } : {}),
     CARGO_INCREMENTAL: '0',
     RUSTFLAGS: [`--remap-path-prefix=${root}=/build`, `--remap-path-prefix=${cargoHome}=/cargo`],
   };
@@ -169,7 +172,12 @@ export function renderStep({ env, cmd }) {
 }
 
 /** The placeholders the doc shows where `run` fills in real values. */
-const DOC_CTX = { root: '$PWD', cargoHome: '$CARGO_HOME', epoch: '$(git log -1 --format=%ct)' };
+const DOC_CTX = {
+  root: '$PWD',
+  cargoHome: '$CARGO_HOME',
+  epoch: '$(git log -1 --format=%ct)',
+  commit: '$(git rev-parse --short=7 HEAD)',
+};
 
 /** The toolchain the repository pins, read from the files that pin it. */
 export function toolchain(root = ROOT) {
@@ -194,6 +202,7 @@ export function docBlocks(root = ROOT) {
     `- Node.js ${t.node} — \`engines.node\` in \`package.json\` (CI uses Node 22)`,
     `- pnpm ${t.pnpm} — \`packageManager\` in \`package.json\`; \`corepack enable\` picks it up`,
     `- Tauri CLI ${t.tauri} — \`@tauri-apps/cli\` in \`apps/desktop/package.json\`, installed by \`pnpm install\``,
+    '- cargo-about — `cargo install --locked cargo-about --features cli`; the installer build lists the libraries shipped in the app and their licences with it (`scripts/licenses/licenses.mjs`)',
   ];
   const packagesBlock = [];
   for (const os of Object.keys(SYSTEM)) {
@@ -301,6 +310,7 @@ function runCtx() {
     root: ROOT,
     cargoHome: process.env.CARGO_HOME ?? join(homedir(), '.cargo'),
     epoch: git(['log', '-1', '--format=%ct', 'HEAD']),
+    commit: git(['rev-parse', '--short=7', 'HEAD']),
   };
 }
 

@@ -50,7 +50,13 @@ describe('docs/building.md', () => {
   test('shows the exact installer and fm-cli commands of every OS', () => {
     const doc = readFileSync(DOC, 'utf8');
     for (const os of OSES) {
-      for (const step of installerSteps(os, { root: '$PWD', cargoHome: '$CARGO_HOME', epoch: '$(git log -1 --format=%ct)' })) {
+      const ctx = {
+        root: '$PWD',
+        cargoHome: '$CARGO_HOME',
+        epoch: '$(git log -1 --format=%ct)',
+        commit: '$(git rev-parse --short=7 HEAD)',
+      };
+      for (const step of installerSteps(os, ctx)) {
         assert.ok(doc.includes(renderStep(step)), `${os}: ${renderStep(step)}`);
       }
     }
@@ -153,6 +159,8 @@ describe('cliSteps and reproEnv', () => {
     assert.deepEqual(step.cmd, ['cargo', 'build', '--release', '--locked', '-p', 'fm-cli']);
     assert.equal(step.env.SOURCE_DATE_EPOCH, '1700000000');
     assert.equal(step.env.CARGO_INCREMENTAL, '0');
+    assert.equal(step.env.FM_COMMIT, undefined, 'no commit given, none set');
+    assert.equal(cliSteps({ ...CTX, commit: '1a2b3c4' })[0].env.FM_COMMIT, '1a2b3c4');
     assert.deepEqual(step.env.RUSTFLAGS, [
       '--remap-path-prefix=/src/fm=/build',
       '--remap-path-prefix=/home/u/.cargo=/cargo',

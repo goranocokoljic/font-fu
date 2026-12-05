@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import cargoToml from '../../../Cargo.toml?raw';
 import manifestFile from '../manifest.json';
 import schemaFile from '../manifest.schema.json';
 import {
@@ -14,6 +15,9 @@ import { validate } from '@fm/plugin-shared/json-schema';
 const schema = schemaFile as Record<string, unknown>;
 const manifest = manifestFile as Record<string, unknown>;
 const source = manifestFile as unknown as SourceManifest;
+
+/** The app's version: `[workspace.package] version` of the root Cargo.toml. */
+const APP_VERSION = /\[workspace\.package\][^[]*?^version\s*=\s*"([^"]+)"/m.exec(cargoToml)?.[1];
 
 function changed(edit: (m: Record<string, unknown>) => void): Record<string, unknown> {
   const copy = structuredClone(manifest);
@@ -43,7 +47,7 @@ describe('manifest.json', () => {
 
 describe('hostManifests', () => {
   it('gives one manifest per host with host as an object and its own id and name', () => {
-    const all = hostManifests(source);
+    const all = hostManifests(source, '1.2.3');
     expect([...all.keys()].sort()).toEqual(['indesign', 'photoshop']);
     const ps = all.get('photoshop')!;
     expect(ps.host).toEqual({ app: 'PS', minVersion: '24.1.0' });
@@ -57,15 +61,16 @@ describe('hostManifests', () => {
   });
 
   it('keeps everything else of the source manifest', () => {
-    const ps = hostManifest(source, { app: 'PS', minVersion: '24.1.0' });
+    const ps = hostManifest(source, { app: 'PS', minVersion: '24.1.0' }, '1.2.3');
     for (const [key, value] of Object.entries(source)) {
       if (key === '$schema' || key === 'host' || key === 'id' || key === 'name') continue;
+      if (key === 'version') continue;
       expect(ps[key]).toEqual(value);
     }
   });
 
   it('keeps the panel label of the source', () => {
-    const ps = hostManifest(source, { app: 'PS', minVersion: '24.1.0' });
+    const ps = hostManifest(source, { app: 'PS', minVersion: '24.1.0' }, '1.2.3');
     expect(ps.entrypoints).toEqual(source.entrypoints);
   });
 
@@ -73,7 +78,30 @@ describe('hostManifests', () => {
     expect(Object.keys(HOST_FOLDERS).sort()).toEqual(['ID', 'PS']);
     expect(Object.keys(HOST_IDS).sort()).toEqual(['ID', 'PS']);
     expect(Object.keys(HOST_NAMES).sort()).toEqual(['ID', 'PS']);
-    expect(() => hostManifest(source, { app: 'ILST', minVersion: '29.0.0' })).toThrow(/ILST/);
+    expect(() => hostManifest(source, { app: 'ILST', minVersion: '29.0.0' }, '1.2.3')).toThrow(
+      /ILST/,
+    );
+  });
+});
+
+// E62.7: the workspace version of Cargo.toml is the only place that says the version; the
+// build stamps it into every host's manifest, as the Sketch plugin's build does.
+describe('the version', () => {
+  it('is not in the source manifest, and the schema refuses one there', () => {
+    expect(manifest).not.toHaveProperty('version');
+    expect(
+      validate(
+        schema,
+        changed((m) => (m.version = '0.1.0')),
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("is the app's in every host's manifest", () => {
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const m of hostManifests(source, APP_VERSION!).values()) {
+      expect(m.version).toBe(APP_VERSION);
+    }
   });
 });
 

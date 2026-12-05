@@ -45,6 +45,8 @@ macro_rules! service {
 
 service!(LibraryService {
     app_info() -> AppInfo;
+    list_licenses(req: fm_api::about::ListLicensesRequest) -> fm_api::about::LicenseList;
+    license_text(req: fm_api::about::LicenseTextRequest) -> String;
     list_sources() -> Vec<Source>;
     add_source(req: AddSourceRequest) -> Source;
     remove_source(source: SourceId) -> ();

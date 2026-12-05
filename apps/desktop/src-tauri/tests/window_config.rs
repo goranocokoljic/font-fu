@@ -65,3 +65,48 @@ fn directive(name: &str) -> String {
         .unwrap_or_else(|| panic!("{name} directive missing: {csp}"))
         .to_owned()
 }
+
+/// E62.7 criterion 9: the installers say who made the app, its website and
+/// what it is, and Linux packages carry the AppStream data with the same facts.
+#[test]
+fn the_installers_say_who_made_the_app() {
+    let bundle = &config()["bundle"];
+    assert_eq!(bundle["publisher"], fm_api::about::AUTHOR);
+    assert_eq!(
+        bundle["copyright"],
+        format!("© {} {}", fm_api::about::FIRST_YEAR, fm_api::about::AUTHOR)
+    );
+    assert_eq!(bundle["homepage"], fm_api::about::WEBSITE);
+    assert_eq!(bundle["category"], "GraphicsAndDesign");
+    for key in ["shortDescription", "longDescription"] {
+        assert!(bundle[key].as_str().is_some_and(|s| !s.is_empty()), "{key}");
+    }
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for package in ["deb", "rpm", "appimage"] {
+        let files = &bundle["linux"][package]["files"];
+        let source = files["/usr/share/metainfo/app.fontfu.desktop.metainfo.xml"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{package}: no AppStream file"));
+        let xml = std::fs::read_to_string(dir.join(source)).expect("metainfo");
+        assert!(xml.contains("<id>app.fontfu.desktop</id>"), "{package}");
+        assert!(xml.contains(&format!("<name>{}</name>", fm_api::about::AUTHOR)));
+        assert!(xml.contains(&format!(
+            "<project_license>{}</project_license>",
+            fm_api::about::LICENSE
+        )));
+        assert!(xml.contains(fm_api::about::WEBSITE));
+    }
+}
+
+/// E62.7 criterion 5: an installer build makes the list of the libraries
+/// shipped in the app after the frontend build (which records the npm half).
+#[test]
+fn the_build_makes_the_list_of_licences() {
+    let before = config()["build"]["beforeBuildCommand"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let build = before.find("pnpm build").expect("frontend build");
+    let licenses = before.find("pnpm licenses").expect("licence list");
+    assert!(build < licenses, "{before}");
+}

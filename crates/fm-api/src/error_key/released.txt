@@ -372,3 +372,4 @@ catalog.noUpdate conflict
 catalog.updateNotTrashed io
 catalog.updateNotSaved io
 catalog.updateNotDeactivated io
+license.notFound notFound

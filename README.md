@@ -4,6 +4,8 @@ A free, open-source, cross-platform font manager for Windows, macOS and Linux. A
 core with a Tauri 2 + Vue 3 desktop shell, and a CLI and an MCP server over one typed
 API.
 
+Made by Goran Ocokoljic. Website: [fontfu.app](https://fontfu.app).
+
 Status: Phase 1 (MVP) in progress. Not usable yet.
 
 ## Build
@@ -20,7 +22,10 @@ pnpm gen:types       # regenerate apps/desktop/src/api/types.ts from fm-api
 pnpm dev             # run the app
 ```
 
-`pnpm lint` needs `cargo install --locked cargo-nextest cargo-deny`.
+`pnpm lint` needs `cargo install --locked cargo-nextest cargo-deny`. An installer build
+(`pnpm tauri build`) also makes the list of the libraries shipped in the app and their
+licences (Settings → About → Licenses) and needs
+`cargo install --locked cargo-about --features cli`.
 
 ## Dev builds
 
@@ -28,7 +33,7 @@ Every night with new commits on `main`, the `nightly` workflow builds unsigned
 installers and attaches them to a GitHub pre-release named `nightly-<version>-<hash>`:
 `.msi` and `.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux. The version is
 the `[workspace.package]` version of `Cargo.toml` plus the short commit hash, for example
-`font-fu_0.1.0-1a2b3c4_windows_x64.msi`. The installers are not signed: Windows
+`font-fu_1.0.0-1a2b3c4_windows_x64.msi`. The installers are not signed: Windows
 SmartScreen and macOS Gatekeeper warn before they open. Each nightly has a `SHA256SUMS`
 file. Build the installers locally with
 `node scripts/release/build.mjs installer --os windows` (or `macos`, `linux`).

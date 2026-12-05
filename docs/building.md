@@ -16,6 +16,7 @@ Linux from a clean checkout, and fails when this page and the script disagree.
 - Node.js >=22 — `engines.node` in `package.json` (CI uses Node 22)
 - pnpm 12.11.2 — `packageManager` in `package.json`; `corepack enable` picks it up
 - Tauri CLI 2.12.3 — `@tauri-apps/cli` in `apps/desktop/package.json`, installed by `pnpm install`
+- cargo-about — `cargo install --locked cargo-about --features cli`; the installer build lists the libraries shipped in the app and their licences with it (`scripts/licenses/licenses.mjs`)
 <!-- /build.mjs:toolchain -->
 
 Rust dependencies are pinned by `Cargo.lock` (every cargo call uses `--locked`). Node
@@ -73,7 +74,7 @@ Check out the tag, then run the script for your OS:
 ```sh
 git clone https://github.com/goranocokoljic/font-manager.git
 cd font-manager
-git checkout v0.1.0            # the release tag
+git checkout v1.0.0            # the release tag
 node scripts/release/build.mjs installer --os linux   # or windows, macos
 ```
 
@@ -86,33 +87,33 @@ script runs these commands. `$PWD` is the checkout, `$CARGO_HOME` is your cargo 
 
 ```sh
 pnpm install --frozen-lockfile
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" node scripts/release/sidecar.mjs --release --locked
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" pnpm --filter @fm/desktop exec tauri build --ci --bundles msi,nsis -- --locked
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" node scripts/release/sidecar.mjs --release --locked
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" pnpm --filter @fm/desktop exec tauri build --ci --bundles msi,nsis -- --locked
 ```
 
 **macos** (.dmg): `node scripts/release/build.mjs installer --os macos` runs
 
 ```sh
 pnpm install --frozen-lockfile
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" node scripts/release/sidecar.mjs --release --locked
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" pnpm --filter @fm/desktop exec tauri build --ci --bundles dmg -- --locked
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" node scripts/release/sidecar.mjs --release --locked
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" pnpm --filter @fm/desktop exec tauri build --ci --bundles dmg -- --locked
 ```
 
 **linux** (.AppImage): `node scripts/release/build.mjs installer --os linux` runs
 
 ```sh
 pnpm install --frozen-lockfile
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" node scripts/release/sidecar.mjs --release --locked
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true pnpm --filter @fm/desktop exec tauri build --ci --bundles appimage -- --locked
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" node scripts/release/sidecar.mjs --release --locked
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true pnpm --filter @fm/desktop exec tauri build --ci --bundles appimage -- --locked
 ```
 
 **fm-cli alone**: `node scripts/release/build.mjs cli` runs
 
 ```sh
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" FM_COMMIT="$(git rev-parse --short=7 HEAD)" CARGO_INCREMENTAL=0 RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$CARGO_HOME=/cargo" cargo build --release --locked -p fm-cli
 ```
 <!-- /build.mjs:commands -->
 
@@ -198,7 +199,7 @@ xcrun stapler validate "/Volumes/Font Fu/Font Fu.app"
 **Windows (PowerShell)**
 
 ```powershell
-$file = 'font-fu_0.1.0_windows_x64.msi'
+$file = 'font-fu_1.0.0_windows_x64.msi'
 $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
 Select-String -Path SHA256SUMS -SimpleMatch "$hash  $file"
 ```

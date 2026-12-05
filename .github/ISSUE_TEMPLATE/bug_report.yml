@@ -28,9 +28,16 @@ body:
     id: app-version
     attributes:
       label: Font Fu version
-      description: Settings → About shows it. For a nightly build, the full name, for example `0.1.0-1a2b3c4`.
+      description: Settings → About shows it. For a nightly build, the full name, for example `1.0.0-1a2b3c4`.
     validations:
       required: true
+  - type: input
+    id: api-version
+    attributes:
+      label: API version
+      description: Settings → About shows it after "API". "Report a problem" there fills it in.
+    validations:
+      required: false
   - type: textarea
     id: steps
     attributes:

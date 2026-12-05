@@ -71,6 +71,8 @@ macro_rules! routes {
 routes! {
     // library
     app_info(),
+    list_licenses(req),
+    license_text(req),
     list_sources(),
     add_source(req),
     remove_source(source),

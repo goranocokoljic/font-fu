@@ -79,6 +79,11 @@ fn bodies(served: &Served) -> BTreeMap<&'static str, String> {
     let pairs: Vec<(&'static str, String)> = vec![
         // library
         ("app_info", String::new()),
+        ("list_licenses", r#"{"query":"vue"}"#.into()),
+        (
+            "license_text",
+            r#"{"name":"tauri","version":"2.12.4"}"#.into(),
+        ),
         ("list_sources", String::new()),
         (
             "add_source",

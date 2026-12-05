@@ -457,7 +457,8 @@
     },
     "license": {
       "seatsNegative": "Die Zahl der Plätze kann nicht unter 0 liegen.",
-      "badDate": "„{date}“ ist kein Datum. Schreib das Kaufdatum als YYYY-MM-DD, zum Beispiel 2026-03-01."
+      "badDate": "„{date}“ ist kein Datum. Schreib das Kaufdatum als YYYY-MM-DD, zum Beispiel 2026-03-01.",
+      "notFound": "{name} {version} gehört nicht zu den Bibliotheken, die Font Fu enthält."
     },
     "axis": {
       "valueNotANumber": "Ein Achsenwert muss eine Zahl sein."
@@ -2345,6 +2346,42 @@
         "title": "Datenschutz",
         "line": "Font Fu sammelt keine Daten.",
         "link": "Datenschutzerklärung lesen"
+      },
+      "copyDetails": "Details kopieren",
+      "madeBy": "Von {author}",
+      "copyright": "© {year} · Frei und quelloffen · MIT oder Apache-2.0",
+      "links": "Font Fu im Web",
+      "tiles": {
+        "website": "Website",
+        "source": "Quellcode",
+        "sourceLine": "Auf GitHub",
+        "whatsNew": "Neuerungen",
+        "whatsNewLine": "Die Versionshinweise zu {version}",
+        "report": "Problem melden",
+        "reportLine": "Ein neues Issue auf GitHub",
+        "translate": "Beim Übersetzen helfen",
+        "translateLine": "Font Fu in deiner Sprache verbessern",
+        "licenses": "Lizenzen",
+        "licensesLine": "Von Font Fu und seinen Bibliotheken"
+      },
+      "licenses": {
+        "title": "Lizenzen",
+        "own": "Die Lizenz von Font Fu",
+        "ownLine": "Font Fu ist frei und quelloffen, nach deiner Wahl unter der MIT-Lizenz oder der Apache License 2.0.",
+        "showText": "Den Text der {license} zeigen",
+        "libraries": "Bibliotheken",
+        "count": {
+          "one": "{count} Bibliothek ist in Font Fu enthalten.",
+          "other": "{count} Bibliotheken sind in Font Fu enthalten."
+        },
+        "filter": "Nach Name filtern",
+        "noMatch": "Keine Bibliothek passt zu „{query}“.",
+        "empty": "Dieser Build enthält keine Liste der Bibliotheken.",
+        "crate": "Rust-Crate",
+        "npm": "npm-Paket",
+        "projectPage": "Projektseite",
+        "copy": "Lizenz kopieren",
+        "loading": "Die Lizenz wird geladen …"
       }
     },
     "lead": {

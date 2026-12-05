@@ -125,7 +125,9 @@ endpoint, the CLI and the MCP server negotiate the same way.
 - The served major is `fm_api::NEGOTIATED_MAJOR`, kept apart from
   `API_VERSION` on purpose: a test fails when `API_VERSION`'s major
   changes and it does not, so a major bump is a deliberate step that
-  revisits these rules.
+  revisits these rules. It is 1 since E62.7 (API 1.0.0, the first public
+  contract, ADR 0006): a client built for a 0.x contract (a CLI or plugin
+  of a test build) is told to update the client.
 - **Deprecation notes.** `fm_api::deprecations()` lists the fields on
   their way out (`typeName`, wire `field`, `since`, `note`); it is empty
   today. A field stays working until the next major removes it. An answer

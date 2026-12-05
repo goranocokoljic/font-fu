@@ -78,6 +78,21 @@ impl McpServer {
     }
 }
 
+/// The server's app information: `font-fu` at the `fm-api` contract
+/// version, with Font Fu's title, its author and licence, and its website
+/// (E62.7: the same facts as `AppInfo`, from `fm_api::about`).
+fn server_info() -> Implementation {
+    let mut info = Implementation::new(MCP_SERVER_NAME, API_VERSION.to_string())
+        .with_title("Font Fu")
+        .with_description(format!(
+            "Font Fu, a font manager by {}. {}.",
+            fm_api::about::AUTHOR,
+            fm_api::about::LICENSE
+        ));
+    info.website_url = Some(fm_api::about::WEBSITE.to_owned());
+    info
+}
+
 impl ServerHandler for McpServer {
     /// `font-fu` at the `fm-api` contract version, with tools,
     /// resources and prompts.
@@ -87,10 +102,7 @@ impl ServerHandler for McpServer {
             .enable_resources()
             .enable_prompts()
             .build();
-        ServerConfig::new(capabilities).with_server_info(Implementation::new(
-            MCP_SERVER_NAME,
-            API_VERSION.to_string(),
-        ))
+        ServerConfig::new(capabilities).with_server_info(server_info())
     }
 
     async fn list_tools(
@@ -268,6 +280,18 @@ mod tests {
         let info = McpServer::new(Arc::new(MockApi::new())).get_info();
         assert_eq!(info.server_info.name, "font-fu");
         assert_eq!(info.server_info.version, API_VERSION.to_string());
+        // E62.7: the same author, licence and website as the app's AppInfo.
+        let app = MockApi::new().app_info().unwrap();
+        assert_eq!(info.server_info.website_url, app.website);
+        let description = info.server_info.description.clone().unwrap_or_default();
+        assert!(
+            description.contains(app.author.as_deref().unwrap()),
+            "{description}"
+        );
+        assert!(
+            description.contains(app.license.as_deref().unwrap()),
+            "{description}"
+        );
         assert!(info.capabilities.tools.is_some());
         assert!(info.capabilities.resources.is_some());
         assert!(info.capabilities.prompts.is_some());

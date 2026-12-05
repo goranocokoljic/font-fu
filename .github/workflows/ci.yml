@@ -172,9 +172,10 @@ jobs:
           shared-key: ci
           cache-on-failure: true
 
+      # cargo-about: the list of the libraries shipped in the app (E62.7, scripts/licenses).
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-nextest,cargo-deny
+          tool: cargo-nextest,cargo-deny,cargo-about
 
       - uses: pnpm/action-setup@v6
 
@@ -192,6 +193,14 @@ jobs:
       - name: Lint (rustfmt, clippy -D warnings, cargo-deny, ESLint, Prettier, vue-tsc)
         run: pnpm lint
 
+      # E62.7: the build makes the list of the libraries shipped in the app (the frontend
+      # build records the npm packages, cargo-about the crates); fm-app embeds it, and the
+      # Rust tests below require tauri and vue in it (FM_REQUIRE_LICENSES).
+      - name: Licence list (frontend build, then cargo-about)
+        run: |
+          pnpm --filter @fm/desktop build
+          node scripts/licenses/licenses.mjs build
+
       - name: Rust tests
         shell: bash
         run: |
@@ -204,6 +213,7 @@ jobs:
         env:
           # Linux: the autostart test must run desktop-file-validate on the entry (E17.3).
           FM_REQUIRE_DESKTOP_FILE_VALIDATE: ${{ runner.os == 'Linux' && '1' || '' }}
+          FM_REQUIRE_LICENSES: '1'
 
       - name: Shell completions parse (Linux bash and fish)
         if: runner.os == 'Linux'

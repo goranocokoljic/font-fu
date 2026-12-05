@@ -457,7 +457,8 @@
     },
     "license": {
       "seatsNegative": "Il numero di postazioni non può essere inferiore a 0.",
-      "badDate": "«{date}» non è una data. Scrivi la data di acquisto come YYYY-MM-DD, per esempio 2026-03-01."
+      "badDate": "«{date}» non è una data. Scrivi la data di acquisto come YYYY-MM-DD, per esempio 2026-03-01.",
+      "notFound": "{name} {version} non è tra le librerie incluse in Font Fu."
     },
     "axis": {
       "valueNotANumber": "Il valore di un asse deve essere un numero."
@@ -2401,6 +2402,43 @@
         "title": "Privacy",
         "line": "Font Fu non raccoglie alcun dato.",
         "link": "Leggi l’informativa sulla privacy"
+      },
+      "copyDetails": "Copia i dettagli",
+      "madeBy": "Creato da {author}",
+      "copyright": "© {year} · Libero e open source · MIT o Apache-2.0",
+      "links": "Font Fu sul web",
+      "tiles": {
+        "website": "Sito web",
+        "source": "Codice sorgente",
+        "sourceLine": "Su GitHub",
+        "whatsNew": "Novità",
+        "whatsNewLine": "Le note di rilascio di {version}",
+        "report": "Segnala un problema",
+        "reportLine": "Una nuova issue su GitHub",
+        "translate": "Aiuta a tradurre",
+        "translateLine": "Migliora Font Fu nella tua lingua",
+        "licenses": "Licenze",
+        "licensesLine": "Di Font Fu e delle sue librerie"
+      },
+      "licenses": {
+        "title": "Licenze",
+        "own": "La licenza di Font Fu",
+        "ownLine": "Font Fu è libero e open source, con licenza MIT o Apache License 2.0, a tua scelta.",
+        "showText": "Mostra il testo di {license}",
+        "libraries": "Librerie",
+        "count": {
+          "one": "Font Fu contiene {count} libreria.",
+          "many": "Font Fu contiene {count} di librerie.",
+          "other": "Font Fu contiene {count} librerie."
+        },
+        "filter": "Filtra per nome",
+        "noMatch": "Nessuna libreria corrisponde a «{query}».",
+        "empty": "Questa build non contiene l’elenco delle librerie.",
+        "crate": "Crate Rust",
+        "npm": "Pacchetto npm",
+        "projectPage": "Pagina del progetto",
+        "copy": "Copia la licenza",
+        "loading": "Caricamento della licenza…"
       }
     },
     "lead": {

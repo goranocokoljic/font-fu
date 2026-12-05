@@ -25,6 +25,7 @@ use crate::catalog::google::GoogleFonts;
 use crate::catalog::{CATALOGS_DIR, Fetcher};
 use crate::index::INDEX_FILE;
 use crate::test_support::TempDir;
+use fm_api::API_VERSION;
 
 /// How long a test waits for a scan's events.
 const WAIT: Duration = Duration::from_secs(60);
@@ -1495,6 +1496,66 @@ fn bad_source_requests_are_errors_not_panics() {
     let info = lib.api.app_info().expect("info");
     assert_eq!(info.name, "Font Fu");
     assert_eq!(info.api_version, API_VERSION);
+    // E62.7: who made it and where it lives, from fm_api::about.
+    assert_eq!(info.author.as_deref(), Some(fm_api::about::AUTHOR));
+    assert_eq!(info.license.as_deref(), Some("MIT OR Apache-2.0"));
+    assert_eq!(info.website.as_deref(), Some("https://fontfu.app"));
+    assert!(info.report_problem_url.is_some() && info.release_notes_url.is_some());
+}
+
+/// E62.7 criterion 5: the list the build makes is read through fm-api; a
+/// list that does not read is refused and the old one stays.
+#[test]
+fn the_shipped_libraries_are_listed_with_their_texts() {
+    let lib = Lib::new("api-shipped-libraries");
+    assert_eq!(
+        lib.api
+            .list_licenses(Default::default())
+            .expect("list")
+            .total,
+        0
+    );
+    let json = r#"[
+        {"kind":"npm","name":"vue","version":"3.5.44","license":"MIT","url":"https://vuejs.org","text":"Vue licence"},
+        {"kind":"crate","name":"tauri","version":"2.12.4","license":"Apache-2.0 OR MIT","url":"https://tauri.app","text":"Tauri licence"}
+    ]"#;
+    assert_eq!(lib.api.set_shipped_libraries(json).expect("reads"), 2);
+    let list = lib
+        .api
+        .list_licenses(fm_api::about::ListLicensesRequest {
+            query: Some("VU".into()),
+        })
+        .expect("list");
+    assert_eq!(list.total, 2);
+    assert_eq!(list.libraries.len(), 1);
+    assert_eq!(list.libraries[0].name, "vue");
+    assert_eq!(list.own.len(), 2);
+    let text = lib.api.license_text(fm_api::about::LicenseTextRequest {
+        name: "tauri".into(),
+        version: "2.12.4".into(),
+    });
+    assert_eq!(text.as_deref(), Ok("Tauri licence"));
+    assert!(lib.api.set_shipped_libraries("[{").is_err());
+    assert_eq!(
+        lib.api
+            .list_licenses(Default::default())
+            .expect("list")
+            .total,
+        2
+    );
+}
+
+/// E62.7 criterion 4: the commit and the build date come from the release
+/// build's environment; empty or unreadable values are absent.
+#[test]
+fn build_facts_read_the_commit_and_the_commit_time() {
+    let b = build_facts("1.0.0", Some("1a2b3c4d5e6f"), Some("1764936000"));
+    assert_eq!(b.version, "1.0.0");
+    assert_eq!(b.commit.as_deref(), Some("1a2b3c4"));
+    assert_eq!(b.date.as_deref(), Some("2025-12-05T12:00:00Z"));
+    let none = build_facts("1.0.0", Some(" "), Some("yesterday"));
+    assert_eq!((none.commit, none.date), (None, None));
+    assert_eq!(build_facts("1.0.0", None, None).date, None);
 }
 
 #[test]

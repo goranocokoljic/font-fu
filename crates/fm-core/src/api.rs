@@ -99,8 +99,8 @@ use fm_api::workflows::{
     PrepareForWebRequest, PrepareForWebResponse, Shortlist, WorkflowService,
 };
 use fm_api::{
-    API_VERSION, ApiError, ApiResult, CollectionId, ErrorCode, Event, EventSource, FaceId,
-    FamilyId, JobId, ResolutionId, SetId, SourceId, VirtualStyleId,
+    ApiError, ApiResult, CollectionId, ErrorCode, Event, EventSource, FaceId, FamilyId, JobId,
+    ResolutionId, SetId, SourceId, VirtualStyleId,
 };
 use fm_platform::{AppPaths, DragSupport, FontActivator, Os, PdfPrinter, Trash, TraySupport};
 
@@ -185,6 +185,9 @@ pub struct CoreApi {
     /// Whether the shell can drag font files out of its window (E44.4);
     /// `None` without a shell. Feeds [`AppInfo::file_drag`].
     file_drag: Mutex<Option<DragSupport>>,
+    /// The libraries shipped in the app with their licences (E62.7), from
+    /// the list the build makes; empty until the shell gives it.
+    libraries: Mutex<Vec<fm_api::about::ShippedLibrary>>,
     /// The folder watcher (E51.1); `None` until [`CoreApi::with_watcher`]
     /// starts it (the app does, the CLI and most tests do not).
     watching: Option<Arc<watch::Watching>>,
@@ -306,6 +309,7 @@ impl CoreApi {
             trait_pass: None,
             tray: Mutex::new(None),
             file_drag: Mutex::new(None),
+            libraries: Mutex::new(Vec::new()),
             watching: None,
             update_support: None,
             system_language: Mutex::new(None),
@@ -412,6 +416,17 @@ impl CoreApi {
     /// (E44.4), for [`AppInfo::file_drag`].
     pub fn set_file_drag_support(&self, support: DragSupport) {
         *lock(&self.file_drag) = Some(support);
+    }
+
+    /// Takes the list of the libraries shipped in the app (E62.7): the JSON
+    /// the build makes (`scripts/licenses/licenses.mjs`). Returns how many
+    /// there are; a list that does not read leaves the old one.
+    pub fn set_shipped_libraries(&self, json: &str) -> Result<usize, FmError> {
+        let list: Vec<fm_api::about::ShippedLibrary> = serde_json::from_str(json)
+            .map_err(|e| FmError::internal(format!("the list of licences does not read: {e}")))?;
+        let count = list.len();
+        *lock(&self.libraries) = list;
+        Ok(count)
     }
 
     /// The same API, moving "Keep this one" copies through `trash`.
@@ -933,6 +948,34 @@ fn web_guard(found: &[(FaceId, WebExportFace)]) -> ApiResult<()> {
     .into())
 }
 
+/// What this build knows about itself (E62.7): the commit and the date come
+/// from the release build's environment at compile time (`FM_COMMIT`, and
+/// `SOURCE_DATE_EPOCH`, the commit's time, which keeps the build
+/// reproducible); a local build has neither.
+fn this_build() -> fm_api::about::Build {
+    build_facts(
+        env!("CARGO_PKG_VERSION"),
+        option_env!("FM_COMMIT"),
+        option_env!("SOURCE_DATE_EPOCH"),
+    )
+}
+
+/// [`this_build`] from the values it read: an empty or unreadable value is absent.
+fn build_facts(version: &str, commit: Option<&str>, epoch: Option<&str>) -> fm_api::about::Build {
+    let commit = commit
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .map(|c| c.chars().take(7).collect());
+    let date = epoch
+        .and_then(|e| e.trim().parse::<u64>().ok())
+        .map(crate::catalog::rfc3339);
+    fm_api::about::Build {
+        version: version.to_owned(),
+        commit,
+        date,
+    }
+}
+
 /// `key` is one of the "… is not available in this version yet." keys.
 fn not_available(key: ErrorKey) -> ApiError {
     debug_assert_eq!(key.code(), ErrorCode::Unsupported, "{key}");
@@ -950,18 +993,30 @@ impl LibraryService for CoreApi {
             fm_platform::autostart::sandboxed(),
         );
         platform_notes.extend(crate::update::support(&fm_platform::updater::distribution()).reason);
+        let platform = match Os::current() {
+            Os::Windows => Platform::Windows,
+            Os::MacOs => Platform::Macos,
+            Os::Linux => Platform::Linux,
+        };
         Ok(AppInfo {
-            name: "Font Fu".into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-            api_version: API_VERSION,
-            platform: match Os::current() {
-                Os::Windows => Platform::Windows,
-                Os::MacOs => Platform::Macos,
-                Os::Linux => Platform::Linux,
-            },
             platform_notes,
             file_drag: file_drag_support(lock(&self.file_drag).as_ref()),
+            ..AppInfo::font_fu("Font Fu", platform, this_build())
         })
+    }
+
+    fn list_licenses(
+        &self,
+        req: fm_api::about::ListLicensesRequest,
+    ) -> ApiResult<fm_api::about::LicenseList> {
+        Ok(fm_api::about::license_list(
+            &lock(&self.libraries),
+            req.query.as_deref(),
+        ))
+    }
+
+    fn license_text(&self, req: fm_api::about::LicenseTextRequest) -> ApiResult<String> {
+        fm_api::about::license_text(&lock(&self.libraries), &req)
     }
 
     fn list_sources(&self) -> ApiResult<Vec<Source>> {
