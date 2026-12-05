@@ -415,13 +415,13 @@ const checkError = computed(() =>
 }
 .tile-title {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
+/* The line wraps: a long translation is never cut (the i18n layout sweep). */
 .tile-line {
-  overflow: hidden;
   color: var(--fm-muted);
   font-size: var(--fm-text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .link-error {
   margin: 0 0 var(--fm-space-5);

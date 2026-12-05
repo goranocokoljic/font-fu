@@ -241,12 +241,17 @@ test('"Keep running in the tray" is on by default, saves, and About lists the pl
 });
 
 test('"Start at login" is visible on Windows, macOS and Linux alike', async ({ page }) => {
-  for (const platform of ['windows', 'macos', 'linux']) {
+  for (const [platform, shown] of [
+    ['windows', 'Windows'],
+    ['macos', 'macOS'],
+    ['linux', 'Linux'],
+  ]) {
     await page.goto(`/?mockPlatform=${platform}#/`);
     await expect(page.getByTestId('status-settings')).toBeVisible();
     await page.keyboard.press('ControlOrMeta+,');
     await tab(page, 'About').click();
-    await expect(page.getByTestId('app-info')).toContainText(platform);
+    // The panel names the system as its maker writes it (E62.7).
+    await expect(page.getByTestId('app-info').locator('bdi').last()).toHaveText(shown);
     await tab(page, 'Activation').click();
     await expect(page.getByRole('switch', { name: 'Start at login' })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Start at login' })).not.toBeChecked();
