@@ -84,6 +84,11 @@ pub mod tray;
 pub mod updater;
 pub mod window_raise;
 
+/// The libraries shipped in the app with their licences (E62.7): the JSON
+/// `scripts/licenses/licenses.mjs` makes during the build, embedded by
+/// `build.rs`; `[]` in a build that did not make it (development, tests).
+pub const SHIPPED_LIBRARIES: &str = include_str!(concat!(env!("OUT_DIR"), "/licenses.json"));
+
 /// The Tauri event every `fm_api::Event` is forwarded on.
 pub const EVENT_CHANNEL: &str = "fm://event";
 
@@ -534,6 +539,24 @@ fn error_response(status: StatusCode, message: &str) -> Response<Vec<u8>> {
 #[tauri::command]
 async fn get_app_info(state: State<'_, AppState>) -> ApiResult<AppInfo> {
     call(&state, |api| api.app_info()).await
+}
+
+/// Font Fu's own licences and the libraries shipped in the app (E62.7).
+#[tauri::command]
+async fn list_licenses(
+    state: State<'_, AppState>,
+    req: fm_api::about::ListLicensesRequest,
+) -> ApiResult<fm_api::about::LicenseList> {
+    call(&state, move |api| api.list_licenses(req)).await
+}
+
+/// The licence text of one shipped library (E62.7).
+#[tauri::command]
+async fn license_text(
+    state: State<'_, AppState>,
+    req: fm_api::about::LicenseTextRequest,
+) -> ApiResult<String> {
+    call(&state, move |api| api.license_text(req)).await
 }
 
 /// Full detail of one face, for the inspector.
@@ -1937,6 +1960,11 @@ where
             };
             if let Some(core) = &core {
                 core.set_file_drag_support(fm_platform::drag::system().support());
+                // The list of the libraries shipped in the app, made by the build
+                // (E62.7); empty in a development build that did not make it.
+                if let Err(e) = core.set_shipped_libraries(SHIPPED_LIBRARIES) {
+                    tracing::warn!(error = %e, "the list of licences not read");
+                }
                 // The Adobe plugin files ship in the installer's resources
                 // (E30.3); a development build has none.
                 let packages = app
@@ -1978,6 +2006,8 @@ where
         })
         .invoke_handler(tauri::generate_handler![
             get_app_info,
+            list_licenses,
+            license_text,
             get_face,
             list_glyphs,
             get_glyph,

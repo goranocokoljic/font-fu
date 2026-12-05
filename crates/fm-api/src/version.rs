@@ -30,7 +30,7 @@ pub const DEPRECATION_HEADER: &str = "Fm-Deprecation";
 /// [`API_VERSION`] on purpose: a major bump is a breaking change, so whoever
 /// makes it must come here, read the rules in ADR 0015 and move this too. A
 /// test fails until they do.
-pub const NEGOTIATED_MAJOR: u32 = 0;
+pub const NEGOTIATED_MAJOR: u32 = 1;
 
 /// What `GET /v1/version` answers: enough for a client to decide whether it
 /// can talk to this app before it holds a token.
@@ -264,8 +264,7 @@ mod tests {
 
     #[test]
     fn an_older_major_is_told_to_update_the_client() {
-        // NEGOTIATED_MAJOR is 0 today, so no client can be older yet: check
-        // the rule as a build that serves 2.1.0 would apply it.
+        // The rule as a build that serves 2.1.0 would apply it.
         let client = v(1, 9, 0);
         let e = negotiate(2, v(2, 1, 0), client).unwrap_err();
         assert_eq!(e.code, ErrorCode::Unsupported);
@@ -278,6 +277,17 @@ mod tests {
         assert_eq!(e.params["served"], "2.1.0");
         assert_eq!(e.params["major"], "2");
         assert!(negotiate(2, v(2, 1, 0), v(2, 0, 7)).is_ok());
+    }
+
+    /// E62.7: the contract starts at 1.0.0, so a plugin or CLI built for
+    /// a 0.x contract is told to update.
+    #[test]
+    fn a_client_of_the_contract_before_one_point_oh_is_told_to_update() {
+        assert_eq!(NEGOTIATED_MAJOR, 1);
+        let e = check_client_version(v(0, 26, 0)).unwrap_err();
+        assert_eq!(e.code, ErrorCode::Unsupported);
+        assert_eq!(e.key.as_deref(), Some("api.clientTooOld"));
+        assert_eq!(e.params["major"], "1");
     }
 
     #[test]

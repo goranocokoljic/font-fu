@@ -235,6 +235,39 @@ export type AppInfo = {
 	 *  build: not available.
 	 */
 	fileDrag?: FileDragSupport,
+	/**
+	 *  Who made Font Fu (E62.7). Absent from an older build, as every field
+	 *  below; [`crate::about`] sets them all in one place.
+	 */
+	author?: string | null,
+	/**  The copyright line, `© <year> <author>`. */
+	copyright?: string | null,
+	/**  The year of the copyright line: the build's year. */
+	copyrightYear?: number | null,
+	/**  Font Fu's own licence as an SPDX expression (`MIT OR Apache-2.0`). */
+	license?: string | null,
+	/**  The website (`https://fontfu.app`). */
+	website?: string | null,
+	/**  The source code. */
+	repository?: string | null,
+	/**
+	 *  Where problems are reported: a new issue with this build's version,
+	 *  API version and system filled in, nothing else.
+	 */
+	reportProblemUrl?: string | null,
+	/**  Where translations are improved. */
+	translationsUrl?: string | null,
+	/**  The release notes of this version. */
+	releaseNotesUrl?: string | null,
+	/**  The commit this build was made from (short hash); absent from a local build. */
+	commit?: string | null,
+	/**
+	 *  When this build was made (RFC 3339, UTC: the commit's time in a release
+	 *  build); absent from a local build.
+	 */
+	buildDate?: string | null,
+	/**  The processor architecture this build runs as (`x86_64`, `aarch64`). */
+	arch?: string | null,
 };
 
 /**  Apply a plan ([`crate::LibraryService::apply_cleanup`]). */
@@ -3804,6 +3837,30 @@ export type LevelSummary = {
 	folders: number,
 };
 
+/**  Where a library shipped in the app comes from. */
+export type LibraryKind = 
+/**  A Rust crate the app links. */
+"crate" | 
+/**  An npm package bundled into the window's frontend. */
+"npm";
+
+/**
+ *  One library shipped in the app (E62.7), without its licence text
+ *  ([`LicenseTextRequest`] reads that).
+ */
+export type LibraryLicense = {
+	/**  The library's name (`tauri`, `vue`). */
+	name: string,
+	/**  Its version. */
+	version: string,
+	/**  Its licence, an SPDX expression. */
+	license: string,
+	/**  Its project page. */
+	url: string,
+	/**  A Rust crate or an npm package. */
+	kind: LibraryKind,
+};
+
 /**
  *  Declare the license of a family (E15.2). It applies to every face of the
  *  family and replaces what was declared before: a field left absent is
@@ -3866,6 +3923,16 @@ export type LicenseInventoryRequest = {
 	collection?: CollectionId | null,
 };
 
+/**  The licences of Font Fu and of the libraries shipped in it. */
+export type LicenseList = {
+	/**  How many libraries the app ships, whatever the query. */
+	total: number,
+	/**  The libraries the query matches, by name, then version. */
+	libraries: LibraryLicense[],
+	/**  Font Fu's own licences ([`OWN_LICENSES`]). */
+	own: OwnLicense[],
+};
+
 /**  What a license lets the user do, in plain words (E42.12). */
 export type LicensePermissions = {
 	/**  What the user may do. */
@@ -3884,6 +3951,14 @@ export type LicensePermissionsSource =
 "declared" | 
 /**  The embedding permission of `OS/2.fsType`. */
 "embedding-bits";
+
+/**  The licence text of one shipped library. */
+export type LicenseTextRequest = {
+	/**  The library's name. */
+	name: string,
+	/**  Its version. */
+	version: string,
+};
 
 /**  License type the user declared for a family. */
 export type LicenseType = 
@@ -3998,6 +4073,15 @@ export type ListFolderPairsRequest = {
 	minShared?: number | null,
 	/**  The window into the pairs. */
 	page?: Page,
+};
+
+/**  Which libraries [`LibraryService::list_licenses`](crate::LibraryService::list_licenses) lists. */
+export type ListLicensesRequest = {
+	/**
+	 *  Only the libraries whose name contains this, in any case; all when
+	 *  absent or blank.
+	 */
+	query?: string | null,
 };
 
 /**  Import a set file (E28.2). */
@@ -4329,6 +4413,14 @@ reason: string } |
 { status: "failed"; 
 /**  The error. */
 error: ApiError };
+
+/**  Font Fu's own licence: one of the two the user may pick. */
+export type OwnLicense = {
+	/**  The SPDX id (`MIT`, `Apache-2.0`). */
+	id: string,
+	/**  The full text. */
+	text: string,
+};
 
 /**  A window into a long list. `limit` is capped by the service (500). */
 export type Page = {
@@ -6148,7 +6240,7 @@ export type WidthRange = {
 	max: number,
 };
 
-export const API_VERSION: ApiVersion = { major: 0, minor: 26, patch: 0 };
+export const API_VERSION: ApiVersion = { major: 1, minor: 0, patch: 0 };
 
 /** One error's own code (E59.2): its kind, its English sentence with `{placeholders}`, the names of its values and one sample of them. */
 export type ErrorKeyInfo = {
@@ -6450,6 +6542,7 @@ export const ERROR_KEYS = {
 	"catalog.updateNotTrashed": { code: "io", message: "{family} was not updated: {file} could not be moved to the trash. Nothing was changed. {reason}", params: ["family", "file", "reason"], sample: { "family": "Lato", "file": "Lato-Bold.ttf", "reason": "The file is open in another app." } },
 	"catalog.updateNotDeactivated": { code: "io", message: "{family} was not updated: {font} could not be deactivated. Nothing was changed. {reason}", params: ["family", "font", "reason"], sample: { "family": "Lato", "font": "Lato Bold", "reason": "The system refused the change." } },
 	"catalog.updateNotSaved": { code: "io", message: "{family} was not updated: the new files could not be saved. The old files were put back. {reason}", params: ["family", "reason"], sample: { "family": "Lato", "reason": "The disk is full." } },
+	"license.notFound": { code: "notFound", message: "{name} {version} is not one of the libraries shipped in Font Fu.", params: ["name", "version"], sample: { "name": "serde", "version": "1.0.0" } },
 	"endpoint.fileNotRemoved": { code: "io", message: "The local API file could not be removed.", params: [], sample: {  } },
 	"endpoint.tokenNotSaved": { code: "io", message: "The local API token could not be saved.", params: [], sample: {  } },
 	"endpoint.fileNotWritten": { code: "io", message: "The local API file could not be written.", params: [], sample: {  } },

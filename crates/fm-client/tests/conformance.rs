@@ -72,6 +72,8 @@ fn every_route_gives_the_same_result_and_error_as_the_mock() {
 
     // library
     same!(seen, d, c; app_info);
+    same!(seen, d, c; list_licenses, json!({ "query": "vue" }));
+    same!(seen, d, c; license_text, json!({ "name": "tauri", "version": "2.12.4" }));
     same!(seen, d, c; list_sources);
     same!(seen, d, c; add_source, json!({ "path": "/fonts/new", "mode": { "kind": "indexInPlace" } }));
     same!(seen, d, c; remove_source, json!(1));

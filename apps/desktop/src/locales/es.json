@@ -457,7 +457,8 @@
     },
     "license": {
       "seatsNegative": "El número de puestos no puede ser menor que 0.",
-      "badDate": "\"{date}\" no es una fecha. Escribe la fecha de compra como AAAA-MM-DD, por ejemplo 2026-03-01."
+      "badDate": "\"{date}\" no es una fecha. Escribe la fecha de compra como AAAA-MM-DD, por ejemplo 2026-03-01.",
+      "notFound": "{name} {version} no es una de las bibliotecas incluidas en Font Fu."
     },
     "axis": {
       "valueNotANumber": "El valor de un eje debe ser un número."
@@ -2401,6 +2402,43 @@
         "title": "Privacidad",
         "line": "Font Fu no recopila ningún dato.",
         "link": "Leer la política de privacidad"
+      },
+      "copyDetails": "Copiar los detalles",
+      "madeBy": "Hecho por {author}",
+      "copyright": "© {year} · Libre y de código abierto · MIT o Apache-2.0",
+      "links": "Font Fu en la web",
+      "tiles": {
+        "website": "Sitio web",
+        "source": "Código fuente",
+        "sourceLine": "En GitHub",
+        "whatsNew": "Novedades",
+        "whatsNewLine": "Las notas de la versión {version}",
+        "report": "Informar de un problema",
+        "reportLine": "Una nueva incidencia en GitHub",
+        "translate": "Ayudar a traducir",
+        "translateLine": "Mejora Font Fu en tu idioma",
+        "licenses": "Licencias",
+        "licensesLine": "De Font Fu y sus bibliotecas"
+      },
+      "licenses": {
+        "title": "Licencias",
+        "own": "La licencia de Font Fu",
+        "ownLine": "Font Fu es libre y de código abierto, bajo la licencia MIT o la Apache License 2.0, a tu elección.",
+        "showText": "Mostrar el texto de {license}",
+        "libraries": "Bibliotecas",
+        "count": {
+          "one": "Font Fu incluye {count} biblioteca.",
+          "many": "Font Fu incluye {count} de bibliotecas.",
+          "other": "Font Fu incluye {count} bibliotecas."
+        },
+        "filter": "Filtrar por nombre",
+        "noMatch": "Ninguna biblioteca coincide con «{query}».",
+        "empty": "Esta compilación no incluye la lista de bibliotecas.",
+        "crate": "Crate de Rust",
+        "npm": "Paquete npm",
+        "projectPage": "Página del proyecto",
+        "copy": "Copiar la licencia",
+        "loading": "Cargando la licencia…"
       }
     },
     "lead": {

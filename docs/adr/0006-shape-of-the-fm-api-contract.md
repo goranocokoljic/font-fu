@@ -64,6 +64,13 @@ is a public contract. Its shape has to suit all four and survive additive change
 
 - Until v1.0 (`API_VERSION` 0.x), E1 and E25 may reshape types freely; after that, only
   additive changes: new fields are `Option<T>` or `#[serde(default)]`.
+- **The contract of rule 6 starts at 1.0.0 (E62.7, December 2026).** `API_VERSION` is
+  1.0.0 with the app's version 1.0.0; it holds everything up to and including epic E62
+  (the sort key Shuffle, `FamilyOrder`'s seed, `AppInfo`'s author, licence and
+  addresses, the licence list of the shipped libraries). From here an existing type
+  changes only by adding: a new `Option<T>` or `#[serde(default)]` field, a new type, a
+  new method. Anything else needs a human decision and, if it breaks, the next major
+  (ADR 0015, "Versions").
 - A new type that crosses the API must be added to `fm_api::types()`, or the UI will not
   see it; CI fails when the committed `types.ts` differs from a fresh `pnpm gen:types`.
 - The UI can be built against `MockApi` before the core exists.

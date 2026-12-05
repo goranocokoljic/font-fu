@@ -81,6 +81,11 @@ jobs:
       - name: Rust toolchain (from rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
 
+      # The installer build makes the list of the libraries shipped in the app (E62.7).
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
       - name: Build the installers as docs/building.md says
         run: node scripts/release/build.mjs installer --os ${{ matrix.name }}
 

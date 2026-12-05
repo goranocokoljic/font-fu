@@ -119,6 +119,11 @@ jobs:
           shared-key: nightly
           cache-on-failure: true
 
+      # The installer build makes the list of the libraries shipped in the app (E62.7).
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
       # Windows and macOS installers carry the Adobe plugins, so installing one needs
       # no network (rule 7); Linux has none of the Adobe apps (ADR 0018).
       - uses: actions/download-artifact@v4
@@ -142,6 +147,9 @@ jobs:
           arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
           node scripts/release/dev-build.mjs collect --os ${{ matrix.name }} --arch "$arch" \
             --sha "${{ github.sha }}" --out nightly-assets
+          # The libraries shipped in this OS's app and their licences, as a text file (E62.7).
+          version=$(node scripts/release/dev-build.mjs version --sha "${{ github.sha }}" | sed -n 's/^version=//p')
+          cp apps/desktop/src-tauri/gen/licenses/licenses.txt             "nightly-assets/font-fu_${version}_${{ matrix.name }}_licenses.txt"
           ls -l nightly-assets
 
       - uses: actions/upload-artifact@v4

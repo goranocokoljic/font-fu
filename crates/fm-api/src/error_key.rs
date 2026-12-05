@@ -796,6 +796,8 @@ error_keys! {
         "{family} was not updated: {font} could not be deactivated. Nothing was changed. {reason}" { family: "Lato", font: "Lato Bold", reason: "The system refused the change." };
     CatalogUpdateNotSaved = "catalog.updateNotSaved", Io,
         "{family} was not updated: the new files could not be saved. The old files were put back. {reason}" { family: "Lato", reason: "The disk is full." };
+    LicenseNotFound = "license.notFound", NotFound,
+        "{name} {version} is not one of the libraries shipped in Font Fu." { name: "serde", version: "1.0.0" };
     EndpointFileNotRemoved = "endpoint.fileNotRemoved", Io,
         "The local API file could not be removed." {};
     EndpointTokenNotSaved = "endpoint.tokenNotSaved", Io,

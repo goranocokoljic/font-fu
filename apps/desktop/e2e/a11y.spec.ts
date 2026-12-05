@@ -703,6 +703,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
+    // E62.7: the licences dialog over Settings › About, with a library opened.
+    test('the licences dialog', async ({ page }) => {
+      await open(page, '/settings?section=about');
+      await inTheme(page);
+      await page.getByTestId('about-tile-licenses').click();
+      const dialog = page.getByRole('dialog', { name: 'Licenses' });
+      await dialog.getByRole('button', { name: 'Show the MIT text' }).click();
+      await dialog.getByTestId('license-row').first().click();
+      await expect(dialog.getByTestId('license-text')).toBeVisible();
+      expect(await violations(page), 'licences').toEqual([]);
+      expect(await unnamedControls(page), 'licences').toEqual([]);
+    });
+
     test('Appearance at each interface size (E58.8)', async ({ page }) => {
       await open(page, '/settings?section=appearance');
       await inTheme(page);

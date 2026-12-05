@@ -45,7 +45,7 @@ something you do, or with a setting you turned on. Nothing else connects.
 | Download an update | You choose to install an update, or you turned on **Install updates when I quit** | `github.com` and the GitHub servers that hold the release files |
 | Google Fonts catalog | You turn the catalog on, refresh it, look at its fonts, or download or install a font from it | `fonts.google.com` (the list of fonts) and `fonts.gstatic.com` (the font files) |
 | Fontshare catalog | You turn the catalog on, refresh it, look at its fonts, or download or install a font from it | `api.fontshare.com` (the list of fonts) and `cdn.fontshare.com` (the font files) |
-| A link you open | You click a link in Font Fu, such as "Open Adobe Fonts", a catalog's home page or licence page, the release notes, the translations folder or this policy | The link's site opens in your web browser: `github.com`, `www.fontshare.com`, `fonts.google.com` or `fonts.adobe.com` |
+| A link you open | You click a link in Font Fu, such as "Open Adobe Fonts", a catalog's home page or licence page, the release notes, the translations folder, this policy, or in Settings → About the website, the source code, "Report a problem" or a library's project page | The link's site opens in your web browser: `fontfu.app`, `github.com`, `www.fontshare.com`, `fonts.google.com`, `fonts.adobe.com`, or the project page of the library |
 
 The catalogs are off until you turn them on. When a catalog is off, Font Fu does
 not contact it.

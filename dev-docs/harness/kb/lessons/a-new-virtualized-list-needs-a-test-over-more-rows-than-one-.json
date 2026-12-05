@@ -6,16 +6,18 @@
   "rationale": "E22.2 (#147): the catalog browser's tests used 4 mock families, so rendering every row or a broken page offset past page 0 passed every test.",
   "severity": "must",
   "status": "active",
-  "occurrences": 2,
+  "occurrences": 3,
   "source_issues": [
     147,
-    671
+    671,
+    810
   ],
   "file_globs": [
     "apps/desktop/src/components/**/*.vue",
     "apps/desktop/src/stores/**/*.ts",
-    "apps/desktop/src/api/mock.ts"
+    "apps/desktop/src/api/mock.ts",
+    "apps/desktop/src/**/*.test.ts"
   ],
   "first_seen": "2026-10-24T08:57:48.318Z",
-  "last_seen": "2026-11-21T10:18:20.663Z"
+  "last_seen": "2026-12-05T03:24:26.212Z"
 }

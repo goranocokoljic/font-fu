@@ -65,3 +65,78 @@ fn directive(name: &str) -> String {
         .unwrap_or_else(|| panic!("{name} directive missing: {csp}"))
         .to_owned()
 }
+
+/// E62.7 criterion 9: the installers say who made the app, its website and
+/// what it is, and Linux packages carry the AppStream data with the same facts.
+#[test]
+fn the_installers_say_who_made_the_app() {
+    let bundle = &config()["bundle"];
+    assert_eq!(bundle["publisher"], fm_api::about::AUTHOR);
+    assert_eq!(
+        bundle["copyright"],
+        format!("© {} {}", fm_api::about::FIRST_YEAR, fm_api::about::AUTHOR)
+    );
+    assert_eq!(bundle["homepage"], fm_api::about::WEBSITE);
+    assert_eq!(bundle["category"], "GraphicsAndDesign");
+    for key in ["shortDescription", "longDescription"] {
+        assert!(bundle[key].as_str().is_some_and(|s| !s.is_empty()), "{key}");
+    }
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for package in ["deb", "rpm", "appimage"] {
+        let files = &bundle["linux"][package]["files"];
+        let source = files["/usr/share/metainfo/app.fontfu.desktop.metainfo.xml"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{package}: no AppStream file"));
+        let xml = std::fs::read_to_string(dir.join(source)).expect("metainfo");
+        assert!(xml.contains("<id>app.fontfu.desktop</id>"), "{package}");
+        assert!(xml.contains(&format!("<name>{}</name>", fm_api::about::AUTHOR)));
+        assert!(xml.contains(&format!(
+            "<project_license>{}</project_license>",
+            fm_api::about::LICENSE
+        )));
+        assert!(xml.contains(fm_api::about::WEBSITE));
+    }
+}
+
+/// E62.7 criterion 5: an installer build makes the list of the libraries
+/// shipped in the app after the frontend build (which records the npm half).
+#[test]
+fn the_build_makes_the_list_of_licences() {
+    let before = config()["build"]["beforeBuildCommand"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let build = before.find("pnpm build &&").expect("frontend build");
+    let licenses = before.find("pnpm build:licenses").expect("licence list");
+    assert!(build < licenses, "{before}");
+}
+
+/// Every `pnpm <name>` step of the installer build names a script of the
+/// desktop package. `pnpm licenses` was pnpm's own command, not the script,
+/// and failed the Tauri build (E62.7, CI on PR #819).
+#[test]
+fn every_build_step_runs_a_script_of_the_package() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(dir.join("../package.json")).expect("package.json");
+    let package: Value = serde_json::from_str(&text).expect("package.json is JSON");
+    let scripts = package["scripts"].as_object().expect("scripts");
+    let before = config()["build"]["beforeBuildCommand"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    for step in before.split("&&").map(str::trim) {
+        let name = step
+            .strip_prefix("pnpm ")
+            .unwrap_or_else(|| panic!("{step} is not a pnpm script"));
+        let name = name.strip_prefix("run ").unwrap_or(name);
+        // pnpm runs its own command of this name and not the script.
+        assert!(
+            !matches!(
+                name,
+                "licenses" | "install" | "update" | "list" | "publish" | "pack"
+            ),
+            "{name} is a pnpm command"
+        );
+        assert!(scripts.contains_key(name), "no script {name}: {before}");
+    }
+}

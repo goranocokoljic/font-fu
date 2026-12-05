@@ -20,6 +20,9 @@ cdn.fontshare.com
 www.fontshare.com
 # "Open Adobe Fonts", opened in the browser (ADR 0018).
 fonts.adobe.com
+# Font Fu's website, opened in the browser from Settings → About and named in the
+# installers (E62.7; the owner's word: issue #810, criterion 7).
+fontfu.app
 
 [never contacted]
 # Loopback: the local endpoint, the MCP server and the plugins (ADR 0015).

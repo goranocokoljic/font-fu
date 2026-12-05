@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import cargoToml from '../../../Cargo.toml?raw';
 import manifestXml from '../CSXS/manifest.xml?raw';
+import { stampCepManifest } from '../../../scripts/plugins/pack.mjs';
 
 /** The minimum Illustrator: 27.0 (2023) is the first with CEP 11. */
 const MIN_ILLUSTRATOR = 27;
@@ -73,5 +75,27 @@ describe('CSXS/manifest.xml', () => {
     const edited = manifestXml.replace(from, to);
     expect(edited).not.toBe(manifestXml);
     expect(problems(edited)).not.toEqual([]);
+  });
+});
+
+// E62.7: the workspace version of Cargo.toml is the only place that says the version; the
+// source manifest says 0.0.0 and the build stamps the app's version, as the Sketch build does.
+describe('the version', () => {
+  const appVersion = /\[workspace\.package\][^[]*?^version\s*=\s*"([^"]+)"/m.exec(cargoToml)?.[1];
+
+  it('is a placeholder in the source manifest', () => {
+    const doc = parse(manifestXml);
+    expect(doc.documentElement.getAttribute('ExtensionBundleVersion')).toBe('0.0.0');
+    expect(doc.querySelector('ExtensionList > Extension')?.getAttribute('Version')).toBe('0.0.0');
+  });
+
+  it("is the app's in the built manifest, the bundle's and the extension's", () => {
+    expect(appVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    const doc = parse(stampCepManifest(manifestXml, appVersion!));
+    expect(problems(new XMLSerializer().serializeToString(doc))).toEqual([]);
+    expect(doc.documentElement.getAttribute('ExtensionBundleVersion')).toBe(appVersion);
+    expect(doc.querySelector('ExtensionList > Extension')?.getAttribute('Version')).toBe(
+      appVersion,
+    );
   });
 });

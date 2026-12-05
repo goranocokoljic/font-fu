@@ -10,10 +10,12 @@ import {
   mockPickedFolders,
   shellLocale,
 } from '../api/mock';
+import { API_VERSION } from '../api/types';
 import { setLocale } from '../i18n';
 import { createAppRouter } from '../router';
 import { useCatalogsStore } from '../stores/catalogs';
 import { pickOption, selectOptions } from '../components/ui/testing';
+import { poolSize } from '../list/virtual';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }));
 
@@ -842,6 +844,110 @@ describe('Settings window', () => {
     const { wrapper } = await mountAt('/settings?section=about');
     expect(wrapper.find('ul[aria-labelledby="platform-notes-title"]').exists()).toBe(false);
     expect(wrapper.text()).toContain('Everything works the same on this system.');
+    wrapper.unmount();
+  });
+
+  // E62.7: who made Font Fu, its licence, the six tiles and "Copy details".
+  it('says who made Font Fu and under which licence, under the version', async () => {
+    const { wrapper } = await mountAt('/settings?section=about');
+    const hero = wrapper.get('[data-testid="app-info"]');
+    const meta = hero.get('.meta').text();
+    expect(meta.startsWith(`API ${API_VERSION.major}.${API_VERSION.minor} ·`)).toBe(true);
+    expect(meta).toMatch(/Linux$/);
+    expect(wrapper.get('[data-testid="about-author"]').text()).toBe('Made by Goran Ocokoljic');
+    expect(wrapper.get('[data-testid="about-copyright"]').text()).toBe(
+      '© 2026 · Free and open source · MIT or Apache-2.0',
+    );
+    wrapper.unmount();
+  });
+
+  it('opens a tile address in the browser on a click only', async () => {
+    const openUrl = vi.fn(async () => {});
+    setClient({ ...client, openUrl });
+    const { wrapper } = await mountAt('/settings?section=about');
+    const tiles = wrapper.get('[data-testid="about-tiles"]');
+    expect(tiles.findAll('a').map((a) => a.attributes('href'))).toEqual([
+      mockAppInfo.website,
+      mockAppInfo.repository,
+      mockAppInfo.releaseNotesUrl,
+      mockAppInfo.reportProblemUrl,
+      mockAppInfo.translationsUrl,
+    ]);
+    expect(tiles.findAll('a, button')).toHaveLength(6);
+    expect(openUrl).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="about-tile-report"]').trigger('click');
+    expect(openUrl).toHaveBeenCalledWith(mockAppInfo.reportProblemUrl);
+    wrapper.unmount();
+  });
+
+  it('copies the details as plain text and says so', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { wrapper } = await mountAt('/settings?section=about');
+    await wrapper.get('[data-testid="copy-details"]').trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Commit: 1a2b3c4'));
+    expect(writeText.mock.calls[0]?.[0]).toMatch(/^Font Fu \(mock\) 0\.1\.0\n/);
+    expect(wrapper.get('[data-testid="copy-details-status"]').text()).toBe('Copied');
+    wrapper.unmount();
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
+  it('shows the licences dialog: own licence, count, filter and a library text', async () => {
+    const { wrapper } = await mountAt('/settings?section=about');
+    await wrapper.get('[data-testid="about-tile-licenses"]').trigger('click');
+    await flushPromises();
+    const dialog = wrapper.get('[data-testid="licenses-dialog"]');
+    expect(document.activeElement).toBe(dialog.element);
+    expect(dialog.get('[data-testid="licenses-count"]').text()).toBe(
+      '5 libraries ship with Font Fu.',
+    );
+    await dialog.get('[data-testid="own-license-MIT"]').trigger('click');
+    expect(dialog.get('[data-testid="own-license-text"]').text()).toContain('MIT License');
+    await dialog.get('[data-testid="licenses-filter"]').setValue('TAU');
+    await flushPromises();
+    const rows = dialog.findAll('[data-testid="license-row"]');
+    expect(rows.map((r) => r.text())).toEqual([expect.stringContaining('tauri')]);
+    await rows[0]!.trigger('click');
+    await flushPromises();
+    expect(rows[0]!.attributes('aria-expanded')).toBe('true');
+    expect(dialog.get('[data-testid="license-text"]').text()).toBe(
+      'tauri 2.12.4 is licensed under Apache-2.0 OR MIT.',
+    );
+    await dialog.trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="licenses-dialog"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  // Criterion 8: a real build ships hundreds of libraries; the list renders only the rows in view.
+  it('renders only the licence rows in view, and the next ones on a scroll', async () => {
+    const libraries = Array.from({ length: 200 }, (_, i) => ({
+      name: `lib-${String(i).padStart(3, '0')}`,
+      version: '1.0.0',
+      license: 'MIT',
+      url: 'https://example.org',
+      kind: 'crate' as const,
+    }));
+    const own = (await client.listLicenses({ query: null })).own;
+    client.listLicenses = async () => ({ total: 200, libraries, own });
+    const { wrapper } = await mountAt('/settings?section=about');
+    await wrapper.get('[data-testid="about-tile-licenses"]').trigger('click');
+    await flushPromises();
+    const dialog = wrapper.get('[data-testid="licenses-dialog"]');
+    const names = () =>
+      dialog.findAll('[data-testid="license-row"]').map((r) => r.text().slice(0, 'lib-000'.length));
+    // The 7 rows in view, a partly seen one and 4 at each edge: never the 200.
+    const pool = poolSize(7 * 36, 36, 4);
+    expect(names().length).toBeLessThanOrEqual(pool);
+    expect(names()).toContain('lib-000');
+    expect(names()).not.toContain('lib-100');
+    const scroller = dialog.get('[data-testid="licenses-list"]');
+    (scroller.element as HTMLElement).scrollTop = 100 * 36;
+    await scroller.trigger('scroll');
+    expect(names()).toContain('lib-100');
+    expect(names()).not.toContain('lib-000');
+    expect(names().length).toBeLessThanOrEqual(pool);
     wrapper.unmount();
   });
 

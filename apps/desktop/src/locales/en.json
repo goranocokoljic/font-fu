@@ -457,7 +457,8 @@
     },
     "license": {
       "seatsNegative": "The number of seats cannot be below 0.",
-      "badDate": "\"{date}\" is not a date. Write the purchase date as YYYY-MM-DD, for example 2026-03-01."
+      "badDate": "\"{date}\" is not a date. Write the purchase date as YYYY-MM-DD, for example 2026-03-01.",
+      "notFound": "{name} {version} is not one of the libraries shipped in Font Fu."
     },
     "axis": {
       "valueNotANumber": "An axis value must be a number."
@@ -2345,6 +2346,42 @@
         "title": "Privacy",
         "line": "Font Fu collects no data.",
         "link": "Read the privacy policy"
+      },
+      "copyDetails": "Copy details",
+      "madeBy": "Made by {author}",
+      "copyright": "© {year} · Free and open source · MIT or Apache-2.0",
+      "links": "Font Fu on the web",
+      "tiles": {
+        "website": "Website",
+        "source": "Source code",
+        "sourceLine": "On GitHub",
+        "whatsNew": "What's new",
+        "whatsNewLine": "The release notes of {version}",
+        "report": "Report a problem",
+        "reportLine": "A new issue on GitHub",
+        "translate": "Help translate",
+        "translateLine": "Improve Font Fu in your language",
+        "licenses": "Licenses",
+        "licensesLine": "Of Font Fu and its libraries"
+      },
+      "licenses": {
+        "title": "Licenses",
+        "own": "Font Fu's license",
+        "ownLine": "Font Fu is free and open source under the MIT license or the Apache License 2.0, as you choose.",
+        "showText": "Show the {license} text",
+        "libraries": "Libraries",
+        "count": {
+          "one": "{count} library ships with Font Fu.",
+          "other": "{count} libraries ship with Font Fu."
+        },
+        "filter": "Filter by name",
+        "noMatch": "No library matches “{query}”.",
+        "empty": "This build carries no list of libraries.",
+        "crate": "Rust crate",
+        "npm": "npm package",
+        "projectPage": "Project page",
+        "copy": "Copy the license",
+        "loading": "Loading the license…"
       }
     },
     "lead": {

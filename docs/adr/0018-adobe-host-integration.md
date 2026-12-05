@@ -95,7 +95,7 @@ way that works is the folder Photoshop scans when developer mode is on:
    `C:\Program Files\Common Files\Adobe\UXP\Developer\settings.json`
    (macOS: `/Library/Application Support/Adobe/UXP/Developer/settings.json`).
 2. Copy `dist/photoshop/` to
-   `%APPDATA%\Adobe\UXP\Plugins\External\8d1a4073_0.1.0\`
+   `%APPDATA%\Adobe\UXP\Plugins\External\8d1a4073_<version>\`
    (macOS: `~/Library/Application Support/Adobe/UXP/Plugins/External/`),
    folder name `<id>_<version>`; InDesign's is `50f93fdc_<version>`.
 3. Start Photoshop. Plugins → Font Fu. The log that names the scanned

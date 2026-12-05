@@ -3,7 +3,6 @@
   "manifestVersion": 5,
   "id": "app.fontfu.uxp",
   "name": "Font Fu",
-  "version": "0.1.0",
   "main": "index.html",
   "host": [
     {

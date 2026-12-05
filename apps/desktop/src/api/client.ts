@@ -41,6 +41,9 @@ import type {
   McpStatus,
   McpUpdate,
   AppInfo,
+  LicenseList,
+  LicenseTextRequest,
+  ListLicensesRequest,
   Collection,
   CollectionFacesRequest,
   CollectionId,
@@ -206,6 +209,10 @@ export type Unsubscribe = () => void;
 /** One method per Tauri command; a rejected promise carries an `ApiError`. */
 export interface FmClient {
   getAppInfo(): Promise<AppInfo>;
+  /** Font Fu's own licences and the libraries shipped in the app whose name matches (E62.7). */
+  listLicenses(req: ListLicensesRequest): Promise<LicenseList>;
+  /** The licence text of one shipped library (E62.7). */
+  licenseText(req: LicenseTextRequest): Promise<string>;
   getFace(face: FaceId): Promise<FaceDetail>;
   /** One page of a face's glyph map: its characters by Unicode block, or the ones a search finds. */
   listGlyphs(req: GlyphsRequest): Promise<GlyphPage>;
@@ -580,6 +587,8 @@ export const SUGGESTED_DOWNLOAD_FOLDER = 'Font Fu Fonts';
 
 export const tauriClient: FmClient = {
   getAppInfo: () => invoke<AppInfo>('get_app_info'),
+  listLicenses: (req) => invoke<LicenseList>('list_licenses', { req }),
+  licenseText: (req) => invoke<string>('license_text', { req }),
   getFace: (face) => invoke<FaceDetail>('get_face', { face }),
   listGlyphs: (req) => invoke<GlyphPage>('list_glyphs', { req }),
   getGlyph: (req) => invoke<GlyphDetail>('get_glyph', { req }),

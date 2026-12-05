@@ -1,6 +1,7 @@
 fn main() -> std::io::Result<()> {
     tauri_build::build();
     embed_catalogs()?;
+    embed_licenses()?;
 
     // tauri-build embeds the Common Controls v6 manifest in the app binary
     // only. Without it a Windows test binary that links Tauri aborts at load
@@ -18,6 +19,25 @@ fn main() -> std::io::Result<()> {
         );
     }
     Ok(())
+}
+
+/// Writes `$OUT_DIR/licenses.json`: the list of the libraries shipped in the
+/// app that `scripts/licenses/licenses.mjs` made before this build
+/// (`gen/licenses/licenses.json`, E62.7), or `[]` when it made none.
+fn embed_licenses() -> std::io::Result<()> {
+    let dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
+    let gen_dir = std::path::Path::new(&dir).join("gen/licenses");
+    // Watched as a folder, so the list appearing later is seen too.
+    std::fs::create_dir_all(&gen_dir)?;
+    println!("cargo:rerun-if-changed={}", gen_dir.display());
+    let list = match std::fs::read_to_string(gen_dir.join("licenses.json")) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => "[]".to_owned(),
+        Err(e) => return Err(e),
+    };
+    let target =
+        std::path::Path::new(&std::env::var("OUT_DIR").unwrap_or_default()).join("licenses.json");
+    std::fs::write(target, list)
 }
 
 /// Writes `$OUT_DIR/catalogs.rs`: every `<tag>.json` of `src/locales` as a

@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "manifest.schema.json",
   "title": "Font Fu UXP plugin manifest",
-  "description": "The rules the plugin's source manifest.json keeps: manifest v5, InDesign and Photoshop with minimum versions (the build emits one manifest per host, host as an object), and the network to http://localhost only (UXP drops 127.0.0.1 from the list; an entry without a port matches any port).",
+  "description": "The rules the plugin's source manifest.json keeps: manifest v5, InDesign and Photoshop with minimum versions (the build emits one manifest per host, host as an object), and the network to http://localhost only (UXP drops 127.0.0.1 from the list; an entry without a port matches any port). It has no version: the build sets the app's (the workspace version of Cargo.toml).",
+  "additionalProperties": false,
   "type": "object",
   "required": [
     "manifestVersion",
     "id",
     "name",
-    "version",
     "main",
     "host",
     "entrypoints",
@@ -28,10 +28,6 @@
     "name": {
       "type": "string",
       "minLength": 1
-    },
-    "version": {
-      "type": "string",
-      "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"
     },
     "main": {
       "type": "string",

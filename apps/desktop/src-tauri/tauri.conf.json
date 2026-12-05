@@ -5,7 +5,7 @@
   "build": {
     "beforeDevCommand": "pnpm sidecar && pnpm dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm sidecar && pnpm build",
+    "beforeBuildCommand": "pnpm sidecar && pnpm build && pnpm build:licenses",
     "frontendDist": "../dist"
   },
   "app": {
@@ -27,6 +27,29 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Goran Ocokoljic",
+    "copyright": "© 2026 Goran Ocokoljic",
+    "homepage": "https://fontfu.app",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "A free, open-source font manager",
+    "longDescription": "Font Fu indexes the fonts in the folders you choose, where they are, and lets you search, compare, preview and activate them. It runs on Windows, macOS and Linux, works offline and collects no data.",
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/metainfo/app.fontfu.desktop.metainfo.xml": "linux/app.fontfu.desktop.metainfo.xml"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/metainfo/app.fontfu.desktop.metainfo.xml": "linux/app.fontfu.desktop.metainfo.xml"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/metainfo/app.fontfu.desktop.metainfo.xml": "linux/app.fontfu.desktop.metainfo.xml"
+        }
+      }
+    },
     "externalBin": ["binaries/fm-mcp-stdio"],
     "icon": [
       "icons/32x32.png",

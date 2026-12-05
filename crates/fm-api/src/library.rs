@@ -46,6 +46,45 @@ pub struct AppInfo {
     /// build: not available.
     #[serde(default)]
     pub file_drag: FileDragSupport,
+    /// Who made Font Fu (E62.7). Absent from an older build, as every field
+    /// below; [`crate::about`] sets them all in one place.
+    #[serde(default)]
+    pub author: Option<String>,
+    /// The copyright line, `© <year> <author>`.
+    #[serde(default)]
+    pub copyright: Option<String>,
+    /// The year of the copyright line: the build's year.
+    #[serde(default)]
+    pub copyright_year: Option<u32>,
+    /// Font Fu's own licence as an SPDX expression (`MIT OR Apache-2.0`).
+    #[serde(default)]
+    pub license: Option<String>,
+    /// The website (`https://fontfu.app`).
+    #[serde(default)]
+    pub website: Option<String>,
+    /// The source code.
+    #[serde(default)]
+    pub repository: Option<String>,
+    /// Where problems are reported: a new issue with this build's version,
+    /// API version and system filled in, nothing else.
+    #[serde(default)]
+    pub report_problem_url: Option<String>,
+    /// Where translations are improved.
+    #[serde(default)]
+    pub translations_url: Option<String>,
+    /// The release notes of this version.
+    #[serde(default)]
+    pub release_notes_url: Option<String>,
+    /// The commit this build was made from (short hash); absent from a local build.
+    #[serde(default)]
+    pub commit: Option<String>,
+    /// When this build was made (RFC 3339, UTC: the commit's time in a release
+    /// build); absent from a local build.
+    #[serde(default)]
+    pub build_date: Option<Timestamp>,
+    /// The processor architecture this build runs as (`x86_64`, `aarch64`).
+    #[serde(default)]
+    pub arch: Option<String>,
 }
 
 /// Whether this system can drag font files out of the window (E44.4).
@@ -2375,6 +2414,14 @@ pub struct DragFiles {
 pub trait LibraryService {
     /// What the running app is (E1.5 round-trips this).
     fn app_info(&self) -> ApiResult<AppInfo>;
+    /// Font Fu's own licences and the libraries shipped in the app, those
+    /// whose name matches the query (E62.7).
+    fn list_licenses(
+        &self,
+        req: crate::about::ListLicensesRequest,
+    ) -> ApiResult<crate::about::LicenseList>;
+    /// The licence text of one shipped library (E62.7).
+    fn license_text(&self, req: crate::about::LicenseTextRequest) -> ApiResult<String>;
     /// Every source.
     fn list_sources(&self) -> ApiResult<Vec<Source>>;
     /// Add a folder; does not scan it (call `scan`).

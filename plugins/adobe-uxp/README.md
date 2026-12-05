@@ -71,9 +71,9 @@ apps scan instead:
    (macOS: `/Library/Application Support/Adobe/UXP/Developer/settings.json`)
    with the content `{"developer": true}`.
 2. Copy `dist/photoshop/` to
-   `%APPDATA%\Adobe\UXP\Plugins\External\8d1a4073_0.1.0\`
+   `%APPDATA%\Adobe\UXP\Plugins\External\8d1a4073_<version>\`
    (macOS: `~/Library/Application Support/Adobe/UXP/Plugins/External/`);
-   for InDesign, `dist/indesign/` to `50f93fdc_0.1.0`. The
+   for InDesign, `dist/indesign/` to `50f93fdc_<version>`. The
    folder name is `<id>_<version>`.
 3. Start the app. The plugin is under Plugins → Font Fu. Font Fu
    must be running with its local API on (Settings → Local API).

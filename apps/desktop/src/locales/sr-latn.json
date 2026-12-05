@@ -457,7 +457,8 @@
     },
     "license": {
       "seatsNegative": "Broj mesta ne može biti manji od 0.",
-      "badDate": "„{date}“ nije datum. Napiši datum kupovine u obliku YYYY-MM-DD, na primer 2026-03-01."
+      "badDate": "„{date}“ nije datum. Napiši datum kupovine u obliku YYYY-MM-DD, na primer 2026-03-01.",
+      "notFound": "{name} {version} nije jedna od biblioteka koje Font Fu sadrži."
     },
     "axis": {
       "valueNotANumber": "Vrednost ose mora biti broj."
@@ -2401,6 +2402,43 @@
         "title": "Privatnost",
         "line": "Font Fu ne prikuplja nikakve podatke.",
         "link": "Pročitaj politiku privatnosti"
+      },
+      "copyDetails": "Kopiraj detalje",
+      "madeBy": "Napravio {author}",
+      "copyright": "© {year} · Slobodan i otvorenog koda · MIT ili Apache-2.0",
+      "links": "Font Fu na vebu",
+      "tiles": {
+        "website": "Veb-sajt",
+        "source": "Izvorni kod",
+        "sourceLine": "Na GitHubu",
+        "whatsNew": "Šta je novo",
+        "whatsNewLine": "Beleške o izdanju {version}",
+        "report": "Prijavi problem",
+        "reportLine": "Novi issue na GitHubu",
+        "translate": "Pomozi u prevodu",
+        "translateLine": "Poboljšaj Font Fu na svom jeziku",
+        "licenses": "Licence",
+        "licensesLine": "Font Fua i njegovih biblioteka"
+      },
+      "licenses": {
+        "title": "Licence",
+        "own": "Licenca Font Fua",
+        "ownLine": "Font Fu je slobodan i otvorenog koda, pod licencom MIT ili Apache License 2.0, po tvom izboru.",
+        "showText": "Prikaži tekst licence {license}",
+        "libraries": "Biblioteke",
+        "count": {
+          "one": "Font Fu sadrži {count} biblioteku.",
+          "few": "Font Fu sadrži {count} biblioteke.",
+          "other": "Font Fu sadrži {count} biblioteka."
+        },
+        "filter": "Filtriraj po nazivu",
+        "noMatch": "Nijedna biblioteka ne odgovara „{query}”.",
+        "empty": "Ova verzija ne sadrži spisak biblioteka.",
+        "crate": "Rust crate",
+        "npm": "npm paket",
+        "projectPage": "Stranica projekta",
+        "copy": "Kopiraj licencu",
+        "loading": "Učitavanje licence…"
       }
     },
     "lead": {

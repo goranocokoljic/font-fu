@@ -97,8 +97,8 @@ use crate::workflows::{
     PrepareForWebResponse, Shortlist,
 };
 use crate::{
-    API_VERSION, ActivationService, ApiError, ApiResult, CollectionId, ComparisonId, ErrorCode,
-    Event, EventSource, ExportService, FaceId, FamilyId, JobId, LayoutService, LibraryService,
+    ActivationService, ApiError, ApiResult, CollectionId, ComparisonId, ErrorCode, Event,
+    EventSource, ExportService, FaceId, FamilyId, JobId, LayoutService, LibraryService,
     OrganizationService, PreviewService, ResolutionId, SearchService, SetId, SettingsService,
     SidecarConflictId, SourceId, TagId, VirtualStyleId, WorkflowService,
 };
@@ -1715,6 +1715,63 @@ fn mock_glyph_matches(g: &GlyphInfo, query: &str) -> bool {
 /// Why the mock cannot drag files out: it has no window of its own.
 pub const MOCK_NO_FILE_DRAG: &str = "Dragging font files out needs the desktop app.";
 
+/// The libraries the mock says the app ships (E62.7); the TypeScript mock
+/// lists the same.
+pub fn mock_libraries() -> Vec<crate::about::ShippedLibrary> {
+    use crate::about::{LibraryKind, ShippedLibrary};
+    let lib = |kind, name: &str, version: &str, license: &str, url: &str| ShippedLibrary {
+        kind,
+        name: name.into(),
+        version: version.into(),
+        license: license.into(),
+        url: url.into(),
+        text: format!("{name} {version} is licensed under {license}."),
+    };
+    vec![
+        lib(
+            LibraryKind::Crate,
+            "serde",
+            "1.0.228",
+            "MIT OR Apache-2.0",
+            "https://serde.rs",
+        ),
+        lib(
+            LibraryKind::Crate,
+            "tauri",
+            "2.12.4",
+            "Apache-2.0 OR MIT",
+            "https://tauri.app",
+        ),
+        lib(
+            LibraryKind::Crate,
+            "skrifa",
+            "0.40.0",
+            "MIT OR Apache-2.0",
+            "https://github.com/googlefonts/fontations",
+        ),
+        lib(
+            LibraryKind::Npm,
+            "vue",
+            "3.5.44",
+            "MIT",
+            "https://vuejs.org",
+        ),
+        lib(
+            LibraryKind::Npm,
+            "pinia",
+            "4.1.0",
+            "MIT",
+            "https://pinia.vuejs.org",
+        ),
+    ]
+}
+
+/// The commit `MockApi`'s app information names (E62.7).
+pub const MOCK_COMMIT: &str = "1a2b3c4";
+
+/// The build date `MockApi`'s app information names (E62.7).
+pub const MOCK_BUILD_DATE: &str = "2026-12-05T12:00:00Z";
+
 impl MockApi {
     /// The files a duplicate listing over `scope` looks at, as fm-core
     /// reads them; a `source` scope that does not exist is `NotFound`.
@@ -1789,23 +1846,40 @@ impl MockApi {
 
 impl LibraryService for MockApi {
     fn app_info(&self) -> ApiResult<AppInfo> {
-        Ok(AppInfo {
-            name: "Font Fu (mock)".into(),
+        let platform = if cfg!(windows) {
+            Platform::Windows
+        } else if cfg!(target_os = "macos") {
+            Platform::Macos
+        } else {
+            Platform::Linux
+        };
+        // The same facts as the app (fm_api::about), with a fixed commit and date.
+        let build = crate::about::Build {
             version: env!("CARGO_PKG_VERSION").into(),
-            api_version: API_VERSION,
-            platform: if cfg!(windows) {
-                Platform::Windows
-            } else if cfg!(target_os = "macos") {
-                Platform::Macos
-            } else {
-                Platform::Linux
-            },
-            platform_notes: Vec::new(),
+            commit: Some(MOCK_COMMIT.into()),
+            date: Some(MOCK_BUILD_DATE.into()),
+        };
+        Ok(AppInfo {
             file_drag: FileDragSupport {
                 available: false,
                 reason: Some(MOCK_NO_FILE_DRAG.into()),
             },
+            ..AppInfo::font_fu("Font Fu (mock)", platform, build)
         })
+    }
+
+    fn list_licenses(
+        &self,
+        req: crate::about::ListLicensesRequest,
+    ) -> ApiResult<crate::about::LicenseList> {
+        Ok(crate::about::license_list(
+            &mock_libraries(),
+            req.query.as_deref(),
+        ))
+    }
+
+    fn license_text(&self, req: crate::about::LicenseTextRequest) -> ApiResult<String> {
+        crate::about::license_text(&mock_libraries(), &req)
     }
 
     fn list_sources(&self) -> ApiResult<Vec<Source>> {

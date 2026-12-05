@@ -91,6 +91,11 @@ jobs:
       - name: Rust toolchain (from rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
 
+      # The installer build makes the list of the libraries shipped in the app (E62.7).
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
       # Windows and macOS installers carry the Adobe plugins, so installing one needs
       # no network (rule 7); Linux has none of the Adobe apps (ADR 0018).
       - uses: actions/download-artifact@v4
@@ -116,6 +121,8 @@ jobs:
           arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
           node scripts/release/update-manifest.mjs collect --os ${{ matrix.name }} --arch "$arch" \
             --version "${{ needs.plan.outputs.version }}" --out release-assets
+          # The libraries shipped in this OS's app and their licences, as a text file (E62.7).
+          cp apps/desktop/src-tauri/gen/licenses/licenses.txt             "release-assets/font-fu_${{ needs.plan.outputs.version }}_${{ matrix.name }}_licenses.txt"
           ls -l release-assets
 
       - uses: actions/upload-artifact@v4
