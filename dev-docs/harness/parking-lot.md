@@ -726,3 +726,9 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E62.5 #808] tauri-plugin-single-instance 2.5.5 macos.rs `socket_path` — the macOS lock socket is a predictable path in the shared `/tmp`; another local user can create it first (the sticky bit stops its removal); ADR 0010's "No lock possible" row says "—" for macOS.
 - [E62.5 #808] crates/fm-platform/src/single_instance.rs `user_id` — takes the uid from the owner of `$HOME`, not `getuid()`, so `su bob` without `-` gets the other user's lock name.
 - [E62.5 #808] tauri-plugin-single-instance 2.5.5 macos.rs `listen_for_other_instances` — listens during `build`, before `setup()` creates the main window, so a second launch in that gap finds no window and is dropped.
+
+## 2026-12-05
+
+- [E62.7 #810] dev-docs/harness/parking-lot.md:288 — the E31.2 note about the hard-coded UXP manifest version is stale; E62.7 removed the version from the source manifest and the build stamps it.
+- [E62.7 #810] scripts/plugins/pack.mjs:85 — `appVersion` and scripts/release/dev-build.mjs:32 `manifestVersion` both read the Cargo workspace version with different validation (only `manifestVersion` requires plain x.y.z).
+- [E62.7 #810] apps/desktop/src/components — no shared dialog/focus-trap component: LicensesDialog, UpdateDialog, CatalogUpdateDialog, CompareSheet and SmartRuleEditor each implement the Tab/Esc/focus trap.
