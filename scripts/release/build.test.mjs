@@ -320,7 +320,7 @@ describe('size limits', () => {
     file(dir, 'a_x64.AppImage', 151);
     const r = spawnSync(process.execPath, [SCRIPT, 'sizes', '--dir', dir], { encoding: 'utf8' });
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /a_x64\.AppImage is 201\.0 MB/);
+    assert.match(r.stderr, /a_x64\.AppImage is 151\.0 MB/);
   });
 });
 
