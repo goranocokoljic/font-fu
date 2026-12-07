@@ -130,7 +130,7 @@ build yourself still checks for updates; a package manager that builds Font Fu s
 ## The Flatpak
 
 The Flatpak (`app.fontfu.desktop`, ADR 0034) is made from the Linux build above. It needs
-the `flatpak` and `flatpak-builder` packages and, the first time, a download of the GNOME runtime from Flathub:
+the `flatpak`, `flatpak-builder` and `elfutils` packages and, the first time, a download of the GNOME runtime from Flathub:
 
 ```sh
 node scripts/release/build.mjs installer --os linux
