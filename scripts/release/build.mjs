@@ -13,8 +13,12 @@
 //       prints the hash when both lines carry the same SHA256; fails otherwise
 //   node scripts/release/build.mjs packages --os <os>
 //       the system packages the build needs (apt names on Linux), one line
+//   node scripts/release/build.mjs deb
+//       the .deb the Flatpak is made from (scripts/release/flatpak.sh, ADR 0034); Linux
 //   node scripts/release/build.mjs sums --dir <dir>
 //       writes <dir>/SHA256SUMS for every file in <dir> (`sha256sum -c` reads it)
+//   node scripts/release/build.mjs sizes --dir <dir>
+//       fails when a file in <dir> is over its size limit (50 MB; an AppImage 150 MB)
 //   node scripts/release/build.mjs check-doc | write-doc
 //       compares (or rewrites) the generated blocks of docs/building.md
 
@@ -157,6 +161,20 @@ export function installerSteps(os, ctx, { updater = false, plugins = false } = {
   ];
 }
 
+/**
+ * The steps of `deb`: the Debian package of the Linux app, after `installer --os linux`
+ * (which built fm-cli and the sidecar). It is not a release file: scripts/release/flatpak.sh
+ * unpacks it into the Flatpak, as Tauri's Flatpak guide does (ADR 0034).
+ */
+export function debSteps(ctx) {
+  return [
+    {
+      env: reproEnv(ctx),
+      cmd: ['pnpm', '--filter', '@fm/desktop', 'exec', 'tauri', 'build', '--ci', '--bundles', 'deb', '--', '--locked'],
+    },
+  ];
+}
+
 /** The steps of `cli`: fm-cli alone, reproducibly. */
 export function cliSteps(ctx) {
   return [{ env: reproEnv(ctx), cmd: ['cargo', 'build', '--release', '--locked', '-p', 'fm-cli'] }];
@@ -283,6 +301,39 @@ export function sumsFor(dir) {
   return names.map((n) => `${sha256File(join(dir, n))}  ${n}\n`).join('');
 }
 
+/** The largest installer a release may carry, in MB (spec, "Distribution"). */
+export const MAX_MB = 50;
+
+/**
+ * The limit of an AppImage, in MB. An AppImage carries WebKitGTK and GTK, which the other
+ * installers take from the system (WebView2, WKWebView, the Flatpak runtime), so it
+ * cannot meet MAX_MB; this limit catches a file that grew by mistake (ADR 0034).
+ */
+export const MAX_APPIMAGE_MB = 150;
+
+/** The size limit of the release file `name`, in MB. */
+export function limitFor(name) {
+  return /\.AppImage(\.|$)/.test(name) ? MAX_APPIMAGE_MB : MAX_MB;
+}
+
+/**
+ * The files of `dir` with their size and limit in MB, sorted by name. Throws, naming
+ * every file over its limit, when one is; an empty folder is an error too.
+ */
+export function sizesFor(dir) {
+  const rows = readdirSync(dir)
+    .filter((n) => statSync(join(dir, n)).isFile())
+    .sort()
+    .map((name) => ({ name, mb: statSync(join(dir, name)).size / 1048576, limit: limitFor(name) }));
+  if (!rows.length) throw new Error(`no files to measure in ${dir}`);
+  const over = rows.filter((r) => r.mb > r.limit);
+  if (over.length) {
+    const list = over.map((r) => `${r.name} is ${r.mb.toFixed(1)} MB (limit ${r.limit} MB)`);
+    throw new Error(`too large: ${list.join('; ')}`);
+  }
+  return rows;
+}
+
 /**
  * The hash two `cli` runs agree on. Each line must be `<sha256>  <path>`; an empty or
  * other line (a build that failed before it printed its hash) is an error, not a match.
@@ -360,6 +411,13 @@ function main([cmd, ...rest]) {
   } else if (cmd === 'packages') {
     checkOs(a.os);
     console.log(SYSTEM[a.os].packages.join(' '));
+  } else if (cmd === 'deb') {
+    run(debSteps(runCtx()));
+  } else if (cmd === 'sizes') {
+    if (!a.dir) throw new Error('sizes needs --dir <dir>');
+    for (const r of sizesFor(a.dir)) {
+      console.log(`${r.mb.toFixed(1).padStart(7)} MB  (limit ${r.limit})  ${r.name}`);
+    }
   } else if (cmd === 'sums') {
     if (!a.dir) throw new Error('sums needs --dir <dir>');
     writeFileSync(join(a.dir, SUMS), sumsFor(a.dir));
@@ -375,7 +433,7 @@ function main([cmd, ...rest]) {
   } else if (cmd === 'write-doc') {
     writeFileSync(DOC, fillDoc(readFileSync(DOC, 'utf8'), docBlocks()));
   } else {
-    throw new Error('usage: build.mjs installer|cli|same-hash|packages|sums|check-doc|write-doc [...]');
+    throw new Error('usage: build.mjs installer|deb|cli|same-hash|packages|sums|sizes|check-doc|write-doc [...]');
   }
 }
 

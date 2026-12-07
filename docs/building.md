@@ -127,6 +127,32 @@ public half is in `tauri.conf.json`). Your own build does not need the key. A co
 build yourself still checks for updates; a package manager that builds Font Fu sets
 `FM_PACKAGED_BY=<its name>` at build time to turn that off (ADR 0012).
 
+## The Flatpak
+
+The Flatpak (`app.fontfu.desktop`, ADR 0034) is made from the Linux build above. It needs
+the `flatpak`, `flatpak-builder` and `elfutils` packages and, the first time, a download of the GNOME runtime from Flathub:
+
+```sh
+node scripts/release/build.mjs installer --os linux
+node scripts/release/build.mjs deb
+scripts/release/flatpak.sh font-fu.flatpak
+```
+
+`build.mjs deb` writes the `.deb` that the manifest
+`packaging/flatpak/app.fontfu.desktop.yml` unpacks. The script builds the manifest with
+flatpak-builder, writes the one file, installs it for your user and starts `fm version`
+inside the sandbox. Start the app with `flatpak run app.fontfu.desktop`; remove it with
+`flatpak uninstall app.fontfu.desktop`.
+
+To install a `.flatpak` file from a release: `flatpak install --user <file>`. Flatpak
+fetches the runtime from Flathub.
+
+## Size limits
+
+`node scripts/release/build.mjs sizes --dir <folder>` fails when a file in the folder is
+over 50 MB. An AppImage may be 150 MB, because it carries the web view (ADR 0034). The
+nightly and the release workflow run it on every file they attach.
+
 ## What is reproducible, and what is not
 
 **`fm-cli` on Linux is bit-for-bit reproducible.** Two builds of the same commit give the

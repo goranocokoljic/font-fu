@@ -41,23 +41,16 @@ pub struct FreedesktopTrash {
 impl FreedesktopTrash {
     /// The trash of the user running the app: the home trash from
     /// `XDG_DATA_HOME` (a relative value is ignored, as the XDG specification
-    /// requires) or `HOME`, and the uid of this process.
+    /// requires) or `HOME`, and the uid of this process. Inside a Flatpak it
+    /// is the host's trash, the one the desktop shows (`host_data_home`, ADR 0034).
     pub(crate) fn from_env() -> Result<Self, TrashError> {
-        let data = std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .or_else(|| {
-                std::env::var_os("HOME")
-                    .map(PathBuf::from)
-                    .filter(|p| p.is_absolute())
-                    .map(|home| home.join(".local").join("share"))
-            })
-            .ok_or_else(|| {
-                TrashError::new(
-                    TrashErrorKind::Unsupported,
-                    "neither XDG_DATA_HOME nor HOME is set",
-                )
-            })?;
+        let get = |name: &str| std::env::var_os(name);
+        let data = super::paths::host_data_home(&crate::paths::Env(&get)).ok_or_else(|| {
+            TrashError::new(
+                TrashErrorKind::Unsupported,
+                "neither XDG_DATA_HOME nor HOME is set",
+            )
+        })?;
         // `/proc/self` belongs to the user the process runs as.
         let uid = fs::metadata("/proc/self")
             .map_err(|e| TrashError::io(&e, Path::new("/proc/self")))?

@@ -1,7 +1,7 @@
 # Releases from a tag (E18.2). Builds the installers with the documented release build
 # (scripts/release/build.mjs, docs/building.md) plus the signed updater artifacts, then
-# publishes one GitHub release with every installer, every updater artifact and its
-# .sig, the Sketch plugin zip, the Adobe plugin files (.ccx, .zxp; E30.3, also inside the
+# publishes one GitHub release with every installer (the Flatpak of ADR 0034 among
+# them), every updater artifact and its .sig, the Sketch plugin zip, the Adobe plugin files (.ccx, .zxp; E30.3, also inside the
 # Windows and macOS installers), SHA256SUMS, and the update manifest latest.json that the
 # in-app updater reads from https://github.com/<repo>/releases/latest/download/latest.json
 # (ADR 0012).
@@ -124,6 +124,20 @@ jobs:
           # The libraries shipped in this OS's app and their licences, as a text file (E62.7).
           cp apps/desktop/src-tauri/gen/licenses/licenses.txt             "release-assets/font-fu_${{ needs.plan.outputs.version }}_${{ matrix.name }}_licenses.txt"
           ls -l release-assets
+
+      # The Flatpak (ADR 0034): the .deb of the same build, unpacked into the GNOME
+      # runtime by flatpak-builder; the script also starts `fm` inside the sandbox.
+      # Flatpak installs its updates, so it has no updater artifact and no .sig.
+      - name: Flatpak (packaging/flatpak/app.fontfu.desktop.yml)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y flatpak flatpak-builder elfutils
+          node scripts/release/build.mjs deb
+          arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
+          scripts/release/flatpak.sh "release-assets/font-fu_${{ needs.plan.outputs.version }}_linux_${arch}.flatpak"
+
+      - name: No installer is over its size limit (50 MB; an AppImage 150 MB)
+        run: node scripts/release/build.mjs sizes --dir release-assets
 
       - uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,5 @@
 # Nightly dev builds (E9.3): unsigned installers from main — .msi and .exe (NSIS) for
-# Windows, .dmg for macOS, AppImage for Linux — attached to one GitHub pre-release per
+# Windows, .dmg for macOS, AppImage and Flatpak for Linux — attached to one GitHub pre-release per
 # nightly, with a SHA256SUMS file. The installers come from the documented release build
 # (scripts/release/build.mjs, docs/building.md). The version is the Cargo manifest
 # version plus the short commit hash (scripts/release/dev-build.mjs). A night without new commits on main builds nothing.
@@ -18,6 +18,7 @@ on:
       - .github/workflows/adobe-plugins.yml
       - scripts/release/**
       - scripts/plugins/**
+      - packaging/flatpak/**
       - apps/desktop/src-tauri/tauri.conf.json
 
 concurrency:
@@ -151,6 +152,20 @@ jobs:
           version=$(node scripts/release/dev-build.mjs version --sha "${{ github.sha }}" | sed -n 's/^version=//p')
           cp apps/desktop/src-tauri/gen/licenses/licenses.txt             "nightly-assets/font-fu_${version}_${{ matrix.name }}_licenses.txt"
           ls -l nightly-assets
+
+      # The Flatpak (ADR 0034): the .deb of the same build, unpacked into the GNOME
+      # runtime by flatpak-builder; the script also starts `fm` inside the sandbox.
+      - name: Flatpak (packaging/flatpak/app.fontfu.desktop.yml)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y flatpak flatpak-builder elfutils
+          node scripts/release/build.mjs deb
+          arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
+          version=$(node scripts/release/dev-build.mjs version --sha "${{ github.sha }}" | sed -n 's/^version=//p')
+          scripts/release/flatpak.sh "nightly-assets/font-fu_${version}_linux_${arch}.flatpak"
+
+      - name: No installer is over its size limit (50 MB; an AppImage 150 MB)
+        run: node scripts/release/build.mjs sizes --dir nightly-assets
 
       - uses: actions/upload-artifact@v4
         with:
