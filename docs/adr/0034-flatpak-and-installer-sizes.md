@@ -61,7 +61,7 @@ cannot meet 50 MB while it carries the web view, and the limit still catches a f
 grew by mistake, as the debug shim did. The Flatpak (23 MB) is the small Linux download.
 
 **The installers carry the release shim.** `beforeBuildCommand` runs
-`pnpm sidecar --release`; it does not rely on `TAURI_ENV_DEBUG`, which the hook did not
+`pnpm sidecar:release`; it does not rely on `TAURI_ENV_DEBUG`, which the hook did not
 see on CI.
 
 ## Consequences

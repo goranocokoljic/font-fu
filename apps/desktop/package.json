@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "tauri": "tauri",
     "sidecar": "node ../../scripts/release/sidecar.mjs",
+    "sidecar:release": "node ../../scripts/release/sidecar.mjs --release",
     "build:licenses": "node ../../scripts/licenses/licenses.mjs build"
   },
   "dependencies": {
