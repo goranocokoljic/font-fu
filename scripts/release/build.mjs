@@ -18,7 +18,7 @@
 //   node scripts/release/build.mjs sums --dir <dir>
 //       writes <dir>/SHA256SUMS for every file in <dir> (`sha256sum -c` reads it)
 //   node scripts/release/build.mjs sizes --dir <dir>
-//       fails when a file in <dir> is over its size limit (50 MB; an AppImage 200 MB)
+//       fails when a file in <dir> is over its size limit (50 MB; an AppImage 150 MB)
 //   node scripts/release/build.mjs check-doc | write-doc
 //       compares (or rewrites) the generated blocks of docs/building.md
 
@@ -309,7 +309,7 @@ export const MAX_MB = 50;
  * installers take from the system (WebView2, WKWebView, the Flatpak runtime), so it
  * cannot meet MAX_MB; this limit catches a file that grew by mistake (ADR 0034).
  */
-export const MAX_APPIMAGE_MB = 200;
+export const MAX_APPIMAGE_MB = 150;
 
 /** The size limit of the release file `name`, in MB. */
 export function limitFor(name) {

@@ -164,7 +164,7 @@ jobs:
           version=$(node scripts/release/dev-build.mjs version --sha "${{ github.sha }}" | sed -n 's/^version=//p')
           scripts/release/flatpak.sh "nightly-assets/font-fu_${version}_linux_${arch}.flatpak"
 
-      - name: No installer is over its size limit (50 MB; an AppImage 200 MB)
+      - name: No installer is over its size limit (50 MB; an AppImage 150 MB)
         run: node scripts/release/build.mjs sizes --dir nightly-assets
 
       - uses: actions/upload-artifact@v4

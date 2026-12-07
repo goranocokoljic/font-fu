@@ -150,7 +150,7 @@ fetches the runtime from Flathub.
 ## Size limits
 
 `node scripts/release/build.mjs sizes --dir <folder>` fails when a file in the folder is
-over 50 MB. An AppImage may be 200 MB, because it carries the web view (ADR 0034). The
+over 50 MB. An AppImage may be 150 MB, because it carries the web view (ADR 0034). The
 nightly and the release workflow run it on every file they attach.
 
 ## What is reproducible, and what is not

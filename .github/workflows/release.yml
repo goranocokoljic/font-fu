@@ -136,7 +136,7 @@ jobs:
           arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
           scripts/release/flatpak.sh "release-assets/font-fu_${{ needs.plan.outputs.version }}_linux_${arch}.flatpak"
 
-      - name: No installer is over its size limit (50 MB; an AppImage 200 MB)
+      - name: No installer is over its size limit (50 MB; an AppImage 150 MB)
         run: node scripts/release/build.mjs sizes --dir release-assets
 
       - uses: actions/upload-artifact@v4

@@ -287,7 +287,7 @@ describe('size limits', () => {
     closeSync(fd);
   };
 
-  test('50 MB for every file, 200 MB for an AppImage and its updater archive', () => {
+  test('50 MB for every file, 150 MB for an AppImage and its updater archive', () => {
     assert.equal(MAX_MB, 50);
     for (const name of ['a_x64.msi', 'a_x64.exe', 'a_arm64.dmg', 'a_x64.flatpak', 'a.app.tar.gz', 'SHA256SUMS']) {
       assert.equal(limitFor(name), MAX_MB, name);
@@ -300,11 +300,11 @@ describe('size limits', () => {
   test('files at their limit pass; one over it fails and is named with its size', () => {
     const dir = tmp();
     file(dir, 'a_x64.msi', 50);
-    file(dir, 'a_x64.AppImage', 171);
+    file(dir, 'a_x64.AppImage', 104);
     assert.deepEqual(
       sizesFor(dir).map((r) => [r.name, r.mb, r.limit]),
       [
-        ['a_x64.AppImage', 171, MAX_APPIMAGE_MB],
+        ['a_x64.AppImage', 104, MAX_APPIMAGE_MB],
         ['a_x64.msi', 50, MAX_MB],
       ],
     );
@@ -317,7 +317,7 @@ describe('size limits', () => {
     const dir = tmp();
     file(dir, 'a_x64.dmg', 1);
     assert.equal(spawnSync(process.execPath, [SCRIPT, 'sizes', '--dir', dir]).status, 0);
-    file(dir, 'a_x64.AppImage', 201);
+    file(dir, 'a_x64.AppImage', 151);
     const r = spawnSync(process.execPath, [SCRIPT, 'sizes', '--dir', dir], { encoding: 'utf8' });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /a_x64\.AppImage is 201\.0 MB/);

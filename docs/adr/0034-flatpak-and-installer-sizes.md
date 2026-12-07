@@ -14,8 +14,11 @@ activates a font with a link in `~/.local/share/fonts/fontfu` that points at the
 where it is (ADR 0008), it deletes to the desktop's trash, and `fm`, the MCP shim and
 the plugins reach it through a socket in the runtime folder (ADR 0016).
 
-The AppImage of version 1.0.0 is 171 MB: it carries WebKitGTK and GTK. The other
-installers take the web view from the system and are 15 to 23 MB.
+The AppImage of version 1.0.0 was 171 MB. 67 MB of that was a mistake: `tauri build`
+rebuilt the stdio shim (`fm-mcp-stdio`) without a profile, so every installer carried
+its debug build. With the release shim the AppImage is 104 MB, because it carries
+WebKitGTK and GTK. The other installers take the web view from the system and are 15 to
+23 MB.
 
 ## Decision
 
@@ -53,9 +56,13 @@ desktop shows. The Flatpak is known by `FLATPAK_ID`.
 **Start at login and in-app updates stay hidden** in a Flatpak (ADR 0011, ADR 0012).
 
 **Size limits.** `node scripts/release/build.mjs sizes --dir <dir>` fails the nightly and
-the release when a file is over 50 MB. An AppImage has its own limit of 200 MB: it
+the release when a file is over 50 MB. An AppImage has its own limit of 150 MB: it
 cannot meet 50 MB while it carries the web view, and the limit still catches a file that
-grew by mistake. The Flatpak is the small Linux download.
+grew by mistake, as the debug shim did. The Flatpak (23 MB) is the small Linux download.
+
+**The installers carry the release shim.** `beforeBuildCommand` runs
+`pnpm sidecar --release`; it does not rely on `TAURI_ENV_DEBUG`, which the hook did not
+see on CI.
 
 ## Consequences
 
