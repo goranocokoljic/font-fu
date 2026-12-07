@@ -158,7 +158,7 @@ jobs:
       - name: Flatpak (packaging/flatpak/app.fontfu.desktop.yml)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y --no-install-recommends flatpak
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
           node scripts/release/build.mjs deb
           arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
           version=$(node scripts/release/dev-build.mjs version --sha "${{ github.sha }}" | sed -n 's/^version=//p')

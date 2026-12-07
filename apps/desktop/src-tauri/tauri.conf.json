@@ -5,7 +5,7 @@
   "build": {
     "beforeDevCommand": "pnpm sidecar && pnpm dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm sidecar && pnpm build && pnpm build:licenses",
+    "beforeBuildCommand": "pnpm sidecar --release && pnpm build && pnpm build:licenses",
     "frontendDist": "../dist"
   },
   "app": {

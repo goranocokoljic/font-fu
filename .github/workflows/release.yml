@@ -131,7 +131,7 @@ jobs:
       - name: Flatpak (packaging/flatpak/app.fontfu.desktop.yml)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y --no-install-recommends flatpak
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
           node scripts/release/build.mjs deb
           arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
           scripts/release/flatpak.sh "release-assets/font-fu_${{ needs.plan.outputs.version }}_linux_${arch}.flatpak"

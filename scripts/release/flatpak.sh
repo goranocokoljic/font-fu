@@ -4,7 +4,7 @@
 #   scripts/release/flatpak.sh <out.flatpak>
 #
 # Before it: `node scripts/release/build.mjs deb` (the .deb under target/release/bundle/deb
-# and target/release/fm) and the `flatpak` package. It installs the builder and the
+# and target/release/fm) and the `flatpak` and `flatpak-builder` packages. It installs the
 # runtime the manifest names from Flathub for this user, builds
 # packaging/flatpak/app.fontfu.desktop.yml with flatpak-builder, writes the bundle, then
 # installs it and checks inside the sandbox that `fm version` answers and that the app
@@ -32,10 +32,10 @@ version=$(sed -n "s/^runtime-version: *'\(.*\)'/\1/p" "$manifest")
 
 flatpak remote-add --user --if-not-exists flathub "$flathub"
 flatpak install --user -y --noninteractive flathub \
-  org.flatpak.Builder "org.gnome.Platform//$version" "org.gnome.Sdk//$version"
+  "org.gnome.Platform//$version" "org.gnome.Sdk//$version"
 
 work=$(mktemp -d)
-flatpak run org.flatpak.Builder --force-clean --user --disable-cache \
+flatpak-builder --force-clean --user --disable-cache \
   --repo="$work/repo" "$work/build" "$manifest"
 mkdir -p "$(dirname "$out")"
 flatpak build-bundle "$work/repo" "$out" "$id" --runtime-repo="$flathub"

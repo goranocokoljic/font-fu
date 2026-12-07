@@ -73,7 +73,9 @@ describe('wiring', () => {
     const desktop = JSON.parse(read('apps', 'desktop', 'package.json'));
     assert.match(desktop.scripts.sidecar, /scripts\/release\/sidecar\.mjs/);
     assert.match(conf.build.beforeDevCommand, /^pnpm sidecar && /);
-    assert.match(conf.build.beforeBuildCommand, /^pnpm sidecar && /);
+    // `tauri build` asks for the release shim by name: on CI the hook did not see
+    // TAURI_ENV_DEBUG=false, and every installer carried a debug build of the shim.
+    assert.match(conf.build.beforeBuildCommand, /^pnpm sidecar --release && /);
   });
 
   test('ci.yml builds the sidecar before Lint', () => {

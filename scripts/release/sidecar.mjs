@@ -11,7 +11,8 @@
 //
 //   node scripts/release/sidecar.mjs [--release] [--locked] [--target <triple>]
 //
-// The profile is release with --release or when Tauri runs a release build
+// The profile is release with --release (beforeBuildCommand passes it, so an installer
+// never carries a debug build) or when Tauri runs a release build
 // (TAURI_ENV_DEBUG=false); debug otherwise. The triple is --target, else Tauri's
 // TAURI_ENV_TARGET_TRIPLE, else the host's (`rustc -vV`).
 
