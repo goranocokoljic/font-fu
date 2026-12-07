@@ -38,8 +38,9 @@ modules:
       - type: file
         path: fm
     build-commands:
+      - mkdir deb
       - ar -x font-fu.deb --output deb
-      - tar -xf deb/data.tar.gz -C deb
+      - tar -xf deb/data.tar.* -C deb
       # The app and its sidecar (fm-mcp-stdio), then the command-line tool.
       - install -Dm755 -t /app/bin deb/usr/bin/*
       - install -Dm755 fm /app/bin/fm

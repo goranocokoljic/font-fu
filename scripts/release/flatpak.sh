@@ -35,7 +35,7 @@ flatpak install --user -y --noninteractive flathub \
   "org.gnome.Platform//$version" "org.gnome.Sdk//$version"
 
 work=$(mktemp -d)
-flatpak-builder --force-clean --user --disable-cache \
+flatpak-builder --force-clean --user --disable-cache --state-dir="$work/state" \
   --repo="$work/repo" "$work/build" "$manifest"
 mkdir -p "$(dirname "$out")"
 flatpak build-bundle "$work/repo" "$out" "$id" --runtime-repo="$flathub"
