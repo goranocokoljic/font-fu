@@ -38,5 +38,6 @@ that contradicts one needs a new ADR that supersedes it, not a quiet workaround.
 | [0031](0031-ratings-per-family.md) | Ratings: shown and set per family (the highest of its faces), kept per face; a face indexed later is unrated until the family is rated again | Accepted |
 | [0032](0032-layout-width.md) | Layout width: unlocking keeps the fixed width, locking without a number returns to it; Characters and Waterfall start at Fit | Accepted |
 | [0033](0033-the-apps-identity.md) | The app's identity: `app.fontfu.desktop`, every name that follows from it per system, a clean start without migration | Accepted |
+| [0034](0034-flatpak-and-installer-sizes.md) | The Flatpak: made from the release build (.deb) on the GNOME runtime, what the sandbox may reach, the host's fonts folder and trash; size limits (50 MB, an AppImage 200 MB) | Accepted |
 
 Format: Context, Decision, Consequences. Decided on 2026-10-14 with the specification.

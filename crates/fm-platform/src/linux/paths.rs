@@ -10,6 +10,11 @@
 //!
 //! Relative `XDG_*` values are ignored, as the specification requires.
 //!
+//! Inside a Flatpak the `XDG_*` variables name the app's own folders under
+//! `~/.var/app/<id>/`, which is right for the four folders above. The fonts
+//! folder fontconfig reads and the trash are the host's: [`host_data_home`]
+//! (ADR 0034).
+//!
 //! The IPC socket (ADR 0016) is `$XDG_RUNTIME_DIR/fontfu/fm.sock`, or
 //! `fm.sock` in the data folder when `XDG_RUNTIME_DIR` is unset or relative.
 
@@ -42,13 +47,25 @@ pub(crate) fn font_folders(env: &Env<'_>) -> Vec<PathBuf> {
         .into_iter()
         .map(PathBuf::from)
         .collect();
-    let home = env.dir("HOME");
-    let data = env
-        .dir("XDG_DATA_HOME")
-        .or_else(|| home.as_ref().map(|h| h.join(".local").join("share")));
-    folders.extend(data.map(|d| d.join("fonts")));
-    folders.extend(home.map(|h| h.join(".fonts")));
+    folders.extend(host_data_home(env).map(|d| d.join("fonts")));
+    folders.extend(env.dir("HOME").map(|h| h.join(".fonts")));
     folders
+}
+
+/// The user's data folder as the host's desktop sees it: `$XDG_DATA_HOME`
+/// (default `~/.local/share`). Inside a Flatpak `XDG_DATA_HOME` is the app's
+/// own `~/.var/app/<id>/data`, which no other program reads, so there it is
+/// `$HOST_XDG_DATA_HOME` (Flatpak sets it when the host has the variable) or
+/// `~/.local/share` (ADR 0034). The Flatpak is known by `FLATPAK_ID`, which
+/// `flatpak run` always sets. `None` when no variable gives an absolute path.
+pub(crate) fn host_data_home(env: &Env<'_>) -> Option<PathBuf> {
+    let var = if super::in_flatpak(env.0, false) {
+        "HOST_XDG_DATA_HOME"
+    } else {
+        "XDG_DATA_HOME"
+    };
+    env.dir(var)
+        .or_else(|| env.dir("HOME").map(|h| h.join(".local").join("share")))
 }
 
 pub(crate) fn ipc_name(env: &Env<'_>, paths: &AppPaths) -> IpcName {
@@ -103,6 +120,56 @@ mod tests {
         let home = PathBuf::from("/home/ada");
         assert_ne!(p.library, home.join(".local").join("share").join("fonts"));
         assert_ne!(p.library, home.join(".fonts"));
+    }
+
+    #[test]
+    fn inside_a_flatpak_the_data_home_is_the_hosts() {
+        use super::host_data_home;
+        use crate::paths::Env;
+        let at = |vars: &[(&str, &str)]| {
+            let get = env(vars);
+            host_data_home(&Env(&get))
+        };
+        let sandbox = "/home/ada/.var/app/app.fontfu.desktop/data";
+        // Outside a Flatpak: the XDG rule.
+        assert_eq!(
+            at(&[("HOME", "/home/ada"), ("XDG_DATA_HOME", "/data")]),
+            Some(PathBuf::from("/data"))
+        );
+        assert_eq!(
+            at(&[("HOME", "/home/ada")]),
+            Some(PathBuf::from("/home/ada").join(".local").join("share"))
+        );
+        // Inside: never the sandbox's own data folder.
+        let inside = [
+            ("HOME", "/home/ada"),
+            ("XDG_DATA_HOME", sandbox),
+            ("FLATPAK_ID", "app.fontfu.desktop"),
+        ];
+        assert_eq!(
+            at(&inside),
+            Some(PathBuf::from("/home/ada").join(".local").join("share"))
+        );
+        let mut moved = inside.to_vec();
+        moved.push(("HOST_XDG_DATA_HOME", "/host/data"));
+        assert_eq!(at(&moved), Some(PathBuf::from("/host/data")));
+        moved.pop();
+        moved.push(("HOST_XDG_DATA_HOME", "relative"));
+        assert_eq!(
+            at(&moved),
+            Some(PathBuf::from("/home/ada").join(".local").join("share"))
+        );
+        assert_eq!(at(&[]), None);
+        // The folder fontconfig reads for the user follows it.
+        let folders = crate::paths::system_font_folders_for(Os::Linux, env(&inside));
+        assert!(
+            folders.contains(&PathBuf::from("/home/ada/.local/share/fonts")),
+            "{folders:?}"
+        );
+        assert!(
+            !folders.iter().any(|f| f.starts_with(sandbox)),
+            "{folders:?}"
+        );
     }
 
     #[test]

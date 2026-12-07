@@ -5,7 +5,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  ftruncateSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +23,10 @@ import {
   DOC,
   SUMS,
   SYSTEM,
+  MAX_APPIMAGE_MB,
+  MAX_MB,
   cliSteps,
+  debSteps,
   docBlocks,
   fillDoc,
   installerSteps,
@@ -24,6 +35,8 @@ import {
   sameHash,
   reproEnv,
   staleBlocks,
+  limitFor,
+  sizesFor,
   sumsFor,
   toolchain,
 } from './build.mjs';
@@ -263,6 +276,112 @@ describe('SHA256SUMS', () => {
     writeFileSync(join(dir, 'x.AppImage'), 'abc');
     execFileSync(process.execPath, [SCRIPT, 'sums', '--dir', dir]);
     assert.match(readFileSync(join(dir, SUMS), 'utf8'), /^ba7816bf[0-9a-f]{56} {2}x\.AppImage\n$/);
+  });
+});
+
+describe('size limits', () => {
+  // A sparse file: the size is what is measured, no megabytes are written.
+  const file = (dir, name, mb) => {
+    const fd = openSync(join(dir, name), 'w');
+    ftruncateSync(fd, Math.round(mb * 1048576));
+    closeSync(fd);
+  };
+
+  test('50 MB for every file, 200 MB for an AppImage and its updater archive', () => {
+    assert.equal(MAX_MB, 50);
+    for (const name of ['a_x64.msi', 'a_x64.exe', 'a_arm64.dmg', 'a_x64.flatpak', 'a.app.tar.gz', 'SHA256SUMS']) {
+      assert.equal(limitFor(name), MAX_MB, name);
+    }
+    for (const name of ['a_x64.AppImage', 'a_x64.AppImage.sig', 'a_x64.AppImage.tar.gz']) {
+      assert.equal(limitFor(name), MAX_APPIMAGE_MB, name);
+    }
+  });
+
+  test('files at their limit pass; one over it fails and is named with its size', () => {
+    const dir = tmp();
+    file(dir, 'a_x64.msi', 50);
+    file(dir, 'a_x64.AppImage', 171);
+    assert.deepEqual(
+      sizesFor(dir).map((r) => [r.name, r.mb, r.limit]),
+      [
+        ['a_x64.AppImage', 171, MAX_APPIMAGE_MB],
+        ['a_x64.msi', 50, MAX_MB],
+      ],
+    );
+    file(dir, 'a_x64.flatpak', 50.5);
+    assert.throws(() => sizesFor(dir), /too large: a_x64\.flatpak is 50\.5 MB \(limit 50 MB\)$/);
+    assert.throws(() => sizesFor(tmp()), /no files/);
+  });
+
+  test('the sizes command exits non-zero on a file over its limit', () => {
+    const dir = tmp();
+    file(dir, 'a_x64.dmg', 1);
+    assert.equal(spawnSync(process.execPath, [SCRIPT, 'sizes', '--dir', dir]).status, 0);
+    file(dir, 'a_x64.AppImage', 201);
+    const r = spawnSync(process.execPath, [SCRIPT, 'sizes', '--dir', dir], { encoding: 'utf8' });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /a_x64\.AppImage is 201\.0 MB/);
+  });
+});
+
+describe('the Flatpak', () => {
+  const manifest = readFileSync(join(ROOT, 'packaging', 'flatpak', 'app.fontfu.desktop.yml'), 'utf8');
+  const script = readFileSync(join(ROOT, 'scripts', 'release', 'flatpak.sh'), 'utf8');
+  const conf = JSON.parse(readFileSync(join(ROOT, 'apps', 'desktop', 'src-tauri', 'tauri.conf.json'), 'utf8'));
+
+  test('the manifest is named for the app identifier and carries it', () => {
+    assert.match(manifest, new RegExp(String.raw`^id: ${conf.identifier.replaceAll('.', String.raw`\.`)}$`, 'm'));
+    assert.match(script, new RegExp(String.raw`^id=${conf.identifier.replaceAll('.', String.raw`\.`)}$`, 'm'));
+    assert.match(script, /packaging\/flatpak"\n/);
+    assert.match(script, /app\.fontfu\.desktop\.yml/);
+  });
+
+  test('the .deb the manifest unpacks is a Tauri build of the locked sources', () => {
+    const [step] = debSteps(CTX);
+    assert.deepEqual(step.cmd.slice(step.cmd.indexOf('--bundles'), step.cmd.indexOf('--bundles') + 2), [
+      '--bundles',
+      'deb',
+    ]);
+    assert.equal(step.cmd.at(-1), '--locked');
+    assert.deepEqual(step.env, reproEnv(CTX));
+    // The .deb installs the metainfo the manifest moves into the Flatpak.
+    assert.ok(conf.bundle.linux.deb.files[`/usr/share/metainfo/${conf.identifier}.metainfo.xml`]);
+    assert.match(manifest, /^ {6}- type: file\n {8}path: font-fu\.deb$/m);
+    assert.match(script, /cp "\$\{debs\[0\]\}" "\$dir\/font-fu\.deb"/);
+  });
+
+  test('the sandbox reaches the user\'s files, the socket folder and the tray, and nothing asks for the session bus', () => {
+    const args = [...manifest.matchAll(/^ {2}- (--\S+)$/gm)].map((m) => m[1]);
+    for (const arg of [
+      '--filesystem=host',
+      '--filesystem=xdg-run/fontfu:create',
+      '--talk-name=org.kde.StatusNotifierWatcher',
+      '--share=network',
+    ]) {
+      assert.ok(args.includes(arg), arg);
+    }
+    assert.ok(!args.includes('--socket=session-bus') && !args.includes('--socket=system-bus'), args.join(' '));
+  });
+
+  test('the script checks the bundle inside the sandbox', () => {
+    assert.match(script, /flatpak run --command=fm "\$id" version/);
+    assert.match(script, /ldd \/app\/bin\/fm-app/);
+    assert.match(script, /^set -euo pipefail$/m);
+  });
+
+  test('the nightly and the release build it on Linux and check every size', () => {
+    for (const [file, dir] of [
+      ['nightly.yml', 'nightly-assets'],
+      ['release.yml', 'release-assets'],
+    ]) {
+      const yml = workflow(file);
+      const step = yml.slice(yml.indexOf('- name: Flatpak'), yml.indexOf('- name: No installer is over'));
+      assert.match(step, /if: runner\.os == 'Linux'/, file);
+      assert.match(step, /node scripts\/release\/build\.mjs deb\n/, file);
+      assert.match(step, new RegExp(String.raw`scripts/release/flatpak\.sh "${dir}/font-fu_.*_linux_\$\{arch\}\.flatpak"`), file);
+      assert.match(yml, new RegExp(String.raw`run: node scripts/release/build\.mjs sizes --dir ${dir}\n`), file);
+    }
+    assert.match(workflow('nightly.yml'), /- packaging\/flatpak\/\*\*/);
   });
 });
 

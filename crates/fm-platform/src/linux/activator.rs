@@ -56,14 +56,31 @@ pub(crate) fn fonts_dir(data: &Path) -> PathBuf {
     data.parent().unwrap_or(data).join("fonts").join(XDG_DIR)
 }
 
+/// The link folder the running app uses: [`fonts_dir`] of `data`, but inside
+/// a Flatpak the host's `fonts/fontfu` ([`host_data_home`]), because the
+/// sandbox's own data folder is one no other program's fontconfig reads
+/// (ADR 0034).
+///
+/// [`host_data_home`]: super::paths::host_data_home
+pub(crate) fn fonts_dir_for(env: &crate::paths::Env<'_>, data: &Path) -> PathBuf {
+    if super::in_flatpak(env.0, false)
+        && let Some(host) = super::paths::host_data_home(env)
+    {
+        return host.join("fonts").join(XDG_DIR);
+    }
+    fonts_dir(data)
+}
+
 impl LinuxActivator {
-    /// The activator the app uses: links under `$XDG_DATA_HOME/fonts/fontfu/`.
+    /// The activator the app uses: links under `$XDG_DATA_HOME/fonts/fontfu/`
+    /// (inside a Flatpak the host's folder, [`fonts_dir_for`]).
     /// Creates both link folders now, before any activation, because a
     /// running fontconfig app only notices changes in folders that existed
     /// when it loaded (ADR 0008).
     #[cfg(target_os = "linux")]
     pub fn new(paths: &AppPaths) -> Self {
-        Self::with_root(fonts_dir(&paths.data))
+        let get = |name: &str| std::env::var_os(name);
+        Self::with_root(fonts_dir_for(&crate::paths::Env(&get), &paths.data))
     }
 
     /// The fontconfig tools, with the permanent folder at `root` and the
@@ -501,6 +518,33 @@ mod tests {
         )
         .expect("resolves");
         assert_eq!(fonts_dir(&paths.data), PathBuf::from("/data/fonts/fontfu"));
+    }
+
+    #[test]
+    fn inside_a_flatpak_the_app_links_under_the_hosts_fonts_folder() {
+        use crate::paths::Env;
+        let sandbox = "/home/ada/.var/app/app.fontfu.desktop/data";
+        let inside = test_env(&[
+            ("HOME", "/home/ada"),
+            ("XDG_DATA_HOME", sandbox),
+            ("FLATPAK_ID", "app.fontfu.desktop"),
+        ]);
+        let paths = AppPaths::resolve(Os::Linux, &inside).expect("resolves");
+        assert!(
+            paths.data.starts_with(sandbox),
+            "the app data stays in the sandbox"
+        );
+        assert_eq!(
+            fonts_dir_for(&Env(&inside), &paths.data),
+            PathBuf::from("/home/ada/.local/share/fonts/fontfu")
+        );
+        // Outside a Flatpak the data folder decides, as before.
+        let outside = test_env(&[("HOME", "/home/ada"), ("XDG_DATA_HOME", "/data")]);
+        let paths = AppPaths::resolve(Os::Linux, &outside).expect("resolves");
+        assert_eq!(
+            fonts_dir_for(&Env(&outside), &paths.data),
+            PathBuf::from("/data/fonts/fontfu")
+        );
     }
 
     #[test]

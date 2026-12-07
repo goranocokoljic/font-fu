@@ -1,0 +1,60 @@
+# The Flatpak of Font Fu (E18.1, ADR 0034). scripts/release/flatpak.sh builds it in the
+# nightly and release workflows from the .deb of the documented release build
+# (`node scripts/release/build.mjs deb`) and the `fm` command-line tool; both files are
+# put next to this manifest under the names below.
+#
+# The runtime brings GTK 3 and WebKitGTK 4.1, so the Flatpak holds the app only.
+id: app.fontfu.desktop
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: fm-app
+
+finish-args:
+  # The window.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # The online catalogs (Google Fonts, Fontshare), only when the user turns one on (rule 7).
+  - --share=network
+  # The library is an index over folders the user chose, anywhere, and a font is
+  # activated from the place where its file is (rules 2 and 4): the app needs the files
+  # under their real paths, the host's fonts folder (~/.local/share/fonts/fontfu) for the
+  # links, and the host's trash for a delete.
+  - --filesystem=host
+  # The socket `fm`, the MCP shim and the plugins on the host connect to (ADR 0016).
+  - --filesystem=xdg-run/fontfu:create
+  # The tray icon (ADR 0010).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+
+modules:
+  - name: font-fu
+    buildsystem: simple
+    sources:
+      - type: file
+        path: font-fu.deb
+      - type: file
+        path: fm
+    build-commands:
+      - ar -x font-fu.deb --output deb
+      - tar -xf deb/data.tar.gz -C deb
+      # The app and its sidecar (fm-mcp-stdio), then the command-line tool.
+      - install -Dm755 -t /app/bin deb/usr/bin/*
+      - install -Dm755 fm /app/bin/fm
+      # Resources the app reads next to itself, when the bundle has any.
+      - if [ -d deb/usr/lib ]; then mkdir -p /app/lib && cp -r deb/usr/lib/. /app/lib/; fi
+      # Flatpak wants the desktop file, the icons and the metainfo named for the app id.
+      - |
+        set -e
+        desktop=$(ls deb/usr/share/applications/*.desktop)
+        sed -i 's/^Icon=.*/Icon=app.fontfu.desktop/' "$desktop"
+        install -Dm644 "$desktop" /app/share/applications/app.fontfu.desktop.desktop
+        for icon in deb/usr/share/icons/hicolor/*/apps/*.png; do
+          size=$(basename "$(dirname "$(dirname "$icon")")")
+          install -Dm644 "$icon" "/app/share/icons/hicolor/$size/apps/app.fontfu.desktop.png"
+        done
+        meta=deb/usr/share/metainfo/app.fontfu.desktop.metainfo.xml
+        sed -i 's|</component>|  <launchable type="desktop-id">app.fontfu.desktop.desktop</launchable>\n</component>|' "$meta"
+        install -Dm644 "$meta" /app/share/metainfo/app.fontfu.desktop.metainfo.xml

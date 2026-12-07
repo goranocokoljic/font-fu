@@ -49,3 +49,7 @@ crates/*/fuzz/target/
 crates/*/fuzz/corpus/
 crates/*/fuzz/artifacts/
 crates/*/fuzz/coverage/
+
+# The .deb and `fm` scripts/release/flatpak.sh puts next to the Flatpak manifest
+packaging/flatpak/font-fu.deb
+packaging/flatpak/fm
