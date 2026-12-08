@@ -2,7 +2,8 @@
 //!
 //! The candidates are the searchable faces (files that are not gone, sources
 //! that are not paused), less the face asked about and every face of its
-//! family as search groups it, and less every face
+//! family as search groups it or of another cut of its typeface
+//! ([`crate::grouping::family_root`]), and less every face
 //! [`crate::similar::candidate`] turns down: one without a glyph
 //! fingerprint, or a symbol face for a text face and the other way round
 //! (E54.11). Each is scored with [`crate::similar::compare`]; those below
@@ -23,7 +24,7 @@ use fm_api::search::{SimilarAnswer, SimilarEmpty, SimilarFace, SimilarRequest};
 use super::{Index, Row, db_error, name_of};
 use crate::error::{FmError, FmResult};
 use crate::fingerprint::{self, Fingerprint};
-use crate::grouping::family_key;
+use crate::grouping::{family_key, family_root};
 use crate::image_match::ImageFingerprint;
 use crate::similar::{self, Profile, Similarity};
 use fm_api::ErrorKey;
@@ -60,6 +61,9 @@ impl Index {
     pub fn find_similar_answer(&self, req: &SimilarRequest) -> FmResult<SimilarAnswer> {
         let me = self.face_summary(req.face)?;
         let mine = family_key(&me.family_name);
+        // A cut of the same typeface under a family name of its own (an old
+        // library: "Frutiger 45 Light", "Frutiger 55 Roman") is not a find.
+        let root = family_root(&me.family_name);
         let mut measured = false;
         let faces = self.rank(req.limit, similar::MIN_SCORE, |profiles| {
             let target = profiles
@@ -71,7 +75,10 @@ impl Index {
             Ok((
                 target,
                 Box::new(move |r: &Row, p: &Profile| {
-                    r.id != req.face.0 && r.family_key != mine && similar::candidate(&reference, p)
+                    r.id != req.face.0
+                        && r.family_key != mine
+                        && similar::candidate(&reference, p)
+                        && family_root(&r.family) != root
                 }),
             ))
         })?;

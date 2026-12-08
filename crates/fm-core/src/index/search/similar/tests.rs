@@ -132,8 +132,10 @@ fn a_sans_ranks_above_a_serif_and_a_script_for_barlow() {
     let ranked = ranking(&index, face(&index, "Barlow-BoldItalic.ttf"));
     let all = show(&ranked);
     eprintln!("{all}");
-    rank_of(&ranked, "Barlow Condensed");
-    for gone in ["Libre Baskerville", "Clicker Script"] {
+    assert!(!ranked.is_empty());
+    // Barlow Condensed is a cut of Barlow under a family name of its own:
+    // the same typeface, not a similar one.
+    for gone in ["Barlow Condensed", "Libre Baskerville", "Clicker Script"] {
         assert!(ranked.iter().all(|s| s.face.family_name != gone), "{all}");
     }
 }
@@ -213,8 +215,7 @@ fn a_family_with_two_faces_leaves_out_both() {
 fn hidden_faces_are_not_candidates() {
     let index = library();
     let barlow = face(&index, "Barlow-BoldItalic.ttf");
-    let semi = face(&index, "BarlowCondensed-Italic.ttf");
-    assert!(ranking(&index, barlow).iter().any(|s| s.face.id == semi));
+    let semi = ranking(&index, barlow)[0].face.id;
     index
         .conn
         .execute(
@@ -233,12 +234,7 @@ fn hidden_faces_are_not_candidates() {
 fn a_face_without_a_fingerprint_is_never_ranked() {
     let index = library();
     let barlow = face(&index, "Barlow-BoldItalic.ttf");
-    let condensed = face(&index, "BarlowCondensed-Italic.ttf");
-    assert!(
-        ranking(&index, barlow)
-            .iter()
-            .any(|s| s.face.id == condensed)
-    );
+    let condensed = ranking(&index, barlow)[0].face.id;
     index
         .conn
         .execute(
