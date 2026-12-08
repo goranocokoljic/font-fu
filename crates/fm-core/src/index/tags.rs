@@ -232,6 +232,7 @@ impl Index {
             return Err(FmError::of(ErrorKey::RatingOutOfRange));
         }
         let faces = self.faces_of(&req.faces, &req.families)?;
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &faces)?;
         {
@@ -252,6 +253,9 @@ impl Index {
         }
         tx.commit().map_err(|e| db_error(&e))?;
         self.mirror_sidecars();
+        // Notes are not searched; the favorite mark and the rating are, and
+        // the rows of these faces take them without a fresh read of them all.
+        self.keep_rows_over_user_meta(before, &faces, req.favorite, req.rating)?;
         Ok(faces)
     }
 }

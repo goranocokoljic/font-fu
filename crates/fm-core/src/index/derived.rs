@@ -60,6 +60,18 @@ impl Index {
         }
     }
 
+    /// Keeps the duplicate groups and the set files over a write of this
+    /// connection that changed no file and no face, only what the user says
+    /// about faces (a rating, a favorite mark). The keepers of a policy are
+    /// forgotten: a policy may prefer the copy the user rated or marked.
+    pub(super) fn keep_file_reads(&self, before: SearchStamp, after: SearchStamp) {
+        let mut derived = self.derived.borrow_mut();
+        if derived.stamp == Some(before) && after.0 == before.0 {
+            derived.stamp = Some(after);
+            derived.policy_groups = None;
+        }
+    }
+
     /// Forgets the kept answers, whatever their stamp says.
     pub(super) fn forget_derived(&self) {
         *self.derived.borrow_mut() = Derived::default();

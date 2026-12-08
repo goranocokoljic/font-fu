@@ -682,3 +682,45 @@ fn the_policy_groups_are_kept_per_key_until_the_database_changes() {
     assert_eq!(groups(&index, "b")[0].copies.len(), 3);
     assert_eq!(built.get(), 3, "built again after a change");
 }
+
+/// A rating changes no file: the duplicate groups and the set files stay.
+/// The keepers of a policy are worked out again, as a policy may prefer the
+/// copy the user rated.
+#[test]
+fn a_rating_keeps_the_duplicate_reads_and_drops_the_policy_keepers() {
+    let mut index = index();
+    add(
+        &mut index,
+        "/fonts",
+        SourceKind::Watched,
+        &[
+            file("/fonts/a/Inter.ttf", 1, "Inter-Regular", Some("4.0")),
+            file("/fonts/b/Inter.ttf", 1, "Inter-Regular", Some("4.0")),
+        ],
+    );
+    let built = std::cell::Cell::new(0);
+    let groups = |index: &Index| {
+        index
+            .policy_groups("a", || {
+                built.set(built.get() + 1);
+                index.duplicates()
+            })
+            .expect("groups")
+    };
+    let copy = groups(&index)[0].copies[0].face.expect("face");
+    assert_eq!(index.duplicate_set_files(&[]).expect("files").len(), 2);
+    assert!(index.derived.borrow().is_kept());
+
+    index
+        .update_user_meta(&fm_api::organization::UserMetaUpdate {
+            families: Vec::new(),
+            faces: vec![copy],
+            favorite: None,
+            rating: Some(4),
+            notes: None,
+        })
+        .expect("rate");
+    assert!(index.derived.borrow().is_kept(), "no file changed");
+    groups(&index);
+    assert_eq!(built.get(), 2, "the keepers are worked out again");
+}

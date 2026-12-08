@@ -643,3 +643,55 @@ fn a_face_indexed_later_into_a_rated_family_is_unrated() {
     assert_eq!(rating(italic), Some(None));
     assert_eq!(rating(regular), Some(Some(4)));
 }
+
+/// A rating or a favorite mark changes the rows of its faces where they
+/// are: no other row is read again (2 s for 55,000 faces, for one star).
+#[test]
+fn a_rating_changes_its_rows_in_place_and_reads_no_other_row_again() {
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    assert_eq!(families(&index, Filters::default()).len(), 3);
+    let rows = index.search_rows_place();
+    let rated = |min| Filters {
+        min_rating: Some(min),
+        ..Filters::default()
+    };
+    let favorites = || Filters {
+        favorite: Some(true),
+        ..Filters::default()
+    };
+    let mut set = |index: &mut Index, favorite, rating| {
+        index
+            .update_user_meta(&UserMetaUpdate {
+                families: Vec::new(),
+                faces: vec![regular],
+                favorite,
+                rating,
+                notes: None,
+            })
+            .expect("meta");
+    };
+
+    set(&mut index, None, Some(4));
+    assert_eq!(families(&index, rated(4)), ["Roboto"]);
+    assert!(families(&index, favorites()).is_empty(), "left as it was");
+    set(&mut index, Some(true), None);
+    assert_eq!(families(&index, favorites()), ["Roboto"]);
+    assert_eq!(families(&index, rated(4)), ["Roboto"], "left as it was");
+    set(&mut index, None, Some(0));
+    assert!(families(&index, rated(1)).is_empty(), "0 clears the rating");
+    assert_eq!(
+        index.search_rows_place(),
+        rows,
+        "the rows were not read again"
+    );
+
+    // A change the rows had not read yet is still read: the write does not
+    // mark stale rows as current.
+    index
+        .conn
+        .execute("UPDATE source SET paused = 1", [])
+        .expect("pause");
+    set(&mut index, None, Some(5));
+    assert!(families(&index, Filters::default()).is_empty());
+}
