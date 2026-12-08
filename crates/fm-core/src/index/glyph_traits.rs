@@ -179,7 +179,11 @@ impl Index {
     /// Writes what the pass measured, in one transaction. A face that is gone
     /// or whose file hash changed since it was listed is left alone. Returns
     /// the faces written.
+    ///
+    /// The write changes no searchable row, so the search cache keeps its
+    /// rows over it ([`Index::keep_search_rows`]).
     pub fn write_glyph_traits(&mut self, measured: &[MeasuredFace]) -> FmResult<u32> {
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         let mut written = 0;
         {
@@ -264,6 +268,7 @@ impl Index {
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
+        self.keep_search_rows(before)?;
         Ok(written)
     }
 

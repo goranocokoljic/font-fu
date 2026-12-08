@@ -45,13 +45,18 @@ function layoutSpecimenOf(family: FamilyId): HTMLElement | null {
   );
 }
 
-/** The row or card of `family` when it is on screen, its specimen if it has a separate one. */
+/**
+ * The row or card of `family` when it is on screen: its specimen text (a List or Waterfall
+ * row's sample, a Grid card's line), so the text itself moves to the hero and back. The whole
+ * row is shared only when it has no such element: its box has other proportions than the
+ * hero, and the text would be drawn at two sizes on the way.
+ */
 function specimenOf(family: FamilyId): HTMLElement | null {
   const row = document.querySelector<HTMLElement>(`[data-key="${familyKey(family)}"]`);
   if (!row) return layoutSpecimenOf(family);
   const box = row.getBoundingClientRect();
   if (box.bottom <= 0 || box.top >= window.innerHeight) return null;
-  return row.querySelector<HTMLElement>('.sample, .thumb') ?? row;
+  return row.querySelector<HTMLElement>('.sample, .thumb, .live > .line') ?? row;
 }
 
 let shared: HTMLElement | null = null;

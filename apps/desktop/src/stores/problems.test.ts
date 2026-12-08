@@ -128,6 +128,26 @@ describe('problems store', () => {
     await vi.waitFor(() => expect(reads).toBe(3));
   });
 
+  it('listen reads the list once for the library and the family pages, then the events do', async () => {
+    let reads = 0;
+    setClient({
+      ...client,
+      listProblems: async () => {
+        reads += 1;
+        return client.listProblems();
+      },
+    });
+    const store = useProblemsStore();
+    await store.listen();
+    await store.listen();
+    expect(reads, 'a second page does not read again').toBe(1);
+    await client.activate({ target: { kind: 'faces', faces: [1] } });
+    await vi.waitFor(() => expect(reads, 'an event does').toBe(2));
+    await store.stop();
+    await store.listen();
+    expect(reads, 'after a stop the list may be old: it is read').toBe(3);
+  });
+
   it('shows the API error and keeps the last list', async () => {
     const store = useProblemsStore();
     await store.load();

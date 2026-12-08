@@ -20,7 +20,7 @@ export function useLiveLibrary(partner: RouteRecordName): void {
     void library.load();
     void activation.load();
     void selection.start();
-    void problems.load();
+    void problems.listen();
   });
   onBeforeUnmount(() => {
     if (route.name === partner) return;

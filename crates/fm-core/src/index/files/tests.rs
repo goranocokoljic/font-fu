@@ -1439,3 +1439,81 @@ fn face_ids(conn: &Connection) -> Vec<i64> {
         .collect::<Result<_, _>>()
         .expect("ids")
 }
+
+fn families(index: &Index) -> u32 {
+    index
+        .search(&fm_api::search::SearchRequest::default())
+        .expect("search")
+        .total
+}
+
+/// The app's scan writes batch by batch with the lock free in between, and a
+/// reader sees the library as it was until the last batch is in.
+#[test]
+fn a_shared_rescan_frees_the_lock_between_batches_and_lands_at_once() {
+    let dir = TempDir::new("files-shared");
+    let fonts = dir.path().join("fonts");
+    copy_fixture(&fonts, STATIC, "a.ttf");
+    copy_fixture(&fonts, VARIABLE, "b.ttf");
+    copy_fixture(&fonts, COLLECTION, "c.ttc");
+    let (files, first) = scan(&fonts);
+    let (index, source, _) = open_db(&dir);
+    assert_eq!(families(&index), 0, "the rows are read: an empty library");
+    let shared = Mutex::new(index);
+
+    let mut seen = Vec::new();
+    let done = Index::apply_rescan_stepped(&shared, source, &files, &first, 1, &mut || {
+        let index = shared.try_lock().expect("the lock is free between batches");
+        let written = count(&index.conn, "SELECT COUNT(*) FROM font_file");
+        seen.push((written, families(&index)));
+    })
+    .expect("apply");
+
+    assert_eq!(done.batches, 3);
+    assert_eq!(seen, [(1, 0), (2, 0), (3, 0)], "written, but not shown yet");
+    let index = shared.into_inner().expect("lock");
+    assert_eq!(families(&index), 3, "the whole scan shows at its end");
+    assert_eq!(index.load_files().expect("load"), all_as_loaded(&files));
+}
+
+/// A write of another kind during the scan's write is read at once: the
+/// batches keep only rows that were current before them.
+#[test]
+fn a_shared_rescan_does_not_hide_another_write() {
+    let dir = TempDir::new("files-shared-other-write");
+    let fonts = dir.path().join("fonts");
+    copy_fixture(&fonts, STATIC, "a.ttf");
+    copy_fixture(&fonts, VARIABLE, "b.ttf");
+    let (files, first) = scan(&fonts);
+    let (index, source, _) = open_db(&dir);
+    assert_eq!(families(&index), 0);
+    let shared = Mutex::new(index);
+
+    let mut seen = Vec::new();
+    Index::apply_rescan_stepped(&shared, source, &files, &first, 1, &mut || {
+        let index = shared.try_lock().expect("free");
+        if seen.is_empty() {
+            index
+                .conn
+                .execute("UPDATE source SET paused = 0 WHERE id = ?1", [source.0])
+                .expect("another write");
+        }
+        seen.push(families(&index));
+    })
+    .expect("apply");
+    assert_eq!(seen, [1, 1], "the first batch shows after the other write");
+    assert_eq!(families(&shared.into_inner().expect("lock")), 2);
+}
+
+#[test]
+fn a_shared_rescan_of_an_unknown_source_is_refused() {
+    let dir = TempDir::new("files-shared-unknown");
+    let fonts = dir.path().join("fonts");
+    copy_fixture(&fonts, STATIC, "a.ttf");
+    let (files, first) = scan(&fonts);
+    let (index, source, _) = open_db(&dir);
+    let shared = Mutex::new(index);
+    let err = Index::apply_rescan_shared(&shared, SourceId(source.0 + 9), &files, &first)
+        .expect_err("unknown source");
+    assert_eq!(err.code(), ErrorCode::NotFound);
+}

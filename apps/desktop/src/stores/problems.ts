@@ -415,6 +415,16 @@ export const useProblemsStore = defineStore('problems', () => {
     await refresh();
   }
 
+  /**
+   * `load` for a view that only shows the problems beside its own content (the library and
+   * a family page): the list is read once, then the events keep it up to date. Reading it
+   * again at each page costs seconds on a large library.
+   */
+  async function listen(): Promise<void> {
+    if (unsubscribe && loaded.value && !error.value) return;
+    await load();
+  }
+
   /** Stops listening to events. The undo toast stays: it belongs to the app, not the view. */
   async function stop(): Promise<void> {
     const pending = unsubscribe;
@@ -426,6 +436,7 @@ export const useProblemsStore = defineStore('problems', () => {
     problems,
     error,
     loaded,
+    listen,
     total,
     counts,
     inGroup,

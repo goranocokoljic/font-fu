@@ -88,9 +88,15 @@ fn face(index: &Index, name: &str) -> FaceId {
 /// Every trait the detectors have is stamped, so the pass has nothing left.
 fn library(dir: &TempDir) -> Index {
     let mut index = scanned(dir);
+    assert_eq!(measure(&mut index), 4, "four faces measured");
+    index
+}
+
+/// Writes the detections of [`library`]'s table, as the trait pass writes
+/// a batch; returns the faces written.
+fn measure(index: &mut Index) -> u32 {
     let all: Vec<(&str, u32)> = versions().collect();
     let todo = index.trait_pass_todo(&all, 0, 100).expect("todo");
-    assert_eq!(todo.len(), 4, "four faces to measure");
     let wanted = |name: &str| -> Vec<(String, Detection)> {
         match name {
             "a.ttf" => vec![
@@ -155,8 +161,52 @@ fn library(dir: &TempDir) -> Index {
             }
         })
         .collect();
-    assert_eq!(index.write_glyph_traits(&measured).expect("write"), 4);
-    index
+    index.write_glyph_traits(&measured).expect("write")
+}
+
+/// The trait pass writes a batch while the user works: the searchable rows
+/// are not read again for it (on a large library that read takes seconds,
+/// and the pass writes many batches), and the next search finds what the
+/// batch detected.
+#[test]
+fn a_trait_write_keeps_the_searchable_rows() {
+    let dir = TempDir::new("trait-search-keep-rows");
+    let mut index = scanned(&dir);
+    // Reads the rows and the detections: none yet.
+    assert!(
+        search(&index, vec![value("R.leg", "straight")])
+            .expect("search")
+            .is_empty()
+    );
+    let rows = index.search_cache.borrow().rows.as_ptr();
+    assert_eq!(measure(&mut index), 4);
+    let a = face(&index, "a.ttf");
+    assert_eq!(
+        search(&index, vec![value("R.leg", "straight")]).expect("search"),
+        vec![a],
+        "the new detections are read"
+    );
+    assert_eq!(
+        index.search_cache.borrow().rows.as_ptr(),
+        rows,
+        "the rows were not read again"
+    );
+}
+
+/// A change the cache had not read yet when the batch was written is still
+/// read afterwards: the batch does not mark the rows as current.
+#[test]
+fn a_trait_write_does_not_hide_a_change_before_it() {
+    let dir = TempDir::new("trait-search-stale-rows");
+    let mut index = scanned(&dir);
+    assert_eq!(search(&index, Vec::new()).expect("search").len(), 4);
+    index.trait_debug_sql("UPDATE font_file SET gone = 1 WHERE path LIKE '%d.ttf'");
+    measure(&mut index);
+    assert_eq!(
+        search(&index, Vec::new()).expect("search").len(),
+        3,
+        "the file that is gone is no longer found"
+    );
 }
 
 fn search(index: &Index, filters: Vec<TraitFilter>) -> FmResult<Vec<FaceId>> {

@@ -563,7 +563,9 @@ onBeforeUnmount(() => {
             @pointerup="scrub.onPointerEnd"
             @pointercancel="scrub.onPointerEnd"
           >
-            <SpecimenText :text="specimen" :missing="heroSpecimen.tofu" />
+            <span class="specimen-text"
+              ><SpecimenText :text="specimen" :missing="heroSpecimen.tofu"
+            /></span>
           </p>
           <MissingGlyphs
             v-if="heroSpecimen.tofu.length"
@@ -768,6 +770,16 @@ onBeforeUnmount(() => {
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* What moves to the row or card and back (E42.1): the text alone, in a box as wide as the
+   text. The paragraph is as wide as the page, so its picture would shrink the text far more
+   than the card's text is small, and the two would not meet. */
+.specimen-text {
+  display: inline-block;
+  overflow: hidden;
+  max-width: 100%;
+  vertical-align: top;
+  text-overflow: ellipsis;
   view-transition-name: fm-family-specimen;
 }
 .scrubbable {
@@ -862,7 +874,7 @@ html.fm-family-closing::view-transition-new(*) {
 html.fm-family-stepping .family-page > .scroll {
   view-transition-name: fm-family-content;
 }
-html.fm-family-stepping .family-page .specimen {
+html.fm-family-stepping .family-page .specimen-text {
   view-transition-name: none;
 }
 html.fm-family-stepping::view-transition-group(root),

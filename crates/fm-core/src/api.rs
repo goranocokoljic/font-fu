@@ -845,10 +845,10 @@ impl Scan {
             }
         })?;
         let after = {
-            let mut index = lock(&self.index);
-            let written = index
-                .apply_rescan(source.id, files, &rescan)
-                .and_then(|_| index.faces_of_source(source.id));
+            // Batch by batch, the lock free in between: the window answers
+            // while a large scan is written (15 s for 55,000 faces under one lock).
+            let written = Index::apply_rescan_shared(&self.index, source.id, files, &rescan)
+                .and_then(|_| lock(&self.index).faces_of_source(source.id));
             match written {
                 Ok(after) => after,
                 Err(e) => {
@@ -2715,6 +2715,14 @@ pub(crate) fn folder_roots(index: &Index) -> ApiResult<Vec<crate::folder_pairs::
 /// `list_problems` and `fm doctor` recommend the same copies as the
 /// Duplicates module.
 fn policy_groups(index: &Index, settings: &Settings) -> ApiResult<Vec<DuplicateGroup>> {
+    // Everything else `build_policy_groups` reads is in the index, which
+    // keeps the groups until the database changes.
+    let key = serde_json::to_string(&(&settings.keeper_policy, &settings.my_languages))
+        .map_err(|e| FmError::internal(format!("the keeper policy cannot be written: {e}")))?;
+    index.policy_groups(&key, || build_policy_groups(index, settings))
+}
+
+fn build_policy_groups(index: &Index, settings: &Settings) -> ApiResult<Vec<DuplicateGroup>> {
     let mut groups = index.duplicates()?;
     // A group whose files are exactly those of a set the user answered "not
     // duplicates" or "keep both" (E56.8) is not a problem any more.

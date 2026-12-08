@@ -173,7 +173,13 @@ impl Index {
     /// their faces, as [`crate::duplicate_sets::sets`] takes them (E56.1). A
     /// file is a system copy when its source is the system fonts or its path
     /// is in one of `system` ([`crate::duplicate_sets::system_folders`]).
+    ///
+    /// Read once per database state ([`Index::kept_set_files`]).
     pub fn duplicate_set_files(&self, system: &[PathBuf]) -> FmResult<Vec<SetFile>> {
+        self.kept_set_files(system, || self.read_set_files(system))
+    }
+
+    fn read_set_files(&self, system: &[PathBuf]) -> FmResult<Vec<SetFile>> {
         let mut stmt = self.conn.prepare(SET_FILES).map_err(|e| db_error(&e))?;
         let mut rows = stmt.query([]).map_err(|e| db_error(&e))?;
         let mut out: Vec<SetFile> = Vec::new();
@@ -219,7 +225,13 @@ impl Index {
     /// Exact and near duplicates among the files the library shows: near
     /// groups by PostScript name, then exact groups by hash; each group's
     /// recommended keeper first.
+    ///
+    /// Read once per database state ([`Index::kept_duplicates`]).
     pub fn duplicates(&self) -> FmResult<Vec<DuplicateGroup>> {
+        self.kept_duplicates(|| self.read_duplicates())
+    }
+
+    fn read_duplicates(&self) -> FmResult<Vec<DuplicateGroup>> {
         let mut groups = Vec::new();
         let mut near_files: Vec<HashSet<i64>> = Vec::new();
         for rows in group_by(self.copies(NEAR)?, |c| {
