@@ -263,8 +263,23 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
+  /**
+   * Shows a rating the API took at once, before the library is read again: in a large
+   * library that read takes seconds, and the star must not wait for it.
+   */
+  function showRating(rated: readonly FamilyId[], stars: number): void {
+    const ids = new Set(rated);
+    const rating = stars > 0 ? stars : null;
+    families.value = families.value.map((f) => (ids.has(f.id) ? { ...f, rating } : f));
+  }
+
   function onEvent(event: Event): void {
-    if (event.type === 'libraryChanged' && event.fromWatcher)
+    // Faces that only changed (the watcher's, or a rating, a tag, a note): the list is read
+    // again in place, so every row stays where it is. Only new or lost faces start afresh.
+    const inPlace =
+      event.type === 'libraryChanged' &&
+      (event.fromWatcher || (!event.added.length && !event.removed.length));
+    if (event.type === 'libraryChanged' && inPlace)
       void applyWatcherChange(event.removed, event.updated);
     else if (event.type === 'libraryChanged' || event.type === 'scanFinished') void refresh();
     else if (event.type === 'activationChanged')
@@ -302,5 +317,6 @@ export const useLibraryStore = defineStore('library', () => {
     stop,
     refresh,
     setOrder,
+    showRating,
   };
 });

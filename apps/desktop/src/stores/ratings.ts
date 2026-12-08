@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { useClient } from '../api/client';
 import type { FamilyId } from '../api/types';
+import { useLibraryStore } from './library';
 import { useToastStore } from './toast';
 
 /**
@@ -20,6 +21,7 @@ export const useRatingsStore = defineStore('ratings', () => {
     busy.value = true;
     try {
       await useClient().updateUserMeta({ faces: [], families: [...families], rating: stars });
+      useLibraryStore().showRating(families, stars);
       return true;
     } catch (e) {
       useToastStore().showError(e);

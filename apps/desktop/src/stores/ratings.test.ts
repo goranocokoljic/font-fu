@@ -42,6 +42,27 @@ describe('rating families (E60.2)', () => {
     expect([rating(a!), rating(b!)]).toEqual([null, 4]);
   });
 
+  it('shows the rating as soon as the API took it, and keeps the faces of other families', async () => {
+    const { library, ratings } = await setup();
+    const [a, b] = library.families.map((f) => f.id);
+    const kept = await library.facesOf(b!);
+    // The library's read of the change waits: the star does not.
+    let release = (): void => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    const list = client.listFamilies.bind(client);
+    client.listFamilies = async (req) => {
+      await held;
+      return list(req);
+    };
+    expect(await ratings.rateFamilies([a!], 5)).toBe(true);
+    expect(library.families.find((f) => f.id === a)?.rating).toBe(5);
+    release();
+    await flushPromises();
+    expect(library.families.find((f) => f.id === a)?.rating).toBe(5);
+    // A rating changes no other family: its faces are the ones it had, not fetched again.
+    expect(library.faces.get(b!)).toBe(kept);
+  });
+
   it('counts a style row as its family, once', async () => {
     const { library, list } = await setup();
     const family = library.families.find((f) => f.styleCount > 1)!;
