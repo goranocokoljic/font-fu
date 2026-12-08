@@ -845,10 +845,10 @@ impl Scan {
             }
         })?;
         let after = {
-            let mut index = lock(&self.index);
-            let written = index
-                .apply_rescan(source.id, files, &rescan)
-                .and_then(|_| index.faces_of_source(source.id));
+            // Batch by batch, the lock free in between: the window answers
+            // while a large scan is written (15 s for 55,000 faces under one lock).
+            let written = Index::apply_rescan_shared(&self.index, source.id, files, &rescan)
+                .and_then(|_| lock(&self.index).faces_of_source(source.id));
             match written {
                 Ok(after) => after,
                 Err(e) => {

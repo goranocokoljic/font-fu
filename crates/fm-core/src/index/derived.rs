@@ -60,6 +60,11 @@ impl Index {
         }
     }
 
+    /// Forgets the kept answers, whatever their stamp says.
+    pub(super) fn forget_derived(&self) {
+        *self.derived.borrow_mut() = Derived::default();
+    }
+
     /// The kept duplicate groups, or those `read` finds.
     pub(super) fn kept_duplicates(
         &self,

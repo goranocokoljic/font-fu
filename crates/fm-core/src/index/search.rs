@@ -552,6 +552,14 @@ impl Index {
         Ok(())
     }
 
+    /// Forgets the searchable rows and the duplicate reads, whatever their
+    /// stamp says: the end of a write that kept them over its batches
+    /// ([`Index::apply_rescan_shared`]).
+    pub(super) fn forget_search_rows(&self) {
+        self.search_cache.borrow_mut().stamp = None;
+        self.forget_derived();
+    }
+
     /// Reads the searchable rows again when the database changed since.
     fn refresh_search_cache(&self) -> FmResult<()> {
         let stamp = Some(self.search_stamp()?);

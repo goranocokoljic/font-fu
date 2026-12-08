@@ -24,6 +24,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fm_api::SourceId;
@@ -159,20 +160,76 @@ impl Index {
         index: &FileIndex,
         rescan: &Rescan,
     ) -> FmResult<Persisted> {
-        let read = rescan.added.iter().chain(&rescan.changed);
-        let writes: Vec<_> = read
-            .filter_map(|path| index.get(path).map(Write::File))
-            .chain(
-                rescan
-                    .gone
-                    .iter()
-                    .filter_map(|path| index.get(path).map(Write::Gone)),
-            )
-            .chain(rescan.unchanged.iter().map(|p| Write::Found(p)))
-            .collect();
+        let writes = rescan_writes(index, rescan);
         let out = self.write_batches(source, &writes, &mut |_| {})?;
         self.mark_scanned(source)?;
         self.sync_after_scan(source);
+        Ok(out)
+    }
+
+    /// [`Index::apply_rescan`] on the index the app's readers share: the
+    /// lock is taken for one batch at a time, and a batch's rows are built
+    /// before it is taken, so a reader waits for one batch, not for the
+    /// whole write (15 s for 55,000 faces).
+    ///
+    /// Until the last batch is in, the search cache and the duplicate reads
+    /// keep the library as it was before the write: a reader sees the scan
+    /// land at once, as it did under one lock, and no reader pays for a
+    /// fresh read of every row after each batch. Another write in between
+    /// drops them as always.
+    pub fn apply_rescan_shared(
+        shared: &Mutex<Self>,
+        source: SourceId,
+        index: &FileIndex,
+        rescan: &Rescan,
+    ) -> FmResult<Persisted> {
+        Self::apply_rescan_stepped(shared, source, index, rescan, BATCH_SIZE, &mut || {})
+    }
+
+    /// [`Index::apply_rescan_shared`] in batches of `size` files; `between`
+    /// runs after each batch, with the lock free.
+    fn apply_rescan_stepped(
+        shared: &Mutex<Self>,
+        source: SourceId,
+        index: &FileIndex,
+        rescan: &Rescan,
+        size: usize,
+        between: &mut dyn FnMut(),
+    ) -> FmResult<Persisted> {
+        let lock = || shared.lock().unwrap_or_else(PoisonError::into_inner);
+        let writes = rescan_writes(index, rescan);
+        lock().known_source(source)?;
+        let mut out = Persisted::default();
+        let mut written = Ok(());
+        for batch in writes.chunks(size.max(1)) {
+            let rows = build_rows(batch);
+            let step = {
+                let mut index = lock();
+                index.search_stamp().and_then(|before| {
+                    let faces = index.write_batch(source, batch, rows)?;
+                    index.keep_search_rows(before)?;
+                    Ok(faces)
+                })
+            };
+            match step {
+                Ok(faces) => {
+                    out.faces += faces;
+                    out.files += batch.len();
+                    out.batches += 1;
+                }
+                Err(e) => {
+                    written = Err(e);
+                    break;
+                }
+            }
+            between();
+        }
+        // Whatever happened, the batches that are in are read from now on.
+        let mut index = lock();
+        index.forget_search_rows();
+        written?;
+        index.mark_scanned(source)?;
+        index.sync_after_scan(source);
         Ok(out)
     }
 
@@ -259,6 +316,19 @@ impl Index {
         writes: &[Write<'_>],
         progress: &mut dyn FnMut(usize),
     ) -> FmResult<Persisted> {
+        self.known_source(source)?;
+        let mut out = Persisted::default();
+        for batch in writes.chunks(BATCH_SIZE) {
+            out.faces += self.write_batch(source, batch, build_rows(batch))?;
+            out.files += batch.len();
+            out.batches += 1;
+            progress(out.files);
+        }
+        Ok(out)
+    }
+
+    /// `NotFound` when `source` is not a source of the index.
+    fn known_source(&self, source: SourceId) -> FmResult<()> {
         let known = self
             .conn
             .query_row("SELECT 1 FROM source WHERE id = ?1", [source.0], |_| Ok(()))
@@ -270,49 +340,73 @@ impl Index {
                 [("id", &source)],
             ));
         }
-        let mut out = Persisted::default();
-        for batch in writes.chunks(BATCH_SIZE) {
-            // The rows are built on all cores; only the SQL runs in order.
-            let mut rows = map_ordered(
-                batch,
-                |write| match write {
-                    Write::File(file) => Some(FileRow::of(file)),
-                    _ => None,
-                },
-                &mut |_| {},
-            )
-            .into_iter();
-            let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
-            for write in batch {
-                let row = rows.next().flatten();
-                match write {
-                    Write::File(file) => {
-                        let row = row.unwrap_or_else(|| FileRow::of(file))?;
-                        out.faces += write_file(&tx, source, &row)?;
-                    }
-                    Write::Found(path) => {
-                        tx.prepare_cached(MARK_FOUND)
-                            .and_then(|mut s| s.execute([path_to_sql(path)]))
-                            .map_err(|e| db_error(&e))?;
-                    }
-                    Write::Gone(file) => {
-                        let marked = tx
-                            .prepare_cached(MARK_GONE)
-                            .and_then(|mut s| s.execute([path_to_sql(&file.path)]))
-                            .map_err(|e| db_error(&e))?;
-                        if marked == 0 {
-                            out.faces += write_file(&tx, source, &FileRow::of(file)?)?;
-                        }
+        Ok(())
+    }
+
+    /// Writes one batch in one transaction, with the `rows` that
+    /// [`build_rows`] made of it; the number of faces written.
+    fn write_batch(
+        &mut self,
+        source: SourceId,
+        batch: &[Write<'_>],
+        rows: Vec<Option<FmResult<FileRow<'_>>>>,
+    ) -> FmResult<usize> {
+        let mut rows = rows.into_iter();
+        let mut faces = 0;
+        let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
+        for write in batch {
+            let row = rows.next().flatten();
+            match write {
+                Write::File(file) => {
+                    let row = row.unwrap_or_else(|| FileRow::of(file))?;
+                    faces += write_file(&tx, source, &row)?;
+                }
+                Write::Found(path) => {
+                    tx.prepare_cached(MARK_FOUND)
+                        .and_then(|mut s| s.execute([path_to_sql(path)]))
+                        .map_err(|e| db_error(&e))?;
+                }
+                Write::Gone(file) => {
+                    let marked = tx
+                        .prepare_cached(MARK_GONE)
+                        .and_then(|mut s| s.execute([path_to_sql(&file.path)]))
+                        .map_err(|e| db_error(&e))?;
+                    if marked == 0 {
+                        faces += write_file(&tx, source, &FileRow::of(file)?)?;
                     }
                 }
             }
-            tx.commit().map_err(|e| db_error(&e))?;
-            out.files += batch.len();
-            out.batches += 1;
-            progress(out.files);
         }
-        Ok(out)
+        tx.commit().map_err(|e| db_error(&e))?;
+        Ok(faces)
     }
+}
+
+/// What a rescan writes, in the order it is written.
+fn rescan_writes<'a>(index: &'a FileIndex, rescan: &'a Rescan) -> Vec<Write<'a>> {
+    let read = rescan.added.iter().chain(&rescan.changed);
+    read.filter_map(|path| index.get(path).map(Write::File))
+        .chain(
+            rescan
+                .gone
+                .iter()
+                .filter_map(|path| index.get(path).map(Write::Gone)),
+        )
+        .chain(rescan.unchanged.iter().map(|p| Write::Found(p)))
+        .collect()
+}
+
+/// The rows of a batch's files, built on all cores; only the SQL runs in
+/// order, and only the SQL needs the index.
+fn build_rows<'a>(batch: &[Write<'a>]) -> Vec<Option<FmResult<FileRow<'a>>>> {
+    map_ordered(
+        batch,
+        |write| match write {
+            Write::File(file) => Some(FileRow::of(file)),
+            _ => None,
+        },
+        &mut |_| {},
+    )
 }
 
 /// One file's `font_file` row and its `face` rows, built before the
