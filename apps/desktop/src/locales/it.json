@@ -1119,7 +1119,8 @@
       "title": "La tua libreria è vuota",
       "body": "Aggiungi una cartella di font. I file restano dove sono.",
       "action": "Aggiungi cartella…"
-    }
+    },
+    "loadingFonts": "Caricamento dei tuoi font…"
   },
   "views": {
     "presets": {

@@ -573,13 +573,13 @@ fn run_registers_the_plugin_first() {
         "run() starts in one place"
     );
     assert_eq!(
-        lib.matches("startup::init(").count(),
+        lib.matches("startup::init_checking(").count(),
         1,
         "only start() opens the app's start-up"
     );
     let start_fn = lib.find("fn start()").expect("fn start()");
     assert!(
-        lib[start_fn..].contains("startup::init("),
+        lib[start_fn..].contains("startup::init_checking("),
         "the start-up is opened in start()"
     );
 

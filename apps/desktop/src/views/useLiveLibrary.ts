@@ -17,6 +17,8 @@ export function useLiveLibrary(partner: RouteRecordName): void {
   const problems = useProblemsStore();
 
   let stopped = false;
+  // The children mount first: what they read after the list waits for this load.
+  library.expectLoad();
   onMounted(() => {
     void library.load();
     void activation.load();

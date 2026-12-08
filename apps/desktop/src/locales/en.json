@@ -1109,7 +1109,8 @@
       "title": "Your library is empty",
       "body": "Add a folder of fonts. The files stay where they are.",
       "action": "Add folder…"
-    }
+    },
+    "loadingFonts": "Loading your fonts…"
   },
   "views": {
     "presets": {

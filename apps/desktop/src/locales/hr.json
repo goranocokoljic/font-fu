@@ -1119,7 +1119,8 @@
       "title": "Tvoja je knjižnica prazna",
       "body": "Dodaj mapu s fontovima. Datoteke ostaju gdje jesu.",
       "action": "Dodaj mapu…"
-    }
+    },
+    "loadingFonts": "Učitavam tvoje fontove…"
   },
   "views": {
     "presets": {

@@ -1119,7 +1119,8 @@
       "title": "A tua biblioteca está vazia",
       "body": "Adiciona uma pasta de tipos de letra. Os ficheiros ficam onde estão.",
       "action": "Adicionar pasta…"
-    }
+    },
+    "loadingFonts": "A carregar os teus tipos de letra…"
   },
   "views": {
     "presets": {

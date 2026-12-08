@@ -1119,7 +1119,8 @@
       "title": "Tu biblioteca está vacía",
       "body": "Añade una carpeta de fuentes. Los archivos se quedan donde están.",
       "action": "Añadir carpeta…"
-    }
+    },
+    "loadingFonts": "Cargando tus fuentes…"
   },
   "views": {
     "presets": {

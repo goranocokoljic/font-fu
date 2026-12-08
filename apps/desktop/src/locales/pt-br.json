@@ -1119,7 +1119,8 @@
       "title": "Sua biblioteca está vazia",
       "body": "Adicione uma pasta de fontes. Os arquivos ficam onde estão.",
       "action": "Adicionar pasta…"
-    }
+    },
+    "loadingFonts": "Carregando suas fontes…"
   },
   "views": {
     "presets": {

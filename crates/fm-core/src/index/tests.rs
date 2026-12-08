@@ -278,6 +278,72 @@ fn damaged_pages_are_rebuilt_not_a_crash() {
     assert_eq!(count(&opened.index, "font_file"), 0);
 }
 
+/// The app checks the pages behind the open index: damage the check finds
+/// is kept beside the file, and the next open replaces the file.
+#[test]
+fn a_check_behind_the_open_index_leaves_damaged_pages_to_the_next_open() {
+    let dir = TempDir::new("index-pages-later");
+    let path = db_in(&dir);
+    let mut index = open(&path).index;
+    let source = index
+        .add_source("/fonts/work", SourceKind::Watched)
+        .expect("add");
+    for i in 0..2000 {
+        seed_face(&index, source.id, &format!("/fonts/work/Font-{i:04}.otf"));
+    }
+    drop(index);
+    let mut bytes = fs::read(&path).expect("read");
+    let (from, to) = (bytes.len() / 2, bytes.len() / 2 + 16 * 1024);
+    for b in &mut bytes[from..to] {
+        *b = 0xA5;
+    }
+    fs::write(&path, &bytes).expect("damage");
+
+    let mut opened = Index::open_checking(&path, PageCheck::Later).expect("open");
+    if opened.rebuilt.is_none() {
+        // The open did not read the damaged pages: the check does.
+        opened
+            .checking
+            .take()
+            .expect("a check runs")
+            .join()
+            .expect("checked");
+        drop(opened);
+        opened = Index::open_checking(&path, PageCheck::Later).expect("open again");
+    }
+    let rebuilt = opened.rebuilt.take().expect("rebuilt");
+    assert!(rebuilt.reason.contains("quick_check"), "{}", rebuilt.reason);
+    assert_eq!(rebuilt.sources.len(), 1);
+    assert_eq!(count(&opened.index, "font_file"), 0);
+    drop(opened);
+    // Once: the mark is gone, and the fresh file is sound.
+    let again = Index::open_checking(&path, PageCheck::Later).expect("third open");
+    assert!(again.rebuilt.is_none());
+    again
+        .checking
+        .expect("a check runs")
+        .join()
+        .expect("checked");
+    assert!(!path.with_extension("db.damaged").exists());
+}
+
+/// A sound file is not marked, whichever way it is checked.
+#[test]
+fn a_check_behind_the_open_index_leaves_a_sound_file_alone() {
+    let dir = TempDir::new("index-sound-later");
+    let path = db_in(&dir);
+    drop(open(&path));
+    let opened = Index::open_checking(&path, PageCheck::Later).expect("open");
+    assert!(opened.rebuilt.is_none());
+    opened
+        .checking
+        .expect("a check runs")
+        .join()
+        .expect("checked");
+    assert!(!path.with_extension("db.damaged").exists());
+    assert!(open(&path).rebuilt.is_none());
+}
+
 #[test]
 fn an_unreadable_backup_still_opens_an_empty_index() {
     let dir = TempDir::new("index-bad-backup");

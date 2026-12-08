@@ -1119,7 +1119,8 @@
       "title": "Tvoja biblioteka je prazna",
       "body": "Dodaj fasciklu sa fontovima. Fajlovi ostaju tamo gde jesu.",
       "action": "Dodaj fasciklu…"
-    }
+    },
+    "loadingFonts": "Učitavam tvoje fontove…"
   },
   "views": {
     "presets": {

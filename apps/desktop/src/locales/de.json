@@ -1109,7 +1109,8 @@
       "title": "Deine Bibliothek ist leer",
       "body": "Füge einen Ordner mit Schriften hinzu. Die Dateien bleiben, wo sie sind.",
       "action": "Ordner hinzufügen…"
-    }
+    },
+    "loadingFonts": "Deine Schriften werden geladen…"
   },
   "views": {
     "presets": {

@@ -10,7 +10,7 @@ use fm_platform::AppPaths;
 
 use crate::config::Config;
 use crate::crash;
-use crate::index::{INDEX_FILE, Index, Opened};
+use crate::index::{INDEX_FILE, Index, Opened, PageCheck};
 use crate::logging::{self, LogGuard};
 
 /// The app folders, the settings and the log guard. Keep it alive until exit.
@@ -36,6 +36,13 @@ pub struct Startup {
 /// Resolves the folders for the current user, installs the crash log hook,
 /// reads the settings and makes the rotating log file the process-wide logger.
 pub fn init() -> Result<Startup, ApiError> {
+    init_checking(PageCheck::AtOpen)
+}
+
+/// [`init`], with the check of the index file's pages when `check` says:
+/// the app, whose window must not wait for the read of a large library's
+/// file, checks it [`PageCheck::Later`].
+pub fn init_checking(check: PageCheck) -> Result<Startup, ApiError> {
     let paths = AppPaths::current()
         .map_err(|e| ApiError::of(ErrorKey::AppFoldersNotFound).with_detail(e.to_string()))?;
     crash::install(&paths.logs);
@@ -53,7 +60,7 @@ pub fn init() -> Result<Startup, ApiError> {
     if let Some(log) = &previous_crash {
         tracing::warn!(crash_log = %log.display(), "the previous run crashed");
     }
-    let index = open_index(&paths);
+    let index = open_index_checking(&paths, check);
     match &index {
         Ok(Opened {
             rebuilt: Some(r), ..
@@ -79,7 +86,12 @@ pub fn init() -> Result<Startup, ApiError> {
 /// never had them gets the default smart collections
 /// ([`Index::create_default_collections`]).
 pub fn open_index(paths: &AppPaths) -> Result<Opened, ApiError> {
-    let mut opened = Index::open(&paths.data.join(INDEX_FILE))?;
+    open_index_checking(paths, PageCheck::AtOpen)
+}
+
+/// [`open_index`], with the check of the file's pages when `check` says.
+pub fn open_index_checking(paths: &AppPaths, check: PageCheck) -> Result<Opened, ApiError> {
+    let mut opened = Index::open_checking(&paths.data.join(INDEX_FILE), check)?;
     opened.index.create_default_collections()?;
     Ok(opened)
 }

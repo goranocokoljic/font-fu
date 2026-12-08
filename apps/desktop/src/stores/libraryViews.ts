@@ -71,6 +71,9 @@ export const useLibraryViewsStore = defineStore('libraryViews', () => {
     const mine = ++generation;
     const page = { offset: 0, limit: 1 };
     const client = useClient();
+    // The API answers one call at a time: the counts are not ahead of the list of fonts.
+    await library.listed();
+    if (mine !== generation) return;
     try {
       const [everything, recent] = await Promise.all([
         client.search({ filters: {}, page }),

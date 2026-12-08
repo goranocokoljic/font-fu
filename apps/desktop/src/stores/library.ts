@@ -69,6 +69,8 @@ export const useLibraryStore = defineStore('library', () => {
   let unsubscribe: Promise<Unsubscribe> | undefined;
   /** The read of the list that `load` started and that has not ended yet. */
   let firstList: Promise<void> | undefined;
+  /** A view said it loads the list as it mounts (`expectLoad`): ends when that read has. */
+  let expected: { promise: Promise<void>; done: () => void } | undefined;
   /** Bumped by every refresh; face answers to an older one are dropped. */
   let generation = 0;
   /** Bumped by every family list request; answers to an older one are dropped. */
@@ -422,7 +424,10 @@ export const useLibraryStore = defineStore('library', () => {
    * kept it current, and a refresh would forget the faces and with them a selected style.
    */
   async function load(): Promise<void> {
-    if (unsubscribe && loaded.value && !error.value) return;
+    if (unsubscribe && loaded.value && !error.value) {
+      loadCame();
+      return;
+    }
     const read = (async () => {
       unsubscribe ??= useClient().onEvent(onEvent);
       await unsubscribe.catch(() => undefined);
@@ -435,8 +440,25 @@ export const useLibraryStore = defineStore('library', () => {
     firstList = ended;
     void ended.then(() => {
       if (firstList === ended) firstList = undefined;
+      loadCame();
     });
     await read;
+  }
+
+  function loadCame(): void {
+    expected?.done();
+    expected = undefined;
+  }
+
+  /**
+   * A view says in its setup that it calls `load` when it mounts. Its children mount before
+   * it, and what they ask `listed` for must wait for that read too, not go ahead of it.
+   */
+  function expectLoad(): void {
+    if (firstList || expected || (unsubscribe && loaded.value && !error.value)) return;
+    let done = (): void => undefined;
+    const promise = new Promise<void>((resolve) => (done = resolve));
+    expected = { promise, done };
   }
 
   /**
@@ -445,11 +467,12 @@ export const useLibraryStore = defineStore('library', () => {
    * duplicates, the problems) waits for this, so the fonts are not behind it in the queue.
    */
   function listed(): Promise<void> {
-    return firstList ?? Promise.resolve();
+    return firstList ?? expected?.promise ?? Promise.resolve();
   }
 
   /** Stops listening to library changes. */
   async function stop(): Promise<void> {
+    loadCame();
     const pending = unsubscribe;
     unsubscribe = undefined;
     (await pending?.catch(() => undefined))?.();
@@ -470,5 +493,6 @@ export const useLibraryStore = defineStore('library', () => {
     holdRating,
     withHeldRatings,
     listed,
+    expectLoad,
   };
 });

@@ -2237,10 +2237,12 @@ pub fn serve(
             // The setup's updates step is asked only where this copy updates
             // itself (E55.2).
             let core = core.with_update_support(updater::support());
-            let core = Arc::new(core.with_trait_pass().with_watcher());
+            // Before the trait pass and the watcher take the index: the
+            // start-up would wait behind their first reads.
             if let Err(e) = core.start() {
                 tracing::warn!(error = %e, "activation start-up failed");
             }
+            let core = Arc::new(core.with_trait_pass().with_watcher());
             if opened.rebuilt.is_some()
                 && let Err(e) = core.scan(ScanRequest::default())
             {
@@ -2321,7 +2323,8 @@ pub fn run() {
 /// failure of the folders or the settings is reported but does not stop the
 /// app: it runs on default settings.
 fn start() -> (AppState, Option<fm_core::startup::Startup>) {
-    let mut startup = match fm_core::startup::init() {
+    // The window does not wait for the read of every page of the index file.
+    let mut startup = match fm_core::startup::init_checking(fm_core::index::PageCheck::Later) {
         Ok(startup) => Some(startup),
         Err(e) => {
             eprintln!("Font Fu: {e}");

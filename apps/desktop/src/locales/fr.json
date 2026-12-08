@@ -1119,7 +1119,8 @@
       "title": "Ta bibliothèque est vide",
       "body": "Ajoute un dossier de polices. Les fichiers restent où ils sont.",
       "action": "Ajouter un dossier…"
-    }
+    },
+    "loadingFonts": "Chargement de tes polices…"
   },
   "views": {
     "presets": {
