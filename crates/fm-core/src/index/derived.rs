@@ -1,0 +1,116 @@
+//! What the duplicate reads found, kept until the database changes.
+//!
+//! The duplicate groups ([`Index::duplicates`]), the files of the duplicate
+//! sets ([`Index::duplicate_set_files`]) and the groups under a keeper policy
+//! ([`Index::policy_groups`]) each read every file of the library: seconds
+//! on a library of 50 000 fonts. The app asks for them again and again while
+//! nothing changed (the problems list, the duplicate summary, the queue), so
+//! they are read once per database state, stamped as the search cache is
+//! ([`Index::search_stamp`]).
+
+use std::path::PathBuf;
+
+use fm_api::library::DuplicateGroup;
+
+use super::search::SearchStamp;
+use super::{FmResult, Index};
+use crate::duplicate_sets::SetFile;
+
+/// The kept answers and the database state they were read at.
+#[derive(Default)]
+pub(super) struct Derived {
+    stamp: Option<SearchStamp>,
+    duplicates: Option<Vec<DuplicateGroup>>,
+    /// The files, and the system folders they were read with.
+    set_files: Option<(Vec<PathBuf>, Vec<SetFile>)>,
+    /// The groups under a keeper policy, and the caller's key of that policy.
+    policy_groups: Option<(String, Vec<DuplicateGroup>)>,
+}
+
+impl Derived {
+    /// Whether both duplicate reads are held.
+    #[cfg(test)]
+    pub(super) fn is_kept(&self) -> bool {
+        self.duplicates.is_some() && self.set_files.is_some()
+    }
+}
+
+impl Index {
+    /// Forgets the kept answers when the database changed since.
+    fn fresh_derived(&self) -> FmResult<()> {
+        let stamp = Some(self.search_stamp()?);
+        let mut derived = self.derived.borrow_mut();
+        if derived.stamp != stamp {
+            *derived = Derived {
+                stamp,
+                ..Derived::default()
+            };
+        }
+        Ok(())
+    }
+
+    /// Keeps the answers over a write of this connection that changed none
+    /// of them (the trait pass's batches), as [`Index::keep_search_rows`]
+    /// keeps the searchable rows: only when they were current at `before`
+    /// and no other process committed since.
+    pub(super) fn keep_derived(&self, before: SearchStamp, after: SearchStamp) {
+        let mut derived = self.derived.borrow_mut();
+        if derived.stamp == Some(before) && after.0 == before.0 {
+            derived.stamp = Some(after);
+        }
+    }
+
+    /// The kept duplicate groups, or those `read` finds.
+    pub(super) fn kept_duplicates(
+        &self,
+        read: impl FnOnce() -> FmResult<Vec<DuplicateGroup>>,
+    ) -> FmResult<Vec<DuplicateGroup>> {
+        self.fresh_derived()?;
+        if let Some(groups) = &self.derived.borrow().duplicates {
+            return Ok(groups.clone());
+        }
+        let groups = read()?;
+        self.derived.borrow_mut().duplicates = Some(groups.clone());
+        Ok(groups)
+    }
+
+    /// The kept files of the duplicate sets for `system`, or those `read`
+    /// finds.
+    pub(super) fn kept_set_files(
+        &self,
+        system: &[PathBuf],
+        read: impl FnOnce() -> FmResult<Vec<SetFile>>,
+    ) -> FmResult<Vec<SetFile>> {
+        self.fresh_derived()?;
+        if let Some((folders, files)) = &self.derived.borrow().set_files
+            && folders == system
+        {
+            return Ok(files.clone());
+        }
+        let files = read()?;
+        self.derived.borrow_mut().set_files = Some((system.to_vec(), files.clone()));
+        Ok(files)
+    }
+
+    /// The duplicate groups under a keeper policy: those kept for `key`
+    /// while the database did not change, or those `make` builds. `key`
+    /// names everything outside the database that `make` reads (the policy
+    /// and the languages of the settings).
+    pub(crate) fn policy_groups<E: From<crate::error::FmError>>(
+        &self,
+        key: &str,
+        make: impl FnOnce() -> Result<Vec<DuplicateGroup>, E>,
+    ) -> Result<Vec<DuplicateGroup>, E> {
+        self.fresh_derived()?;
+        if let Some((kept, groups)) = &self.derived.borrow().policy_groups
+            && kept == key
+        {
+            return Ok(groups.clone());
+        }
+        // `make` reads the index, this cache included: no borrow is held.
+        let groups = make()?;
+        self.fresh_derived()?;
+        self.derived.borrow_mut().policy_groups = Some((key.to_owned(), groups.clone()));
+        Ok(groups)
+    }
+}

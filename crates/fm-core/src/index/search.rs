@@ -38,6 +38,9 @@
 //! changes ([`SearchCache`]): this connection's writes move
 //! `total_changes`, another process's commits move `PRAGMA data_version`.
 //! A query then costs the scoring alone, well inside the 50 ms budget.
+//! The trait pass's writes change no row, so the rows stay over them
+//! ([`Index::keep_search_rows`]): reading every row again after each of its
+//! batches made a large library slow for as long as the pass ran.
 
 use std::collections::{HashMap, HashSet};
 
@@ -96,10 +99,14 @@ LEFT JOIN user_meta ON user_meta.face_id = face.id
 WHERE font_file.gone = 0 AND source.paused = 0
 ORDER BY face.id";
 
+/// The database state a [`SearchCache`] was read at: `PRAGMA data_version`
+/// and the connection's `total_changes`.
+pub(super) type SearchStamp = (i64, u64);
+
 /// The searchable rows and the database state they were read at.
 #[derive(Default)]
 pub(super) struct SearchCache {
-    stamp: Option<(i64, u64)>,
+    stamp: Option<SearchStamp>,
     rows: Vec<Row>,
     /// The filter values the rows can be counted under.
     slots: Slots,
@@ -511,13 +518,43 @@ impl Index {
             .collect())
     }
 
-    /// Reads the searchable rows again when the database changed since.
-    fn refresh_search_cache(&self) -> FmResult<()> {
+    /// The database state now, as the search cache is stamped with it:
+    /// another process's commits move `data_version`, this connection's
+    /// writes move `total_changes`.
+    pub(super) fn search_stamp(&self) -> FmResult<SearchStamp> {
         let data_version: i64 = self
             .conn
             .pragma_query_value(None, "data_version", |row| row.get(0))
             .map_err(|e| db_error(&e))?;
-        let stamp = Some((data_version, self.conn.total_changes()));
+        Ok((data_version, self.conn.total_changes()))
+    }
+
+    /// Keeps the searchable rows over a write of this connection that
+    /// changed none of them: the glyph traits and descriptors the trait pass
+    /// writes, batch after batch, for as long as it runs. `before` is
+    /// [`Index::search_stamp`] taken just before that write. The detections
+    /// and the glyph descriptors the cache holds are forgotten, as they are
+    /// what was written; the rows, the profiles and the rest stay.
+    ///
+    /// The rows stay only when they were current at `before` and no other
+    /// process committed during the write: a change the cache had not read
+    /// yet is still read by the next [`Index::refresh_search_cache`].
+    pub(super) fn keep_search_rows(&self, before: SearchStamp) -> FmResult<()> {
+        let after = self.search_stamp()?;
+        // The write changed no file either: the duplicate reads stay too.
+        self.keep_derived(before, after);
+        let mut cache = self.search_cache.borrow_mut();
+        if cache.stamp == Some(before) && after.0 == before.0 {
+            cache.stamp = Some(after);
+            cache.detections = None;
+            cache.glyphs = glyph_similar::GlyphCache::default();
+        }
+        Ok(())
+    }
+
+    /// Reads the searchable rows again when the database changed since.
+    fn refresh_search_cache(&self) -> FmResult<()> {
+        let stamp = Some(self.search_stamp()?);
         if self.search_cache.borrow().stamp == stamp {
             return Ok(());
         }

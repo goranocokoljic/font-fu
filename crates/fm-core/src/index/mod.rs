@@ -26,6 +26,7 @@ mod catalog_downloads;
 mod cleanup_draft;
 mod collections;
 mod comparisons;
+mod derived;
 mod drops;
 mod duplicates;
 mod face_carry;
@@ -101,6 +102,8 @@ pub struct Index {
     path: Option<PathBuf>,
     /// What [`Index::search`] read last, until the database changes.
     search_cache: RefCell<search::SearchCache>,
+    /// What the duplicate reads found last, until the database changes.
+    derived: RefCell<derived::Derived>,
     /// The damaged index this one replaced when it was opened, listed by
     /// [`Index::problems`] for the rest of the session.
     rebuilt: Option<Rebuilt>,
@@ -189,6 +192,7 @@ impl Index {
             conn,
             path: None,
             search_cache: RefCell::default(),
+            derived: RefCell::default(),
             rebuilt: None,
         };
         index.configure().map_err(Damage::into_error)?;
@@ -223,6 +227,7 @@ impl Index {
             conn,
             path: Some(path.to_path_buf()),
             search_cache: RefCell::default(),
+            derived: RefCell::default(),
             rebuilt: None,
         };
         index.configure()?;

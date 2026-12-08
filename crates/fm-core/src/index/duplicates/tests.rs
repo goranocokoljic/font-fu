@@ -599,3 +599,86 @@ fn the_system_folders_hold_every_folder_the_os_reads_fonts_from() {
         &folders
     ));
 }
+
+/// The duplicate reads are kept while the database does not change (they
+/// read every file: seconds on a large library), and read again after any
+/// change, so no answer is ever older than the index.
+#[test]
+fn the_duplicate_reads_are_kept_until_the_database_changes() {
+    let mut index = index();
+    let source = add(
+        &mut index,
+        "/fonts",
+        SourceKind::Watched,
+        &[
+            file("/fonts/a/Inter.ttf", 1, "Inter-Regular", Some("4.0")),
+            file("/fonts/b/Inter.ttf", 1, "Inter-Regular", Some("4.0")),
+        ],
+    );
+    assert_eq!(index.duplicates().expect("duplicates").len(), 1);
+    assert_eq!(index.duplicate_set_files(&[]).expect("files").len(), 2);
+    assert!(index.derived.borrow().is_kept(), "both reads are kept");
+    assert_eq!(index.duplicates().expect("duplicates").len(), 1);
+
+    // Another folder list is another answer, not the kept one.
+    let system = [PathBuf::from("/fonts/a")];
+    let files = index.duplicate_set_files(&system).expect("files");
+    assert_eq!(files.iter().filter(|f| f.system).count(), 1);
+    assert_eq!(
+        index
+            .duplicate_set_files(&[])
+            .expect("files")
+            .iter()
+            .filter(|f| f.system)
+            .count(),
+        0
+    );
+
+    // A change: a third copy. Both reads see it.
+    index
+        .persist_files(
+            source,
+            &[file("/fonts/c/Inter.ttf", 1, "Inter-Regular", Some("4.0"))],
+        )
+        .expect("persist");
+    assert_eq!(index.duplicates().expect("duplicates")[0].copies.len(), 3);
+    assert_eq!(index.duplicate_set_files(&[]).expect("files").len(), 3);
+}
+
+/// The groups under a keeper policy are kept per policy key, and built
+/// again when the key or the database changes.
+#[test]
+fn the_policy_groups_are_kept_per_key_until_the_database_changes() {
+    let mut index = index();
+    let source = add(
+        &mut index,
+        "/fonts",
+        SourceKind::Watched,
+        &[
+            file("/fonts/a/Inter.ttf", 1, "Inter-Regular", Some("4.0")),
+            file("/fonts/b/Inter.ttf", 1, "Inter-Regular", Some("4.0")),
+        ],
+    );
+    let built = std::cell::Cell::new(0);
+    let groups = |index: &Index, key: &str| {
+        index
+            .policy_groups(key, || {
+                built.set(built.get() + 1);
+                index.duplicates()
+            })
+            .expect("groups")
+    };
+    assert_eq!(groups(&index, "a").len(), 1);
+    assert_eq!(groups(&index, "a").len(), 1);
+    assert_eq!(built.get(), 1, "kept for the same key");
+    groups(&index, "b");
+    assert_eq!(built.get(), 2, "another policy is built");
+    index
+        .persist_files(
+            source,
+            &[file("/fonts/c/Inter.ttf", 1, "Inter-Regular", Some("4.0"))],
+        )
+        .expect("persist");
+    assert_eq!(groups(&index, "b")[0].copies.len(), 3);
+    assert_eq!(built.get(), 3, "built again after a change");
+}
