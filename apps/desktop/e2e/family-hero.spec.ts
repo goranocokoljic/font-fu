@@ -45,10 +45,13 @@ test('the hero is the preview text at 132 px on one line, cut with an ellipsis',
   const specimen = hero(page);
   await expect(specimen).toHaveCSS('font-size', '132px');
   await expect(specimen).toHaveCSS('white-space', 'nowrap');
-  await expect(specimen).toHaveCSS('text-overflow', 'ellipsis');
-  await expect(specimen).toHaveCSS('overflow-x', 'hidden');
+  // The text is its own box inside the hero (the box the list's specimen flies to), and that
+  // box is what cuts it.
+  const text = specimen.locator('.specimen-text');
+  await expect(text).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(text).toHaveCSS('overflow-x', 'hidden');
   // The text does not fit, and the hero stays inside the page's width.
-  const [clientWidth, scrollWidth] = await specimen.evaluate((el) => [
+  const [clientWidth, scrollWidth] = await text.evaluate((el) => [
     el.clientWidth,
     el.scrollWidth,
   ]);
