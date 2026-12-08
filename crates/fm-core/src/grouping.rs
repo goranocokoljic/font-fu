@@ -218,7 +218,8 @@ const STYLE_WORDS: &[&str] = &[
     "expanded",
     "exp",
     "wide",
-    // Editions of one typeface.
+    // Editions of one typeface: the foundry's line, the format, and the
+    // languages or the figures a cut was made for.
     "std",
     "pro",
     "com",
@@ -229,6 +230,25 @@ const STYLE_WORDS: &[&str] = &[
     "ps",
     "ef",
     "w1g",
+    "wgl",
+    "ce",
+    "cyr",
+    "cy",
+    "cyrillic",
+    "greek",
+    "gr",
+    "grk",
+    "tur",
+    "turkish",
+    "balt",
+    "baltic",
+    "eur",
+    "euro",
+    "osf",
+    "sc",
+    "lf",
+    "tf",
+    "expert",
 ];
 
 /// The typeface a family name stands for: its words without the style words
@@ -397,6 +417,8 @@ mod tests {
             ("Gill Sans MT Ext Condensed Bold", "Gill Sans"),
             ("Univers_57_Condensed", "Univers 67 Bold Condensed"),
             ("Futura Md BT", "Futura Bk BT"),
+            ("Frutiger CE 45 Light", "Frutiger LT Std 45 Light"),
+            ("Minion Cyr Regular", "MinionPro-BoldCn"),
         ] {
             assert_eq!(family_root(a), family_root(b), "{a} / {b}");
         }
