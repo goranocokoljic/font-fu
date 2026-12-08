@@ -227,6 +227,55 @@ test.describe('going back', () => {
     });
   }
 
+  test('a Grid card shares its specimen with the hero, not the whole card', async ({ page }) => {
+    await setup(page, 'grid');
+    await page.goto('/?mockLibrary=wall#/');
+    const card = page.locator('[data-key^="family:"]').first();
+    // The card draws its specimen: live text, or the picture of it.
+    await expect(
+      card.locator('.thumb, [data-testid="card-live-text"][data-state="ready"]'),
+    ).toBeVisible();
+    // The class of the element with the shared name on the library side of each transition:
+    // before the push changes the page, and after the pop has brought the library back.
+    await page.evaluate(() => {
+      const w = window as never as { named: (string | null)[] };
+      w.named = [];
+      const named = () =>
+        [...document.querySelectorAll<HTMLElement>('[data-key], [data-key] *')].find(
+          (el) => el.style.viewTransitionName === 'fm-family-specimen',
+        )?.className ?? null;
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = ((cb: () => Promise<void>) => {
+        const going = document.documentElement.classList.contains('fm-family-opening');
+        if (going) w.named.push(named());
+        const t = start(cb);
+        if (!going) void t.updateCallbackDone.then(() => w.named.push(named()));
+        return t;
+      }) as typeof document.startViewTransition;
+    });
+    await card.dblclick();
+    await onFamilyPage(page);
+    await expect(page.locator('html')).not.toHaveClass(/fm-family-opening/);
+    // The hero's side: the text in a box of its own width, not the paragraph as wide as the page.
+    const hero = page.getByTestId('family-specimen');
+    const widths = await hero.evaluate((el) => ({
+      text: el.querySelector('.specimen-text')!.getBoundingClientRect().width,
+      page: el.getBoundingClientRect().width,
+      name: getComputedStyle(el.querySelector('.specimen-text')!).viewTransitionName,
+      own: getComputedStyle(el).viewTransitionName,
+    }));
+    expect(widths.name).toBe('fm-family-specimen');
+    expect(widths.own).toBe('none');
+    expect(widths.text).toBeLessThanOrEqual(widths.page);
+    await page.keyboard.press('Escape');
+    await expect(page).not.toHaveURL(/family/);
+    await expect(page.locator('html')).not.toHaveClass(/fm-family-closing/);
+    const named = await page.evaluate(() => (window as never as { named: string[] }).named);
+    expect(named).toHaveLength(2);
+    for (const cls of named)
+      expect(cls, 'the specimen, not the card').toMatch(/^(line|thumb)( |$)/);
+  });
+
   test('the Layout view moves its specimen and gets its scroll back', async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 500 });
     await setup(page, 'layout');
