@@ -2965,6 +2965,8 @@
     "resume": "Reprendre",
     "resumeLabel": "Reprendre {name}",
     "removeLabel": "Retirer {name} de la bibliothèque",
+    "removing": "Retrait…",
+    "removingSource": "Retrait de {name}",
     "removeTitle": "Retirer de la bibliothèque. Les fichiers restent où ils sont."
   },
   "catalogs": {

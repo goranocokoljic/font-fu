@@ -2888,6 +2888,8 @@
     "resume": "Fortsetzen",
     "resumeLabel": "{name} fortsetzen",
     "removeLabel": "{name} aus der Bibliothek entfernen",
+    "removing": "Wird entfernt…",
+    "removingSource": "{name} wird entfernt",
     "removeTitle": "Aus der Bibliothek entfernen. Die Dateien bleiben, wo sie sind."
   },
   "catalogs": {

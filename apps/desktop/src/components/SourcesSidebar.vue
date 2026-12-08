@@ -102,7 +102,10 @@ const { folded, toggle } = useFolded('sources');
           <span class="side-count" :aria-label="t('sources.fonts', { count: source.faceCount })">{{
             formatNumber(source.faceCount)
           }}</span>
-          <span v-if="source.kind !== 'system'" class="side-actions">
+          <span
+            v-if="source.kind !== 'system' && !store.removing.has(source.id)"
+            class="side-actions"
+          >
             <UiIconButton
               size="sm"
               icon="rescan"
@@ -130,7 +133,12 @@ const { folded, toggle } = useFolded('sources');
             />
           </span>
         </div>
-        <div v-if="store.progressOf(source.id)" class="scan">
+        <!-- A large folder takes a while to leave the library: the row says so meanwhile. -->
+        <div v-if="store.removing.has(source.id)" class="scan" data-testid="source-removing">
+          <progress :aria-label="t('sources.removingSource', { name: folderName(source) })" />
+          <span class="scan-text">{{ t('sources.removing') }}</span>
+        </div>
+        <div v-else-if="store.progressOf(source.id)" class="scan">
           <progress
             :value="store.progressOf(source.id)!.done"
             :max="store.progressOf(source.id)!.total || 1"

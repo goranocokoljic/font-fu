@@ -2965,6 +2965,8 @@
     "resume": "Nastavi",
     "resumeLabel": "Nastavi {name}",
     "removeLabel": "Ukloni {name} iz knjižnice",
+    "removing": "Uklanjanje…",
+    "removingSource": "Uklanjanje: {name}",
     "removeTitle": "Ukloni iz knjižnice. Datoteke ostaju gdje jesu."
   },
   "catalogs": {

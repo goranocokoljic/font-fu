@@ -153,6 +153,13 @@ function onConfirmKey(e: KeyboardEvent, id: SourceId): void {
             :max="sources.progressOf(source.id)!.total || 1"
             :aria-label="t('settings.sources.scanningLabel', { name: folderName(source) })"
           />
+          <span
+            v-else-if="sources.removing.has(source.id)"
+            class="path"
+            role="status"
+            data-testid="source-removing"
+            >{{ t('sources.removing') }}</span
+          >
         </div>
         <div class="stats">
           <span class="count">{{ countLine(source) }}</span>

@@ -2965,6 +2965,8 @@
     "resume": "Nastavi",
     "resumeLabel": "Nastavi {name}",
     "removeLabel": "Ukloni {name} iz biblioteke",
+    "removing": "Uklanjanje…",
+    "removingSource": "Uklanjanje: {name}",
     "removeTitle": "Ukloni iz biblioteke. Fajlovi ostaju tamo gde jesu."
   },
   "catalogs": {

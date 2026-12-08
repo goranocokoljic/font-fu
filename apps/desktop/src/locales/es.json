@@ -2965,6 +2965,8 @@
     "resume": "Reanudar",
     "resumeLabel": "Reanudar {name}",
     "removeLabel": "Quitar {name} de la biblioteca",
+    "removing": "Quitando…",
+    "removingSource": "Quitando {name}",
     "removeTitle": "Quitar de la biblioteca. Los archivos se quedan donde están."
   },
   "catalogs": {

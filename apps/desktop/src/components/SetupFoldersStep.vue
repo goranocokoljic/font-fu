@@ -107,6 +107,13 @@ async function dismiss(key: number): Promise<void> {
             :max="sources.progressOf(source.id)!.total || 1"
             :aria-label="t('setup.folders.scanningLabel', { name: folderName(source.path) })"
           />
+          <span
+            v-else-if="sources.removing.has(source.id)"
+            class="path"
+            role="status"
+            data-testid="source-removing"
+            >{{ t('sources.removing') }}</span
+          >
           <span v-if="setup.removeErrors[source.id]" class="refusal" role="alert"
             >{{ setup.removeErrors[source.id]
             }}<template v-if="setup.removeErrorCodes[source.id]">
