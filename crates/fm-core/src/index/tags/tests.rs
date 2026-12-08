@@ -695,3 +695,72 @@ fn a_rating_changes_its_rows_in_place_and_reads_no_other_row_again() {
     set(&mut index, None, Some(5));
     assert!(families(&index, Filters::default()).is_empty());
 }
+
+/// A tag and a family note change the rows of their faces where they are:
+/// no other row is read again. A deleted tag is the exception.
+#[test]
+fn a_tag_and_a_note_change_their_rows_in_place() {
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    let inter = face(&index, "Inter-Regular");
+    assert_eq!(families(&index, Filters::default()).len(), 3);
+    let rows = index.search_rows_place();
+    let found = |index: &Index, query: &str| {
+        index
+            .search(&SearchRequest {
+                query: query.into(),
+                ..SearchRequest::default()
+            })
+            .expect("search")
+    };
+
+    let poster = tag(&mut index, &[regular, inter], &["Poster Type"]).expect("tag")[0].id;
+    let by_tag = Filters {
+        tags: vec![poster],
+        ..Filters::default()
+    };
+    assert_eq!(families(&index, by_tag.clone()), ["Inter", "Roboto"]);
+    let hits = found(&index, "poster");
+    assert_eq!(hits.total, 2, "the new tag's name is searched");
+    assert!(
+        hits.families
+            .iter()
+            .all(|h| h.family.tags.contains(&"Poster Type".to_owned())),
+        "the family rows name the new tag"
+    );
+    let counts = found(&index, "").counts.expect("counts");
+    assert_eq!(count(&counts.tags, &poster), 2);
+
+    // A second tag, so that taking the first off Inter deletes no tag.
+    untag(&mut index, &[inter], &[poster]).expect("untag");
+    assert_eq!(families(&index, by_tag.clone()), ["Roboto"]);
+    assert_eq!(found(&index, "poster").total, 1);
+
+    let roboto = found(&index, "roboto").families[0].family.id;
+    index
+        .update_family_notes(&fm_api::organization::FamilyNotesUpdate {
+            family: roboto,
+            notes: "for the annual report".into(),
+        })
+        .expect("notes");
+    assert_eq!(
+        found(&index, "roboto").families[0].family.notes.as_deref(),
+        Some("for the annual report")
+    );
+    assert_eq!(
+        index.search_rows_place(),
+        rows,
+        "the rows were not read again"
+    );
+
+    // The last face loses the tag: the tag is deleted, and no filter value
+    // of it stays behind.
+    untag(&mut index, &[regular], &[poster]).expect("untag");
+    assert!(families(&index, by_tag).is_empty());
+    let counts = found(&index, "").counts.expect("counts");
+    assert!(
+        counts.tags.iter().all(|c| c.value != poster),
+        "{:?}",
+        counts.tags
+    );
+}

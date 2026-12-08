@@ -161,9 +161,12 @@ impl Index {
     /// the duplicate reads stay as they are: a fresh read of them all, and
     /// "every face of the source changed" to the listeners, cost a library
     /// of 55,000 faces some 20 s after each star.
-    pub fn merge_watched_sidecars(&mut self, source: SourceId) -> FmResult<bool> {
+    ///
+    /// Only the sidecars in `names` are read: reading every sidecar of a
+    /// large source held the index lock for 2 s.
+    pub fn merge_watched_sidecars(&mut self, source: SourceId, names: &[String]) -> FmResult<bool> {
         let before = self.search_stamp()?;
-        let sync = self.sync_sidecars(source)?;
+        let sync = self.sync_source_files(source, false, Some(names))?;
         let changed = sync.faces_changed + sync.families_changed + sync.conflicts + sync.failed > 0;
         if changed {
             tracing::info!(source = source.0, ?sync, "sidecar metadata synced");
@@ -413,14 +416,55 @@ impl Index {
     /// Syncs the sidecars of one source: those changed on disk (unless
     /// `dirty_only`) and those of families with dirty faces.
     fn sync_source(&mut self, source: SourceId, dirty_only: bool) -> FmResult<SidecarSync> {
+        self.sync_source_files(source, dirty_only, None)
+    }
+
+    /// [`Index::sync_source`], reading from disk only the sidecars `only`
+    /// names when it names some: the folder watcher knows which changed.
+    fn sync_source_files(
+        &mut self,
+        source: SourceId,
+        dirty_only: bool,
+        only: Option<&[String]>,
+    ) -> FmResult<SidecarSync> {
         let Some(src) = self.sidecar_source(source)? else {
             return Ok(SidecarSync::default());
         };
         let dirty = self.dirty_faces(source)?;
-        let on_disk = if dirty_only {
-            Vec::new()
+        let on_disk = match only {
+            _ if dirty_only => Vec::new(),
+            // As the folder's listing: files that are there, by name.
+            Some(names) => {
+                let dir = src.dir();
+                let mut names: Vec<String> = names
+                    .iter()
+                    .filter(|n| n.ends_with(".json") && !n.starts_with('.'))
+                    .filter(|n| dir.join(n).is_file())
+                    .cloned()
+                    .collect();
+                names.sort();
+                names.dedup();
+                names
+            }
+            None => list_sidecars(&src.dir()),
+        };
+        // A named sidecar that is as the index last saw it brings nothing
+        // ([`Index::sync_file`] returns at once for it). Left out here, the
+        // app's own write ends before the faces of the source are read: all
+        // of them, 0.5 s under the index lock for a source of 55,000.
+        let on_disk = if only.is_some() && dirty.is_empty() {
+            let dir = src.dir();
+            let mut changed = Vec::new();
+            for name in on_disk {
+                let seen = self.base(src.id, &name)?.1;
+                let now = read_file(&dir.join(&name)).ok().flatten().map(|(_, s)| s);
+                if now.is_none() || now != seen {
+                    changed.push(name);
+                }
+            }
+            changed
         } else {
-            list_sidecars(&src.dir())
+            on_disk
         };
         if dirty.is_empty() && on_disk.is_empty() {
             return Ok(SidecarSync::default());

@@ -194,6 +194,42 @@ impl WatchSink for LibrarySink {
         Ok(())
     }
 
+    /// Merges the sidecars without the file index, and says so only when
+    /// the merge changed something: the app's own mirror of a rating or a
+    /// tag arrives here too, and changes nothing.
+    fn sidecars(&mut self, root: &Path, sidecars: Vec<PathBuf>) -> FmResult<()> {
+        let names: Vec<String> = sidecars
+            .iter()
+            .filter_map(|p| Some(p.file_name()?.to_str()?.to_owned()))
+            .collect();
+        let event = {
+            let mut index = lock(&self.index);
+            let Some(source) = index
+                .sources()?
+                .into_iter()
+                .find(|s| Path::new(&s.path) == root)
+            else {
+                // Removed while the change was on its way.
+                return Ok(());
+            };
+            if !index.merge_watched_sidecars(source.id, &names)? {
+                return Ok(());
+            }
+            let after = index.faces_of_source(source.id)?;
+            with_sidecars(None, source.id, &after)
+        };
+        if let Some(mut event) = event {
+            if let Event::LibraryChanged { from_watcher, .. } = &mut event {
+                *from_watcher = true;
+            }
+            self.events.send(&event);
+            if let Some(pass) = &self.trait_pass {
+                pass.start();
+            }
+        }
+        Ok(())
+    }
+
     fn failed(&mut self, update: WatchUpdate) {
         if let Err(e) = update.result {
             tracing::warn!(source = %update.source.display(), error = %e, "watched source not scanned");
@@ -221,16 +257,6 @@ impl LibrarySink {
             // Removed while the change was on its way.
             return Ok(None);
         };
-        // Only sidecars changed, and no font file: merge them, and say so
-        // only when the merge changed something. The app's own mirror of a
-        // rating or a tag arrives here too, and changes nothing.
-        if rescan.is_quiet() && rescan.unchanged.is_empty() && !update.sidecars.is_empty() {
-            if !index.merge_watched_sidecars(source.id)? {
-                return Ok(None);
-            }
-            let after = index.faces_of_source(source.id)?;
-            return Ok(with_sidecars(None, source.id, &after));
-        }
         let before = index.faces_of_source(source.id)?;
         index.apply_rescan(source.id, files, rescan)?;
         let after = index.faces_of_source(source.id)?;

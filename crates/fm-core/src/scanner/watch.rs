@@ -179,6 +179,23 @@ pub trait WatchSink: Send + 'static {
         change: &mut dyn FnMut(&mut FileIndex) -> Option<WatchUpdate>,
     ) -> FmResult<()>;
 
+    /// Sidecars of the source `root` changed, and no font file did. A sink
+    /// that can merge them without the file index does so here: loading the
+    /// file index of a large source takes seconds, and every rating or tag
+    /// the app mirrors to a sidecar arrives this way. The default applies
+    /// them as an update with nothing rescanned.
+    fn sidecars(&mut self, root: &Path, sidecars: Vec<PathBuf>) -> FmResult<()> {
+        let mut sidecars = Some(sidecars);
+        self.change(&mut |index| {
+            Some(WatchUpdate {
+                source: root.to_path_buf(),
+                trigger: Trigger::Events,
+                result: Ok(index.refresh(root, &[])),
+                sidecars: sidecars.take().unwrap_or_default(),
+            })
+        })
+    }
+
     /// An update that changed nothing: the source folder could not be
     /// scanned ([`WatchUpdate::result`] is the error).
     fn failed(&mut self, update: WatchUpdate);
@@ -590,6 +607,14 @@ impl<W: notify::Watcher> Worker<W> {
                 .into_iter()
                 .filter(|p| is_sidecar(&dir, p))
                 .collect();
+            if fonts.is_empty() {
+                if !sidecars.is_empty()
+                    && let Err(e) = self.sink.sidecars(&root, sidecars)
+                {
+                    tracing::warn!("sidecars in {} not merged: {e}", root.display());
+                }
+                continue;
+            }
             let mut sidecars = Some(sidecars);
             let changed = self.sink.change(&mut |index| {
                 let rescan = index.refresh(&root, &fonts);

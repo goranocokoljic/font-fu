@@ -140,6 +140,7 @@ impl Index {
         if faces.is_empty() {
             return Err(FmError::of(ErrorKey::TagNoFonts));
         }
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &faces)?;
         let mut ids = Vec::with_capacity(names.len());
@@ -176,6 +177,7 @@ impl Index {
         }
         tx.commit().map_err(|e| db_error(&e))?;
         self.mirror_sidecars();
+        self.keep_rows_over_tags(before, &faces)?;
         let all = self.tags()?;
         Ok(ids
             .iter()
@@ -187,8 +189,10 @@ impl Index {
     /// does not have the tag is left alone; an unknown face or tag is
     /// `NotFound`.
     pub fn untag_faces(&mut self, req: &UntagFacesRequest) -> FmResult<()> {
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &req.faces)?;
+        let mut deleted = 0;
         {
             let mut known = tx
                 .prepare("SELECT 1 FROM tag WHERE id = ?1")
@@ -213,11 +217,15 @@ impl Index {
                 )
                 .map_err(|e| db_error(&e))?;
             for TagId(tag) in &req.tags {
-                unused.execute([tag]).map_err(|e| db_error(&e))?;
+                deleted += unused.execute([tag]).map_err(|e| db_error(&e))?;
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
         self.mirror_sidecars();
+        // A deleted tag leaves the filter values: the rows are read afresh.
+        if deleted == 0 {
+            self.keep_rows_over_tags(before, &req.faces)?;
+        }
         Ok(())
     }
 
