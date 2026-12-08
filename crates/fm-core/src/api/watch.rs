@@ -221,6 +221,16 @@ impl LibrarySink {
             // Removed while the change was on its way.
             return Ok(None);
         };
+        // Only sidecars changed, and no font file: merge them, and say so
+        // only when the merge changed something. The app's own mirror of a
+        // rating or a tag arrives here too, and changes nothing.
+        if rescan.is_quiet() && rescan.unchanged.is_empty() && !update.sidecars.is_empty() {
+            if !index.merge_watched_sidecars(source.id)? {
+                return Ok(None);
+            }
+            let after = index.faces_of_source(source.id)?;
+            return Ok(with_sidecars(None, source.id, &after));
+        }
         let before = index.faces_of_source(source.id)?;
         index.apply_rescan(source.id, files, rescan)?;
         let after = index.faces_of_source(source.id)?;
@@ -264,6 +274,7 @@ fn with_sidecars(
     updated.sort();
     Some(Event::LibraryChanged {
         from_watcher: false,
+        user_data_of: Vec::new(),
         source: Some(source),
         added,
         removed,

@@ -660,7 +660,7 @@ fn a_rating_changes_its_rows_in_place_and_reads_no_other_row_again() {
         favorite: Some(true),
         ..Filters::default()
     };
-    let mut set = |index: &mut Index, favorite, rating| {
+    let set = |index: &mut Index, favorite, rating| {
         index
             .update_user_meta(&UserMetaUpdate {
                 families: Vec::new(),

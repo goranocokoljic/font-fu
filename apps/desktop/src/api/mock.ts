@@ -3783,6 +3783,18 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   });
   const changed = (updated: FaceId[]) =>
     emit({ type: 'libraryChanged', source: null, added: [], removed: [], updated });
+  /** As fm-core: a tag, a rating, a favorite mark or a note names the families it changed. */
+  const userDataChanged = (updated: FaceId[]) =>
+    emit({
+      type: 'libraryChanged',
+      source: null,
+      added: [],
+      removed: [],
+      updated,
+      userDataOf: [...new Set(updated.flatMap((id) => byId.get(id)?.face.family ?? []))].sort(
+        (a, b) => a - b,
+      ),
+    });
   // Indexes, so long lists (10,000 families) answer quickly.
   const byId = new Map(faces.map((f) => [f.face.id, f]));
   const byFamily = new Map<FamilyId, FaceDetail[]>();
@@ -5000,7 +5012,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
           if (!d.tags.some((n) => sameName(n, t.name))) d.tags = [...d.tags, t.name];
         if (!named.some((x) => x.id === t.id)) named.push(t);
       }
-      changed(ids);
+      userDataChanged(ids);
       return named.map(tagView);
     },
     untagFaces: async (req) => {
@@ -5013,7 +5025,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         if (!faces.some((f) => f.tags.some((n) => sameName(n, t.name))))
           tags.splice(tags.indexOf(t), 1);
       }
-      changed(req.faces);
+      userDataChanged(req.faces);
     },
     // Like fm-core: the tags at least one face carries, A to Z, and whether all do.
     selectionTags: async (req) => {
@@ -5062,14 +5074,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         if (req.rating != null) rate(d, req.rating || null);
         if (req.notes != null) d.notes = req.notes || null;
       }
-      changed(targets.map((d) => d.face.id));
+      userDataChanged(targets.map((d) => d.face.id));
     },
     // The family's notes live on each of its faces' details here.
     updateFamilyNotes: async (req) => {
       const details = byFamily.get(req.family);
       if (!details) throw coded('family.notFound', { id: req.family });
       for (const d of details) d.familyNotes = req.notes || null;
-      changed(details.map((d) => d.face.id));
+      userDataChanged(details.map((d) => d.face.id));
     },
     // No file system: the save is recorded in `mockSavedInventories`, one row per family
     // the collection's search finds, as fm-core lists them.

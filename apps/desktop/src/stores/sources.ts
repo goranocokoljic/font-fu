@@ -1,3 +1,4 @@
+import { onlyUserData } from './libraryEvents';
 import { defineStore } from 'pinia';
 import { computed, reactive, ref } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
@@ -69,7 +70,7 @@ export const useSourcesStore = defineStore('sources', () => {
         endJob(event.job);
         break;
       case 'libraryChanged':
-        void refresh();
+        if (!onlyUserData(event)) void refresh();
         break;
     }
   }

@@ -42,6 +42,28 @@ describe('rating families (E60.2)', () => {
     expect([rating(a!), rating(b!)]).toEqual([null, 4]);
   });
 
+  it('reads only the rated family again, not the list, the sources or the problems', async () => {
+    const { library, ratings } = await setup();
+    const [a, b] = library.families.map((f) => f.id);
+    const untouched = library.families.find((f) => f.id === b);
+    const calls: string[] = [];
+    for (const name of ['listFamilies', 'getFamily', 'listSources', 'listProblems'] as const) {
+      const real = client[name].bind(client) as (...args: unknown[]) => Promise<unknown>;
+      (client as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
+        calls.push(name);
+        return real(...args);
+      };
+    }
+
+    expect(await ratings.rateFamilies([a!], 4)).toBe(true);
+    await flushPromises();
+    expect(calls).toEqual(['getFamily']);
+    expect(library.families.find((f) => f.id === a)?.rating).toBe(4);
+    expect(library.families.find((f) => f.id === b)).toBe(untouched);
+    // The list has the rating now: nothing is held over it any more.
+    expect(library.withHeldRatings(library.families)).toBe(library.families);
+  });
+
   it('shows the rating at the click, through a slow write and a slow read of the list', async () => {
     const { library, list: shown, ratings } = await setup();
     const [a, b] = library.families.map((f) => f.id);

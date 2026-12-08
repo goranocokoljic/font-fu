@@ -1,3 +1,4 @@
+import { onlyUserData } from './libraryEvents';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
@@ -86,7 +87,7 @@ export const useDuplicateSummaryStore = defineStore('duplicateSummary', () => {
       if (source != null) void scanned(event.job, source, event.added);
     }
     if (
-      event.type === 'libraryChanged' ||
+      (event.type === 'libraryChanged' && !onlyUserData(event)) ||
       event.type === 'scanFinished' ||
       (event.type === 'cleanupProgress' && event.finished)
     )

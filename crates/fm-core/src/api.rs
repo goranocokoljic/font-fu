@@ -599,12 +599,39 @@ impl CoreApi {
         if !faces.is_empty() {
             self.send(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added: Vec::new(),
                 removed: Vec::new(),
                 updated: faces.to_vec(),
             });
         }
+    }
+
+    /// Faces of which only what the user says about them changed: a tag, a
+    /// rating, a favorite mark, a note. The event names their families, so
+    /// a listener reads those again and nothing else.
+    fn user_data_changed(&self, faces: &[FaceId]) {
+        if faces.is_empty() {
+            return;
+        }
+        // No family found (a database error, hidden faces): the event says
+        // "faces changed" and the listeners read everything, as before.
+        let mut families: Vec<FamilyId> = self
+            .lock()
+            .families_of(faces)
+            .map(|of| of.into_values().collect())
+            .unwrap_or_default();
+        families.sort();
+        families.dedup();
+        self.send(Event::LibraryChanged {
+            from_watcher: false,
+            source: None,
+            added: Vec::new(),
+            removed: Vec::new(),
+            updated: faces.to_vec(),
+            user_data_of: families,
+        });
     }
 
     /// Scans `sources` on the scan thread, one job each, and returns the
@@ -896,6 +923,7 @@ fn changes(
     updated.sort();
     Some(Event::LibraryChanged {
         from_watcher: false,
+        user_data_of: Vec::new(),
         source: Some(source),
         added,
         removed,
@@ -1070,6 +1098,7 @@ impl LibraryService for CoreApi {
         if !removed.is_empty() {
             self.send(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: Some(source),
                 added: Vec::new(),
                 removed,
@@ -1097,6 +1126,7 @@ impl LibraryService for CoreApi {
             };
             self.send(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: Some(req.source),
                 added,
                 removed,
@@ -1610,6 +1640,7 @@ impl CoreApi {
         if !updated.is_empty() {
             self.send(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added: Vec::new(),
                 removed: Vec::new(),
@@ -1773,13 +1804,13 @@ impl OrganizationService for CoreApi {
             let tags = index.tag_faces(&req)?;
             (tags, index.faces_of(&req.faces, &req.families)?)
         };
-        self.updated(&faces);
+        self.user_data_changed(&faces);
         Ok(tags)
     }
 
     fn untag_faces(&self, req: UntagFacesRequest) -> ApiResult<()> {
         self.lock().untag_faces(&req)?;
-        self.updated(&req.faces);
+        self.user_data_changed(&req.faces);
         Ok(())
     }
 
@@ -1793,7 +1824,7 @@ impl OrganizationService for CoreApi {
 
     fn update_user_meta(&self, req: UserMetaUpdate) -> ApiResult<()> {
         let faces = self.lock().update_user_meta(&req)?;
-        self.updated(&faces);
+        self.user_data_changed(&faces);
         Ok(())
     }
 
@@ -1847,7 +1878,7 @@ impl OrganizationService for CoreApi {
     /// The list shows the family again through `LibraryChanged`.
     fn update_family_notes(&self, req: FamilyNotesUpdate) -> ApiResult<()> {
         let faces = self.lock().update_family_notes(&req)?;
-        self.updated(&faces);
+        self.user_data_changed(&faces);
         Ok(())
     }
 

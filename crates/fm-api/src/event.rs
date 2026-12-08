@@ -5,7 +5,7 @@ use std::sync::mpsc::Receiver;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ApiError, FaceId, JobId, SourceId};
+use crate::{ApiError, FaceId, FamilyId, JobId, SourceId};
 
 /// Something changed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -93,6 +93,12 @@ pub enum Event {
         /// The UI tells the user of the fonts it added.
         #[serde(default)]
         from_watcher: bool,
+        /// Only what the user says about fonts changed (a tag, a rating, a
+        /// favorite mark, a note): the families of `updated`. No file, face
+        /// or source came, went or changed, so a listener reads these
+        /// families again and nothing else. Empty for any other change.
+        #[serde(default)]
+        user_data_of: Vec<FamilyId>,
     },
     /// Faces were activated or deactivated.
     #[serde(rename_all = "camelCase")]

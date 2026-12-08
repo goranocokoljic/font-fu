@@ -150,6 +150,29 @@ impl Index {
         self.sync_source(source, false)
     }
 
+    /// [`Index::sync_sidecars`] for sidecars the folder watcher saw change,
+    /// with no font file changed; whether the merge changed anything a
+    /// reader can see (a face's or a family's metadata, a conflict, a
+    /// sidecar that cannot be read).
+    ///
+    /// Most such changes are the app's own: every rating, tag or note is
+    /// mirrored to its sidecar, and the watcher reports that write a moment
+    /// later. The merge then finds nothing new, and the searchable rows and
+    /// the duplicate reads stay as they are: a fresh read of them all, and
+    /// "every face of the source changed" to the listeners, cost a library
+    /// of 55,000 faces some 20 s after each star.
+    pub fn merge_watched_sidecars(&mut self, source: SourceId) -> FmResult<bool> {
+        let before = self.search_stamp()?;
+        let sync = self.sync_sidecars(source)?;
+        let changed = sync.faces_changed + sync.families_changed + sync.conflicts + sync.failed > 0;
+        if changed {
+            tracing::info!(source = source.0, ?sync, "sidecar metadata synced");
+        } else {
+            self.keep_search_rows(before)?;
+        }
+        Ok(changed)
+    }
+
     /// Writes the sidecar of every family with metadata changed since its
     /// sidecar was last written, merging the file on disk first.
     pub fn write_sidecars(&mut self) -> FmResult<SidecarSync> {

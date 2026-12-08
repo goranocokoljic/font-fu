@@ -1,3 +1,4 @@
+import { onlyUserData } from './libraryEvents';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
@@ -304,6 +305,7 @@ export const useProblemsStore = defineStore('problems', () => {
   }
 
   function onEvent(event: Event): void {
+    if (onlyUserData(event)) return;
     if (
       event.type === 'libraryChanged' ||
       event.type === 'scanFinished' ||

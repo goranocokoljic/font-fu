@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, shallowReactive, shallowRef } from 'vue';
 import { useClient, type FmClient, type Unsubscribe } from '../api/client';
 import type {
+  Family,
   ApiError,
   Event,
   FaceId,
@@ -21,6 +22,9 @@ const PAGE = 500;
  * families cost 20 requests, not 10,000. `order` is the API order the families
  * come in (the detail list's sort column); `null` is the API's default.
  */
+/** More families than this in one user-data change are read as the whole list. */
+const USER_DATA_FAMILIES = 24;
+
 export const useLibraryStore = defineStore('library', () => {
   /**
    * The families as the API listed them last. Stores that read the library again when this
@@ -81,16 +85,26 @@ export const useLibraryStore = defineStore('library', () => {
   /** Faces removed or changed by watcher changes whose list has not landed yet. */
   const watchTouched = new Set<FaceId>();
 
+  /** Reads of the whole family list that have not ended yet. */
+  let listReads = 0;
+  /** Bumped for one family by every read of its user data; an older answer is dropped. */
+  const userDataRound = new Map<FamilyId, number>();
+
   /** Every family, in the order `by` (the API default when `null`). */
   async function listAll(client: FmClient, by: FamilyOrder | null): Promise<FamilySummary[]> {
     const list: FamilySummary[] = [];
-    for (let offset = 0; ; offset += PAGE) {
-      const page = await client.listFamilies({
-        page: { offset, limit: PAGE },
-        ...(by ? { order: by } : {}),
-      });
-      list.push(...page.items);
-      if (!page.items.length || list.length >= page.total) break;
+    listReads++;
+    try {
+      for (let offset = 0; ; offset += PAGE) {
+        const page = await client.listFamilies({
+          page: { offset, limit: PAGE },
+          ...(by ? { order: by } : {}),
+        });
+        list.push(...page.items);
+        if (!page.items.length || list.length >= page.total) break;
+      }
+    } finally {
+      listReads--;
     }
     return list;
   }
@@ -324,7 +338,67 @@ export const useLibraryStore = defineStore('library', () => {
     return { written: () => end(listGeneration), refused: () => end(null) };
   }
 
+  /**
+   * Only what the user says about `ids` changed (a rating, a tag, a note): reads those
+   * families again and puts them in their rows. Nothing else is read: in a library of
+   * 27,000 families the whole list is 54 pages, and every other call waits behind them.
+   *
+   * The whole list is read as before when that is the only safe answer: many families, a
+   * chosen order (a row may move), a list read on its way (it may bring the old row back),
+   * or a family that is asked for or not listed.
+   */
+  async function applyUserData(
+    ids: readonly FamilyId[],
+    updated: readonly FaceId[],
+  ): Promise<void> {
+    const listed = new Set(families.value.map((f) => f.id));
+    if (
+      facesStale ||
+      listReads > 0 ||
+      order.value ||
+      ids.length > USER_DATA_FAMILIES ||
+      ids.some((id) => pending.has(id) || !listed.has(id))
+    )
+      return applyWatcherChange([], updated);
+    const mine = generation;
+    const list = listGeneration;
+    const rounds = new Map<FamilyId, number>();
+    for (const id of ids) {
+      const round = (userDataRound.get(id) ?? 0) + 1;
+      userDataRound.set(id, round);
+      rounds.set(id, round);
+    }
+    const client = useClient();
+    let read: Family[];
+    try {
+      read = await Promise.all(ids.map((id) => client.getFamily(id)));
+    } catch {
+      return applyWatcherChange([], updated);
+    }
+    if (mine !== generation) return;
+    // The list was read again meanwhile, perhaps before the write: read it once more.
+    if (list !== listGeneration || listReads > 0) return applyWatcherChange([], updated);
+    const now = new Map<FamilyId, Family>();
+    for (const family of read)
+      if (userDataRound.get(family.summary.id) === rounds.get(family.summary.id))
+        now.set(family.summary.id, family);
+    if (!now.size) return;
+    families.value = families.value.map((f) => now.get(f.id)?.summary ?? f);
+    const rest = new Map(held.value);
+    for (const [id, family] of now) {
+      if (faces.has(id)) faces.set(id, family.faces);
+      // The list has the rating the click showed: the hold has done its work.
+      const mark = rest.get(id);
+      if (mark && mark.rating === (family.summary.rating ?? null)) rest.delete(id);
+    }
+    if (rest.size !== held.value.size) held.value = rest;
+  }
+
   function onEvent(event: Event): void {
+    if (event.type === 'libraryChanged' && event.userDataOf?.length) {
+      void applyUserData(event.userDataOf, event.updated);
+      return;
+    }
     // Faces that only changed (the watcher's, or a rating, a tag, a note): the list is read
     // again in place, so every row stays where it is. Only new or lost faces start afresh.
     const inPlace =

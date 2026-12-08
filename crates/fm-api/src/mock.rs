@@ -1947,6 +1947,7 @@ impl LibraryService for MockApi {
         st.sources.retain(|s| s.id != source);
         st.emit(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: Some(source),
             added: Vec::new(),
             removed,
@@ -2400,6 +2401,7 @@ impl LibraryService for MockApi {
             st.resolutions.push(resolution.clone());
             st.emit(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added: Vec::new(),
                 removed,
@@ -2627,6 +2629,7 @@ impl LibraryService for MockApi {
         if !back.is_empty() {
             st.emit(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added: back,
                 removed: Vec::new(),
@@ -2794,6 +2797,7 @@ impl LibraryService for MockApi {
         let c = st.sidecar_conflicts.remove(i);
         st.emit(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: None,
             added: Vec::new(),
             removed: Vec::new(),
@@ -4392,6 +4396,7 @@ impl OrganizationService for MockApi {
         }
         st.emit(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: None,
             added: Vec::new(),
             removed: Vec::new(),
@@ -4418,6 +4423,7 @@ impl OrganizationService for MockApi {
         st.tags.retain(|t| used.contains(&t.id));
         st.emit(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: None,
             added: Vec::new(),
             removed: Vec::new(),
@@ -4518,6 +4524,7 @@ impl OrganizationService for MockApi {
         }
         st.emit(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: None,
             added: Vec::new(),
             removed: Vec::new(),
@@ -4751,6 +4758,7 @@ impl OrganizationService for MockApi {
             .collect();
         st.emit(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: None,
             added: Vec::new(),
             removed: Vec::new(),
@@ -4806,6 +4814,7 @@ impl OrganizationService for MockApi {
         }
         st.emit(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: None,
             added: Vec::new(),
             removed: Vec::new(),
