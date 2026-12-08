@@ -59,13 +59,14 @@ describe('library store', () => {
   });
 
   it('pages through more families than one request returns', async () => {
-    client = createMockClient({ extraFaces: 1200 });
+    // Pages of 5,000: the API builds the whole list for every call.
+    client = createMockClient({ extraFaces: 11000 });
     const list = vi.spyOn(client, 'listFamilies');
     setClient(client);
     const store = useLibraryStore();
     await store.load();
-    expect(store.families).toHaveLength(1203);
-    expect(store.families.at(-1)!.id).toBe(EXTRA_ID_BASE + 1199);
+    expect(store.families).toHaveLength(11003);
+    expect(store.families.at(-1)!.id).toBe(EXTRA_ID_BASE + 10999);
     expect(list).toHaveBeenCalledTimes(3);
   });
 

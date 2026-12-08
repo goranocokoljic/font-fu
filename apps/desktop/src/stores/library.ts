@@ -12,8 +12,11 @@ import type {
   FamilySummary,
 } from '../api/types';
 
-/** Families fetched per `listFamilies` call. */
-const PAGE = 500;
+/**
+ * Families fetched per `listFamilies` call. The API builds the whole list for every call, so
+ * a small page costs a library of 27,000 families 54 lists (4 s) where 6 do (0.6 s).
+ */
+const PAGE = 5000;
 
 /**
  * The families of the library, in the API's order, and the faces of the families
@@ -64,6 +67,8 @@ export const useLibraryStore = defineStore('library', () => {
   const error = ref<ApiError | null>(null);
   const order = shallowRef<FamilyOrder | null>(null);
   let unsubscribe: Promise<Unsubscribe> | undefined;
+  /** The read of the list that `load` started and that has not ended yet. */
+  let firstList: Promise<void> | undefined;
   /** Bumped by every refresh; face answers to an older one are dropped. */
   let generation = 0;
   /** Bumped by every family list request; answers to an older one are dropped. */
@@ -418,9 +423,29 @@ export const useLibraryStore = defineStore('library', () => {
    */
   async function load(): Promise<void> {
     if (unsubscribe && loaded.value && !error.value) return;
-    unsubscribe ??= useClient().onEvent(onEvent);
-    await unsubscribe.catch(() => undefined);
-    await refresh();
+    const read = (async () => {
+      unsubscribe ??= useClient().onEvent(onEvent);
+      await unsubscribe.catch(() => undefined);
+      await refresh();
+    })();
+    const ended = read.then(
+      () => undefined,
+      () => undefined,
+    );
+    firstList = ended;
+    void ended.then(() => {
+      if (firstList === ended) firstList = undefined;
+    });
+    await read;
+  }
+
+  /**
+   * Ends when the list that `load` reads has landed or failed; at once when none is on its
+   * way. The API answers one call at a time: what is not needed to show the fonts (the
+   * duplicates, the problems) waits for this, so the fonts are not behind it in the queue.
+   */
+  function listed(): Promise<void> {
+    return firstList ?? Promise.resolve();
   }
 
   /** Stops listening to library changes. */
@@ -444,5 +469,6 @@ export const useLibraryStore = defineStore('library', () => {
     setOrder,
     holdRating,
     withHeldRatings,
+    listed,
   };
 });

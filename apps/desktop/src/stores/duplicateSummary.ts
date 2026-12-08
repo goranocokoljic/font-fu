@@ -11,6 +11,7 @@ import type {
   SourceId,
 } from '../api/types';
 import { useSourcesStore } from './sources';
+import { useLibraryStore } from './library';
 
 /** A folder's own name, as the Sources cards show it. */
 function folderName(path: string): string {
@@ -98,7 +99,10 @@ export const useDuplicateSummaryStore = defineStore('duplicateSummary', () => {
   async function start(): Promise<void> {
     if (!unsubscribe) {
       unsubscribe = useClient().onEvent(onEvent);
-      void refresh();
+      // The counts are 5 s of work on a large library at a cold start: after the fonts.
+      void useLibraryStore()
+        .listed()
+        .then(() => refresh());
     }
     await unsubscribe.catch(() => undefined);
   }
