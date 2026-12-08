@@ -43,10 +43,11 @@ describe('rating families (E60.2)', () => {
   });
 
   it('shows the rating at the click, through a slow write and a slow read of the list', async () => {
-    const { library, ratings } = await setup();
+    const { library, list: shown, ratings } = await setup();
     const [a, b] = library.families.map((f) => f.id);
     const kept = await library.facesOf(b!);
-    const rating = () => library.families.find((f) => f.id === a)?.rating ?? null;
+    const rating = () => shown.families.find((f) => f.id === a)?.rating ?? null;
+    const listedOnce = library.families;
     // The API answers one call at a time: the write waits, and so does the list's read.
     const gate = () => {
       let open = (): void => undefined;
@@ -66,6 +67,8 @@ describe('rating families (E60.2)', () => {
     };
     const rated = ratings.rateFamilies([a!], 5);
     expect(rating()).toBe(5);
+    // The library's own list is untouched: nothing that watches it reads the library again.
+    expect(library.families).toBe(listedOnce);
     write.open();
     expect(await rated).toBe(true);
     expect(rating()).toBe(5);
@@ -83,13 +86,13 @@ describe('rating families (E60.2)', () => {
   });
 
   it('shows the rating the list has again when the write is refused', async () => {
-    const { library, ratings } = await setup();
+    const { library, list: shown, ratings } = await setup();
     const a = library.families[0]!.id;
     client.updateUserMeta = () => Promise.reject({ code: 'io', message: 'no' });
     const rated = ratings.rateFamilies([a], 4);
-    expect(library.families[0]!.rating).toBe(4);
+    expect(shown.families[0]!.rating).toBe(4);
     expect(await rated).toBe(false);
-    expect(library.families[0]!.rating ?? null).toBeNull();
+    expect(shown.families[0]!.rating ?? null).toBeNull();
   });
 
   it('counts a style row as its family, once', async () => {

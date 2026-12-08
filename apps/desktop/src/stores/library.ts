@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, ref, shallowReactive, shallowRef } from 'vue';
+import { ref, shallowReactive, shallowRef } from 'vue';
 import { useClient, type FmClient, type Unsubscribe } from '../api/client';
 import type {
   ApiError,
@@ -22,8 +22,11 @@ const PAGE = 500;
  * come in (the detail list's sort column); `null` is the API's default.
  */
 export const useLibraryStore = defineStore('library', () => {
-  /** The families as the API listed them last. */
-  const listed = shallowRef<FamilySummary[]>([]);
+  /**
+   * The families as the API listed them last. Stores that read the library again when this
+   * list changes (search, the counts) watch it, so a rating held below never touches it.
+   */
+  const families = shallowRef<FamilySummary[]>([]);
   /**
    * Ratings the user set that no read of the list has caught up with yet: the rating to
    * show, and the list read (`listGeneration`) the write was done before; null while the
@@ -43,8 +46,6 @@ export const useLibraryStore = defineStore('library', () => {
       return mine && f.rating !== mine.rating ? { ...f, rating: mine.rating } : f;
     });
   }
-  /** The families, with the ratings the user has just set. */
-  const families = computed(() => withHeldRatings(listed.value));
   /** A list read that started as `round` landed: it holds every write done before it. */
   function settleRatings(round: number): void {
     const rest = new Map(held.value);
@@ -111,7 +112,7 @@ export const useLibraryStore = defineStore('library', () => {
       } while (round !== activationRound && mine === listGeneration);
       if (mine !== listGeneration) return;
       settleRatings(mine);
-      listed.value = list;
+      families.value = list;
       if (facesStale) {
         facesStale = false;
         faces.clear();
@@ -227,7 +228,7 @@ export const useLibraryStore = defineStore('library', () => {
       const before = new Map(families.value.map((f) => [f.id, f]));
       const after = new Map(list.map((f) => [f.id, f]));
       settleRatings(listRound);
-      listed.value = list;
+      families.value = list;
       error.value = null;
       loaded.value = true;
       const known = new Set<FamilyId>([...faces.keys(), ...pending.keys(), ...failed]);
@@ -276,7 +277,7 @@ export const useLibraryStore = defineStore('library', () => {
     for (const id of changed) unsettled.add(id);
     try {
       const list = await listAll(client, by);
-      if (current()) listed.value = list;
+      if (current()) families.value = list;
       if (!live()) return;
       const stale = [...faces]
         .filter(([, fs]) => fs.some((f) => unsettled.has(f.id)))
