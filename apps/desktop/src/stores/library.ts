@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref, shallowReactive, shallowRef } from 'vue';
+import { computed, ref, shallowReactive, shallowRef } from 'vue';
 import { useClient, type FmClient, type Unsubscribe } from '../api/client';
 import type {
   ApiError,
@@ -22,7 +22,35 @@ const PAGE = 500;
  * come in (the detail list's sort column); `null` is the API's default.
  */
 export const useLibraryStore = defineStore('library', () => {
-  const families = shallowRef<FamilySummary[]>([]);
+  /** The families as the API listed them last. */
+  const listed = shallowRef<FamilySummary[]>([]);
+  /**
+   * Ratings the user set that no read of the list has caught up with yet: the rating to
+   * show, and the list read (`listGeneration`) the write was done before; null while the
+   * write is on its way. In a large library a read takes seconds and the API answers one
+   * call at a time, so the star shows the click at once and a read that started before the
+   * write cannot bring the old rating back.
+   */
+  const held = shallowRef<ReadonlyMap<FamilyId, { rating: number | null; before: number | null }>>(
+    new Map(),
+  );
+  /** `list` with the ratings the user set since it was read. */
+  function withHeldRatings(list: FamilySummary[]): FamilySummary[] {
+    const now = held.value;
+    if (!now.size) return list;
+    return list.map((f) => {
+      const mine = now.get(f.id);
+      return mine && f.rating !== mine.rating ? { ...f, rating: mine.rating } : f;
+    });
+  }
+  /** The families, with the ratings the user has just set. */
+  const families = computed(() => withHeldRatings(listed.value));
+  /** A list read that started as `round` landed: it holds every write done before it. */
+  function settleRatings(round: number): void {
+    const rest = new Map(held.value);
+    for (const [id, h] of rest) if (h.before !== null && round > h.before) rest.delete(id);
+    if (rest.size !== held.value.size) held.value = rest;
+  }
   /** Faces by family, filled by `facesOf`. Reading one key tracks only that family. */
   const faces = shallowReactive(new Map<FamilyId, FaceSummary[]>());
   /** Families whose faces could not be fetched; not asked again until a refresh. */
@@ -82,7 +110,8 @@ export const useLibraryStore = defineStore('library', () => {
         list = await listAll(client, order.value);
       } while (round !== activationRound && mine === listGeneration);
       if (mine !== listGeneration) return;
-      families.value = list;
+      settleRatings(mine);
+      listed.value = list;
       if (facesStale) {
         facesStale = false;
         faces.clear();
@@ -197,7 +226,8 @@ export const useLibraryStore = defineStore('library', () => {
       if (listRound !== listGeneration) return refresh();
       const before = new Map(families.value.map((f) => [f.id, f]));
       const after = new Map(list.map((f) => [f.id, f]));
-      families.value = list;
+      settleRatings(listRound);
+      listed.value = list;
       error.value = null;
       loaded.value = true;
       const known = new Set<FamilyId>([...faces.keys(), ...pending.keys(), ...failed]);
@@ -246,7 +276,7 @@ export const useLibraryStore = defineStore('library', () => {
     for (const id of changed) unsettled.add(id);
     try {
       const list = await listAll(client, by);
-      if (current()) families.value = list;
+      if (current()) listed.value = list;
       if (!live()) return;
       const stale = [...faces]
         .filter(([, fs]) => fs.some((f) => unsettled.has(f.id)))
@@ -264,13 +294,33 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   /**
-   * Shows a rating the API took at once, before the library is read again: in a large
-   * library that read takes seconds, and the star must not wait for it.
+   * Shows `stars` on `rated` from now on, before the API has it. The caller says how the
+   * write ended: `written` lets the next read of the list take over, `refused` shows the
+   * ratings the list has. A newer hold on a family wins over an older one's ending.
    */
-  function showRating(rated: readonly FamilyId[], stars: number): void {
-    const ids = new Set(rated);
+  function holdRating(
+    rated: readonly FamilyId[],
+    stars: number,
+  ): { written: () => void; refused: () => void } {
     const rating = stars > 0 ? stars : null;
-    families.value = families.value.map((f) => (ids.has(f.id) ? { ...f, rating } : f));
+    const marks = new Map<FamilyId, { rating: number | null; before: number | null }>();
+    const next = new Map(held.value);
+    for (const id of rated) {
+      const mark = { rating, before: null };
+      marks.set(id, mark);
+      next.set(id, mark);
+    }
+    held.value = next;
+    const end = (before: number | null): void => {
+      const rest = new Map(held.value);
+      for (const [id, mark] of marks) {
+        if (rest.get(id) !== mark) continue;
+        if (before === null) rest.delete(id);
+        else rest.set(id, { rating, before });
+      }
+      held.value = rest;
+    };
+    return { written: () => end(listGeneration), refused: () => end(null) };
   }
 
   function onEvent(event: Event): void {
@@ -317,6 +367,7 @@ export const useLibraryStore = defineStore('library', () => {
     stop,
     refresh,
     setOrder,
-    showRating,
+    holdRating,
+    withHeldRatings,
   };
 });

@@ -43,8 +43,10 @@ export const useFontListStore = defineStore('fontList', () => {
   const pinned = useVirtualStylesStore();
 
   const families = computed<FamilySummary[]>(() => {
-    const hits = search.hits?.map((h) => h.family);
-    if (!hits) return library.families;
+    const found = search.hits?.map((h) => h.family);
+    if (!found) return library.families;
+    // Search results are a list of their own: they show a rating just set as well.
+    const hits = library.withHeldRatings(found);
     const listed = new Set(hits.map((f) => f.id));
     const extra = library.families.filter((f) => !listed.has(f.id) && pinned.byFamily.has(f.id));
     return extra.length ? [...hits, ...extra] : hits;
