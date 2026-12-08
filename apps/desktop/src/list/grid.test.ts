@@ -286,3 +286,16 @@ describe('paragraph mode (E43.1)', () => {
     expect(rowsCardHeight(1, 20, 1.5)).toBe(92);
   });
 });
+
+describe('tracking and the card width', () => {
+  it('widens the cards for tracked text, so there are fewer on a line', () => {
+    expect(wallMinWidth(96, 'word', 0)).toBe(wallMinWidth(96, 'word'));
+    expect(wallMinWidth(96, 'word', 0.2)).toBeGreaterThan(wallMinWidth(96, 'word'));
+    expect(wallColumns(1200, 96, 'word', 0.3)).toBeLessThan(wallColumns(1200, 96, 'word'));
+  });
+
+  it('leaves the cards alone for tighter tracking and for wrapped text', () => {
+    expect(wallMinWidth(96, 'word', -0.05)).toBe(wallMinWidth(96, 'word'));
+    expect(wallMinWidth(40, 'alphabet', 0.3)).toBe(wallMinWidth(40, 'alphabet'));
+  });
+});
