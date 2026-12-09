@@ -36,7 +36,7 @@ async function mountLine(total = 212) {
     attachTo: document.body,
   });
   await flushPromises();
-  return { w: wrapper, store };
+  return { w: wrapper, store, pinia };
 }
 
 afterEach(() => {
@@ -133,8 +133,10 @@ describe('the count line above the wall', () => {
   });
 
   it('marks the Weight key current for a table sorted by the Style column', async () => {
-    const { w } = await mountLine();
-    useViewsStore().sortBy(ALL_FONTS_VIEW, 'weightLine');
+    const { w, pinia } = await mountLine();
+    // This mount's stores by name: a late timer of the test before (its typed search) runs an
+    // action of that test's store, and an action makes its own pinia the active one.
+    useViewsStore(pinia).sortBy(ALL_FONTS_VIEW, 'weightLine');
     await openMenu(w);
     const checked = [...menu()!.querySelectorAll('[role="menuitemradio"][aria-checked="true"]')];
     expect(checked.map((c) => c.textContent!.trim())).toEqual(['Weight', 'Lightest first']);
