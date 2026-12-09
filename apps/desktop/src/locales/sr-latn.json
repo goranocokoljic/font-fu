@@ -3181,7 +3181,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, {after} posle spuštanja",
-    "smartRefused": "Pametna kolekcija se sama puni po svojim pravilima, pa fontovi ne mogu da se spuste na nju."
+    "smartRefused": "Pametna kolekcija se sama puni po svojim pravilima, pa fontovi ne mogu da se spuste na nju.",
+    "addTo": "Dodaj u {name}",
+    "tagAs": "Označi kao {name}",
+    "addToStudio": "Dodaj u Studio",
+    "alreadyIn": "Već u {name}",
+    "alreadyTagged": "Već ima oznaku {name}",
+    "fillsItself": "Sama se puni"
   },
   "letters": {
     "row": "Slova",

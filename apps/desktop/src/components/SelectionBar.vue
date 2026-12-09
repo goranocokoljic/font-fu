@@ -16,7 +16,7 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { t } from '../i18n';
 import { rowActivation } from '../list/activation';
-import { isFontDrag, pickOf, readFontDrop } from '../list/drag';
+import { isFontDrag, pickOf, readFontDrop, staysInside } from '../list/drag';
 import { faceKey, familyKey, type RowKey } from '../list/rows';
 import { useActivationStore } from '../stores/activation';
 import { MAX_PINS, useCompareStore } from '../stores/compare';
@@ -106,6 +106,11 @@ function onFilesClick(): void {
   if (fileDrag.available) useToastStore().show(t('selection.bar.filesHint'));
 }
 
+/** The pointer left Studio, not only for the icon inside it. */
+function onStudioLeave(e: DragEvent): void {
+  if (!staysInside(e)) fontDrag.leave(STUDIO);
+}
+
 function onStudioOver(e: DragEvent): void {
   if (!isFontDrag(e)) return;
   e.preventDefault();
@@ -140,6 +145,7 @@ function onKey(e: KeyboardEvent): void {
       role="toolbar"
       :aria-label="t('selection.bar.label')"
       data-testid="selection-bar"
+      data-drag-tag-above
       @keydown="onKey"
     >
       <span class="name" data-testid="selection-bar-name">{{ name }}</span>
@@ -180,7 +186,7 @@ function onKey(e: KeyboardEvent): void {
         data-testid="bar-studio"
         @click="studio"
         @dragover="onStudioOver"
-        @dragleave="fontDrag.leave(STUDIO)"
+        @dragleave="onStudioLeave"
         @drop="onStudioDrop"
       >
         <UiIcon name="layout" />

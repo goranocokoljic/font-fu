@@ -3181,7 +3181,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, {after} depois de largar",
-    "smartRefused": "Uma coleção inteligente preenche-se a partir das suas regras, por isso não podes largar tipos de letra nela."
+    "smartRefused": "Uma coleção inteligente preenche-se a partir das suas regras, por isso não podes largar tipos de letra nela.",
+    "addTo": "Adicionar a {name}",
+    "tagAs": "Etiquetar como {name}",
+    "addToStudio": "Adicionar ao Estúdio",
+    "alreadyIn": "Já está em {name}",
+    "alreadyTagged": "Já tem a etiqueta {name}",
+    "fillsItself": "Preenche-se sozinha"
   },
   "letters": {
     "row": "Letras",

@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { setClient } from '../api/client';
 import { createMockClient } from '../api/mock';
+import { setLocale } from '../i18n';
 import { useFontDragStore } from '../stores/fontDrag';
+import { useLayoutStore } from '../stores/layout';
 import DragTag from './DragTag.vue';
 import SOURCE from './DragTag.vue?raw';
 
@@ -79,12 +81,91 @@ describe('DragTag (E63.2)', () => {
     drag.start(dragStart(100, 100), ['face:1'], { name: 'Lora', face: 1 });
     await nextTick();
     await nextTick();
-    document.dispatchEvent(new MouseEvent('dragover', { clientX: 200, clientY: 150 }));
+    document.dispatchEvent(new MouseEvent('dragover', { clientX: 400, clientY: 150 }));
     await nextTick();
     const style = tag()!.getAttribute('style') ?? '';
     // jsdom lays nothing out: the tag is 0 × 0, so it stands at the tip + (16, 12).
-    expect(style).toContain('translate3d(216px, 162px, 0)');
+    expect(style).toContain('translate3d(416px, 162px, 0)');
     expect(style).not.toMatch(/\b(left|top|width|height):/);
+  });
+
+  it("over the sidebar it waits outside the edge of the shell's remembered width", async () => {
+    const drag = useFontDragStore();
+    useLayoutStore().setSidebarWidth(300);
+    drag.start(dragStart(100, 100), ['face:1'], { name: 'Lora', face: 1 });
+    await nextTick();
+    await nextTick();
+    await nextTick();
+    expect(tag()!.getAttribute('style')).toContain('translate3d(310px, 100px, 0)');
+    useLayoutStore().setSidebarWidth(260);
+    await nextTick();
+    expect(tag()!.getAttribute('style')).toContain('translate3d(270px, 100px, 0)');
+    // A hidden sidebar holds nothing back.
+    useLayoutStore().sidebarOpen = false;
+    await nextTick();
+    expect(tag()!.getAttribute('style')).toContain('translate3d(116px, 112px, 0)');
+  });
+
+  describe('what it says over a target (E63.3)', () => {
+    const says = () => part('drag-tag-action')?.textContent?.trim() ?? null;
+    const quiet = () => part('drag-tag-action')!.classList.contains('quiet');
+    const COUNTS = {
+      faces: [1],
+      collections: [
+        { collection: 1, before: 31, after: 34 },
+        { collection: 2, before: 9, after: 9 },
+      ],
+      tags: [
+        { tag: 1, before: 1, after: 2 },
+        { tag: 2, before: 4, after: 4 },
+      ],
+    };
+    const over = async (target: Parameters<ReturnType<typeof useFontDragStore>['enter']>[0]) => {
+      useFontDragStore().enter(target, 'Editorial');
+      await nextTick();
+    };
+
+    it('the wordings, quiet where the drop adds nothing', async () => {
+      const drag = useFontDragStore();
+      drag.start(dragStart(), ['face:1'], { name: 'Lora', face: 1 });
+      await nextTick();
+      expect(says()).toBeNull();
+      // Not answered yet: "Add to", even where nothing will be added.
+      await over({ kind: 'collection', id: 2 });
+      expect([says(), quiet()]).toEqual(['Add to Editorial', false]);
+      drag.counts = COUNTS;
+      await nextTick();
+      expect([says(), quiet()]).toEqual(['Already in Editorial', true]);
+      await over({ kind: 'collection', id: 1 });
+      expect([says(), quiet()]).toEqual(['Add to Editorial', false]);
+      await over({ kind: 'tag', id: 1 });
+      expect([says(), quiet()]).toEqual(['Tag as Editorial', false]);
+      await over({ kind: 'tag', id: 2 });
+      expect([says(), quiet()]).toEqual(['Already tagged Editorial', true]);
+      await over({ kind: 'smart', id: 1 });
+      expect([says(), quiet()]).toEqual(['Fills itself', true]);
+      await over({ kind: 'studio' });
+      expect([says(), quiet()]).toEqual(['Add to the Studio', false]);
+      drag.leave({ kind: 'studio' });
+      await nextTick();
+      expect(says()).toBeNull();
+    });
+
+    it('only the name is cut: the words before and after it stay whole', async () => {
+      await setLocale('de');
+      try {
+        useFontDragStore().start(dragStart(), ['face:1'], { name: 'Lora', face: 1 });
+        await over({ kind: 'collection', id: 1 });
+        const el = part('drag-tag-action')!;
+        expect([...el.querySelectorAll('.word')].map((w) => w.textContent)).toEqual([
+          'Zu ',
+          ' hinzufügen',
+        ]);
+        expect(el.querySelector('bdi.target')!.textContent).toBe('Editorial');
+      } finally {
+        await setLocale('en');
+      }
+    });
   });
 
   it('shows no tag outside the window or without a source', async () => {

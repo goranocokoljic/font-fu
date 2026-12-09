@@ -3181,7 +3181,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, {after} dopo il rilascio",
-    "smartRefused": "Una raccolta smart si riempie da sola in base alle sue regole, quindi non puoi trascinarci dei font."
+    "smartRefused": "Una raccolta smart si riempie da sola in base alle sue regole, quindi non puoi trascinarci dei font.",
+    "addTo": "Aggiungi a {name}",
+    "tagAs": "Tagga come {name}",
+    "addToStudio": "Aggiungi allo Studio",
+    "alreadyIn": "Già in {name}",
+    "alreadyTagged": "Già con il tag {name}",
+    "fillsItself": "Si riempie da sola"
   },
   "letters": {
     "row": "Lettere",

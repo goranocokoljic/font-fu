@@ -6,9 +6,15 @@ import { leftWindow, pickOf } from '../list/drag';
 import type { RowKey } from '../list/rows';
 import type { FontPick } from './collections';
 
-/** A place fonts can be dropped on (E44.2). */
+/**
+ * A place the pointer can be over during a font drag (E44.2). A smart collection takes no
+ * fonts (it fills itself); it is named so that the tag can say why (E63.3).
+ */
 export type DropTarget =
-  { kind: 'collection'; id: CollectionId } | { kind: 'tag'; id: TagId } | { kind: 'studio' };
+  | { kind: 'collection'; id: CollectionId }
+  | { kind: 'smart'; id: CollectionId }
+  | { kind: 'tag'; id: TagId }
+  | { kind: 'studio' };
 
 /** A target's face count now and after the drop. */
 export interface DropCount {
@@ -73,6 +79,8 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   const pointer = ref<Point | null>(null);
   const counts = shallowRef<DropCounts | null>(null);
   const target = shallowRef<DropTarget | null>(null);
+  /** The name of the collection or tag the pointer is over: the tag's action part says it. */
+  const targetName = ref('');
   /** The tag's last flight: from where it was dropped into the target's box. */
   const flight = shallowRef<{ from: Point; to: DOMRect; source: DragTagSource } | null>(null);
   let token = 0;
@@ -182,7 +190,7 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   /** The count `target` shows while the drag is over it, once fm-api has answered. */
   function countOf(t: DropTarget): DropCount | null {
     const got = counts.value;
-    if (!got || t.kind === 'studio') return null;
+    if (!got || t.kind === 'studio' || t.kind === 'smart') return null;
     const hit =
       t.kind === 'collection'
         ? got.collections.find((c) => c.collection === t.id)
@@ -190,9 +198,21 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     return hit ? { before: hit.before, after: hit.after } : null;
   }
 
-  /** The pointer is over `t` (a `dragover` there): it shows its ring and count. */
-  function enter(t: DropTarget): void {
-    if (active.value && !sameTarget(target.value, t)) target.value = t;
+  /**
+   * False where a drop of this drag would change nothing: a smart collection, or a target
+   * whose two counts are equal (E63.3). Until fm-api has answered a target takes the drop.
+   */
+  function accepts(t: DropTarget): boolean {
+    if (t.kind === 'smart') return false;
+    const c = active.value ? countOf(t) : null;
+    return !c || c.before !== c.after;
+  }
+
+  /** The pointer is over `t`, called `name` (a `dragover` there): the tag says what it does. */
+  function enter(t: DropTarget, name = ''): void {
+    if (!active.value) return;
+    targetName.value = name;
+    if (!sameTarget(target.value, t)) target.value = t;
   }
 
   /** The pointer left `t`. */
@@ -200,9 +220,9 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     if (sameTarget(target.value, t)) target.value = null;
   }
 
-  /** True when the pointer is over `t` during a drag. */
+  /** True when the pointer is over `t` during a drag and a drop there adds something. */
   function isTarget(t: DropTarget): boolean {
-    return active.value && sameTarget(target.value, t);
+    return active.value && sameTarget(target.value, t) && accepts(t);
   }
 
   /**
@@ -237,12 +257,14 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     pointer,
     counts,
     target,
+    targetName,
     flight,
     count,
     isOrigin,
     start,
     end,
     countOf,
+    accepts,
     enter,
     leave,
     isTarget,

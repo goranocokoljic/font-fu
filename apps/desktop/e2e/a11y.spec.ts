@@ -488,7 +488,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('during a font drag: the tag is hidden and the drop targets speak (E63.2)', async ({
       page,
     }) => {
-      await open(page);
+      await open(page, '/', '?mockLibrary=wall');
       const row = page.getByRole('treeitem').nth(1);
       await expect(row).toBeVisible();
       await inTheme(page);
@@ -501,7 +501,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(tag).toHaveAttribute('aria-hidden', 'true');
       // The dragged row is faded to 35 % on purpose while the drag is on (E44.2, board 22):
       // it is the drag's origin, not content to read. Everything else is scanned.
-      expect(await violations(page, '.origin'), 'a drag in progress').toEqual([]);
+      // So are the sidebar rows that take no fonts, at 45 % (E63.3).
+      const faded = '.origin, .side-dimmed';
+      await expect(page.locator('.side-dimmed').first()).toBeVisible();
+      expect(await violations(page, faded), 'a drag in progress').toEqual([]);
+      // Over a target: the tag's action part, the row's ring and its count.
+      const to = (await page.locator('[data-collection]').first().boundingBox())!;
+      await page.mouse.move(to.x + 60, to.y + to.height / 2, { steps: 6 });
+      await expect(page.getByTestId('drag-tag-action')).toBeVisible();
+      expect(await violations(page, faded), 'a drag over a collection').toEqual([]);
       await page.keyboard.press('Escape');
       await page.mouse.up();
       await expect(tag).toHaveCount(0);
