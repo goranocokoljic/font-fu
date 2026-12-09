@@ -351,6 +351,118 @@ test.describe('the same tag from every view (E63.2)', () => {
   });
 });
 
+test.describe('a drag costs the wall nothing (E63.2)', () => {
+  test('the tag moves by transform, the wall is not touched and frames hold while the pointer moves', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.route('**/fmfont/*', (route) =>
+      route.fulfill({ status: 200, contentType: 'font/ttf', body: fixture }),
+    );
+    await page.goto('/?mockLibrary=wall&mockFaces=940#/');
+    await page
+      .getByRole('group', { name: 'View mode' })
+      .getByRole('button', { name: 'Grid' })
+      .click();
+    const wall = page.getByRole('listbox', { name: 'Font grid' });
+    await expect(cards(wall).first()).toBeVisible();
+    // The wall at rest first (as in wall.spec.ts): nothing animates and every card in the
+    // window has its thumbnail, so what changes from here on is the drag's doing.
+    await expect
+      .poll(
+        () =>
+          wall.evaluate(
+            (el) =>
+              el.getAnimations({ subtree: true }).length +
+              el.querySelectorAll('[data-testid="thumbnail"]:not([data-state="ready"])').length,
+          ),
+        { timeout: 10_000 },
+      )
+      .toBe(0);
+    const a = await centre(cards(wall).nth(0));
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(a.x + 30, a.y + 20, { steps: 4 });
+    await expect(dragTag(page)).toBeVisible();
+    await expect(page.getByTestId('drag-tag-grow')).toHaveCSS('opacity', '1');
+    // From here on, only the pointer moves: watch the wall's DOM and the tag's style, and
+    // stamp every animation frame.
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        fmWallChanges: number;
+        fmTagStyles: string[];
+        fmStamps: number[];
+        fmStop: boolean;
+      };
+      w.fmWallChanges = 0;
+      w.fmTagStyles = [];
+      w.fmStamps = [];
+      w.fmStop = false;
+      const grid = document.querySelector('[role="listbox"][aria-label="Font grid"]')!;
+      new MutationObserver((m) => (w.fmWallChanges += m.length)).observe(grid, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+      const tag = document.querySelector('[data-testid="drag-tag"]')!;
+      new MutationObserver(() => w.fmTagStyles.push(tag.getAttribute('style') ?? '')).observe(tag, {
+        attributes: true,
+        attributeFilter: ['style', 'class'],
+      });
+      const tick = (now: number) => {
+        w.fmStamps.push(now);
+        if (!w.fmStop) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    // A sweep over the wall, away from the sidebar and its targets, for at least a second.
+    const sweepStart = Date.now();
+    for (let i = 0; Date.now() - sweepStart < 1500 || i < 120; i++) {
+      const t = (i % 120) / 119;
+      await page.mouse.move(a.x + 60 + 600 * t, a.y + 40 + 300 * Math.sin(t * Math.PI), {
+        steps: 2,
+      });
+    }
+    const seen = await page.evaluate(() => {
+      const w = window as unknown as {
+        fmWallChanges: number;
+        fmTagStyles: string[];
+        fmStamps: number[];
+        fmStop: boolean;
+      };
+      w.fmStop = true;
+      const gaps = w.fmStamps
+        .slice(1)
+        .map((t, i) => t - w.fmStamps[i]!)
+        .sort((x, y) => x - y);
+      return {
+        wallChanges: w.fmWallChanges,
+        styles: w.fmTagStyles,
+        frames: gaps.length,
+        span: w.fmStamps[w.fmStamps.length - 1]! - w.fmStamps[0]!,
+        fps: 1000 / gaps[Math.floor(gaps.length / 2)]!,
+      };
+    });
+    console.log(
+      `drag over the wall: ${seen.fps.toFixed(1)} fps median over ${seen.frames} frames in ${seen.span.toFixed(0)} ms`,
+    );
+    // Nothing in the wall changed while the pointer moved: no row was rendered or laid out anew.
+    expect(seen.wallChanges).toBe(0);
+    // The tag moved, and only by its transform.
+    expect(seen.styles.length).toBeGreaterThan(10);
+    for (const style of seen.styles) expect(style).toMatch(/^transform: translate3d\([^)]*\);?$/);
+    // The frame budget (the wall's 60 fps): the median frame during the sweep. The macOS CI VM
+    // renders at half rate (see wall.spec.ts); this spec runs on Linux in CI.
+    const budget = process.env.CI && process.platform === 'darwin' ? 28 : 55;
+    expect(seen.frames).toBeGreaterThanOrEqual(30);
+    expect(seen.fps).toBeGreaterThanOrEqual(budget);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+});
+
 test.describe('the keyboard reaches every drop', () => {
   test('the selection bar adds to a collection and tags with the keys alone', async ({ page }) => {
     const wall = await openWall(page);
