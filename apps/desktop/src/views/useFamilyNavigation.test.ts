@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { LIVE_TEXT_WAIT_MS, liveTextSettled } from './useFamilyNavigation';
+import { familyKey } from '../list/rows';
+import { LIVE_TEXT_WAIT_MS, liveTextSettled, shareOnArrival } from './useFamilyNavigation';
 
 /** A Grid card's live text (CardLiveText) with the specimen line in it. */
 function card(state: 'loading' | 'ready'): { live: HTMLElement; line: HTMLElement } {
@@ -49,5 +50,33 @@ describe("Back waits for a card's live text", () => {
     const took = performance.now() - started;
     expect(took).toBeGreaterThanOrEqual(LIVE_TEXT_WAIT_MS - 20);
     expect(took).toBeLessThan(LIVE_TEXT_WAIT_MS * 4);
+  });
+
+  it('names the text of the card as the moving specimen only once it is drawn as it stays', async () => {
+    const family = 7;
+    const row = document.createElement('div');
+    row.dataset.key = familyKey(family);
+    row.tabIndex = 0;
+    // On screen: jsdom lays nothing out.
+    row.getBoundingClientRect = () => ({ top: 10, bottom: 200 }) as DOMRect;
+    const live = document.createElement('div');
+    live.className = 'live';
+    live.dataset.testid = 'card-live-text';
+    live.dataset.state = 'loading';
+    const line = document.createElement('span');
+    line.className = 'line';
+    live.append(line);
+    row.append(live);
+    document.body.append(row);
+    const name = () => line.style.getPropertyValue('view-transition-name');
+
+    const arrived = shareOnArrival(family);
+    await new Promise((done) => setTimeout(done, 40));
+    // Still in the fallback font: the hero's text is not sent to this drawing.
+    expect(name()).toBe('');
+    live.dataset.state = 'ready';
+    await arrived;
+    expect(name()).not.toBe('');
+    expect(document.activeElement).toBe(row);
   });
 });

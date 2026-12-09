@@ -90,6 +90,18 @@ function share(el: HTMLElement | null): void {
   el?.style.setProperty('view-transition-name', SHARED_SPECIMEN);
 }
 
+/**
+ * Back in the library: names the specimen of `family` as the one the hero's text moves to,
+ * once a card's live text is drawn as it stays, and gives the list the keyboard again.
+ */
+export async function shareOnArrival(family: FamilyId): Promise<void> {
+  const specimen = specimenOf(family);
+  await liveTextSettled(specimen);
+  share(specimen);
+  // The list takes the keyboard again, as it had it before the page opened.
+  specimen?.closest<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+}
+
 let latest = 0;
 /** Where the arrow presses in flight are going; null when none is. */
 let stepTarget: FamilyId | null = null;
@@ -208,12 +220,7 @@ export function useFamilyNavigation() {
       if (language) search.setFilters(withLanguage(search.filters, language));
       arrive?.();
       await nextTick();
-      if (family === null) return;
-      const specimen = specimenOf(family);
-      await liveTextSettled(specimen);
-      share(specimen);
-      // The list takes the keyboard again, as it had it before the page opened.
-      specimen?.closest<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+      if (family !== null) await shareOnArrival(family);
     });
     if (prefersReducedMotion()) fadeIn(routeView());
   }
