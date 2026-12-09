@@ -732,3 +732,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E62.7 #810] dev-docs/harness/parking-lot.md:288 — the E31.2 note about the hard-coded UXP manifest version is stale; E62.7 removed the version from the source manifest and the build stamps it.
 - [E62.7 #810] scripts/plugins/pack.mjs:85 — `appVersion` and scripts/release/dev-build.mjs:32 `manifestVersion` both read the Cargo workspace version with different validation (only `manifestVersion` requires plain x.y.z).
 - [E62.7 #810] apps/desktop/src/components — no shared dialog/focus-trap component: LicensesDialog, UpdateDialog, CatalogUpdateDialog, CompareSheet and SmartRuleEditor each implement the Tab/Esc/focus trap.
+
+## 2026-12-09
+
+- [E63.2 #827] apps/desktop/src/components/PreviewStrip.vue:48 — the "family plus style" name for a row is written inline in several places (fontSwitch.ts, WallCountLine.vue, FontWaterfall.vue); PreviewStrip uses `row.face.style` and ignores a pinned style's name.
+- [E63.2 #827] apps/desktop/src/components/FontPreviewRow.vue:160 — the preview font stack `"${faceFamily(id)}", var(--fm-preview-fallback, system-ui), sans-serif` is repeated in 7 components (8 with DragTag.vue) with no shared helper.

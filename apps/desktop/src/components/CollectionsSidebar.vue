@@ -14,7 +14,7 @@ import UiPopover from './ui/UiPopover.vue';
 // buttons show on the open collection and under keyboard focus. "New smart" and a
 // smart collection's "Edit rules" open the rule editor (E14.1).
 // While fonts are dragged (E44.2), the row under the pointer shows the accent ring and its
-// count now and after the drop ("31 → 34"); the drop flies the ghost into it and the count
+// count now and after the drop ("31 → 34"); the drop flies the drag tag into it and the count
 // crossfades to the new one. A smart collection is no drop target and says why.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { COLLECTION_COLORS, collectionColorVar } from '../api/collectionColors';

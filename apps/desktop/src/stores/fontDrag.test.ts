@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setClient, type FmClient } from '../api/client';
 import { createMockClient } from '../api/mock';
-import { ghostCopy, sameTarget, useFontDragStore } from './fontDrag';
+import { sameTarget, useFontDragStore, type DragTagSource } from './fontDrag';
 
 let client: FmClient;
 
@@ -13,16 +13,9 @@ function dragStart(x = 40, y = 50) {
   return { e, setDragImage };
 }
 
-function card(): HTMLElement {
-  const el = document.createElement('div');
-  el.id = 'fm-row-1';
-  el.setAttribute('role', 'option');
-  el.setAttribute('tabindex', '0');
-  el.innerHTML =
-    '<span id="inner" tabindex="-1">Hamburg</span><span data-ghost="hide">6 styles</span>';
-  el.getBoundingClientRect = () => ({ left: 10, top: 20, width: 300, height: 200 }) as DOMRect;
-  document.body.append(el);
-  return el;
+/** What the tag shows for the row the drag started on. */
+function card(): DragTagSource {
+  return { name: 'Fraunces Italic', face: 1 };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -49,9 +42,8 @@ describe('a font drag', () => {
     expect(drag.count).toBe(2);
     expect(setDragImage).toHaveBeenCalledTimes(1);
     expect((setDragImage.mock.calls[0]![0] as HTMLImageElement).width).toBe(1);
-    // The pointer took the card 30 px in from its left, 30 px down from its top.
-    expect(drag.source?.grab).toEqual({ x: 30, y: 30 });
-    expect(drag.source?.width).toBe(300);
+    // The tag is given the row's name and face; nothing of the element is copied.
+    expect(drag.source).toEqual({ name: 'Fraunces Italic', face: 1 });
     document.dispatchEvent(new MouseEvent('dragover', { clientX: 200, clientY: 120 }));
     expect(drag.pointer).toEqual({ x: 200, y: 120 });
     // `drag` on the source moves it too; one at (0, 0) carries no position.
@@ -59,16 +51,6 @@ describe('a font drag', () => {
     expect(drag.pointer).toEqual({ x: 260, y: 140 });
     document.dispatchEvent(new MouseEvent('drag', { clientX: 0, clientY: 0 }));
     expect(drag.pointer).toEqual({ x: 260, y: 140 });
-  });
-
-  it('copies the card for the ghost without ids, roles or tab stops', () => {
-    const copy = ghostCopy(card());
-    expect(copy.id).toBe('');
-    expect(copy.querySelector('[id]')).toBeNull();
-    expect(copy.querySelector('[tabindex]')).toBeNull();
-    expect(copy.hasAttribute('role')).toBe(false);
-    expect(copy.getAttribute('aria-hidden')).toBe('true');
-    expect(copy.textContent).toBe('Hamburg');
   });
 
   it('asks fm-api for every target count and shows a target its own', async () => {
@@ -113,7 +95,7 @@ describe('a font drag', () => {
     expect(drag.counts).toBeNull();
   });
 
-  it('lands a drop: the ghost flies to the target and the drag ends', () => {
+  it('lands a drop: the tag flies to the target and the drag ends', () => {
     const drag = useFontDragStore();
     drag.start(dragStart().e, ['face:1'], card());
     const row = document.createElement('li');
@@ -124,6 +106,7 @@ describe('a font drag', () => {
     expect(drag.isOrigin('face:1')).toBe(false);
     expect(drag.flight?.from).toEqual({ x: 60, y: 310 });
     expect(drag.flight?.to.top).toBe(300);
+    expect(drag.flight?.source).toEqual({ name: 'Fraunces Italic', face: 1 });
     drag.landed();
     expect(drag.flight).toBeNull();
   });
@@ -165,13 +148,22 @@ describe('a font drag', () => {
     expect(drag.active).toBe(false);
   });
 
+  it('a drag with no tag source shows no tag and lands without a flight', () => {
+    const drag = useFontDragStore();
+    drag.start(dragStart().e, ['face:1'], null);
+    expect(drag.active).toBe(true);
+    expect(drag.source).toBeNull();
+    expect(drag.land(document.body, { clientX: 5, clientY: 5 } as DragEvent)).toBe(true);
+    expect(drag.flight).toBeNull();
+  });
+
   it('a drop of a drag that started elsewhere lands without a flight', () => {
     const drag = useFontDragStore();
     expect(drag.land(document.body, { clientX: 0, clientY: 0 } as DragEvent)).toBe(true);
     expect(drag.flight).toBeNull();
   });
 
-  it('hides the ghost while the pointer is outside the window', () => {
+  it('hides the tag while the pointer is outside the window', () => {
     const drag = useFontDragStore();
     drag.start(dragStart().e, ['face:1'], card());
     const out = new MouseEvent('dragleave', { clientX: -1, clientY: 10 });

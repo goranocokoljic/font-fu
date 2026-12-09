@@ -1,0 +1,378 @@
+<script setup lang="ts">
+// The drag tag (E63.2, board 22 "The tag" and "Where it sits", motion table "Drag to a
+// collection"): what follows the pointer during a font drag is a small tag, never a copy of
+// the card or row. 'Aa' in the dragged font at 19 px, drawn by the webview in the face
+// itself as the row draws it, then the family's (or style's) name at 12 px. More than one
+// dragged row stacks one or two edges behind it, puts the count on its corner and
+// "+ N more" after the name. It stands beside the pointer (`list/dragTag.ts`), moves by
+// `transform` only and grows out of the pointer's tip over `--fm-motion-fast` (85 % to
+// 100 %, fading in), level. Under reduced motion it is simply there and the drop is a cut.
+// Outside the window the webview shows no tag. The tag is decoration (`aria-hidden`): the
+// drop targets speak.
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { formatNumber, t } from '../i18n';
+import { tagPlace, type TagPlace } from '../list/dragTag';
+import { useReducedMotion } from '../motion';
+import { faceFamily, useFaceLoader } from '../preview/faceLoader';
+import type { FaceId } from '../api/types';
+import { useFontDragStore } from '../stores/fontDrag';
+
+/** The sample: two letters of the font, the same in every language (board 22), not a string. */
+const SAMPLE = 'Aa';
+
+const drag = useFontDragStore();
+const reduced = useReducedMotion();
+const loader = useFaceLoader();
+
+const box = ref<HTMLElement | null>(null);
+const flightEl = ref<HTMLElement | null>(null);
+/** False for the first frame, so the pick up grows from 85 %. */
+const grown = ref(false);
+/** The flight has started (its end state is applied). */
+const flying = ref(false);
+/** The tag's size, read when it appears and when its font arrives; never per pointer move. */
+const size = shallowRef<{ width: number; height: number } | null>(null);
+/** True in a right-to-left interface: the tag's sides are mirrored. */
+const rtl = ref(false);
+/** Where the tag stood last: the flight starts there. */
+let last: TagPlace | null = null;
+
+const shown = computed(() => drag.active && drag.source !== null && drag.pointer !== null);
+const more = computed(() => drag.count - 1);
+/** The edges behind the tag: one for two rows, two for more. */
+const edges = computed(() => Math.min(Math.max(drag.count - 1, 0), 2));
+
+function sampleFont(face: FaceId | null): Record<string, string> {
+  // Until the face is loaded the UI font draws 'Aa'; the name is the same either way.
+  return face === null
+    ? {}
+    : { fontFamily: `"${faceFamily(face)}", var(--fm-preview-fallback, system-ui), sans-serif` };
+}
+
+/** The face the tag holds loaded while it is shown (the row may scroll out of the pool). */
+let held: FaceId | null = null;
+function hold(face: FaceId | null): void {
+  if (held === face) return;
+  if (held !== null) loader.release(held);
+  held = face;
+  if (face !== null) void loader.acquire(face).catch(() => undefined);
+}
+
+let observer: ResizeObserver | null = null;
+function measure(): void {
+  const el = box.value;
+  if (el) size.value = { width: el.offsetWidth, height: el.offsetHeight };
+}
+
+watch(
+  () => [shown.value, drag.source] as const,
+  async ([on, source]) => {
+    grown.value = false;
+    observer?.disconnect();
+    observer = null;
+    if (!on || !source) {
+      size.value = null;
+      return;
+    }
+    hold(source.face);
+    rtl.value = getComputedStyle(document.documentElement).direction === 'rtl';
+    await nextTick();
+    measure();
+    if (box.value && typeof ResizeObserver === 'function') {
+      observer = new ResizeObserver(measure);
+      observer.observe(box.value);
+    }
+    // The 85 % start must be the computed style before the end state is set, or both land
+    // in one style pass and nothing grows (as the ghost's lift did, E46.4).
+    const grow = box.value?.firstElementChild;
+    if (grow) void getComputedStyle(grow).transform;
+    requestAnimationFrame(() => requestAnimationFrame(() => (grown.value = true)));
+  },
+);
+
+/** Where the tag stands now; null until its size is known (it is hidden until then). */
+const place = computed<TagPlace | null>(() => {
+  const p = drag.pointer;
+  const s = size.value;
+  if (!p || !s) return null;
+  return tagPlace(p.x, p.y, s.width, s.height, window.innerWidth, window.innerHeight, rtl.value);
+});
+
+const boxStyle = computed(() => {
+  const at = place.value;
+  if (!at) return { visibility: 'hidden' as const };
+  last = at;
+  return { transform: `translate3d(${at.x}px, ${at.y}px, 0)` };
+});
+
+/** The tag grows out of the pointer's tip: the tip, relative to the tag, is its origin. */
+const growStyle = computed(() => {
+  const at = place.value;
+  const p = drag.pointer;
+  if (!at || !p) return {};
+  return { transformOrigin: `${p.x - at.x}px ${p.y - at.y}px` };
+});
+
+/** The flight's start and end, both as a transform of the tag box. */
+const flightStyle = computed(() => {
+  const f = drag.flight;
+  const s = flightSize.value;
+  if (!f || !s) return {};
+  const start = flightFrom.value ?? { x: f.from.x, y: f.from.y };
+  // The tag's centre ends on the target's centre, at a tenth of its size.
+  const end = {
+    x: f.to.left + f.to.width / 2 - s.width / 2,
+    y: f.to.top + f.to.height / 2 - s.height / 2,
+  };
+  const at = flying.value ? end : start;
+  return { transform: `translate3d(${at.x}px, ${at.y}px, 0)` };
+});
+const flightSize = shallowRef<{ width: number; height: number } | null>(null);
+const flightFrom = shallowRef<{ x: number; y: number } | null>(null);
+/** What the flying tag shows: the dragged tag as it was at the drop. */
+const flightMore = ref(0);
+const flightEdges = ref(0);
+
+let landTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => drag.flight,
+  async (f) => {
+    flying.value = false;
+    clearTimeout(landTimer);
+    if (!f) {
+      hold(drag.active ? (drag.source?.face ?? null) : null);
+      return;
+    }
+    if (reduced.value) {
+      drag.landed();
+      return;
+    }
+    flightSize.value = size.value ?? { width: 0, height: 0 };
+    flightFrom.value = last ? { x: last.x, y: last.y } : null;
+    await nextTick();
+    // The start state is the computed style before the end state is set (as for the grow).
+    if (flightEl.value) void getComputedStyle(flightEl.value).transform;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (drag.flight !== f) return;
+        flying.value = true;
+        // The move token is 200 ms; land even when no `transitionend` comes. Counted from
+        // the start of the flight: two slow frames must not land it before it flies.
+        landTimer = setTimeout(() => drag.landed(), 400);
+      }),
+    );
+  },
+);
+
+// The count and edges of the drag the flight belongs to: the drag has ended when it flies.
+watch(
+  () => drag.count,
+  (n) => {
+    if (n === 0) return;
+    flightMore.value = n - 1;
+    flightEdges.value = Math.min(n - 1, 2);
+  },
+);
+
+watch(shown, (on) => {
+  if (!on && !drag.flight) hold(null);
+});
+
+function onFlightEnd(e: TransitionEvent): void {
+  if (e.target === e.currentTarget && e.propertyName === 'transform' && flying.value) drag.landed();
+}
+onBeforeUnmount(() => {
+  clearTimeout(landTimer);
+  observer?.disconnect();
+  hold(null);
+});
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      v-if="shown && drag.source"
+      ref="box"
+      class="drag-tag"
+      data-testid="drag-tag"
+      :data-count="drag.count"
+      :data-side="place?.left ? 'start' : 'end'"
+      aria-hidden="true"
+      :style="boxStyle"
+    >
+      <div
+        class="grow"
+        :class="{ grown, still: reduced, stacked: edges > 0, 'stacked-2': edges > 1 }"
+        data-testid="drag-tag-grow"
+        :style="growStyle"
+      >
+        <span v-if="edges > 1" class="edge edge-2" data-testid="drag-tag-edge" />
+        <span v-if="edges > 0" class="edge edge-1" data-testid="drag-tag-edge" />
+        <span class="face">
+          <span
+            class="sample fm-true-size"
+            data-testid="drag-tag-sample"
+            :style="sampleFont(drag.source.face)"
+            >{{ SAMPLE }}</span
+          >
+          <bdi class="name" data-testid="drag-tag-name">{{ drag.source.name }}</bdi>
+          <span v-if="more > 0" class="more" data-testid="drag-tag-more">{{
+            t('drag.more', { count: more })
+          }}</span>
+        </span>
+        <span v-if="drag.count > 1" class="badge" data-testid="drag-tag-count">{{
+          formatNumber(drag.count)
+        }}</span>
+      </div>
+    </div>
+    <div
+      v-if="drag.flight"
+      ref="flightEl"
+      class="drag-tag flight"
+      data-testid="drag-tag-flight"
+      aria-hidden="true"
+      :style="flightStyle"
+      @transitionend="onFlightEnd"
+    >
+      <div
+        class="grow grown"
+        :class="{ gone: flying, stacked: flightEdges > 0, 'stacked-2': flightEdges > 1 }"
+      >
+        <span v-if="flightEdges > 1" class="edge edge-2" />
+        <span v-if="flightEdges > 0" class="edge edge-1" />
+        <span class="face">
+          <span class="sample fm-true-size" :style="sampleFont(drag.flight.source.face)">{{
+            SAMPLE
+          }}</span>
+          <bdi class="name">{{ drag.flight.source.name }}</bdi>
+          <span v-if="flightMore > 0" class="more">{{
+            t('drag.more', { count: flightMore })
+          }}</span>
+        </span>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+/* Placed with translate() from the pointer's clientX, a physical window coordinate: its
+   origin is the window's left edge in every direction (see styles/logical.test.ts). */
+.drag-tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  max-width: 260px;
+  pointer-events: none;
+  will-change: transform;
+}
+.flight {
+  transition: transform var(--fm-motion-move) var(--fm-ease);
+}
+.grow {
+  position: relative;
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    transform var(--fm-motion-fast) var(--fm-ease),
+    opacity var(--fm-motion-fast) var(--fm-ease);
+}
+.grow.grown {
+  opacity: 1;
+  transform: none;
+}
+/* Reduced motion: the tag is simply there. */
+.grow.still {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.flight .grow {
+  transition:
+    transform var(--fm-motion-move) var(--fm-ease),
+    opacity var(--fm-motion-move) var(--fm-ease);
+}
+.grow.gone {
+  opacity: 0;
+  transform: scale(0.1);
+}
+/* The stack's edges stand 3 px down and to the inline end per edge, inside the tag's box,
+   so the tag with its stack is still at most 260 px wide. */
+.grow.stacked {
+  padding-block-end: 3px;
+  padding-inline-end: 3px;
+}
+.grow.stacked-2 {
+  padding-block-end: 6px;
+  padding-inline-end: 6px;
+}
+.face,
+.edge {
+  border: 1px solid var(--fm-border);
+  border-radius: var(--fm-radius-md);
+  background-color: var(--fm-bg);
+  box-shadow: var(--fm-shadow-1);
+}
+.edge {
+  position: absolute;
+  inset-block: 0 0;
+  inset-inline: 0 0;
+}
+.edge-1 {
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+}
+.grow.stacked-2 .edge-1 {
+  inset-block-end: 3px;
+  inset-inline-end: 3px;
+}
+.edge-2 {
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+}
+/* The front of the tag carries the raised shadow; the edges behind it the quiet one. */
+.face {
+  box-shadow: var(--fm-shadow-2);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-2);
+  box-sizing: border-box;
+  height: 32px;
+  padding-inline: var(--fm-space-3);
+  overflow: hidden;
+  color: var(--fm-fg);
+  white-space: nowrap;
+}
+.sample {
+  flex: none;
+  font-size: 19px;
+  line-height: 1;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fm-text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.more {
+  flex: none;
+  color: var(--fm-muted);
+  font-size: var(--fm-text-sm);
+}
+.badge {
+  position: absolute;
+  top: calc(var(--fm-space-2) * -1);
+  inset-inline-end: calc(var(--fm-space-2) * -1);
+  min-width: 20px;
+  padding: 1px var(--fm-space-1);
+  box-sizing: border-box;
+  border-radius: 999px;
+  background-color: var(--fm-accent);
+  color: var(--fm-on-accent);
+  font-size: var(--fm-text-xs);
+  font-weight: 600;
+  text-align: center;
+}
+</style>

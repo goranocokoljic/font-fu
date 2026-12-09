@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 import { useClient } from '../api/client';
-import type { CollectionId, DropCounts, TagId } from '../api/types';
+import type { CollectionId, DropCounts, FaceId, TagId } from '../api/types';
 import { leftWindow, pickOf } from '../list/drag';
 import type { RowKey } from '../list/rows';
 import type { FontPick } from './collections';
@@ -22,18 +22,15 @@ export interface Point {
   y: number;
 }
 
-/** What the ghost shows: a copy of the card or row the drag started on, and how many go. */
-export interface GhostSource {
-  /** A copy of the dragged element (ids and focus removed); the ghost shows it. */
-  el: HTMLElement;
-  /** Its size on the page, so the copy keeps its layout. */
-  width: number;
-  height: number;
-  /** Where the pointer took it, from its top-left corner. */
-  grab: Point;
+/** What the tag beside the pointer shows (E63.2, board 22): the row the drag started on. */
+export interface DragTagSource {
+  /** The family's name, or the family and style for a style row. */
+  name: string;
+  /** The face whose 'Aa' the tag draws; null when the family's faces are not loaded yet. */
+  face: FaceId | null;
 }
 
-/** A 1×1 transparent picture: the webview draws no drag image of its own, the ghost is ours. */
+/** A 1×1 transparent picture: the webview draws no drag image of its own, the tag is ours. */
 let blank: HTMLImageElement | null = null;
 function blankImage(): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
@@ -53,36 +50,17 @@ export function sameTarget(a: DropTarget | null, b: DropTarget | null): boolean 
 }
 
 /**
- * A copy of `el` for the ghost: no ids (they would repeat the list's), not focusable, hidden
- * from assistive technology (the ghost is decoration; the drop targets speak). Parts marked
- * `data-ghost="hide"` (a card's style count, its twisty) are left out: the ghost names the
- * family and, for more than one, how many more go.
- */
-export function ghostCopy(el: HTMLElement): HTMLElement {
-  const copy = el.cloneNode(true) as HTMLElement;
-  for (const part of copy.querySelectorAll('[data-ghost="hide"]')) part.remove();
-  for (const node of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
-    node.removeAttribute('id');
-    node.removeAttribute('tabindex');
-    node.removeAttribute('aria-selected');
-    node.removeAttribute('role');
-  }
-  copy.setAttribute('aria-hidden', 'true');
-  copy.setAttribute('draggable', 'false');
-  return copy;
-}
-
-/**
  * Dragging fonts onto collections, tags and the Studio (E44.2, board `4-drag.png`).
  *
  * The drag stays an HTML drag (`application/x-fm-fonts`, ADR 0017), so the drop targets read
  * its payload as before; this store adds what the drag looks like inside the window. The
- * webview's own drag image is a blank, and the ghost (`DragGhost.vue`) is a copy of the card
- * at 0.9 scale, tilted −3°, that follows the pointer from the document's `dragover`. The
- * dragged rows fade to 35 % (`isOrigin`). While the drag is on, `dropCounts` tells every
- * collection's and tag's count now and after the drop, so a target the pointer enters shows
- * "31 → 34". A drop flies the ghost into the target; Esc (the OS's own cancel, or the key
- * when the webview passes it on) ends the drag and nothing is dropped.
+ * webview's own drag image is a blank, and a small tag (`DragTag.vue`, E63.2, board 22) with
+ * 'Aa' in the dragged font and its name follows beside the pointer from the document's
+ * `dragover`; nothing of the card or row is copied. The dragged rows fade to 35 %
+ * (`isOrigin`). While the drag is on, `dropCounts` tells every collection's and tag's count
+ * now and after the drop, so a target the pointer enters shows "31 → 34". A drop flies the
+ * tag into the target; Esc (the OS's own cancel, or the key when the webview passes it on)
+ * ends the drag and nothing is dropped.
  */
 export const useFontDragStore = defineStore('fontDrag', () => {
   const active = ref(false);
@@ -90,18 +68,18 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   const keys = shallowRef<ReadonlySet<RowKey>>(new Set());
   /** The dragged fonts as the drop targets get them. */
   const pick = shallowRef<FontPick>({ faces: [], families: [] });
-  const source = shallowRef<GhostSource | null>(null);
+  const source = shallowRef<DragTagSource | null>(null);
   /** Where the pointer is; null until the first move and while it is outside the window. */
   const pointer = ref<Point | null>(null);
   const counts = shallowRef<DropCounts | null>(null);
   const target = shallowRef<DropTarget | null>(null);
-  /** The ghost's last flight: from where it was dropped into the target's box. */
-  const flight = shallowRef<{ from: Point; to: DOMRect; source: GhostSource } | null>(null);
+  /** The tag's last flight: from where it was dropped into the target's box. */
+  const flight = shallowRef<{ from: Point; to: DOMRect; source: DragTagSource } | null>(null);
   let token = 0;
   /** Esc ended this drag: its drop, when the pointer is let go, drops nothing. */
   let cancelled = false;
 
-  /** How many rows go: the ghost's badge shows it when it is more than one. */
+  /** How many rows go: the tag's corner shows it when it is more than one. */
   const count = computed(() => keys.value.size);
 
   /** True while the drag is on and `key` is one of the dragged rows. */
@@ -165,10 +143,11 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   }
 
   /**
-   * A font drag of `dragged` starts on `e`, from the element `from` (the card or row). Sets
-   * the blank drag image and asks fm-api what a drop would do to each target.
+   * A font drag of `dragged` starts on `e`; `tag` names the family or style it started on
+   * and the face its 'Aa' is drawn in. Sets the blank drag image and asks fm-api what a
+   * drop would do to each target.
    */
-  function start(e: DragEvent, dragged: RowKey[], from: HTMLElement | null): void {
+  function start(e: DragEvent, dragged: RowKey[], tag: DragTagSource | null): void {
     end();
     cancelled = false;
     const image = blankImage();
@@ -177,15 +156,7 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     keys.value = new Set(dragged);
     pick.value = pickOf(dragged);
     pointer.value = { x: e.clientX, y: e.clientY };
-    if (from) {
-      const box = from.getBoundingClientRect();
-      source.value = {
-        el: ghostCopy(from),
-        width: box.width,
-        height: box.height,
-        grab: { x: e.clientX - box.left, y: e.clientY - box.top },
-      };
-    }
+    source.value = tag;
     listen(true);
     const mine = ++token;
     useClient()
@@ -235,7 +206,7 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   }
 
   /**
-   * A drop on the element `el` of a target: the ghost flies into its box and the drag ends.
+   * A drop on the element `el` of a target: the tag flies into its box and the drag ends.
    * Returns false when Esc cancelled the drag: the caller drops nothing then. A drop of a drag
    * that did not start in this window lands without a flight.
    */
@@ -253,7 +224,7 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     return true;
   }
 
-  /** The ghost has landed. */
+  /** The tag has landed. */
   function landed(): void {
     flight.value = null;
   }

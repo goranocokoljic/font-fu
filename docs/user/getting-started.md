@@ -227,9 +227,9 @@ your team, read [Shared libraries](shared-libraries.md).
 
 ## Drag fonts onto a collection, a tag or the Studio
 
-Select fonts, then drag one of them. A small copy of the card follows the
-pointer. It shows how many fonts you drag. The fonts you drag stay in the list,
-faded. Drop them on:
+Select fonts, then drag one of them. A small tag follows beside the pointer. It
+shows "Aa" in the font and the font's name. When you drag more than one font, it
+also shows how many. The fonts you drag stay in the list, faded. Drop them on:
 
 - a collection in the sidebar. The collection shows its count now and after
   the drop, for example **31 → 34**.

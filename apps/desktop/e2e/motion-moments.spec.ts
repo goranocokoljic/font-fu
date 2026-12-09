@@ -69,7 +69,7 @@ async function centre(el: Locator) {
 
 /**
  * Drags the wall's first card onto Editorial and drops it there. With `lift`, the drop waits
- * until the recorder has seen the ghost lift (reduced motion has no lift to wait for).
+ * until the recorder has seen the tag grow (reduced motion has no growth to wait for).
  */
 async function dragToEditorial(page: Page, wall: Locator, lift = true): Promise<void> {
   const card = wall.getByRole('option').first();
@@ -83,31 +83,31 @@ async function dragToEditorial(page: Page, wall: Locator, lift = true): Promise<
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(a.x + 20, a.y + 20, { steps: 4 });
-  await expect(page.getByTestId('drag-ghost')).toBeVisible();
-  // The ghost lifts two frames after it shows. Wait for the lift before the drop: on a slow
-  // runner the drop can come first, the ghost goes before it lifts, and there is no lift to
-  // record (the lift is what the drag test measures).
-  await expect(page.locator('[data-testid="drag-ghost-lift"].lifted')).toBeVisible();
+  await expect(page.getByTestId('drag-tag')).toBeVisible();
+  // The tag grows two frames after it shows. Wait for the growth before the drop: on a slow
+  // runner the drop can come first, the tag goes before it grows, and there is nothing to
+  // record (the growth is what the drag test measures).
+  if (lift) await expect(page.locator('[data-testid="drag-tag-grow"].grown')).toBeVisible();
   // The class is not the move: the engine reports a transition on the next frame, and a busy
-  // runner can go through the whole drop without one, so the ghost goes before the lift is
-  // seen. Drop when the recorder has it (it never comes when the ghost does not lift).
+  // runner can go through the whole drop without one, so the tag goes before the growth is
+  // seen. Drop when the recorder has it (it never comes when the tag does not grow).
   if (lift)
     await expect
       .poll(() =>
         page.evaluate(() =>
           ((window as unknown as { fmMoved?: Moved[] }).fmMoved ?? [])
-            .filter((m) => m.testid === 'drag-ghost-lift')
+            .filter((m) => m.testid === 'drag-tag-grow')
             .map((m) => m.property)
             .sort(),
         ),
       )
-      .toEqual(expect.arrayContaining(['box-shadow', 'transform']));
+      .toEqual(expect.arrayContaining(['opacity', 'transform']));
   const b = await centre(editorial);
   await page.mouse.move(b.x, b.y, { steps: 6 });
   await page.mouse.move(b.x + 1, b.y, { steps: 2 });
   await expect(count).toHaveText(/→/);
   await page.mouse.up();
-  await expect(page.getByTestId('drag-ghost-flight')).toHaveCount(0);
+  await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
   await expect(count).not.toHaveText(/→|^31$/);
   await page.waitForTimeout(200);
 }
@@ -149,20 +149,24 @@ async function activateFirst(page: Page) {
 }
 
 test.describe('drag, activation, Quick Look and the Studio (E46.4)', () => {
-  test('drag: the ghost lifts in 120 ms, flies in in 200 ms, the count crossfades in 120 ms', async ({
+  test('drag: the tag grows in 120 ms, flies in in 200 ms, the count crossfades in 120 ms', async ({
     page,
   }) => {
     const wall = await openWall(page);
     await record(page);
     await dragToEditorial(page, wall);
     const seen = await recorded(page);
-    for (const property of ['transform', 'box-shadow'])
-      expect(movesOf(seen, 'drag-ghost-lift', property)[0]).toMatchObject({
+    // The pick up: transform (85 % → 100 %, level) and opacity, nothing else.
+    expect(
+      [...new Set(seen.filter((m) => m.testid === 'drag-tag-grow').map((m) => m.property))].sort(),
+    ).toEqual(['opacity', 'transform']);
+    for (const property of ['transform', 'opacity'])
+      expect(movesOf(seen, 'drag-tag-grow', property)[0]).toMatchObject({
         duration: 120,
         easing: EASE,
       });
     expect(
-      movesOf(seen, 'drag-ghost-flight', 'transform').find((m) => m.classes.includes('flight')),
+      movesOf(seen, 'drag-tag-flight', 'transform').find((m) => m.classes.includes('flight')),
     ).toMatchObject({ duration: 200, easing: EASE });
     // The count: the old number fades out over the new one, both at once, in 120 ms.
     const count = seen.filter((m) => m.property === 'opacity' && m.classes.includes('side-count'));
@@ -416,12 +420,12 @@ test.describe('reduced motion (E46.4, MOTION.md)', () => {
     ]);
   });
 
-  test('the drag ghost follows without the tilt and the drop is a cut', async ({ page }) => {
+  test('the drag tag is simply there and the drop is a cut', async ({ page }) => {
     const wall = await openWall(page);
     await record(page);
     await dragToEditorial(page, wall, false);
     const seen = await recorded(page);
-    expect(seen.filter((m) => m.testid.startsWith('drag-ghost'))).toEqual([]);
+    expect(seen.filter((m) => m.testid.startsWith('drag-tag'))).toEqual([]);
     expect(seen.filter((m) => m.classes.includes('side-count'))).toEqual([]);
   });
 });

@@ -777,7 +777,6 @@ function onToggle(row: ListRow): void {
             <span
               v-if="item.row.kind === 'family' && !item.row.single"
               class="twisty fm-directional"
-              data-ghost="hide"
               :class="{ open: item.row.expanded, beside: !!item.face }"
               aria-hidden="true"
               @click.stop="onToggle(item.row)"
@@ -793,15 +792,10 @@ function onToggle(row: ListRow): void {
                 />
                 <bdi class="name" data-family-name>{{ item.name }}</bdi>
               </span>
-              <span
-                v-if="item.face?.isVariable"
-                class="detail"
-                data-testid="card-variable"
-                data-ghost="hide"
-              >
+              <span v-if="item.face?.isVariable" class="detail" data-testid="card-variable">
                 <span class="count">{{ t('list.variable') }}</span>
               </span>
-              <span v-else-if="item.row.kind === 'family'" class="detail" data-ghost="hide">
+              <span v-else-if="item.row.kind === 'family'" class="detail">
                 <span class="count">{{ styleCount(item.row.family.styleCount) }}</span>
                 <span
                   v-if="item.row.family.weightRange"
@@ -818,7 +812,6 @@ function onToggle(row: ListRow): void {
                 v-if="item.row.kind === 'family' && dupes.of(item.row.family.id)"
                 class="copies"
                 data-testid="card-copies"
-                data-ghost="hide"
                 aria-hidden="true"
                 :title="t('duplicatesModule.mark.title', { name: item.row.family.name })"
                 @click.stop="openCopies(item.row.family.id)"
@@ -1186,7 +1179,7 @@ function onToggle(row: ListRow): void {
   color: var(--fm-warning);
   font-size: var(--fm-text-xs);
 }
-/* A dragged row stays in place, faded, while its ghost travels (E44.2). */
+/* A dragged row stays in place, faded, while the drag tag travels (E44.2, E63.2). */
 .slot.origin {
   opacity: 0.35;
 }
