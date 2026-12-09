@@ -552,6 +552,129 @@ impl Index {
         Ok(())
     }
 
+    /// Keeps the searchable rows over a write of this connection that
+    /// changed only the favorite mark or the rating of `faces`
+    /// ([`Index::update_user_meta`]): those rows take the new values where
+    /// they are, and no other row is read again. In a library of 55,000
+    /// faces the fresh read is 2 s under the index lock, for one star.
+    /// `before` is [`Index::search_stamp`] taken just before the write;
+    /// `None` leaves a value as it is, a rating of 0 clears it.
+    ///
+    /// As with [`Index::keep_search_rows`], the rows stay only when they
+    /// were current at `before` and no other process committed since. The
+    /// duplicate groups and set files stay too (no file changed); the
+    /// keeper each policy picks does not, as a policy may look at both.
+    pub(super) fn keep_rows_over_user_meta(
+        &self,
+        before: SearchStamp,
+        faces: &[FaceId],
+        favorite: Option<bool>,
+        rating: Option<u8>,
+    ) -> FmResult<()> {
+        let after = self.search_stamp()?;
+        self.keep_file_reads(before, after);
+        let mut cache = self.search_cache.borrow_mut();
+        if cache.stamp != Some(before) || after.0 != before.0 {
+            return Ok(());
+        }
+        let cache = &mut *cache;
+        for FaceId(face) in faces {
+            // The rows are in face-id order; a hidden face has no row.
+            let Ok(at) = cache.rows.binary_search_by_key(face, |r| r.id) else {
+                continue;
+            };
+            let row = &mut cache.rows[at];
+            if let Some(favorite) = favorite {
+                row.facts.favorite = favorite;
+            }
+            if let Some(rating) = rating {
+                row.facts.rating = (rating > 0).then_some(rating);
+            }
+            row.slots = cache.slots.intern_face(&row.text, &row.facts);
+        }
+        cache.stamp = Some(after);
+        Ok(())
+    }
+
+    /// Keeps the searchable rows over a write of this connection that
+    /// changed only which tags `faces` carry ([`Index::tag_faces`],
+    /// [`Index::untag_faces`] when no tag was deleted): those rows read
+    /// their tags again, and no other row is read. The rules of
+    /// [`Index::keep_rows_over_user_meta`] apply.
+    pub(super) fn keep_rows_over_tags(
+        &self,
+        before: SearchStamp,
+        faces: &[FaceId],
+    ) -> FmResult<()> {
+        let after = self.search_stamp()?;
+        self.keep_file_reads(before, after);
+        let mut cache = self.search_cache.borrow_mut();
+        if cache.stamp != Some(before) || after.0 != before.0 {
+            return Ok(());
+        }
+        let cache = &mut *cache;
+        cache.tag_names = self.tag_names()?;
+        let mut text = self
+            .conn
+            .prepare_cached("SELECT tags FROM face_fts WHERE rowid = ?1")
+            .map_err(|e| db_error(&e))?;
+        let mut ids = self
+            .conn
+            .prepare_cached("SELECT tag_id FROM face_tag WHERE face_id = ?1 ORDER BY tag_id")
+            .map_err(|e| db_error(&e))?;
+        for FaceId(face) in faces {
+            // The rows are in face-id order; a hidden face has no row.
+            let Ok(at) = cache.rows.binary_search_by_key(face, |r| r.id) else {
+                continue;
+            };
+            let names: Option<String> = rusqlite::OptionalExtension::optional(
+                text.query_row([face], |row| row.get::<_, Option<String>>(0)),
+            )
+            .map_err(|e| db_error(&e))?
+            .flatten();
+            let tags: Vec<TagId> = ids
+                .query_map([face], |row| row.get(0).map(TagId))
+                .and_then(Iterator::collect)
+                .map_err(|e| db_error(&e))?;
+            let row = &mut cache.rows[at];
+            row.text.set_field(crate::search::TAGS, names.as_deref());
+            row.facts.tags = tags;
+            row.slots = cache.slots.intern_face(&row.text, &row.facts);
+        }
+        cache.stamp = Some(after);
+        Ok(())
+    }
+
+    /// Keeps the searchable rows over a write of this connection that
+    /// changed only the notes of the family with grouping key `key`
+    /// ([`Index::update_family_notes`]): the rows hold no notes, and the
+    /// notes kept beside them take the new value.
+    pub(super) fn keep_rows_over_family_notes(
+        &self,
+        before: SearchStamp,
+        key: &str,
+    ) -> FmResult<()> {
+        let after = self.search_stamp()?;
+        self.keep_file_reads(before, after);
+        let mut cache = self.search_cache.borrow_mut();
+        if cache.stamp != Some(before) || after.0 != before.0 {
+            return Ok(());
+        }
+        match self.family_notes_of_key(key)? {
+            Some(notes) => cache.family_notes.insert(key.to_owned(), notes),
+            None => cache.family_notes.remove(key),
+        };
+        cache.stamp = Some(after);
+        Ok(())
+    }
+
+    /// Where the searchable rows are in memory: the same place after a
+    /// write that kept them, another after a fresh read.
+    #[cfg(test)]
+    pub(super) fn search_rows_place(&self) -> usize {
+        self.search_cache.borrow().rows.as_ptr() as usize
+    }
+
     /// Forgets the searchable rows and the duplicate reads, whatever their
     /// stamp says: the end of a write that kept them over its batches
     /// ([`Index::apply_rescan_shared`]).

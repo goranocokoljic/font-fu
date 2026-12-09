@@ -60,6 +60,7 @@ import {
   specimenRenderPx,
   specimenScale,
   specimenText,
+  trackingWidthFactor,
   WALL,
   WALL_PRESETS,
   wallCardHeight,
@@ -201,7 +202,9 @@ const factor = useInterfaceFactor();
 const specimenInCardPx = computed(() => specimenPx.value / factor.value);
 
 const columns = computed(() =>
-  rows.value ? rowsColumns(width.value) : wallColumns(width.value, layoutPx.value, preset.value),
+  rows.value
+    ? rowsColumns(width.value)
+    : wallColumns(width.value, layoutPx.value, preset.value, props.preview.trackingEm),
 );
 const cardWidth = computed(() => wallCardWidth(width.value, columns.value));
 /** The text of the reading rows, for the lines they give it. */
@@ -379,15 +382,16 @@ watch(sizePx, (px) => {
 });
 onBeforeUnmount(() => clearTimeout(textTimer));
 
-/** The room of the specimen's text, at the size it was chosen for. */
-const textWidth = computed(
-  () =>
-    specimenBox(
-      wallCardWidth(width.value, wallColumns(width.value, textPx.value, preset.value)),
-      textPx.value,
-      preset.value,
-    ).width,
-);
+/**
+ * The room of the specimen's text, at the size it was chosen for. Tracked text has a wider
+ * card and needs all of it, so the room is counted as untracked characters.
+ */
+const textWidth = computed(() => {
+  const tracking = props.preview.trackingEm;
+  const columns = wallColumns(width.value, textPx.value, preset.value, tracking);
+  const room = specimenBox(wallCardWidth(width.value, columns), textPx.value, preset.value).width;
+  return wrapped.value ? room : room / trackingWidthFactor(tracking);
+});
 /** The line height and the lines of a wrapped specimen. */
 const wrapLineHeight = computed(() =>
   rows.value

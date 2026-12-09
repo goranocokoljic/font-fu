@@ -229,15 +229,40 @@ export function wallSpecimenPx(sizePx: number, preset: WallPreset = 'word'): num
   return scale === null ? PARAGRAPH_PX : wallSize(sizePx) * scale;
 }
 
-/** The narrowest card at `sizePx` in `preset`. */
-export function wallMinWidth(sizePx: number, preset: WallPreset = 'word'): number {
+/** The advance a card's width plans for per character, in em (as `specimenText` does). */
+const PLANNED_ADVANCE_EM = 0.55;
+
+/**
+ * How much wider one line of text is with `trackingEm` of letter spacing: the cards grow by
+ * it, as they grow with the size, so tracked text keeps its size and is not shrunk to fit.
+ * Tighter tracking leaves the cards as they are.
+ */
+export const trackingWidthFactor = (trackingEm: number) =>
+  1 + Math.max(0, trackingEm) / PLANNED_ADVANCE_EM;
+
+/** The narrowest card at `sizePx` in `preset`, for text tracked by `trackingEm`. */
+export function wallMinWidth(
+  sizePx: number,
+  preset: WallPreset = 'word',
+  trackingEm: number = 0,
+): number {
   const p = WALL_PRESETS[preset];
-  return Math.max(p.minWidth, Math.round(wallSpecimenPx(sizePx, preset) * p.widthPerPx));
+  // Wrapped text takes its tracking in more lines, not in a wider card.
+  const tracked = p.wrapped ? 1 : trackingWidthFactor(trackingEm);
+  return Math.max(p.minWidth, Math.round(wallSpecimenPx(sizePx, preset) * p.widthPerPx * tracked));
 }
 
 /** Cards per line in a viewport `width` px wide at `sizePx`; at least one. */
-export function wallColumns(width: number, sizePx: number, preset: WallPreset = 'word'): number {
-  return gridColumns(width - 2 * WALL.inset + WALL.gap, wallMinWidth(sizePx, preset) + WALL.gap);
+export function wallColumns(
+  width: number,
+  sizePx: number,
+  preset: WallPreset = 'word',
+  trackingEm: number = 0,
+): number {
+  return gridColumns(
+    width - 2 * WALL.inset + WALL.gap,
+    wallMinWidth(sizePx, preset, trackingEm) + WALL.gap,
+  );
 }
 
 /** A card's width when `columns` cards share a viewport `width` px wide. */

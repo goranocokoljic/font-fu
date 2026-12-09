@@ -332,6 +332,7 @@ impl DuplicateResolver {
         }
         (self.emit)(Event::LibraryChanged {
             from_watcher: false,
+            user_data_of: Vec::new(),
             source: None,
             added: Vec::new(),
             removed: std::mem::take(removed),
@@ -658,6 +659,7 @@ impl DuplicateResolver {
         if !added.is_empty() {
             (self.emit)(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added,
                 removed: Vec::new(),
@@ -737,6 +739,7 @@ impl DuplicateResolver {
             if !added.is_empty() {
                 (self.emit)(Event::LibraryChanged {
                     from_watcher: false,
+                    user_data_of: Vec::new(),
                     source: None,
                     added,
                     removed: Vec::new(),

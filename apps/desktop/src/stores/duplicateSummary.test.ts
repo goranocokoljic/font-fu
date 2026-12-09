@@ -4,6 +4,7 @@ import { setClient, type FmClient } from '../api/client';
 import { createMockClient, mockDuplicateCopies } from '../api/mock';
 import type { Event } from '../api/types';
 import { useDuplicateSummaryStore } from './duplicateSummary';
+import { useLibraryStore } from './library';
 import { useSourcesStore } from './sources';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }));
@@ -87,5 +88,26 @@ describe('the duplicate summary store (E56.15)', () => {
     send({ type: 'libraryChanged', source: null, added: [], removed: [], updated: [] });
     await flush();
     expect(spy.mock.calls.length).toBe(before + 1);
+  });
+
+  it('reads the counts after the list of fonts a view has announced, not ahead of it', async () => {
+    const calls: string[] = [];
+    const [list, summary] = [
+      client.listFamilies.bind(client),
+      client.duplicateSummary.bind(client),
+    ];
+    client.listFamilies = (req) => (calls.push('listFamilies'), list(req));
+    client.duplicateSummary = (req) => (calls.push('duplicateSummary'), summary(req));
+    const library = useLibraryStore();
+    library.expectLoad();
+    void useDuplicateSummaryStore().start();
+    await flush();
+    await flush();
+    expect(calls).toEqual([]);
+    await library.load();
+    await flush();
+    await flush();
+    expect(calls[0]).toBe('listFamilies');
+    expect(calls).toContain('duplicateSummary');
   });
 });

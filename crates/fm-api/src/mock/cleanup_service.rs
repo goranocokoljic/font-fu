@@ -248,6 +248,7 @@ impl MockApi {
         if !removed.is_empty() {
             st.emit(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added: Vec::new(),
                 removed,
@@ -354,6 +355,7 @@ impl MockApi {
         if !added.is_empty() {
             st.emit(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added,
                 removed: Vec::new(),

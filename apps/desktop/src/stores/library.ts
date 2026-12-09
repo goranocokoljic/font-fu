@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, shallowReactive, shallowRef } from 'vue';
 import { useClient, type FmClient, type Unsubscribe } from '../api/client';
 import type {
+  Family,
   ApiError,
   Event,
   FaceId,
@@ -11,8 +12,11 @@ import type {
   FamilySummary,
 } from '../api/types';
 
-/** Families fetched per `listFamilies` call. */
-const PAGE = 500;
+/**
+ * Families fetched per `listFamilies` call. The API builds the whole list for every call, so
+ * a small page costs a library of 27,000 families 54 lists (4 s) where 6 do (0.6 s).
+ */
+const PAGE = 5000;
 
 /**
  * The families of the library, in the API's order, and the faces of the families
@@ -21,8 +25,40 @@ const PAGE = 500;
  * families cost 20 requests, not 10,000. `order` is the API order the families
  * come in (the detail list's sort column); `null` is the API's default.
  */
+/** More families than this in one user-data change are read as the whole list. */
+const USER_DATA_FAMILIES = 24;
+
 export const useLibraryStore = defineStore('library', () => {
+  /**
+   * The families as the API listed them last. Stores that read the library again when this
+   * list changes (search, the counts) watch it, so a rating held below never touches it.
+   */
   const families = shallowRef<FamilySummary[]>([]);
+  /**
+   * Ratings the user set that no read of the list has caught up with yet: the rating to
+   * show, and the list read (`listGeneration`) the write was done before; null while the
+   * write is on its way. In a large library a read takes seconds and the API answers one
+   * call at a time, so the star shows the click at once and a read that started before the
+   * write cannot bring the old rating back.
+   */
+  const held = shallowRef<ReadonlyMap<FamilyId, { rating: number | null; before: number | null }>>(
+    new Map(),
+  );
+  /** `list` with the ratings the user set since it was read. */
+  function withHeldRatings(list: FamilySummary[]): FamilySummary[] {
+    const now = held.value;
+    if (!now.size) return list;
+    return list.map((f) => {
+      const mine = now.get(f.id);
+      return mine && f.rating !== mine.rating ? { ...f, rating: mine.rating } : f;
+    });
+  }
+  /** A list read that started as `round` landed: it holds every write done before it. */
+  function settleRatings(round: number): void {
+    const rest = new Map(held.value);
+    for (const [id, h] of rest) if (h.before !== null && round > h.before) rest.delete(id);
+    if (rest.size !== held.value.size) held.value = rest;
+  }
   /** Faces by family, filled by `facesOf`. Reading one key tracks only that family. */
   const faces = shallowReactive(new Map<FamilyId, FaceSummary[]>());
   /** Families whose faces could not be fetched; not asked again until a refresh. */
@@ -31,6 +67,10 @@ export const useLibraryStore = defineStore('library', () => {
   const error = ref<ApiError | null>(null);
   const order = shallowRef<FamilyOrder | null>(null);
   let unsubscribe: Promise<Unsubscribe> | undefined;
+  /** The read of the list that `load` started and that has not ended yet. */
+  let firstList: Promise<void> | undefined;
+  /** A view said it loads the list as it mounts (`expectLoad`): ends when that read has. */
+  let expected: { promise: Promise<void>; done: () => void } | undefined;
   /** Bumped by every refresh; face answers to an older one are dropped. */
   let generation = 0;
   /** Bumped by every family list request; answers to an older one are dropped. */
@@ -52,16 +92,26 @@ export const useLibraryStore = defineStore('library', () => {
   /** Faces removed or changed by watcher changes whose list has not landed yet. */
   const watchTouched = new Set<FaceId>();
 
+  /** Reads of the whole family list that have not ended yet. */
+  let listReads = 0;
+  /** Bumped for one family by every read of its user data; an older answer is dropped. */
+  const userDataRound = new Map<FamilyId, number>();
+
   /** Every family, in the order `by` (the API default when `null`). */
   async function listAll(client: FmClient, by: FamilyOrder | null): Promise<FamilySummary[]> {
     const list: FamilySummary[] = [];
-    for (let offset = 0; ; offset += PAGE) {
-      const page = await client.listFamilies({
-        page: { offset, limit: PAGE },
-        ...(by ? { order: by } : {}),
-      });
-      list.push(...page.items);
-      if (!page.items.length || list.length >= page.total) break;
+    listReads++;
+    try {
+      for (let offset = 0; ; offset += PAGE) {
+        const page = await client.listFamilies({
+          page: { offset, limit: PAGE },
+          ...(by ? { order: by } : {}),
+        });
+        list.push(...page.items);
+        if (!page.items.length || list.length >= page.total) break;
+      }
+    } finally {
+      listReads--;
     }
     return list;
   }
@@ -82,6 +132,7 @@ export const useLibraryStore = defineStore('library', () => {
         list = await listAll(client, order.value);
       } while (round !== activationRound && mine === listGeneration);
       if (mine !== listGeneration) return;
+      settleRatings(mine);
       families.value = list;
       if (facesStale) {
         facesStale = false;
@@ -197,6 +248,7 @@ export const useLibraryStore = defineStore('library', () => {
       if (listRound !== listGeneration) return refresh();
       const before = new Map(families.value.map((f) => [f.id, f]));
       const after = new Map(list.map((f) => [f.id, f]));
+      settleRatings(listRound);
       families.value = list;
       error.value = null;
       loaded.value = true;
@@ -263,8 +315,103 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
+  /**
+   * Shows `stars` on `rated` from now on, before the API has it. The caller says how the
+   * write ended: `written` lets the next read of the list take over, `refused` shows the
+   * ratings the list has. A newer hold on a family wins over an older one's ending.
+   */
+  function holdRating(
+    rated: readonly FamilyId[],
+    stars: number,
+  ): { written: () => void; refused: () => void } {
+    const rating = stars > 0 ? stars : null;
+    const marks = new Map<FamilyId, { rating: number | null; before: number | null }>();
+    const next = new Map(held.value);
+    for (const id of rated) {
+      const mark = { rating, before: null };
+      marks.set(id, mark);
+      next.set(id, mark);
+    }
+    held.value = next;
+    const end = (before: number | null): void => {
+      const rest = new Map(held.value);
+      for (const [id, mark] of marks) {
+        if (rest.get(id) !== mark) continue;
+        if (before === null) rest.delete(id);
+        else rest.set(id, { rating, before });
+      }
+      held.value = rest;
+    };
+    return { written: () => end(listGeneration), refused: () => end(null) };
+  }
+
+  /**
+   * Only what the user says about `ids` changed (a rating, a tag, a note): reads those
+   * families again and puts them in their rows. Nothing else is read: in a library of
+   * 27,000 families the whole list is 54 pages, and every other call waits behind them.
+   *
+   * The whole list is read as before when that is the only safe answer: many families, a
+   * chosen order (a row may move), a list read on its way (it may bring the old row back),
+   * or a family that is asked for or not listed.
+   */
+  async function applyUserData(
+    ids: readonly FamilyId[],
+    updated: readonly FaceId[],
+  ): Promise<void> {
+    const listed = new Set(families.value.map((f) => f.id));
+    if (
+      facesStale ||
+      listReads > 0 ||
+      order.value ||
+      ids.length > USER_DATA_FAMILIES ||
+      ids.some((id) => pending.has(id) || !listed.has(id))
+    )
+      return applyWatcherChange([], updated);
+    const mine = generation;
+    const list = listGeneration;
+    const rounds = new Map<FamilyId, number>();
+    for (const id of ids) {
+      const round = (userDataRound.get(id) ?? 0) + 1;
+      userDataRound.set(id, round);
+      rounds.set(id, round);
+    }
+    const client = useClient();
+    let read: Family[];
+    try {
+      read = await Promise.all(ids.map((id) => client.getFamily(id)));
+    } catch {
+      return applyWatcherChange([], updated);
+    }
+    if (mine !== generation) return;
+    // The list was read again meanwhile, perhaps before the write: read it once more.
+    if (list !== listGeneration || listReads > 0) return applyWatcherChange([], updated);
+    const now = new Map<FamilyId, Family>();
+    for (const family of read)
+      if (userDataRound.get(family.summary.id) === rounds.get(family.summary.id))
+        now.set(family.summary.id, family);
+    if (!now.size) return;
+    families.value = families.value.map((f) => now.get(f.id)?.summary ?? f);
+    const rest = new Map(held.value);
+    for (const [id, family] of now) {
+      if (faces.has(id)) faces.set(id, family.faces);
+      // The list has the rating the click showed: the hold has done its work.
+      const mark = rest.get(id);
+      if (mark && mark.rating === (family.summary.rating ?? null)) rest.delete(id);
+    }
+    if (rest.size !== held.value.size) held.value = rest;
+  }
+
   function onEvent(event: Event): void {
-    if (event.type === 'libraryChanged' && event.fromWatcher)
+    if (event.type === 'libraryChanged' && event.userDataOf?.length) {
+      void applyUserData(event.userDataOf, event.updated);
+      return;
+    }
+    // Faces that only changed (the watcher's, or a rating, a tag, a note): the list is read
+    // again in place, so every row stays where it is. Only new or lost faces start afresh.
+    const inPlace =
+      event.type === 'libraryChanged' &&
+      (event.fromWatcher || (!event.added.length && !event.removed.length));
+    if (event.type === 'libraryChanged' && inPlace)
       void applyWatcherChange(event.removed, event.updated);
     else if (event.type === 'libraryChanged' || event.type === 'scanFinished') void refresh();
     else if (event.type === 'activationChanged')
@@ -277,14 +424,55 @@ export const useLibraryStore = defineStore('library', () => {
    * kept it current, and a refresh would forget the faces and with them a selected style.
    */
   async function load(): Promise<void> {
-    if (unsubscribe && loaded.value && !error.value) return;
-    unsubscribe ??= useClient().onEvent(onEvent);
-    await unsubscribe.catch(() => undefined);
-    await refresh();
+    if (unsubscribe && loaded.value && !error.value) {
+      loadCame();
+      return;
+    }
+    const read = (async () => {
+      unsubscribe ??= useClient().onEvent(onEvent);
+      await unsubscribe.catch(() => undefined);
+      await refresh();
+    })();
+    const ended = read.then(
+      () => undefined,
+      () => undefined,
+    );
+    firstList = ended;
+    void ended.then(() => {
+      if (firstList === ended) firstList = undefined;
+      loadCame();
+    });
+    await read;
+  }
+
+  function loadCame(): void {
+    expected?.done();
+    expected = undefined;
+  }
+
+  /**
+   * A view says in its setup that it calls `load` when it mounts. Its children mount before
+   * it, and what they ask `listed` for must wait for that read too, not go ahead of it.
+   */
+  function expectLoad(): void {
+    if (firstList || expected || (unsubscribe && loaded.value && !error.value)) return;
+    let done = (): void => undefined;
+    const promise = new Promise<void>((resolve) => (done = resolve));
+    expected = { promise, done };
+  }
+
+  /**
+   * Ends when the list that `load` reads has landed or failed; at once when none is on its
+   * way. The API answers one call at a time: what is not needed to show the fonts (the
+   * duplicates, the problems) waits for this, so the fonts are not behind it in the queue.
+   */
+  function listed(): Promise<void> {
+    return firstList ?? expected?.promise ?? Promise.resolve();
   }
 
   /** Stops listening to library changes. */
   async function stop(): Promise<void> {
+    loadCame();
     const pending = unsubscribe;
     unsubscribe = undefined;
     (await pending?.catch(() => undefined))?.();
@@ -302,5 +490,9 @@ export const useLibraryStore = defineStore('library', () => {
     stop,
     refresh,
     setOrder,
+    holdRating,
+    withHeldRatings,
+    listed,
+    expectLoad,
   };
 });

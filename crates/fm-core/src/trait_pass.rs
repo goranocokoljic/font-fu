@@ -83,7 +83,7 @@ pub(crate) fn run_at(
     progress: &mut dyn FnMut(u32, u32),
 ) -> FmResult<PassReport> {
     let lock = || index.lock().unwrap_or_else(PoisonError::into_inner);
-    let total = lock().trait_pass_remaining(versions)?;
+    let total = Index::trait_pass_remaining_beside(index, versions)?;
     let mut report = PassReport {
         measured: 0,
         total,

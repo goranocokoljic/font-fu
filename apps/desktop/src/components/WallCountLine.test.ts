@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { createPinia, setActivePinia } from 'pinia';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setClient } from '../api/client';
 import { createMockClient } from '../api/mock';
@@ -13,12 +13,18 @@ import { useFontListStore } from '../stores/fontList';
 import WallCountLine from './WallCountLine.vue';
 
 let wrapper: VueWrapper | undefined;
+/**
+ * The pinia of the test's mount. Every store is asked for by it: a typed search of an earlier
+ * test fires its debounce later, an action makes its own pinia the active one, and a store
+ * asked for without a pinia would then be that earlier test's.
+ */
+let pinia: Pinia;
 
 /** The line over a library whose search finds `total` families and knows Serbian (Latin). */
 async function mountLine(total = 212) {
   // The view setups are saved: start every test from the defaults.
   localStorage.clear();
-  const pinia = createPinia();
+  pinia = createPinia();
   setActivePinia(pinia);
   const client = createMockClient();
   const search = client.search.bind(client);
@@ -27,8 +33,8 @@ async function mountLine(total = 212) {
     { code: 'sr-Latn', name: 'Serbian (Latin)', script: 'Latn', pangram: null, sampleGlyphs: null },
   ];
   setClient(client);
-  await useLibraryStore().load();
-  const store = useSearchStore();
+  await useLibraryStore(pinia).load();
+  const store = useSearchStore(pinia);
   await store.loadLanguages();
   wrapper = mount(WallCountLine, {
     props: { view: ALL_FONTS_VIEW },
@@ -61,7 +67,7 @@ describe('the count line above the wall', () => {
 
   it('with several selected, reads "N selected" and how to select (E44.1)', async () => {
     const { w } = await mountLine();
-    const list = useFontListStore();
+    const list = useFontListStore(pinia);
     list.click(list.rows[0]!.key);
     await flushPromises();
     // One selected: the family count stays, and the row's name and state.
@@ -87,10 +93,10 @@ describe('the count line above the wall', () => {
     store.query = 'sample';
     await flushPromises();
     expect(value()).toBe('Best match');
-    useViewsStore().setSort(ALL_FONTS_VIEW, 'added', true);
+    useViewsStore(pinia).setSort(ALL_FONTS_VIEW, 'added', true);
     await flushPromises();
     expect(value()).toBe('Date added, Newest first');
-    useViewsStore().setSort(ALL_FONTS_VIEW, 'rating', false);
+    useViewsStore(pinia).setSort(ALL_FONTS_VIEW, 'rating', false);
     await flushPromises();
     expect(value()).toBe('Rating, Lowest first');
   });
@@ -134,7 +140,7 @@ describe('the count line above the wall', () => {
 
   it('marks the Weight key current for a table sorted by the Style column', async () => {
     const { w } = await mountLine();
-    useViewsStore().sortBy(ALL_FONTS_VIEW, 'weightLine');
+    useViewsStore(pinia).sortBy(ALL_FONTS_VIEW, 'weightLine');
     await openMenu(w);
     const checked = [...menu()!.querySelectorAll('[role="menuitemradio"][aria-checked="true"]')];
     expect(checked.map((c) => c.textContent!.trim())).toEqual(['Weight', 'Lightest first']);
@@ -142,7 +148,7 @@ describe('the count line above the wall', () => {
 
   it('names the two directions after the key and sorts by the one chosen', async () => {
     const { w } = await mountLine();
-    const views = useViewsStore();
+    const views = useViewsStore(pinia);
     await openMenu(w);
     expect(directions()).toEqual(['A to Z', 'Z to A']);
     await closeMenu(w);
@@ -197,7 +203,7 @@ describe('the count line above the wall', () => {
 
   it('Enter on a key chooses it, ends Shuffle, and gives the focus back', async () => {
     const { w } = await mountLine();
-    const views = useViewsStore();
+    const views = useViewsStore(pinia);
     views.shuffle(ALL_FONTS_VIEW);
     await openMenu(w);
     expect(focused()).toBe('Shuffle');
@@ -213,8 +219,8 @@ describe('the count line above the wall', () => {
 describe('Shuffle (E62.4)', () => {
   it('asks with a new seed, reads "Shuffle", and "Shuffle again" asks with another', async () => {
     const { w } = await mountLine();
-    const views = useViewsStore();
-    const library = useLibraryStore();
+    const views = useViewsStore(pinia);
+    const library = useLibraryStore(pinia);
     expect(w.find('[data-testid="shuffle-again"]').exists()).toBe(false);
     await openMenu(w);
     (menu()!.querySelector('[data-testid="sort-shuffle"]') as HTMLElement).click();
@@ -236,7 +242,7 @@ describe('Shuffle (E62.4)', () => {
 
   it('fades the direction while shuffled and says why', async () => {
     const { w } = await mountLine();
-    useViewsStore().shuffle(ALL_FONTS_VIEW);
+    useViewsStore(pinia).shuffle(ALL_FONTS_VIEW);
     await openMenu(w);
     const pair = menu()!.querySelector('[data-testid="sort-direction"]')!;
     expect(pair.classList.contains('off')).toBe(true);
@@ -251,7 +257,7 @@ describe('Shuffle (E62.4)', () => {
     expect(focused()).toBe('Location');
     (segs[1] as HTMLElement).click();
     await flushPromises();
-    expect(useViewsStore().shuffledFor(ALL_FONTS_VIEW)).toBe(true);
+    expect(useViewsStore(pinia).shuffledFor(ALL_FONTS_VIEW)).toBe(true);
   });
 
   it('a sorted list has its direction on, and no line about Shuffle', async () => {
@@ -297,7 +303,7 @@ describe('the count line with your own text (E43.1)', () => {
   async function mountOwn(rows = false) {
     // The preview settings are saved: start every test from the defaults.
     localStorage.clear();
-    const pinia = createPinia();
+    pinia = createPinia();
     setActivePinia(pinia);
     const client = createMockClient();
     const search = client.search.bind(client);
@@ -307,14 +313,14 @@ describe('the count line with your own text (E43.1)', () => {
       return { ...(await search(req)), total: req.rule ? 148 : 212 };
     };
     setClient(client);
-    await useLibraryStore().load();
+    await useLibraryStore(pinia).load();
     wrapper = mount(WallCountLine, {
       props: { view: ALL_FONTS_VIEW, rows },
       global: { plugins: [pinia] },
       attachTo: document.body,
     });
     await flushPromises();
-    return { w: wrapper, store: useSearchStore(), preview: usePreviewStore(), asked };
+    return { w: wrapper, store: useSearchStore(pinia), preview: usePreviewStore(pinia), asked };
   }
 
   const type = async (preview: ReturnType<typeof usePreviewStore>, text: string) => {
@@ -419,18 +425,18 @@ describe('the count line with your own text (E43.1)', () => {
   it('shows no switch while no family misses a glyph, nor without text past Basic Latin', async () => {
     vi.useFakeTimers();
     localStorage.clear();
-    const pinia = createPinia();
+    pinia = createPinia();
     setActivePinia(pinia);
     const client = createMockClient();
     const search = client.search.bind(client);
     client.search = async (req) => ({ ...(await search(req)), total: 212 });
     setClient(client);
-    await useLibraryStore().load();
+    await useLibraryStore(pinia).load();
     wrapper = mount(WallCountLine, {
       props: { view: ALL_FONTS_VIEW },
       global: { plugins: [pinia] },
     });
-    const preview = usePreviewStore();
+    const preview = usePreviewStore(pinia);
     await type(preview, ENGLISH);
     expect(wrapper.find('[data-testid="hide-missing"]').exists()).toBe(false);
     await type(preview, SERBIAN);
@@ -492,6 +498,6 @@ describe('the likeness sort chip (E49.9)', () => {
     (menu()!.querySelector('[data-testid="sort-shuffle"]') as HTMLElement).click();
     await flushPromises();
     expect(store.likeGlyph).toBeNull();
-    expect(useViewsStore().shuffledFor(ALL_FONTS_VIEW)).toBe(true);
+    expect(useViewsStore(pinia).shuffledFor(ALL_FONTS_VIEW)).toBe(true);
   });
 });

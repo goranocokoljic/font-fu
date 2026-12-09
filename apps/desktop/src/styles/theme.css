@@ -620,3 +620,8 @@ hr {
 .fm-missing-glyphs {
   color: color-mix(in srgb, var(--fm-accent) 65%, var(--fm-fg));
 }
+
+/* Every progress bar fills in the accent, not in the webview's own blue. */
+progress {
+  accent-color: var(--fm-accent);
+}

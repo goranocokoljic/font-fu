@@ -89,6 +89,9 @@ pub struct SidecarSync {
     pub conflicts: usize,
     /// Sidecar files that could not be read or written.
     pub failed: usize,
+    /// Sidecar files whose content on disk was not what this index last read
+    /// or wrote: another machine's version, which the merge took in.
+    pub foreign: usize,
 }
 
 impl SidecarSync {
@@ -99,6 +102,7 @@ impl SidecarSync {
         self.written += other.written;
         self.conflicts += other.conflicts;
         self.failed += other.failed;
+        self.foreign += other.foreign;
     }
 }
 
@@ -150,6 +154,32 @@ impl Index {
         self.sync_source(source, false)
     }
 
+    /// [`Index::sync_sidecars`] for sidecars the folder watcher saw change,
+    /// with no font file changed; whether the merge changed anything a
+    /// reader can see (a face's or a family's metadata, a conflict, a
+    /// sidecar that cannot be read).
+    ///
+    /// Most such changes are the app's own: every rating, tag or note is
+    /// mirrored to its sidecar, and the watcher reports that write a moment
+    /// later. The merge then finds nothing new, and the searchable rows and
+    /// the duplicate reads stay as they are: a fresh read of them all, and
+    /// "every face of the source changed" to the listeners, cost a library
+    /// of 55,000 faces some 20 s after each star.
+    ///
+    /// Only the sidecars in `names` are read: reading every sidecar of a
+    /// large source held the index lock for 2 s.
+    pub fn merge_watched_sidecars(&mut self, source: SourceId, names: &[String]) -> FmResult<bool> {
+        let before = self.search_stamp()?;
+        let sync = self.sync_source_files(source, false, Some(names))?;
+        let changed = sync.faces_changed + sync.families_changed + sync.conflicts + sync.failed > 0;
+        if changed {
+            tracing::info!(source = source.0, ?sync, "sidecar metadata synced");
+        } else {
+            self.keep_search_rows(before)?;
+        }
+        Ok(changed)
+    }
+
     /// Writes the sidecar of every family with metadata changed since its
     /// sidecar was last written, merging the file on disk first.
     pub fn write_sidecars(&mut self) -> FmResult<SidecarSync> {
@@ -187,10 +217,31 @@ impl Index {
 
     /// [`Index::write_sidecars`] after a metadata write: a failure is logged,
     /// not returned, because the write itself succeeded.
-    pub(super) fn mirror_sidecars(&mut self) {
-        if let Err(e) = self.write_sidecars() {
-            tracing::warn!(error = %e, "sidecar metadata could not be written");
+    ///
+    /// Returns whether the index now holds that write and nothing else. The
+    /// mirror merges the file on disk first, and a file another machine
+    /// wrote since this index last read it brings that machine's tags,
+    /// ratings and notes in with it: then (and after a failure, which may
+    /// have merged a part) this is `false`, no caller keeps what it read
+    /// before, and [`Index::take_merged_other`] says so once.
+    pub(super) fn mirror_sidecars(&mut self) -> bool {
+        let own_only = match self.write_sidecars() {
+            Ok(sync) => sync.foreign == 0,
+            Err(e) => {
+                tracing::warn!(error = %e, "sidecar metadata could not be written");
+                false
+            }
+        };
+        if !own_only {
+            self.merged_other.set(true);
         }
+        own_only
+    }
+
+    /// Whether a sidecar mirror since the last call also merged what another
+    /// machine wrote: the caller's event then names more than its own write.
+    pub(crate) fn take_merged_other(&self) -> bool {
+        self.merged_other.replace(false)
     }
 
     /// [`Index::sync_sidecars`] at the end of a scan, logged, not returned:
@@ -390,14 +441,55 @@ impl Index {
     /// Syncs the sidecars of one source: those changed on disk (unless
     /// `dirty_only`) and those of families with dirty faces.
     fn sync_source(&mut self, source: SourceId, dirty_only: bool) -> FmResult<SidecarSync> {
+        self.sync_source_files(source, dirty_only, None)
+    }
+
+    /// [`Index::sync_source`], reading from disk only the sidecars `only`
+    /// names when it names some: the folder watcher knows which changed.
+    fn sync_source_files(
+        &mut self,
+        source: SourceId,
+        dirty_only: bool,
+        only: Option<&[String]>,
+    ) -> FmResult<SidecarSync> {
         let Some(src) = self.sidecar_source(source)? else {
             return Ok(SidecarSync::default());
         };
         let dirty = self.dirty_faces(source)?;
-        let on_disk = if dirty_only {
-            Vec::new()
+        let on_disk = match only {
+            _ if dirty_only => Vec::new(),
+            // As the folder's listing: files that are there, by name.
+            Some(names) => {
+                let dir = src.dir();
+                let mut names: Vec<String> = names
+                    .iter()
+                    .filter(|n| n.ends_with(".json") && !n.starts_with('.'))
+                    .filter(|n| dir.join(n).is_file())
+                    .cloned()
+                    .collect();
+                names.sort();
+                names.dedup();
+                names
+            }
+            None => list_sidecars(&src.dir()),
+        };
+        // A named sidecar that is as the index last saw it brings nothing
+        // ([`Index::sync_file`] returns at once for it). Left out here, the
+        // app's own write ends before the faces of the source are read: all
+        // of them, 0.5 s under the index lock for a source of 55,000.
+        let on_disk = if only.is_some() && dirty.is_empty() {
+            let dir = src.dir();
+            let mut changed = Vec::new();
+            for name in on_disk {
+                let seen = self.base(src.id, &name)?.1;
+                let now = read_file(&dir.join(&name)).ok().flatten().map(|(_, s)| s);
+                if now.is_none() || now != seen {
+                    changed.push(name);
+                }
+            }
+            changed
         } else {
-            list_sidecars(&src.dir())
+            on_disk
         };
         if dirty.is_empty() && on_disk.is_empty() {
             return Ok(SidecarSync::default());
@@ -569,6 +661,9 @@ impl Index {
         let disk_stamp = on_disk.as_ref().map(|(_, s)| s.clone());
         if !dirty && disk_stamp.is_some() && disk_stamp == stamp {
             return Ok(out);
+        }
+        if disk_stamp.is_some() && disk_stamp != stamp {
+            out.foreign += 1;
         }
         let disk = match on_disk {
             None => None,

@@ -5,6 +5,7 @@
 // copies (`listHiddenCopies`, `showHiddenCopies`) and the remembered answers
 // (`listDuplicateDecisions`, `takeBackDuplicateDecision`). The store keeps which value the
 // user takes in each metadata conflict, and the job in progress; it never polls.
+import { onlyUserData } from './libraryEvents';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
@@ -142,7 +143,7 @@ export const useCleanupStore = defineStore('cleanup', () => {
       run.value = { ...r, session: event.session, done: event.done, total: event.total };
       if (event.finished) void finish(event);
     }
-    if (event.type === 'libraryChanged' && !run.value) {
+    if (event.type === 'libraryChanged' && !onlyUserData(event) && !run.value) {
       if (sessions.value) void loadHistory();
       if (hidden.value) void loadHidden();
     }

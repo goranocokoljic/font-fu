@@ -335,9 +335,10 @@ fn a_changed_sidecar_is_merged_and_sent_as_read_again() {
         })
         .expect("tag");
     let rx = lib.api.subscribe();
-    // The app's own sidecar write is merged quietly (no new metadata), so
-    // it ends without a loop.
-    let _ = changes_of(&rx, source.id, Duration::from_millis(1500));
+    // The app's own sidecar write is merged quietly (no new metadata): no
+    // event says the source's faces changed, and nothing is read again.
+    let own = changes_of(&rx, source.id, Duration::from_millis(1500));
+    assert!(own.is_empty(), "the app's own write is no change: {own:?}");
 
     // Another machine's edit arrives through a sync client.
     let dir = lib.root.join(crate::sidecar::SIDECAR_DIR);
@@ -369,5 +370,33 @@ fn without_the_watcher_nothing_is_watched() {
     std::fs::copy(fixtures().join(NEW_FONT), lib.root.join("a.ttf")).expect("copy");
     let events = changes_of(&rx, source.id, Duration::from_millis(1500));
     assert!(events.is_empty(), "{events:?}");
+    close(lib);
+}
+
+/// A rating says which family it changed, so a listener reads that family
+/// again and not the library.
+#[test]
+fn a_rating_names_the_family_it_changed() {
+    let (lib, _) = watched("api-watch-rating", WatchSettings::default());
+    let family = lib.family("Bebas Neue");
+    let rx = lib.api.subscribe();
+    lib.api
+        .update_user_meta(fm_api::organization::UserMetaUpdate {
+            families: vec![family.id],
+            faces: Vec::new(),
+            favorite: None,
+            rating: Some(4),
+            notes: None,
+        })
+        .expect("rate");
+    let event = rx.recv_timeout(Duration::from_secs(2)).expect("an event");
+    assert!(
+        matches!(
+            &event,
+            Event::LibraryChanged { user_data_of, added, removed, .. }
+                if user_data_of == &[family.id] && added.is_empty() && removed.is_empty()
+        ),
+        "{event:?}"
+    );
     close(lib);
 }

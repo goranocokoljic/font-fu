@@ -1119,7 +1119,8 @@
       "title": "La tua libreria è vuota",
       "body": "Aggiungi una cartella di font. I file restano dove sono.",
       "action": "Aggiungi cartella…"
-    }
+    },
+    "loadingFonts": "Caricamento dei tuoi font…"
   },
   "views": {
     "presets": {
@@ -2965,6 +2966,8 @@
     "resume": "Riprendi",
     "resumeLabel": "Riprendi {name}",
     "removeLabel": "Rimuovi {name} dalla libreria",
+    "removing": "Rimozione…",
+    "removingSource": "Rimozione di {name}",
     "removeTitle": "Rimuovi dalla libreria. I file restano dove sono."
   },
   "catalogs": {

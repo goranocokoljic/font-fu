@@ -59,12 +59,47 @@ function specimenOf(family: FamilyId): HTMLElement | null {
   return row.querySelector<HTMLElement>('.sample, .thumb, .live > .line') ?? row;
 }
 
+/** How long Back waits for a card's live text before it moves the specimen anyway. */
+export const LIVE_TEXT_WAIT_MS = 250;
+
+/**
+ * Waits until a Grid card's live text (tracking, outlines or a palette, CardLiveText) is in
+ * its face and at the size that fits the card. The card is new when the library comes back:
+ * it draws in the fallback font first and fits a moment later, and a specimen sent to that
+ * first drawing jumps to the real one when it lands.
+ */
+export async function liveTextSettled(specimen: HTMLElement | null): Promise<void> {
+  const live = specimen?.closest<HTMLElement>('[data-testid="card-live-text"]');
+  if (!live) return;
+  const until = performance.now() + LIVE_TEXT_WAIT_MS;
+  const pause = () => new Promise((done) => setTimeout(done, 8));
+  while (live.dataset.state === 'loading' && performance.now() < until) await pause();
+  // The fit is measured after the face is in, and measured again until it holds.
+  let size = '';
+  while (size !== live.style.fontSize && performance.now() < until) {
+    size = live.style.fontSize;
+    await pause();
+  }
+}
+
 let shared: HTMLElement | null = null;
 
 function share(el: HTMLElement | null): void {
   if (shared) shared.style.removeProperty('view-transition-name');
   shared = el;
   el?.style.setProperty('view-transition-name', SHARED_SPECIMEN);
+}
+
+/**
+ * Back in the library: names the specimen of `family` as the one the hero's text moves to,
+ * once a card's live text is drawn as it stays, and gives the list the keyboard again.
+ */
+export async function shareOnArrival(family: FamilyId): Promise<void> {
+  const specimen = specimenOf(family);
+  await liveTextSettled(specimen);
+  share(specimen);
+  // The list takes the keyboard again, as it had it before the page opened.
+  specimen?.closest<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
 }
 
 let latest = 0;
@@ -185,11 +220,7 @@ export function useFamilyNavigation() {
       if (language) search.setFilters(withLanguage(search.filters, language));
       arrive?.();
       await nextTick();
-      if (family === null) return;
-      const specimen = specimenOf(family);
-      share(specimen);
-      // The list takes the keyboard again, as it had it before the page opened.
-      specimen?.closest<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+      if (family !== null) await shareOnArrival(family);
     });
     if (prefersReducedMotion()) fadeIn(routeView());
   }

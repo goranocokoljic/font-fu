@@ -42,6 +42,7 @@ pub(crate) const FAMILY: usize = 0;
 const STYLE: usize = 1;
 pub(crate) const FOUNDRY: usize = 3;
 pub(crate) const DESIGNER: usize = 4;
+pub(crate) const TAGS: usize = 5;
 
 /// What a face offers to the search: its fields, prepared for matching, and
 /// its style.
@@ -87,6 +88,16 @@ impl FaceText {
             slant,
             axes,
         }
+    }
+
+    /// Gives field `i` another value, prepared as [`FaceText::new`] does.
+    pub(crate) fn set_field(&mut self, i: usize, value: Option<&str>) {
+        let field = value.filter(|f| !f.is_empty()).map(str::to_lowercase);
+        self.squeezed[i] = field
+            .as_deref()
+            .filter(|f| f.chars().any(|c| !c.is_alphanumeric()))
+            .map(squeeze);
+        self.fields[i] = field;
     }
 
     /// Field `i` without separators.

@@ -1119,7 +1119,8 @@
       "title": "Tvoja biblioteka je prazna",
       "body": "Dodaj fasciklu sa fontovima. Fajlovi ostaju tamo gde jesu.",
       "action": "Dodaj fasciklu…"
-    }
+    },
+    "loadingFonts": "Učitavam tvoje fontove…"
   },
   "views": {
     "presets": {
@@ -2965,6 +2966,8 @@
     "resume": "Nastavi",
     "resumeLabel": "Nastavi {name}",
     "removeLabel": "Ukloni {name} iz biblioteke",
+    "removing": "Uklanjanje…",
+    "removingSource": "Uklanjanje: {name}",
     "removeTitle": "Ukloni iz biblioteke. Fajlovi ostaju tamo gde jesu."
   },
   "catalogs": {

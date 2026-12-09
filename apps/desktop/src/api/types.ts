@@ -2009,7 +2009,14 @@ updated: FaceId[];
  *  while the app ran, not a scan, a source change or a user edit.
  *  The UI tells the user of the fonts it added.
  */
-fromWatcher?: boolean } | 
+fromWatcher?: boolean; 
+/**
+ *  Only what the user says about fonts changed (a tag, a rating, a
+ *  favorite mark, a note): the families of `updated`. No file, face
+ *  or source came, went or changed, so a listener reads these
+ *  families again and nothing else. Empty for any other change.
+ */
+userDataOf?: FamilyId[] } | 
 /**  Faces were activated or deactivated. */
 { type: "activationChanged"; 
 /**  Now active. */

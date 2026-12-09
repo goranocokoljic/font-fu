@@ -31,6 +31,7 @@ impl Index {
         let summary = self.family_summary(req.family)?.ok_or_else(not_found)?;
         let faces = self.family_faces(req.family)?.ok_or_else(not_found)?;
         let key = family_key(&summary.name);
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         set_family_notes(&tx, &key, Some(req.notes.as_str()))?;
         for face in faces_of_family(&tx, &key)? {
@@ -42,8 +43,15 @@ impl Index {
                 .map_err(|e| db_error(&e))?;
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
+        if self.mirror_sidecars() {
+            self.keep_rows_over_family_notes(before, &key)?;
+        }
         Ok(faces)
+    }
+
+    /// The notes of the family with grouping key `key`, if any.
+    pub(super) fn family_notes_of_key(&self, key: &str) -> FmResult<Option<String>> {
+        family_notes_by_key(&self.conn, key)
     }
 
     /// The notes of the family named `family`, if any.

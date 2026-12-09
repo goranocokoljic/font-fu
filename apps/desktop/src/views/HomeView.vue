@@ -859,6 +859,11 @@ async function openFace(face: FaceId): Promise<void> {
                 {{ t('home.emptyLibrary.action') }}
               </button>
             </UiEmptyState>
+            <!-- The first read of a large library takes seconds: say so, after a moment. -->
+            <p v-else class="loading" role="status" data-testid="library-loading">
+              <span class="loading-bar" aria-hidden="true"></span>
+              {{ t('home.loadingFonts') }}
+            </p>
           </section>
           <FmSlide from="bottom" distance="16px" reduced="fade">
             <SelectionBar v-if="showSelectionBar" @cleared="focusList" />
@@ -958,6 +963,39 @@ async function openFace(face: FaceId): Promise<void> {
   flex: 1;
   place-items: center;
   color: var(--fm-muted);
+}
+/* Shown only when the list takes longer than a moment, so a small library never flashes it. */
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: var(--fm-space-3);
+  margin: 0;
+  animation: fm-fade-in var(--fm-motion-page) var(--fm-ease) var(--fm-motion-page) both;
+}
+.loading-bar {
+  position: relative;
+  overflow: hidden;
+  width: 160px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fm-border-strong);
+}
+.loading-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--fm-accent);
+  animation: fm-loading-run calc(var(--fm-motion-page) * 4) var(--fm-ease) infinite alternate;
+}
+@keyframes fm-loading-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
 }
 .hint {
   display: inline-flex;

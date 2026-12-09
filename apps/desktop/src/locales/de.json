@@ -1109,7 +1109,8 @@
       "title": "Deine Bibliothek ist leer",
       "body": "Füge einen Ordner mit Schriften hinzu. Die Dateien bleiben, wo sie sind.",
       "action": "Ordner hinzufügen…"
-    }
+    },
+    "loadingFonts": "Deine Schriften werden geladen…"
   },
   "views": {
     "presets": {
@@ -2888,6 +2889,8 @@
     "resume": "Fortsetzen",
     "resumeLabel": "{name} fortsetzen",
     "removeLabel": "{name} aus der Bibliothek entfernen",
+    "removing": "Wird entfernt…",
+    "removingSource": "{name} wird entfernt",
     "removeTitle": "Aus der Bibliothek entfernen. Die Dateien bleiben, wo sie sind."
   },
   "catalogs": {

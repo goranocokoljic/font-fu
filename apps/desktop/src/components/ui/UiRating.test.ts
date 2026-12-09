@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
+import { h, nextTick } from 'vue';
 import UiRating from './UiRating.vue';
 
 const mountIt = (props: Record<string, unknown> = {}) =>
@@ -86,5 +86,26 @@ describe('UiRating (E60.2)', () => {
     expect(drag.defaultPrevented).toBe(true);
     expect(row.findComponent(UiRating).emitted('rate')).toEqual([[2]]);
     row.unmount();
+  });
+  it('says on the star that is the rating that a click clears it', async () => {
+    vi.useFakeTimers();
+    const w = mountIt({ value: 3 });
+    const stars = w.findAll('button');
+    // Another star rates: it has nothing to say.
+    await stars[4]!.trigger('pointerenter');
+    vi.runAllTimers();
+    await nextTick();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    await stars[2]!.trigger('pointerenter');
+    vi.runAllTimers();
+    await nextTick();
+    const tip = document.querySelector('[role="tooltip"]');
+    expect(tip?.textContent).toContain('Clear the rating');
+    expect(stars[2]!.attributes('aria-describedby')).toBe(tip?.id);
+    await stars[2]!.trigger('pointerleave');
+    await nextTick();
+    expect(stars[2]!.attributes('aria-describedby')).toBeUndefined();
+    vi.useRealTimers();
+    w.unmount();
   });
 });

@@ -1119,7 +1119,8 @@
       "title": "Ta bibliothèque est vide",
       "body": "Ajoute un dossier de polices. Les fichiers restent où ils sont.",
       "action": "Ajouter un dossier…"
-    }
+    },
+    "loadingFonts": "Chargement de tes polices…"
   },
   "views": {
     "presets": {
@@ -2965,6 +2966,8 @@
     "resume": "Reprendre",
     "resumeLabel": "Reprendre {name}",
     "removeLabel": "Retirer {name} de la bibliothèque",
+    "removing": "Retrait…",
+    "removingSource": "Retrait de {name}",
     "removeTitle": "Retirer de la bibliothèque. Les fichiers restent où ils sont."
   },
   "catalogs": {

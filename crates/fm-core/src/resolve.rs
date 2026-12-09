@@ -240,6 +240,7 @@ impl DuplicateResolver {
         if !removed.is_empty() {
             (self.emit)(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added: Vec::new(),
                 removed,
@@ -337,6 +338,7 @@ impl DuplicateResolver {
         if !added.is_empty() {
             (self.emit)(Event::LibraryChanged {
                 from_watcher: false,
+                user_data_of: Vec::new(),
                 source: None,
                 added,
                 removed: Vec::new(),

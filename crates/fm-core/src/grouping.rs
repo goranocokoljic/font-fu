@@ -144,6 +144,156 @@ pub(crate) fn family_key(name: &str) -> String {
     collapse_spaces(name).to_lowercase()
 }
 
+/// Words of a family name that tell the style, the cut or the edition, not
+/// the typeface: an old library names each style as a family of its own
+/// ("Frutiger 45 Light", "Frutiger 55 Roman", "HelveticaNeue-BoldCond").
+const STYLE_WORDS: &[&str] = &[
+    // Weights, and how old PostScript names shorten them.
+    "hairline",
+    "thin",
+    "ultralight",
+    "extralight",
+    "light",
+    "book",
+    "regular",
+    "roman",
+    "normal",
+    "plain",
+    "medium",
+    "demi",
+    "demibold",
+    "semibold",
+    "bold",
+    "extrabold",
+    "ultrabold",
+    "heavy",
+    "black",
+    "ultra",
+    "extra",
+    "semi",
+    "th",
+    "ul",
+    "xl",
+    "el",
+    "lt",
+    "lig",
+    "bk",
+    "rg",
+    "reg",
+    "md",
+    "med",
+    "sb",
+    "sm",
+    "db",
+    "dm",
+    "bd",
+    "xb",
+    "eb",
+    "hv",
+    "bl",
+    "blk",
+    "ub",
+    // Slants.
+    "italic",
+    "ital",
+    "it",
+    "oblique",
+    "obl",
+    "kursiv",
+    "slanted",
+    "inclined",
+    "upright",
+    // Widths.
+    "condensed",
+    "cond",
+    "cn",
+    "cd",
+    "compressed",
+    "comp",
+    "narrow",
+    "nr",
+    "extended",
+    "ext",
+    "ex",
+    "expanded",
+    "exp",
+    "wide",
+    // Editions of one typeface: the foundry's line, the format, and the
+    // languages or the figures a cut was made for.
+    "std",
+    "pro",
+    "com",
+    "mt",
+    "bt",
+    "ot",
+    "tt",
+    "ps",
+    "ef",
+    "w1g",
+    "wgl",
+    "ce",
+    "cyr",
+    "cy",
+    "cyrillic",
+    "greek",
+    "gr",
+    "grk",
+    "tur",
+    "turkish",
+    "balt",
+    "baltic",
+    "eur",
+    "euro",
+    "osf",
+    "sc",
+    "lf",
+    "tf",
+    "expert",
+];
+
+/// The typeface a family name stands for: its words without the style words
+/// and the style numbers, in lower case. Words are split at spaces, hyphens
+/// and underscores, at a capital inside a word and between letters and
+/// digits. The first word always stays, so a name is never empty. Two
+/// families with one root are cuts of one typeface (E23.2: they are not
+/// "similar fonts", they are the same font).
+pub(crate) fn family_root(name: &str) -> String {
+    let mut words: Vec<String> = Vec::new();
+    let mut word = String::new();
+    let mut last: Option<char> = None;
+    for c in name.chars() {
+        let split = match last {
+            _ if !c.is_alphanumeric() => true,
+            Some(p) => {
+                (p.is_lowercase() && c.is_uppercase())
+                    || (p.is_alphabetic() && c.is_ascii_digit())
+                    || (p.is_ascii_digit() && c.is_alphabetic())
+            }
+            None => false,
+        };
+        if split && !word.is_empty() {
+            words.push(std::mem::take(&mut word));
+        }
+        if c.is_alphanumeric() {
+            word.extend(c.to_lowercase());
+            last = Some(c);
+        } else {
+            last = None;
+        }
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    let style = |w: &str| STYLE_WORDS.contains(&w) || w.chars().all(|c| c.is_ascii_digit());
+    words
+        .iter()
+        .enumerate()
+        .filter(|(i, w)| *i == 0 || !style(w))
+        .map(|(_, w)| w.as_str())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn collapse_spaces(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -251,6 +401,39 @@ mod tests {
 
     fn face(index: u32) -> ParsedFace {
         ParsedFace::empty(index, Health::Ok)
+    }
+
+    #[test]
+    fn a_family_root_is_the_name_without_style_words_and_numbers() {
+        for (a, b) in [
+            ("Frutiger 45 Light", "Frutiger 55 Roman"),
+            ("Frutiger LT Std 45 Light", "Frutiger"),
+            ("HelveticaNeue-BoldCond", "Helvetica Neue"),
+            (
+                "Helvetica Neue LT Pro 75 Bold",
+                "HelveticaNeueLT Std Lt Ext",
+            ),
+            ("Arial Black", "Arial Narrow"),
+            ("Gill Sans MT Ext Condensed Bold", "Gill Sans"),
+            ("Univers_57_Condensed", "Univers 67 Bold Condensed"),
+            ("Futura Md BT", "Futura Bk BT"),
+            ("Frutiger CE 45 Light", "Frutiger LT Std 45 Light"),
+            ("Minion Cyr Regular", "MinionPro-BoldCn"),
+        ] {
+            assert_eq!(family_root(a), family_root(b), "{a} / {b}");
+        }
+        assert_eq!(
+            family_root("Helvetica Neue LT Pro 75 Bold"),
+            "helvetica neue"
+        );
+        // Another typeface stays another typeface.
+        assert_ne!(family_root("Helvetica"), family_root("Helvetica Neue"));
+        assert_ne!(family_root("Gill Sans"), family_root("Gill Sans Nova"));
+        assert_ne!(family_root("Noto Sans"), family_root("Noto Serif"));
+        // The first word stays, whatever it is; a name is never empty.
+        assert_eq!(family_root("Black Ops One"), "black ops one");
+        assert_eq!(family_root("Bold"), "bold");
+        assert_eq!(family_root("  "), "");
     }
 
     fn named(family: &str, typographic: Option<&str>, style: &str, weight: u16) -> ParsedFace {

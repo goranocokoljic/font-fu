@@ -530,6 +530,66 @@ fn a_change_made_on_another_machine_merges_on_scan() {
     );
 }
 
+/// A rating here over a sidecar another machine changed meanwhile: the
+/// mirror of the rating merges that machine's favorite mark on another face
+/// of the family too. The search rows are then read again, not patched with
+/// the rating alone, and the caller is told that more than its write went in.
+#[test]
+fn a_write_over_another_machines_sidecar_reads_the_search_rows_again() {
+    use fm_api::search::{Filters, SearchRequest};
+    let tmp = TempDir::new("sidecar-merge-rows");
+    let mut m = Machine::new(tmp.path());
+    let rate = |m: &mut Machine, rating| {
+        m.meta(
+            "Inter-Bold",
+            UserMetaUpdate {
+                rating: Some(rating),
+                ..UserMetaUpdate::default()
+            },
+        );
+    };
+    let favorites = |m: &Machine| -> Vec<String> {
+        m.index
+            .search(&SearchRequest {
+                filters: Filters {
+                    favorite: Some(true),
+                    ..Filters::default()
+                },
+                ..SearchRequest::default()
+            })
+            .expect("search")
+            .families
+            .into_iter()
+            .map(|h| h.family.name)
+            .collect()
+    };
+    rate(&mut m, 3);
+    assert!(!m.index.take_merged_other(), "the first write is its own");
+    assert!(favorites(&m).is_empty(), "the rows are read");
+
+    m.write_as_other_machine("Inter", |s| {
+        s.faces.push(FaceEntry {
+            file: "Inter-Regular.ttf".into(),
+            index: 0,
+            postscript_name: None,
+            meta: Meta {
+                favorite: true,
+                ..Meta::default()
+            },
+            history: Vec::new(),
+        });
+    });
+    rate(&mut m, 4);
+    assert!(m.local("Inter-Regular").favorite, "the mirror merged it");
+    assert_eq!(favorites(&m), ["Inter"], "the rows have what was merged");
+    assert!(m.index.take_merged_other(), "more than the rating went in");
+
+    // The next write finds its own file again.
+    rate(&mut m, 5);
+    assert!(!m.index.take_merged_other());
+    assert_eq!(favorites(&m), ["Inter"]);
+}
+
 #[test]
 fn a_rescan_merges_too() {
     let tmp = TempDir::new("sidecar-rescan");

@@ -1,3 +1,4 @@
+import { onlyUserData } from './libraryEvents';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
@@ -10,6 +11,7 @@ import type {
   SourceId,
 } from '../api/types';
 import { useSourcesStore } from './sources';
+import { useLibraryStore } from './library';
 
 /** A folder's own name, as the Sources cards show it. */
 function folderName(path: string): string {
@@ -86,7 +88,7 @@ export const useDuplicateSummaryStore = defineStore('duplicateSummary', () => {
       if (source != null) void scanned(event.job, source, event.added);
     }
     if (
-      event.type === 'libraryChanged' ||
+      (event.type === 'libraryChanged' && !onlyUserData(event)) ||
       event.type === 'scanFinished' ||
       (event.type === 'cleanupProgress' && event.finished)
     )
@@ -97,7 +99,10 @@ export const useDuplicateSummaryStore = defineStore('duplicateSummary', () => {
   async function start(): Promise<void> {
     if (!unsubscribe) {
       unsubscribe = useClient().onEvent(onEvent);
-      void refresh();
+      // The counts are 5 s of work on a large library at a cold start: after the fonts.
+      void useLibraryStore()
+        .listed()
+        .then(() => refresh());
     }
     await unsubscribe.catch(() => undefined);
   }

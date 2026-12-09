@@ -1119,7 +1119,8 @@
       "title": "Tvoja je knjižnica prazna",
       "body": "Dodaj mapu s fontovima. Datoteke ostaju gdje jesu.",
       "action": "Dodaj mapu…"
-    }
+    },
+    "loadingFonts": "Učitavam tvoje fontove…"
   },
   "views": {
     "presets": {
@@ -2965,6 +2966,8 @@
     "resume": "Nastavi",
     "resumeLabel": "Nastavi {name}",
     "removeLabel": "Ukloni {name} iz knjižnice",
+    "removing": "Uklanjanje…",
+    "removingSource": "Uklanjanje: {name}",
     "removeTitle": "Ukloni iz knjižnice. Datoteke ostaju gdje jesu."
   },
   "catalogs": {

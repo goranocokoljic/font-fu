@@ -1109,7 +1109,8 @@
       "title": "Your library is empty",
       "body": "Add a folder of fonts. The files stay where they are.",
       "action": "Add folder…"
-    }
+    },
+    "loadingFonts": "Loading your fonts…"
   },
   "views": {
     "presets": {
@@ -2888,6 +2889,8 @@
     "resume": "Resume",
     "resumeLabel": "Resume {name}",
     "removeLabel": "Remove {name} from the library",
+    "removing": "Removing…",
+    "removingSource": "Removing {name}",
     "removeTitle": "Remove from the library. The files stay where they are."
   },
   "catalogs": {

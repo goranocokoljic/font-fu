@@ -14,6 +14,37 @@ beforeEach(() => {
 afterEach(() => setClient(undefined));
 
 describe('library store', () => {
+  it('makes what waits for the list wait for a load a view has announced', async () => {
+    setClient(createMockClient());
+    const store = useLibraryStore();
+    let landed = false;
+    // Nothing is on its way: no wait.
+    await store.listed();
+    // A view's setup announces the load; its children mount, and ask, before it loads.
+    store.expectLoad();
+    void store.listed().then(() => (landed = true));
+    await flushPromises();
+    expect(landed).toBe(false);
+    await store.load();
+    await flushPromises();
+    expect(landed).toBe(true);
+    expect(store.families.length).toBeGreaterThan(0);
+    // With the list there, nothing waits any more, announced or not.
+    store.expectLoad();
+    await store.listed();
+  });
+
+  it('lets go of what waits for an announced load when the view stops instead', async () => {
+    setClient(createMockClient());
+    const store = useLibraryStore();
+    store.expectLoad();
+    let landed = false;
+    void store.listed().then(() => (landed = true));
+    await store.stop();
+    await flushPromises();
+    expect(landed).toBe(true);
+  });
+
   it('loads the families, and no faces until they are asked for', async () => {
     client = createMockClient();
     const family = vi.spyOn(client, 'getFamily');
@@ -59,13 +90,14 @@ describe('library store', () => {
   });
 
   it('pages through more families than one request returns', async () => {
-    client = createMockClient({ extraFaces: 1200 });
+    // Pages of 5,000: the API builds the whole list for every call.
+    client = createMockClient({ extraFaces: 11000 });
     const list = vi.spyOn(client, 'listFamilies');
     setClient(client);
     const store = useLibraryStore();
     await store.load();
-    expect(store.families).toHaveLength(1203);
-    expect(store.families.at(-1)!.id).toBe(EXTRA_ID_BASE + 1199);
+    expect(store.families).toHaveLength(11003);
+    expect(store.families.at(-1)!.id).toBe(EXTRA_ID_BASE + 10999);
     expect(list).toHaveBeenCalledTimes(3);
   });
 

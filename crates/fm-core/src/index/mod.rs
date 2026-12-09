@@ -92,6 +92,9 @@ pub const INDEX_FILE: &str = "index.db";
 /// Where a damaged index file is moved before a fresh one is created.
 const CORRUPT_SUFFIX: &str = "corrupt";
 
+/// The file a check behind the open index leaves beside a damaged one.
+const DAMAGED_SUFFIX: &str = "damaged";
+
 /// How long a write waits for another process (the CLI, the app) to finish.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -107,6 +110,9 @@ pub struct Index {
     /// The damaged index this one replaced when it was opened, listed by
     /// [`Index::problems`] for the rest of the session.
     rebuilt: Option<Rebuilt>,
+    /// The last sidecar mirror also merged what another machine wrote
+    /// ([`Index::take_merged_other`]).
+    merged_other: std::cell::Cell<bool>,
 }
 
 impl fmt::Debug for Index {
@@ -123,6 +129,22 @@ pub struct Opened {
     /// Set when the file was damaged and a fresh index replaced it. The caller
     /// scans every source in it.
     pub rebuilt: Option<Rebuilt>,
+    /// The check of the file's pages while it runs behind the open index
+    /// ([`PageCheck::Later`]); a caller may drop it, tests wait for it.
+    pub checking: Option<std::thread::JoinHandle<()>>,
+}
+
+/// When [`Index::open_checking`] reads every page of the file for damage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageCheck {
+    /// Before the index is used: a damaged file never serves a request.
+    /// The read takes seconds on a large library.
+    AtOpen,
+    /// On a thread of its own, on a second connection, while the index
+    /// already serves: the app's window does not wait for it. Damage it
+    /// finds is written beside the file, and the next open replaces the
+    /// file as [`PageCheck::AtOpen`] would have.
+    Later,
 }
 
 /// A damaged index that was replaced by a fresh one.
@@ -144,6 +166,14 @@ impl Index {
     /// ([`Opened::rebuilt`]). An index written by a newer Font Fu is an
     /// [`ErrorCode::Unsupported`] error and is left untouched.
     pub fn open(path: &Path) -> FmResult<Opened> {
+        Self::open_checking(path, PageCheck::AtOpen)
+    }
+
+    /// [`Index::open`], with the check of the file's pages when `check`
+    /// says. Damage an earlier [`PageCheck::Later`] found is taken by the
+    /// next [`PageCheck::Later`] open only: that caller scans the sources
+    /// again, and one that checks at open finds the damage itself.
+    pub fn open_checking(path: &Path, check: PageCheck) -> FmResult<Opened> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).map_err(|e| {
                 FmError::io(
@@ -154,16 +184,38 @@ impl Index {
                 )
             })?;
         }
-        match Self::open_checked(path) {
+        let marked = match check {
+            PageCheck::Later => take_damage_mark(path),
+            PageCheck::AtOpen => None,
+        };
+        let first = match marked {
+            Some(reason) => Err(Damage::Corrupt(reason)),
+            None => match Self::open_checked(path, check) {
+                // The open itself read a damaged page, as a plain database
+                // error, before the check behind it could run: check now,
+                // so the file is replaced and not refused at every start.
+                Err(Damage::Other(e)) if check == PageCheck::Later => match file_damage(path) {
+                    Ok(Some(reason)) => Err(Damage::Corrupt(reason)),
+                    Ok(None) | Err(_) => Err(Damage::Other(e)),
+                },
+                other => other,
+            },
+        };
+        match first {
             Ok(index) => Ok(Opened {
                 index,
                 rebuilt: None,
+                checking: match check {
+                    PageCheck::AtOpen => None,
+                    PageCheck::Later => check_later(path.to_path_buf()),
+                },
             }),
             Err(Damage::Other(e)) => Err(e),
             Err(Damage::Corrupt(reason)) => {
                 tracing::warn!(path = %path.display(), %reason, "library index is damaged, rebuilding");
                 let moved_to = move_aside(path);
-                let mut index = Self::open_checked(path).map_err(Damage::into_error)?;
+                let mut index =
+                    Self::open_checked(path, PageCheck::AtOpen).map_err(Damage::into_error)?;
                 let sources = index.restore_sources()?;
                 let rebuilt = Rebuilt {
                     reason,
@@ -174,6 +226,7 @@ impl Index {
                 Ok(Opened {
                     index,
                     rebuilt: Some(rebuilt),
+                    checking: None,
                 })
             }
         }
@@ -194,6 +247,7 @@ impl Index {
             search_cache: RefCell::default(),
             derived: RefCell::default(),
             rebuilt: None,
+            merged_other: std::cell::Cell::new(false),
         };
         index.configure().map_err(Damage::into_error)?;
         index.migrate().map_err(Damage::into_error)?;
@@ -221,7 +275,17 @@ impl Index {
         self.sources()
     }
 
-    fn open_checked(path: &Path) -> Result<Self, Damage> {
+    /// A second connection to the same file that only reads, for a long
+    /// read that must not hold the index for the app; `None` for an index in
+    /// memory. It sees what is committed when its read starts.
+    pub(crate) fn reader(&self) -> FmResult<Option<Connection>> {
+        let Some(path) = &self.path else {
+            return Ok(None);
+        };
+        read_only(path).map(Some).map_err(|e| db_error(&e))
+    }
+
+    fn open_checked(path: &Path, check: PageCheck) -> Result<Self, Damage> {
         let conn = Connection::open(path).map_err(Damage::from)?;
         let mut index = Self {
             conn,
@@ -229,9 +293,12 @@ impl Index {
             search_cache: RefCell::default(),
             derived: RefCell::default(),
             rebuilt: None,
+            merged_other: std::cell::Cell::new(false),
         };
         index.configure()?;
-        index.check_integrity()?;
+        if check == PageCheck::AtOpen {
+            index.check_integrity()?;
+        }
         index.migrate()?;
         index.refresh_languages().map_err(Damage::Other)?;
         Ok(index)
@@ -250,13 +317,9 @@ impl Index {
 
     /// `quick_check` reads every page without the cost of a full index check.
     fn check_integrity(&self) -> Result<(), Damage> {
-        let result: String = self
-            .conn
-            .query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
-        if result == "ok" {
-            Ok(())
-        } else {
-            Err(Damage::Corrupt(format!("quick_check: {result}")))
+        match page_damage(&self.conn)? {
+            None => Ok(()),
+            Some(reason) => Err(Damage::Corrupt(reason)),
         }
     }
 
@@ -323,6 +386,84 @@ impl From<rusqlite::Error> for Damage {
 
 fn user_version(conn: &Connection) -> rusqlite::Result<u32> {
     conn.pragma_query_value(None, "user_version", |row| row.get(0))
+}
+
+/// What `quick_check` says is wrong with the pages `conn` reads; `None`
+/// when they are sound.
+fn page_damage(conn: &Connection) -> rusqlite::Result<Option<String>> {
+    let result: String = conn.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+    Ok((result != "ok").then(|| format!("quick_check: {result}")))
+}
+
+/// A connection to the database at `path` that only reads.
+fn read_only(path: &Path) -> rusqlite::Result<Connection> {
+    let conn = Connection::open_with_flags(
+        path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )?;
+    conn.busy_timeout(BUSY_TIMEOUT)?;
+    Ok(conn)
+}
+
+/// What is wrong with the pages of the database at `path`, read on a
+/// connection of its own; `None` when they are sound. An error when the
+/// check could not run.
+fn file_damage(path: &Path) -> FmResult<Option<String>> {
+    let found = read_only(path).and_then(|conn| page_damage(&conn));
+    match found.map_err(Damage::from) {
+        Ok(found) => Ok(found),
+        Err(Damage::Corrupt(reason)) => Ok(Some(reason)),
+        Err(Damage::Other(e)) => Err(e),
+    }
+}
+
+/// The file beside the database at `path` that says a [`PageCheck::Later`]
+/// found it damaged, with the reason in it.
+fn damage_mark(path: &Path) -> PathBuf {
+    let mut mark = path.as_os_str().to_owned();
+    mark.push(".");
+    mark.push(DAMAGED_SUFFIX);
+    PathBuf::from(mark)
+}
+
+/// The reason in the damage mark of the database at `path`, and the mark
+/// removed; `None` without a mark. A mark that cannot be removed does not
+/// count: it would replace the index at every start.
+fn take_damage_mark(path: &Path) -> Option<String> {
+    let mark = damage_mark(path);
+    let reason = fs::read_to_string(&mark).ok()?;
+    match fs::remove_file(&mark) {
+        Ok(()) => Some(reason),
+        Err(e) => {
+            tracing::warn!(mark = %mark.display(), error = %e, "the damage mark of the library index could not be removed");
+            None
+        }
+    }
+}
+
+/// Reads every page of the database at `path` on a thread of its own
+/// ([`PageCheck::Later`]) and writes the damage mark when a page is damaged.
+/// A check that could not run is logged: the next start checks again.
+fn check_later(path: PathBuf) -> Option<std::thread::JoinHandle<()>> {
+    let check = move || {
+        let reason = match file_damage(&path) {
+            Ok(None) => return,
+            Ok(Some(reason)) => reason,
+            Err(e) => {
+                tracing::warn!(error = %e, "the library index was not checked for damage");
+                return;
+            }
+        };
+        tracing::warn!(path = %path.display(), %reason, "library index is damaged; the next start rebuilds it");
+        if let Err(e) = fs::write(damage_mark(&path), &reason) {
+            tracing::warn!(error = %e, "the damage of the library index could not be recorded");
+        }
+    };
+    std::thread::Builder::new()
+        .name("fm-index-check".into())
+        .spawn(check)
+        .inspect_err(|e| tracing::warn!(error = %e, "the library index was not checked for damage"))
+        .ok()
 }
 
 /// Moves the damaged database and its WAL and shared-memory files to

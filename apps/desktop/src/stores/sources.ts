@@ -1,3 +1,4 @@
+import { onlyUserData } from './libraryEvents';
 import { defineStore } from 'pinia';
 import { computed, reactive, ref } from 'vue';
 import { useClient, type Unsubscribe } from '../api/client';
@@ -17,6 +18,8 @@ export interface ScanProgress {
 export const useSourcesStore = defineStore('sources', () => {
   const sources = ref<Source[]>([]);
   const error = ref<ApiError | null>(null);
+  /** The sources being removed: a large one takes a while, and its row says so. */
+  const removing = ref<ReadonlySet<SourceId>>(new Set());
   /** Running scans by job. */
   const scans = reactive(new Map<JobId, ScanProgress>());
   /** The source a job scans, from its start event or the store's own request (`null`: every source). */
@@ -67,7 +70,7 @@ export const useSourcesStore = defineStore('sources', () => {
         endJob(event.job);
         break;
       case 'libraryChanged':
-        void refresh();
+        if (!onlyUserData(event)) void refresh();
         break;
     }
   }
@@ -113,8 +116,15 @@ export const useSourcesStore = defineStore('sources', () => {
 
   /** Removes a source; a refusal is thrown to the caller. Its files stay where they are. */
   async function removeOrThrow(source: SourceId): Promise<void> {
-    await useClient().removeSource(source);
-    sources.value = sources.value.filter((s) => s.id !== source);
+    removing.value = new Set(removing.value).add(source);
+    try {
+      await useClient().removeSource(source);
+      sources.value = sources.value.filter((s) => s.id !== source);
+    } finally {
+      const rest = new Set(removing.value);
+      rest.delete(source);
+      removing.value = rest;
+    }
   }
 
   async function setPaused(source: SourceId, paused: boolean): Promise<void> {
@@ -150,6 +160,7 @@ export const useSourcesStore = defineStore('sources', () => {
 
   return {
     sources,
+    removing,
     error,
     otherScan,
     load,

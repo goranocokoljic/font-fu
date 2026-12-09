@@ -93,6 +93,21 @@ AND (SELECT COUNT(*) FROM glyph_trait_stamp s
      JOIN json_each(?1) v ON v.key = s.trait AND v.value = s.detector_version
      WHERE s.face_id = face.id AND s.file_hash = font_file.hash) < ?2";
 
+/// How many faces `conn` reads that still need a trait measured at `versions`.
+fn remaining(conn: &rusqlite::Connection, versions: &[(&str, u32)]) -> FmResult<u32> {
+    let sql = format!(
+        "SELECT COUNT(*) FROM face JOIN font_file ON font_file.id = face.file_id WHERE {NEEDS}"
+    );
+    let n: i64 = conn
+        .query_row(
+            &sql,
+            params![versions_json(versions), versions.len() as i64],
+            |r| r.get(0),
+        )
+        .map_err(|e| db_error(&e))?;
+    Ok(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
 fn versions_json(versions: &[(&str, u32)]) -> String {
     let map: serde_json::Map<String, serde_json::Value> = versions
         .iter()
@@ -104,18 +119,27 @@ fn versions_json(versions: &[(&str, u32)]) -> String {
 impl Index {
     /// How many faces still need a trait measured at `versions`.
     pub fn trait_pass_remaining(&self, versions: &[(&str, u32)]) -> FmResult<u32> {
-        let sql = format!(
-            "SELECT COUNT(*) FROM face JOIN font_file ON font_file.id = face.file_id WHERE {NEEDS}"
-        );
-        let n: i64 = self
-            .conn
-            .query_row(
-                &sql,
-                params![versions_json(versions), versions.len() as i64],
-                |r| r.get(0),
-            )
-            .map_err(|e| db_error(&e))?;
-        Ok(u32::try_from(n).unwrap_or(u32::MAX))
+        remaining(&self.conn, versions)
+    }
+
+    /// [`Index::trait_pass_remaining`], read on a second connection when the
+    /// index is a file: the count reads a stamp of every face (2 s at 55k
+    /// faces), and no request waits for it while `index` is not held. The
+    /// lock is held only to open that connection.
+    pub fn trait_pass_remaining_beside(
+        index: &std::sync::Mutex<Self>,
+        versions: &[(&str, u32)],
+    ) -> FmResult<u32> {
+        let lock = || {
+            index
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+        };
+        let reader = lock().reader()?;
+        match reader {
+            Some(conn) => remaining(&conn, versions),
+            None => lock().trait_pass_remaining(versions),
+        }
     }
 
     /// Up to `limit` faces after face id `after` that still need a trait

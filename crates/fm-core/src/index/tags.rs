@@ -140,6 +140,7 @@ impl Index {
         if faces.is_empty() {
             return Err(FmError::of(ErrorKey::TagNoFonts));
         }
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &faces)?;
         let mut ids = Vec::with_capacity(names.len());
@@ -175,7 +176,9 @@ impl Index {
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
+        if self.mirror_sidecars() {
+            self.keep_rows_over_tags(before, &faces)?;
+        }
         let all = self.tags()?;
         Ok(ids
             .iter()
@@ -187,8 +190,10 @@ impl Index {
     /// does not have the tag is left alone; an unknown face or tag is
     /// `NotFound`.
     pub fn untag_faces(&mut self, req: &UntagFacesRequest) -> FmResult<()> {
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &req.faces)?;
+        let mut deleted = 0;
         {
             let mut known = tx
                 .prepare("SELECT 1 FROM tag WHERE id = ?1")
@@ -213,11 +218,15 @@ impl Index {
                 )
                 .map_err(|e| db_error(&e))?;
             for TagId(tag) in &req.tags {
-                unused.execute([tag]).map_err(|e| db_error(&e))?;
+                deleted += unused.execute([tag]).map_err(|e| db_error(&e))?;
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
+        let own_only = self.mirror_sidecars();
+        // A deleted tag leaves the filter values: the rows are read afresh.
+        if own_only && deleted == 0 {
+            self.keep_rows_over_tags(before, &req.faces)?;
+        }
         Ok(())
     }
 
@@ -232,6 +241,7 @@ impl Index {
             return Err(FmError::of(ErrorKey::RatingOutOfRange));
         }
         let faces = self.faces_of(&req.faces, &req.families)?;
+        let before = self.search_stamp()?;
         let tx = self.conn.transaction().map_err(|e| db_error(&e))?;
         ensure_faces(&tx, &faces)?;
         {
@@ -251,7 +261,11 @@ impl Index {
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
+        // Notes are not searched; the favorite mark and the rating are, and
+        // the rows of these faces take them without a fresh read of them all.
+        if self.mirror_sidecars() {
+            self.keep_rows_over_user_meta(before, &faces, req.favorite, req.rating)?;
+        }
         Ok(faces)
     }
 }

@@ -91,6 +91,25 @@ describe('sources store', () => {
     expect((await client.listSources()).map((s) => s.id)).toEqual([2]);
   });
 
+  it('says a source is being removed until the API answers', async () => {
+    const store = useSourcesStore();
+    await store.load();
+    const id = store.sources.find((s) => s.kind !== 'system')!.id;
+    let release = (): void => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    const remove = client.removeSource.bind(client);
+    client.removeSource = async (source) => {
+      await held;
+      return remove(source);
+    };
+    const done = store.remove(id);
+    expect(store.removing.has(id)).toBe(true);
+    release();
+    await done;
+    expect(store.removing.has(id)).toBe(false);
+    expect(store.sources.some((s) => s.id === id)).toBe(false);
+  });
+
   it('keeps the system source when its removal is refused', async () => {
     const store = useSourcesStore();
     await store.load();

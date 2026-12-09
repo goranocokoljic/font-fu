@@ -1119,7 +1119,8 @@
       "title": "Tu biblioteca está vacía",
       "body": "Añade una carpeta de fuentes. Los archivos se quedan donde están.",
       "action": "Añadir carpeta…"
-    }
+    },
+    "loadingFonts": "Cargando tus fuentes…"
   },
   "views": {
     "presets": {
@@ -2965,6 +2966,8 @@
     "resume": "Reanudar",
     "resumeLabel": "Reanudar {name}",
     "removeLabel": "Quitar {name} de la biblioteca",
+    "removing": "Quitando…",
+    "removingSource": "Quitando {name}",
     "removeTitle": "Quitar de la biblioteca. Los archivos se quedan donde están."
   },
   "catalogs": {

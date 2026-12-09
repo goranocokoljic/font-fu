@@ -1517,6 +1517,11 @@ export interface MockOptions {
   /** Delay between the steps of a scan, in ms, so progress is visible (e2e). */
   scanStepMs?: number;
   /**
+   * How long `listFamilies` and `removeSource` take, in ms (0 by default): the two calls
+   * that take seconds in a large library, so what the UI says meanwhile shows (e2e).
+   */
+  slowMs?: number;
+  /**
    * Delay between the files of an applied cleanup, in ms (E56.15). At 0 (the default)
    * the apply is done at once, as the Rust mock does; above 0 it runs file by file, so
    * its progress shows and `cancelCleanup` stops it between two files, as fm-core does.
@@ -3665,6 +3670,10 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     if (!s) throw coded('source.notFound', { id });
     return s;
   };
+  /** The wait of a call that is slow in a large library (`slowMs`); none by default. */
+  const slow = (): Promise<void> =>
+    options.slowMs ? new Promise((done) => setTimeout(done, options.slowMs)) : Promise.resolve();
+
   // Emits a scan of `files` files: the start, progress steps, then the finish.
   const runScan = (job: JobId, source: SourceId | null, files: number) => {
     const steps = [...Array(files + 1).keys()];
@@ -3783,6 +3792,18 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   });
   const changed = (updated: FaceId[]) =>
     emit({ type: 'libraryChanged', source: null, added: [], removed: [], updated });
+  /** As fm-core: a tag, a rating, a favorite mark or a note names the families it changed. */
+  const userDataChanged = (updated: FaceId[]) =>
+    emit({
+      type: 'libraryChanged',
+      source: null,
+      added: [],
+      removed: [],
+      updated,
+      userDataOf: [...new Set(updated.flatMap((id) => byId.get(id)?.face.family ?? []))].sort(
+        (a, b) => a - b,
+      ),
+    });
   // Indexes, so long lists (10,000 families) answer quickly.
   const byId = new Map(faces.map((f) => [f.face.id, f]));
   const byFamily = new Map<FamilyId, FaceDetail[]>();
@@ -4612,6 +4633,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     // Families in id order (the sample ones first), or in `order`; `sort` is not mocked.
     listFamilies: async (req) => {
+      await slow();
       const offset = req.page?.offset ?? 0;
       const limit = req.page?.limit ?? 100;
       if (req.order) {
@@ -5000,7 +5022,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
           if (!d.tags.some((n) => sameName(n, t.name))) d.tags = [...d.tags, t.name];
         if (!named.some((x) => x.id === t.id)) named.push(t);
       }
-      changed(ids);
+      userDataChanged(ids);
       return named.map(tagView);
     },
     untagFaces: async (req) => {
@@ -5013,7 +5035,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         if (!faces.some((f) => f.tags.some((n) => sameName(n, t.name))))
           tags.splice(tags.indexOf(t), 1);
       }
-      changed(req.faces);
+      userDataChanged(req.faces);
     },
     // Like fm-core: the tags at least one face carries, A to Z, and whether all do.
     selectionTags: async (req) => {
@@ -5062,14 +5084,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         if (req.rating != null) rate(d, req.rating || null);
         if (req.notes != null) d.notes = req.notes || null;
       }
-      changed(targets.map((d) => d.face.id));
+      userDataChanged(targets.map((d) => d.face.id));
     },
     // The family's notes live on each of its faces' details here.
     updateFamilyNotes: async (req) => {
       const details = byFamily.get(req.family);
       if (!details) throw coded('family.notFound', { id: req.family });
       for (const d of details) d.familyNotes = req.notes || null;
-      changed(details.map((d) => d.face.id));
+      userDataChanged(details.map((d) => d.face.id));
     },
     // No file system: the save is recorded in `mockSavedInventories`, one row per family
     // the collection's search finds, as fm-core lists them.
@@ -5887,6 +5909,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     removeSource: async (id) => {
       if (findSource(id).kind === 'system') throw coded('source.systemNotRemovable');
+      await slow();
       sources.splice(
         sources.findIndex((s) => s.id === id),
         1,
@@ -6268,6 +6291,8 @@ const library = libraryFromUrl();
 // Browser mode (e2e) steps scans slowly enough to see the inline progress.
 const browserClient: FmClient = createMockClient({
   scanStepMs: 150,
+  // `?mockSlow=800` makes the list of fonts and the removal of a source take that long.
+  slowMs: countFromUrl('mockSlow', 10_000),
   // `?mockSources=1` adds a folder in Dropbox and a missing one (Settings › Sources, E50.13).
   moreSources: countFromUrl('mockSources', 1) ? mockMoreSources : [],
   settingsStorage: sessionStorageOf(),

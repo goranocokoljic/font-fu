@@ -643,3 +643,124 @@ fn a_face_indexed_later_into_a_rated_family_is_unrated() {
     assert_eq!(rating(italic), Some(None));
     assert_eq!(rating(regular), Some(Some(4)));
 }
+
+/// A rating or a favorite mark changes the rows of its faces where they
+/// are: no other row is read again (2 s for 55,000 faces, for one star).
+#[test]
+fn a_rating_changes_its_rows_in_place_and_reads_no_other_row_again() {
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    assert_eq!(families(&index, Filters::default()).len(), 3);
+    let rows = index.search_rows_place();
+    let rated = |min| Filters {
+        min_rating: Some(min),
+        ..Filters::default()
+    };
+    let favorites = || Filters {
+        favorite: Some(true),
+        ..Filters::default()
+    };
+    let set = |index: &mut Index, favorite, rating| {
+        index
+            .update_user_meta(&UserMetaUpdate {
+                families: Vec::new(),
+                faces: vec![regular],
+                favorite,
+                rating,
+                notes: None,
+            })
+            .expect("meta");
+    };
+
+    set(&mut index, None, Some(4));
+    assert_eq!(families(&index, rated(4)), ["Roboto"]);
+    assert!(families(&index, favorites()).is_empty(), "left as it was");
+    set(&mut index, Some(true), None);
+    assert_eq!(families(&index, favorites()), ["Roboto"]);
+    assert_eq!(families(&index, rated(4)), ["Roboto"], "left as it was");
+    set(&mut index, None, Some(0));
+    assert!(families(&index, rated(1)).is_empty(), "0 clears the rating");
+    assert_eq!(
+        index.search_rows_place(),
+        rows,
+        "the rows were not read again"
+    );
+
+    // A change the rows had not read yet is still read: the write does not
+    // mark stale rows as current.
+    index
+        .conn
+        .execute("UPDATE source SET paused = 1", [])
+        .expect("pause");
+    set(&mut index, None, Some(5));
+    assert!(families(&index, Filters::default()).is_empty());
+}
+
+/// A tag and a family note change the rows of their faces where they are:
+/// no other row is read again. A deleted tag is the exception.
+#[test]
+fn a_tag_and_a_note_change_their_rows_in_place() {
+    let (mut index, _) = library();
+    let regular = face(&index, "Roboto-Regular");
+    let inter = face(&index, "Inter-Regular");
+    assert_eq!(families(&index, Filters::default()).len(), 3);
+    let rows = index.search_rows_place();
+    let found = |index: &Index, query: &str| {
+        index
+            .search(&SearchRequest {
+                query: query.into(),
+                ..SearchRequest::default()
+            })
+            .expect("search")
+    };
+
+    let poster = tag(&mut index, &[regular, inter], &["Poster Type"]).expect("tag")[0].id;
+    let by_tag = Filters {
+        tags: vec![poster],
+        ..Filters::default()
+    };
+    assert_eq!(families(&index, by_tag.clone()), ["Inter", "Roboto"]);
+    let hits = found(&index, "poster");
+    assert_eq!(hits.total, 2, "the new tag's name is searched");
+    assert!(
+        hits.families
+            .iter()
+            .all(|h| h.family.tags.contains(&"Poster Type".to_owned())),
+        "the family rows name the new tag"
+    );
+    let counts = found(&index, "").counts.expect("counts");
+    assert_eq!(count(&counts.tags, &poster), 2);
+
+    // A second tag, so that taking the first off Inter deletes no tag.
+    untag(&mut index, &[inter], &[poster]).expect("untag");
+    assert_eq!(families(&index, by_tag.clone()), ["Roboto"]);
+    assert_eq!(found(&index, "poster").total, 1);
+
+    let roboto = found(&index, "roboto").families[0].family.id;
+    index
+        .update_family_notes(&fm_api::organization::FamilyNotesUpdate {
+            family: roboto,
+            notes: "for the annual report".into(),
+        })
+        .expect("notes");
+    assert_eq!(
+        found(&index, "roboto").families[0].family.notes.as_deref(),
+        Some("for the annual report")
+    );
+    assert_eq!(
+        index.search_rows_place(),
+        rows,
+        "the rows were not read again"
+    );
+
+    // The last face loses the tag: the tag is deleted, and no filter value
+    // of it stays behind.
+    untag(&mut index, &[regular], &[poster]).expect("untag");
+    assert!(families(&index, by_tag).is_empty());
+    let counts = found(&index, "").counts.expect("counts");
+    assert!(
+        counts.tags.iter().all(|c| c.value != poster),
+        "{:?}",
+        counts.tags
+    );
+}

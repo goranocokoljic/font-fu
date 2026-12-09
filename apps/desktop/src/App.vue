@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch, watchEffect } from 'vue';
+import { nextTick, onMounted, onUnmounted, watch, watchEffect } from 'vue';
 import { RouterView, useRouter } from 'vue-router';
 import { useClient } from './api/client';
 import { applyInterfaceSize } from './api/interfaceSize';
@@ -90,7 +90,20 @@ onUnmounted(() => stopShellNavigate?.());
 // "duplicates"), the notice after a scan that found copies, and "Find duplicates" in the
 // command palette.
 const duplicateSummary = useDuplicateSummaryStore();
-onMounted(() => void duplicateSummary.start());
+// After the first page is set up (it is rendered once the setup's status is known): its
+// list of fonts is asked for first, and the counts, seconds of work on a large library, wait
+// for it (`listed`).
+watch(
+  () => setup.ready,
+  (ready) => {
+    if (!ready) return;
+    void router
+      .isReady()
+      .then(() => nextTick())
+      .then(() => duplicateSummary.start());
+  },
+  { immediate: true },
+);
 onUnmounted(() => void duplicateSummary.stop());
 useActions([
   {

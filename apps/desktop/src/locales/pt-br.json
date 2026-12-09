@@ -1119,7 +1119,8 @@
       "title": "Sua biblioteca está vazia",
       "body": "Adicione uma pasta de fontes. Os arquivos ficam onde estão.",
       "action": "Adicionar pasta…"
-    }
+    },
+    "loadingFonts": "Carregando suas fontes…"
   },
   "views": {
     "presets": {
@@ -2965,6 +2966,8 @@
     "resume": "Retomar",
     "resumeLabel": "Retomar {name}",
     "removeLabel": "Remover {name} da biblioteca",
+    "removing": "Removendo…",
+    "removingSource": "Removendo {name}",
     "removeTitle": "Remover da biblioteca. Os arquivos ficam onde estão."
   },
   "catalogs": {
