@@ -197,7 +197,21 @@ pnpm test
 pnpm gen:types && git diff --exit-code apps/desktop/src/api/types.ts
 ```
 
-On a failure: fix and re-run all four. Three failed rounds on the same error →
+**End-to-end tests.** When the diff (`git diff --name-only origin/main...HEAD`)
+has a file under `apps/desktop/` outside `src-tauri/`, or under `data/` or
+`fixtures/`, also run:
+
+```bash
+pnpm test:e2e
+```
+
+CI runs these tests once, on Linux, and a failure there costs a whole CI round.
+They run in a browser on the mock API, so they fail on your machine as they
+fail in CI. A test that fails here and that your diff cannot have touched: run
+it alone twice (`pnpm test:e2e <file> --repeat-each 2`); if it passes, write it
+in the notes' CI section as flaky and go on.
+
+On a failure: fix and re-run all of it. Three failed rounds on the same error →
 `GOCYCLE_FAIL`.
 
 **Numeric criteria** (`node scripts/harness/issue.mjs numeric {n}` exits 0):
@@ -263,12 +277,28 @@ End: `GOCYCLE_OK`.
 
 `GOCYCLE_PHASE: ci | fix k/3`
 
-Read the verdict file. For every failed job you have its OS, URL and a log
-excerpt. The local preflight passed on Windows, so **the failure is
-platform-specific** — look for: path separators and `\` in test expectations;
-CRLF vs LF (`.gitattributes`); case-sensitive file systems; OS font APIs that
-behave differently; permissions; timing and ordering in tests; missing system
-packages on the runner.
+Read the verdict file. For every failed job you have its name, OS, URL and a
+log excerpt. First sort the failure:
+
+- **A web job is red** (`ci / frontend`, `ci / e2e-1` … `ci / e2e-4`; they run
+  once, on Linux), **or the same test is red on all three OS jobs.** This is
+  not a system problem. Reproduce it on your machine before you change
+  anything: `pnpm test:e2e <file>` for an end-to-end test,
+  `pnpm --filter @fm/desktop test <file>` for Vitest, `cargo nextest run -E
+  'test(<name>)'` for Rust. Fix it there, and see the test pass locally before
+  you push. Never push a fix you did not see pass. If it passes locally every
+  time (`--repeat-each 5` for Playwright), it is timing: make the test wait for
+  the state it checks, never add a fixed sleep or a retry.
+- **One or two OS jobs are red and the others green.** The local preflight
+  passed on Windows, so **the failure is platform-specific** — look for: path
+  separators and `\` in test expectations; CRLF vs LF (`.gitattributes`);
+  case-sensitive file systems; OS font APIs that behave differently;
+  permissions; timing and ordering in tests; missing system packages on the
+  runner.
+- **The same failure as the round before** (read the notes' CI section): the
+  last fix was wrong. Do not push a variant of it. Reproduce the failure first
+  (above); if you cannot, end with `GOCYCLE_BLOCKED: ci-fix: cannot reproduce
+  <test> (<job>)` instead of a third blind push.
 
 - **Bench red** (`bench.status: red`): the failing metrics are in
   `bench.failed` (`value`, `unit`, `target`). Make the code meet the target;
@@ -276,8 +306,8 @@ packages on the runner.
 - Fix the cause, not the test. If the failure exposed an untested platform
   behavior, add the test.
 - If a fix needs a `#[cfg(target_os)]`, it goes in `fm-platform`, never in `fm-core`.
-- Preflight again, commit `fix(ci): <os>: <what>`, push.
-- Add a line to the notes' CI section: OS, cause, fix.
+- Preflight again, commit `fix(ci): <os or job>: <what>`, push.
+- Add a line to the notes' CI section: job, test, cause, fix.
 
 End: `GOCYCLE_OK`. (The harness waits for CI again and counts attempts.)
 
@@ -352,7 +382,7 @@ For cycle `k` = 1 … `MAX`:
 6. `should` (ADVISORY) rows: do **not** fix them. Copy them to the notes'
    Advisory section. They go into the PR summary. (Fixing advisory findings is
    how the old loop kept finding new problems.)
-7. Preflight (all four commands), commit `fix: review cycle k`, push. Print
+7. Preflight (all of it), commit `fix: review cycle k`, push. Print
    `GOCYCLE_METRIC: fix_done | review_cycle=k` and
    `GOCYCLE_METRIC: dispositions | review_cycle=k | fixed=F disputed=D`.
 

@@ -26,7 +26,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns, deferCheck } from './lib.mjs';
+import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns, deferCheck, webChecks, webRuns } from './lib.mjs';
 import { excerpt } from './ci-wait.mjs';
 
 const DEAD = new Set(['cancelled', 'timed_out', 'action_required', 'stale', 'startup_failure']);
@@ -58,13 +58,17 @@ export function classifyJobs(jobs) {
 /**
  * The verdict for the fix PR's checks: every required job green, any red, or
  * still running. The `light` job counts for the OS jobs ci.yml skipped, and
- * the `defer` job (linux) for the two a deferred run has not.
+ * the `defer` job (linux) for the two a deferred run has not. Every web job
+ * (`web`, lib.mjs webRuns) that ran must be green too.
  */
-export function prVerdict(checks, required, light = null, defer = null) {
+export function prVerdict(checks, required, light = null, defer = null, web = []) {
   const want = required.map((n) => n.toLowerCase().split('/').pop().trim());
   const byName = {};
   for (const c of withLight(checks ?? [], required, light, 'state', defer)) byName[String(c.name).toLowerCase()] = String(c.state ?? '').toUpperCase();
-  const states = want.map((w) => byName[w] ?? 'PENDING');
+  const states = [
+    ...want.map((w) => byName[w] ?? 'PENDING'),
+    ...webRuns(checks ?? [], web, 'state').map((c) => String(c.state ?? '').toUpperCase() || 'PENDING'),
+  ];
   if (states.some((s) => ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ERROR', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].includes(s))) return 'red';
   if (states.every((s) => s === 'SUCCESS')) return 'green';
   return 'pending';
@@ -174,7 +178,7 @@ function prStatus(pr, cfg) {
   const checks = ghJson(['pr', 'checks', String(pr), '--json', 'name,state'], { allowFail: true }) ?? [];
   const out = {};
   for (const c of checks) out[c.name] = c.state;
-  return { status: prVerdict(checks, cfg.ci.required_checks, standIns(cfg), deferCheck(cfg)), pr: Number(pr), sha: v.headRefOid, mergeable: v.mergeable, checks: out };
+  return { status: prVerdict(checks, cfg.ci.required_checks, standIns(cfg), deferCheck(cfg), webChecks(cfg)), pr: Number(pr), sha: v.headRefOid, mergeable: v.mergeable, checks: out };
 }
 
 function main() {

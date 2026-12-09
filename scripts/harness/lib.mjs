@@ -31,6 +31,7 @@ export const DEFAULT_CONFIG = {
     light_check: 'ci / light',
     frontend_check: 'ci / frontend',
     defer_check: 'ci / linux',
+    web_checks: ['ci / frontend', 'ci / e2e'],
     full_run_max_hours: 24,
     bench_check: 'bench / bench',
     bench_workflow: 'bench.yml',
@@ -100,6 +101,32 @@ export function deferCheck(cfg) {
  */
 export function standIns(cfg) {
   return [cfg?.ci?.light_check, cfg?.ci?.frontend_check].filter(Boolean);
+}
+
+/**
+ * The web jobs of ci.yml, from the config: `frontend` (Vitest, the desktop
+ * build) and the parts of the end-to-end tests (`e2e-1` ...). They run once, on
+ * Linux, beside the OS jobs, and ci.yml skips them for a change of Rust code
+ * only. Each one that ran must be green, like a required check.
+ */
+export function webChecks(cfg) {
+  return (cfg?.ci?.web_checks ?? []).filter(Boolean);
+}
+
+/**
+ * The runs of `runs` that are web jobs and were not skipped. A run matches a
+ * name of `web` when its job name is that name or that name and a part
+ * (`e2e` matches `e2e-3`). A stand-in copy (withLight) is not a run of its own.
+ * `key` is the field that says "skipped", as in withLight.
+ */
+export function webRuns(runs, web, key = 'conclusion') {
+  const names = (web ?? []).map((n) => String(n).toLowerCase().split('/').pop().trim());
+  if (!names.length) return [];
+  return (runs ?? []).filter((r) => {
+    if (r.standIn || String(r[key] ?? '').toLowerCase() === 'skipped') return false;
+    const job = String(r.name).toLowerCase().trim();
+    return names.some((n) => job === n || job.startsWith(`${n}-`));
+  });
 }
 
 /**

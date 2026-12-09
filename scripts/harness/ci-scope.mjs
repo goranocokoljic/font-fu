@@ -1,23 +1,30 @@
 #!/usr/bin/env node
 // ci-scope.mjs — does this change need the three-OS CI matrix?
 //
-//   node scripts/harness/ci-scope.mjs        # prints `scope=light`, `scope=frontend`, `scope=linux` or `scope=full`
+//   node scripts/harness/ci-scope.mjs        # prints `scope=light|frontend|linux|full` and `web=true|false`
 //
-// Run by the `scope` job of .github/workflows/ci.yml, which appends the line to
-// $GITHUB_OUTPUT. Four answers:
+// Run by the `scope` job of .github/workflows/ci.yml, which appends the lines to
+// $GITHUB_OUTPUT. Four answers for `scope`:
 //   light    — every changed file is a harness script or a developer doc, which
 //              the app, the CLI and the plugins never read. ci.yml runs the
 //              `light` job alone (ESLint and the script tests on Linux).
 //   frontend — every changed file is Vue/TypeScript frontend code, its tests or
-//              its static files (or light). ci.yml runs the `frontend` job alone
-//              (lint:js, Vitest, the desktop build, Playwright on Linux; no Rust).
+//              its static files (or light). ci.yml runs the web jobs alone
+//              (`frontend`: lint:js, Vitest, the desktop build; `e2e-1`..`e2e-4`:
+//              Playwright in four parts; all on Linux, no Rust).
 //   linux    — a change that would be full, on a pull request labelled
 //              `ci:defer` (E59.14), that touches no code that differs by
 //              system (SYSTEM below). ci.yml runs the Linux job of the matrix
 //              alone; Windows and macOS see the commit at the keeper's full run
 //              at the end of the epic.
-//   full     — anything else: lint, tests, end-to-end tests and a Tauri build
+//   full     — anything else: lint, Rust tests, script tests and a Tauri build
 //              on Windows, macOS and Linux.
+//
+// `web` says if a `linux` or `full` change also needs the web jobs (Vitest and
+// Playwright, once, on Linux: they run in a browser on the mock API and use no
+// Rust). `false` only when every changed file is Rust code or light
+// (RUST_ONLY below): what the web tests cannot read. Anything else, and
+// everything this script cannot tell, is `true`.
 //
 // A pull request labelled `ci:full` is always full (it wins over `ci:defer`),
 // and so is a push to main whose merged pull request carries it; a push whose
@@ -27,7 +34,8 @@
 //
 // A pull request whose newest pushes changed light files only, on top of a
 // commit its own scope already proved (the three OS jobs green for full, the
-// frontend job for frontend, the Linux job for linux), is light for this run:
+// Linux job for linux, each with the web jobs that ran; the web jobs for
+// frontend), is light for this run:
 // the code is the code that passed. go-harness pushes such a commit after a
 // review (the parking-lot notes), and it must not cost another hour of the
 // matrix. A merge of main into the branch brings code, so it is never light.
@@ -141,6 +149,33 @@ export function isFrontendPath(path) {
 }
 
 /**
+ * Rust code and its settings: files the web tests (Vitest, Playwright on the
+ * mock API) never read. Not here on purpose: `data/` and `fixtures/` (the mock
+ * and the tests import them), `apps/desktop/src/api/types.ts` (generated, but
+ * the frontend compiles against it), every `package.json` and config.
+ */
+const RUST_ONLY = [
+  /^crates\//,
+  /^apps\/desktop\/src-tauri\//,
+  /^Cargo\.(toml|lock)$/,
+  /^(deny|about|clippy|rustfmt|rust-toolchain)\.toml$/,
+];
+
+export function isRustOnlyPath(path) {
+  return RUST_ONLY.some((re) => re.test(path));
+}
+
+/**
+ * Does the change need the web jobs (`frontend` and `e2e-*` in ci.yml)? No
+ * only when every changed file is Rust-only or light. `ci:full` and an
+ * unknown file list are yes.
+ */
+export function needsWeb(paths, { labels = [] } = {}) {
+  if (!paths || paths.length === 0 || labels.includes(FULL_LABEL)) return true;
+  return !paths.every((p) => isLightPath(p) || isRustOnlyPath(p));
+}
+
+/**
  * `paths`: the changed files (old and new name of a rename), or null when unknown.
  * `labels`: the labels of the pull request (or of the merged one, for a push).
  */
@@ -157,20 +192,38 @@ export function provingJobs(scope) {
   return { full: ['windows', 'macos', 'linux'], linux: ['linux'], frontend: ['frontend'] }[scope] ?? null;
 }
 
+/** A web job of ci.yml: `frontend` or a part of the end-to-end tests (`e2e-1` ...). */
+const isWebJob = (name) => /^(frontend|e2e-\d+)$/.test(String(name).toLowerCase());
+
+/** The newest run per check name (a re-run leaves the old one behind). */
+function newestPerName(runs) {
+  const byName = new Map();
+  for (const r of runs ?? []) {
+    const name = String(r.name).toLowerCase();
+    const prev = byName.get(name);
+    if (!prev || new Date(r.started_at ?? 0) > new Date(prev.started_at ?? 0)) byName.set(name, r);
+  }
+  return byName;
+}
+
 /**
  * Did the jobs of `scope` pass on a commit? `runs`: its check runs
  * ({ name, conclusion, started_at }). The newest run of a name counts, so a
- * re-run that failed takes the proof away.
+ * re-run that failed takes the proof away. The web jobs count too: for
+ * `frontend` every one must have passed and a part of the end-to-end tests must
+ * be there (a commit from before the split, whose `frontend` job ran them
+ * itself, has none and is proved by `frontend` alone when no `e2e-*` run
+ * exists at all); for `full` and `linux` a web job that ran must have passed
+ * (ci.yml skips them for a Rust-only change).
  */
 export function proves(scope, runs) {
   const jobs = provingJobs(scope);
   if (!jobs) return false;
-  return jobs.every((job) => {
-    const mine = (runs ?? []).filter((r) => String(r.name).toLowerCase() === job);
-    if (!mine.length) return false;
-    const newest = mine.reduce((a, b) => (new Date(b.started_at ?? 0) > new Date(a.started_at ?? 0) ? b : a));
-    return newest.conclusion === 'success';
-  });
+  const newest = newestPerName(runs);
+  if (!jobs.every((job) => newest.get(job)?.conclusion === 'success')) return false;
+  const web = [...newest.values()].filter((r) => isWebJob(r.name));
+  if (scope === 'frontend') return web.every((r) => r.conclusion === 'success');
+  return web.every((r) => r.conclusion === 'success' || r.conclusion === 'skipped');
 }
 
 /**
@@ -266,8 +319,9 @@ function main() {
     scope = 'light';
   }
   const forced = [FULL_LABEL, DEFER_LABEL].filter((l) => names.includes(l)).map((l) => `, label ${l}`).join('');
-  console.error(`ci-scope: ${scope} (${paths ? paths.length : 'unknown'} changed files${forced})`);
-  process.stdout.write(`scope=${scope}\n`);
+  const web = needsWeb(paths, { labels: names });
+  console.error(`ci-scope: ${scope}, web ${web} (${paths ? paths.length : 'unknown'} changed files${forced})`);
+  process.stdout.write(`scope=${scope}\nweb=${web}\n`);
 }
 
 if (isMain(import.meta.url)) main();

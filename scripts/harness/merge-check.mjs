@@ -18,7 +18,7 @@
 //            commits came after it (main-check.mjs mainState).
 // Exit: 0 on any verdict, 3 on error.
 
-import { loadConfig, ghJson, parseArgs, isMain, withLight, standIns, deferCheck } from './lib.mjs';
+import { loadConfig, ghJson, parseArgs, isMain, withLight, standIns, deferCheck, webChecks, webRuns } from './lib.mjs';
 import { mainRuns, mainState } from './main-check.mjs';
 
 const TYPES_TS = 'apps/desktop/src/api/types.ts';
@@ -113,7 +113,12 @@ function gather(pr, track, epic, cfg) {
   const required = (cfg.ci.required_checks ?? []).map((n) => n.toLowerCase().split('/').pop().trim());
   // A commit on main that ran only the light or frontend job, or the Linux job
   // alone (ci:defer): it stands in for the OS jobs that did not run.
-  const headRuns = withLight(latestPerName(runs), cfg.ci.required_checks ?? [], standIns(cfg), 'conclusion', deferCheck(cfg)).filter((r) => required.includes(r.name.toLowerCase()) || required.includes(r.name.toLowerCase().split('/').pop().trim()));
+  const latest = latestPerName(runs);
+  const headRuns = [
+    ...withLight(latest, cfg.ci.required_checks ?? [], standIns(cfg), 'conclusion', deferCheck(cfg)).filter((r) => required.includes(r.name.toLowerCase()) || required.includes(r.name.toLowerCase().split('/').pop().trim())),
+    // The web jobs that ran on that commit (Vitest, the end-to-end parts).
+    ...webRuns(latest, webChecks(cfg)),
+  ];
   const state = mainState(mainRuns(cfg), cfg.ci.required_checks ?? [], standIns(cfg), deferCheck(cfg));
   const fullRed = state.via === 'full';
   return {

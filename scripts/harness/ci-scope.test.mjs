@@ -111,16 +111,15 @@ describe('ci-scope: light, frontend, full', () => {
     assert.match(manual, /proven on Linux only for\s+frontend changes/);
   });
 
-  test('ci.yml: a frontend job on Linux without Rust, and the OS jobs skip that scope', () => {
+  test('ci.yml: a frontend job on Linux without Rust, and the OS jobs skip that scope (the end-to-end tests: ci-web.test.mjs)', () => {
     const yml = read('../../.github/workflows/ci.yml');
     const job = cfg.ci.frontend_check.split('/').pop().trim();
     const block = new RegExp(`^  ${job}:\\n([\\s\\S]*?)(?=^  [a-z]+:\\n)`, 'm').exec(yml)?.[1];
     assert.ok(block, 'the frontend job exists');
     assert.match(block, /^ {4}name: frontend$/m);
     assert.match(block, /runs-on: ubuntu-latest/);
-    assert.match(block, /timeout-minutes: 30/);
-    assert.match(block, /if: needs\.scope\.outputs\.scope == 'frontend'/);
-    for (const cmd of ['pnpm lint:js', 'pnpm test', 'pnpm --filter @fm/desktop build', 'playwright install --with-deps chromium', 'pnpm test:e2e']) {
+    assert.match(block, /timeout-minutes: 20/);
+    for (const cmd of ['pnpm lint:js', 'pnpm test', 'pnpm --filter @fm/desktop build']) {
       assert.ok(block.includes(cmd), cmd);
     }
     assert.doesNotMatch(block, /rustup|cargo|rust-cache|tauri build/, 'no Rust toolchain in the frontend job');

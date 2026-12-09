@@ -33,12 +33,13 @@
   "budget_enforced": false,
   "budget_base_usd": 20,
 
-  "_ci": "light_check / frontend_check: the job ci.yml runs alone for a light or frontend change (ci-scope.mjs); it stands in for required_checks. defer_check: the OS job ci.yml runs alone for a ci:defer PR (scope linux); it stands in for the other two, and its commits wait for the full run at the end of the epic. full_run_max_hours: the keeper starts a full run on main when the oldest commit no full run covered is older than this (0 = off; the end of an epic starts one at once).",
+  "_ci": "light_check / frontend_check: the job ci.yml runs alone for a light or frontend change (ci-scope.mjs); it stands in for required_checks. web_checks: the web jobs ci.yml runs once, on Linux, beside the OS jobs (frontend: Vitest and the desktop build; e2e: the parts of the end-to-end tests, e2e-1 ...); each one that ran must be green, and ci.yml skips them for a change of Rust code only. defer_check: the OS job ci.yml runs alone for a ci:defer PR (scope linux); it stands in for the other two, and its commits wait for the full run at the end of the epic. full_run_max_hours: the keeper starts a full run on main when the oldest commit no full run covered is older than this (0 = off; the end of an epic starts one at once).",
   "ci": {
     "required_checks": ["ci / windows", "ci / macos", "ci / linux"],
     "light_check": "ci / light",
     "frontend_check": "ci / frontend",
     "defer_check": "ci / linux",
+    "web_checks": ["ci / frontend", "ci / e2e"],
     "full_run_max_hours": 24,
     "bench_check": "bench / bench",
     "bench_workflow": "bench.yml",
