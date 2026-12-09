@@ -145,7 +145,8 @@ $maxAttempts  = $MaxResumes + 1
 $ESC       = [char]27
 $PHASES    = @('read', 'branch', 'implement', 'preflight', 'pr', 'ci', 'review', 'finalize', 'merge')
 $PanelRows = 8
-$script:PanelMode = (-not $NoPanel) -and ($Panel -or [bool]$env:WT_SESSION) -and
+# A terminal that draws the panel: Windows Terminal (WT_SESSION) or a herdr terminal (HC_TERMINAL_ID).
+$script:PanelMode = (-not $NoPanel) -and ($Panel -or [bool]$env:WT_SESSION -or [bool]$env:HC_TERMINAL_ID) -and
     (& { try { [Console]::WindowHeight -gt ($PanelRows + 4) } catch { $false } })
 
 $script:RunStart    = Get-Date
@@ -1240,7 +1241,7 @@ function Format-GradItemLines {
 
 function Show-GraduationPicker {
     param([object[]]$Items)
-    $fancy = (-not [Console]::IsInputRedirected) -and (-not $NoPanel) -and ($Panel -or [bool]$env:WT_SESSION)
+    $fancy = (-not [Console]::IsInputRedirected) -and (-not $NoPanel) -and ($Panel -or [bool]$env:WT_SESSION -or [bool]$env:HC_TERMINAL_ID)
     if (-not $fancy) {
         for ($i = 0; $i -lt $Items.Count; $i++) { foreach ($line in (Format-GradItemLines $Items[$i] $i $false 100)) { [Console]::WriteLine($line) }; [Console]::WriteLine('') }
         if ([Console]::IsInputRedirected) { Write-Host '    (no console — graduate by hand: node scripts/harness/kb.mjs graduate --id <id>)' -ForegroundColor Yellow; return $null }
@@ -1393,10 +1394,33 @@ function Test-LaneStreak {
     return $bad.Count -eq $MaxConsecutiveFails
 }
 
-# A new Windows Terminal tab when wt is there (the panel needs a terminal), else a new window.
+# Inside herdr (its `hc` sets HC_TERMINAL_ID in every terminal it starts): a new
+# herdr terminal for the lane. The label `herdr.space` of this terminal puts it
+# in the same space, where the app shows it as a new tab. --no-parent: the lane
+# must outlive the keeper, and hc must type no notes into the keeper's panel.
+# $false when this is not a herdr terminal or hc refused (the caller falls back).
+function Start-LaneInHerdr {
+    param([string]$Of, [string[]]$LaneArgs)
+    if (-not $env:HC_TERMINAL_ID) { return $false }
+    $hc = Get-Command hc.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $hc) { return $false }
+    $labels = @()
+    try {
+        $me = & $hc.Source get $env:HC_TERMINAL_ID --json 2>$null | ConvertFrom-Json
+        $space = $me.labels.'herdr.space'
+        if ($space) { $labels = @('--label', "herdr.space=$space") }
+    } catch { }
+    # -d equivalent: --cwd, because gh needs the repository as cwd.
+    & $hc.Source run --bg --no-parent --name "go-harness-$Of" --cwd $PSScriptRoot @labels pwsh @LaneArgs 2>&1 | Out-Null
+    return $LASTEXITCODE -eq 0
+}
+
+# A new herdr tab when this runs inside herdr; else a new Windows Terminal tab
+# when wt is there (the panel needs a terminal); else a new window.
 function Start-Lane {
     param([string]$Of)
     $laneArgs = @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'go-harness.ps1'), '-Lane', $Of, '-Model', $Model)
+    if (Start-LaneInHerdr -Of $Of -LaneArgs $laneArgs) { return }
     if (Get-Command wt.exe -ErrorAction SilentlyContinue) {
         # No spaces in the title: Start-Process joins the arguments with spaces and quotes nothing.
         # -d: a new tab opens in the home folder otherwise, and gh needs the repository as cwd.
