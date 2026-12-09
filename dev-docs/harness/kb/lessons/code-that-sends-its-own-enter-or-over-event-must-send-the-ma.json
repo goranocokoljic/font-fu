@@ -1,0 +1,20 @@
+{
+  "id": "code-that-sends-its-own-enter-or-over-event-must-send-the-ma",
+  "title": "Code that sends its own enter or over event must send the matching leave",
+  "category": "correctness",
+  "rule": "When code dispatches a synthetic dragover, dragenter or pointer event (for example while a list scrolls under a still pointer), remember the element it told and send it the matching dragleave on every exit: a real event on another element, the pointer leaving the window, the drop, dragend and Esc. The webview sends its own leave only to the element it entered itself, so the told one keeps its highlight. Test each exit with no real event on the told element in between.",
+  "rationale": "E63.4 (#829): the sidebar's scroll step told a row of the drag; the row kept its ring and the tag its 'Add to' after the pointer left or Esc ended the drag.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    829
+  ],
+  "file_globs": [
+    "apps/desktop/src/components/**",
+    "apps/desktop/src/stores/fontDrag.ts",
+    "apps/desktop/src/list/drag*.ts"
+  ],
+  "first_seen": "2026-12-09T23:26:46.925Z",
+  "last_seen": "2026-12-09T23:26:46.925Z"
+}

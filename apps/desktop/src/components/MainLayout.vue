@@ -8,10 +8,13 @@ import { ACTIONS } from '../keyboard/keymap';
 import { useActions } from '../stores/commands';
 import { SIDEBAR, useLayoutStore } from '../stores/layout';
 import PaneDivider from './PaneDivider.vue';
+import { useDragScroll } from './useDragScroll';
 
 const layout = useLayoutStore();
 const sidebar = ref<HTMLElement | null>(null);
 const list = ref<HTMLElement | null>(null);
+// Near its top or bottom a drag scrolls the sidebar (E63.4).
+useDragScroll(sidebar);
 
 // The sidebar folds by itself when the window has no room (E58.6). If it holds the focus, the
 // focus goes to the list column before the sidebar leaves, so it never falls to the page.

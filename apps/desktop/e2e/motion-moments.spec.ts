@@ -112,6 +112,45 @@ async function dragToEditorial(page: Page, wall: Locator, lift = true): Promise<
   await page.waitForTimeout(200);
 }
 
+/** Takes the wall's first card a little way and waits until its tag has grown. */
+async function pickUpFirst(page: Page, wall: Locator): Promise<void> {
+  const a = await centre(wall.getByRole('option').first());
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 200, a.y + 120, { steps: 6 });
+  await expect(page.getByTestId('drag-tag-grow')).toHaveCSS('opacity', '1');
+}
+
+/** Where the tag's last flight ended: the last style it had, and the boxes of the page then. */
+async function watchFlight(page: Page): Promise<() => Promise<{ kind: string; style: string }[]>> {
+  await page.evaluate(() => {
+    const w = window as unknown as { fmFlights: { kind: string; style: string }[] };
+    w.fmFlights = [];
+    new MutationObserver(() => {
+      const el = document.querySelector<HTMLElement>('[data-testid="drag-tag-flight"]');
+      if (!el) return;
+      const r = { kind: el.dataset.flight!, style: el.style.transform };
+      const size = `${el.offsetWidth}x${el.offsetHeight}`;
+      w.fmFlights.push({ kind: r.kind, style: `${r.style}|${size}` });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { fmFlights: { kind: string; style: string }[] }).fmFlights,
+    );
+}
+
+/** The middle of the flying tag at `style` (`translate3d(x, y, 0)|WxH`). */
+function middle(style: string): { x: number; y: number } {
+  const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px.*\|(\d+)x(\d+)$/.exec(style)!;
+  return { x: Number(m[1]) + Number(m[3]) / 2, y: Number(m[2]) + Number(m[4]) / 2 };
+}
+
+function expectNear(a: { x: number; y: number }, b: { x: number; y: number }): void {
+  expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
+}
+
 /** Opens Quick Look on the list's second font; reports what moved as the sheet came in. */
 async function openQuickLook(page: Page) {
   const tree = page.getByRole('tree', { name: 'Font list' });
@@ -172,6 +211,94 @@ test.describe('drag, activation, Quick Look and the Studio (E46.4)', () => {
     const count = seen.filter((m) => m.property === 'opacity' && m.classes.includes('side-count'));
     expect(count.length).toBeGreaterThanOrEqual(2);
     expect(count.every((m) => m.duration === 120 && m.easing === EASE)).toBe(true);
+  });
+
+  test('drop: the tag ends in the middle of the row, shrinking and fading (E63.4)', async ({
+    page,
+  }) => {
+    const wall = await openWall(page);
+    const flights = await watchFlight(page);
+    await record(page);
+    await dragToEditorial(page, wall);
+    const seen = await recorded(page);
+    const row = page
+      .getByRole('region', { name: 'Collections' })
+      .getByRole('listitem', { name: 'Editorial', exact: true });
+    const last = (await flights()).at(-1)!;
+    expect(last.kind).toBe('drop');
+    expectNear(middle(last.style), await centre(row));
+    const inner = seen.filter((m) => m.testid === 'drag-tag-flight' && m.classes.includes('grow'));
+    expect(inner.map((m) => m.property).sort()).toEqual(['opacity', 'transform']);
+    expect(inner.every((m) => m.duration === 200 && m.easing === EASE)).toBe(true);
+  });
+
+  test('drop on Studio: the tag flies into the button before the Studio opens (E63.4)', async ({
+    page,
+  }) => {
+    const wall = await openWall(page);
+    await wall.getByRole('option').first().click();
+    const studio = page.getByTestId('bar-studio');
+    await expect(page.locator('.dock')).not.toHaveClass(/fm-slide-enter-active/);
+    const to = await centre(studio);
+    const flights = await watchFlight(page);
+    await record(page);
+    await pickUpFirst(page, wall);
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.mouse.move(to.x + 1, to.y, { steps: 2 });
+    await expect(studio).toHaveClass(/drop/);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/#\/studio\?face=\d+/);
+    await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
+    const last = (await flights()).at(-1)!;
+    expect(last.kind).toBe('drop');
+    expectNear(middle(last.style), to);
+    expect(
+      movesOf(await recorded(page), 'drag-tag-flight', 'transform').find((m) =>
+        m.classes.includes('flight'),
+      ),
+    ).toMatchObject({ duration: 200 });
+  });
+
+  for (const how of ['Esc', 'a release on no target'] as const)
+    test(`${how}: the tag goes back to its card in 200 ms and fades (E63.4)`, async ({ page }) => {
+      const wall = await openWall(page);
+      const flights = await watchFlight(page);
+      await pickUpFirst(page, wall);
+      await record(page);
+      if (how === 'Esc') await page.keyboard.press('Escape');
+      await page.mouse.up();
+      await expect.poll(async () => (await flights()).length).toBeGreaterThan(1);
+      await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
+      const last = (await flights()).at(-1)!;
+      expect(last.kind).toBe('return');
+      expectNear(middle(last.style), await centre(wall.getByRole('option').first()));
+      const seen = (await recorded(page)).filter((m) => m.testid === 'drag-tag-flight');
+      // The box moves; the tag inside it fades and does not shrink.
+      expect(seen.map((m) => m.property).sort()).toEqual(['opacity', 'transform']);
+      expect(seen.every((m) => m.duration === 200 && m.easing === EASE)).toBe(true);
+    });
+
+  test('Esc after the card scrolled out of the wall: the tag fades where it is (E63.4)', async ({
+    page,
+  }) => {
+    const wall = await openWall(page);
+    const key = await wall.getByRole('option').first().getAttribute('data-key');
+    const flights = await watchFlight(page);
+    await pickUpFirst(page, wall);
+    await wall.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(page.locator(`[data-key="${key}"]`)).toHaveCount(0);
+    const tag = (await page.getByTestId('drag-tag').boundingBox())!;
+    await record(page);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect.poll(async () => (await flights()).length).toBeGreaterThan(0);
+    await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
+    const seen = (await recorded(page)).filter((m) => m.testid === 'drag-tag-flight');
+    expect(seen.map((m) => m.property)).toEqual(['opacity']);
+    expectNear(middle((await flights()).at(-1)!.style), {
+      x: tag.x + tag.width / 2,
+      y: tag.y + tag.height / 2,
+    });
   });
 
   test('activation: the dot fills by scale 0 → 1 in 120 ms', async ({ page }) => {
@@ -427,5 +554,25 @@ test.describe('reduced motion (E46.4, MOTION.md)', () => {
     const seen = await recorded(page);
     expect(seen.filter((m) => m.testid.startsWith('drag-tag'))).toEqual([]);
     expect(seen.filter((m) => m.classes.includes('side-count'))).toEqual([]);
+  });
+
+  test('the return is a cut, and the sidebar still scrolls (E63.4)', async ({ page }) => {
+    const wall = await openWall(page);
+    await page.setViewportSize({ width: 1440, height: 480 });
+    const flights = await watchFlight(page);
+    await record(page);
+    await pickUpFirst(page, wall);
+    const nav = page.getByRole('navigation', { name: 'Library' });
+    const box = (await nav.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 8, { steps: 6 });
+    await expect.poll(() => nav.evaluate((el) => el.scrollTop)).toBeGreaterThan(60);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('drag-tag')).toHaveCount(0);
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    expect((await recorded(page)).filter((m) => m.testid.startsWith('drag-tag'))).toEqual([]);
+    // Nothing is painted of a flight: it is over before the next frame.
+    await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
+    expect(await flights()).toEqual([]);
   });
 });

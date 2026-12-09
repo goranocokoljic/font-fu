@@ -13,6 +13,9 @@ import type { RowKey } from './rows';
 /** The `DataTransfer` type a font drag carries its JSON `FontPick` in. */
 export const FONTS_MIME = 'application/x-fm-fonts';
 
+/** The `DataTransfer` type a collection drag carries its id in (reordering the sidebar). */
+export const COLLECTION_MIME = 'application/x-fm-collection';
+
 /** The `DataTransfer` type a font drag carries its JSON `FontSwitchPayload` in. */
 export const FONT_SWITCH_MIME = 'application/x-fm-font-switch';
 

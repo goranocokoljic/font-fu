@@ -22,7 +22,7 @@ import { COLLECTION_COLORS, collectionColorVar } from '../api/collectionColors';
 import type { CollectionId } from '../api/types';
 import { formatNumber, t } from '../i18n';
 import { useFolded } from './useFolded';
-import { isFontDrag, pickOf, readFontDrop, staysInside } from '../list/drag';
+import { COLLECTION_MIME, isFontDrag, pickOf, readFontDrop, staysInside } from '../list/drag';
 import { FmCrossfade } from '../motion';
 import { useCatalogsStore } from '../stores/catalogs';
 import { useCollectionsStore, type CollectionRow } from '../stores/collections';
@@ -32,9 +32,6 @@ import { useFontListStore } from '../stores/fontList';
 import { useQuickCollectionStore } from '../stores/quickCollection';
 import { useRuleEditorStore } from '../stores/ruleEditor';
 import ErrorText from './ErrorText.vue';
-
-/** The `DataTransfer` type a collection drag carries its id in. */
-const COLLECTION_MIME = 'application/x-fm-collection';
 
 type Zone = 'before' | 'inside' | 'after';
 

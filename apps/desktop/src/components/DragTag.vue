@@ -6,7 +6,9 @@
 // dragged row stacks one or two edges behind it, puts the count on its corner and
 // "+ N more" after the name. It stands beside the pointer (`list/dragTag.ts`), moves by
 // `transform` only and grows out of the pointer's tip over `--fm-motion-fast` (85 % to
-// 100 %, fading in), level. Under reduced motion it is simply there and the drop is a cut.
+// 100 %, fading in), level. A drop flies it into the target, shrinking and fading; Esc or a
+// release that takes no drop takes it back to the row it came from, where it fades (E63.4).
+// Under reduced motion it is simply there, and the drop and the return are cuts.
 // It never enters the sidebar, and over a place to drop it grows an action part that says what
 // the drop will do, or in a quiet form why nothing happens (E63.3, "What it says").
 // Outside the window the webview shows no tag. The tag is decoration (`aria-hidden`): the
@@ -151,14 +153,18 @@ const growStyle = computed(() => {
 /** The flight's start and end, both as a transform of the tag box. */
 const flightStyle = computed(() => {
   const f = drag.flight;
+  if (!f) return {};
   const s = flightSize.value;
-  if (!f || !s) return {};
-  const start = flightFrom.value ?? { x: f.from.x, y: f.from.y };
-  // The tag's centre ends on the target's centre, at a tenth of its size.
-  const end = {
-    x: f.to.left + f.to.width / 2 - s.width / 2,
-    y: f.to.top + f.to.height / 2 - s.height / 2,
-  };
+  const start = flightFrom.value ?? f.from;
+  // The tag's centre ends on the centre of the target (or of its own row); it stays where it
+  // is when it has no place to go.
+  const end =
+    f.to && s
+      ? {
+          x: f.to.left + f.to.width / 2 - s.width / 2,
+          y: f.to.top + f.to.height / 2 - s.height / 2,
+        }
+      : start;
   const at = flying.value ? end : start;
   return { transform: `translate3d(${at.x}px, ${at.y}px, 0)` };
 });
@@ -182,9 +188,12 @@ watch(
       drag.landed();
       return;
     }
-    flightSize.value = size.value ?? { width: 0, height: 0 };
+    hold(f.source.face);
     flightFrom.value = last ? { x: last.x, y: last.y } : null;
     await nextTick();
+    // Its own size: the dragged tag may have had its action part.
+    const el = flightEl.value;
+    flightSize.value = el && { width: el.offsetWidth, height: el.offsetHeight };
     // The start state is the computed style before the end state is set (as for the grow).
     if (flightEl.value) void getComputedStyle(flightEl.value).transform;
     requestAnimationFrame(() =>
@@ -214,10 +223,14 @@ watch(shown, (on) => {
 });
 
 function onFlightEnd(e: TransitionEvent): void {
-  if (e.target === e.currentTarget && e.propertyName === 'transform' && flying.value) drag.landed();
+  // The box's move or, for a tag that only fades, the fade inside it.
+  const own = e.target === e.currentTarget && e.propertyName === 'transform';
+  if (flying.value && (own || (!drag.flight?.to && e.propertyName === 'opacity'))) drag.landed();
 }
 onBeforeUnmount(() => {
   clearTimeout(landTimer);
+  // A flight this tag no longer shows is over.
+  if (drag.flight) drag.landed();
   observer?.disconnect();
   hold(null);
 });
@@ -284,13 +297,19 @@ onBeforeUnmount(() => {
       ref="flightEl"
       class="drag-tag flight"
       data-testid="drag-tag-flight"
+      :data-flight="drag.flight.kind"
       aria-hidden="true"
       :style="flightStyle"
       @transitionend="onFlightEnd"
     >
       <div
         class="grow grown"
-        :class="{ gone: flying, stacked: flightEdges > 0, 'stacked-2': flightEdges > 1 }"
+        :class="{
+          gone: flying,
+          shrunk: flying && drag.flight.kind === 'drop',
+          stacked: flightEdges > 0,
+          'stacked-2': flightEdges > 1,
+        }"
       >
         <span v-if="flightEdges > 1" class="edge edge-2" />
         <span v-if="flightEdges > 0" class="edge edge-1" />
@@ -347,6 +366,8 @@ onBeforeUnmount(() => {
 }
 .grow.gone {
   opacity: 0;
+}
+.grow.shrunk {
   transform: scale(0.1);
 }
 /* The stack's edges stand 3 px down and to the inline end per edge, inside the tag's box,

@@ -72,8 +72,9 @@ to three. Each fades in on an 8 px rise at `--fm-motion-fast` and leaves the sam
 
 ## The moments of E46.4
 
-- **Drag to a collection.** `DragGhost.vue` (E44.2) lifts over `--fm-motion-fast` and flies over
-  `--fm-motion-move`; the Collections count is an `<FmCrossfade speed="fast">`.
+- **Drag to a collection.** `DragTag.vue` (E63.2, E63.4) grows over `--fm-motion-fast`, and over
+  `--fm-motion-move` flies into the target or, with no drop, back to its row; the Collections
+  count is an `<FmCrossfade speed="fast">`.
 - **Activate.** `ActivationDot.vue` and the family page's state dot fill through a `::before`
   that scales 0 → 1; `UiSwitch`'s knob moves by `transform`. The Table view's dot is `still`.
 - **Quick Look.** The sheet is an `<FmSlide from="bottom" distance="8px" reduced="fade" appear>`
