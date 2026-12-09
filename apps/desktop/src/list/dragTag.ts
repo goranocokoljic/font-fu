@@ -9,14 +9,12 @@
 export const TAG_SIDE_GAP = 16;
 /** The gap between the pointer's tip and the tag's top (or bottom, above the pointer). */
 export const TAG_DROP_GAP = 12;
-/** The tag's widest, in CSS pixels; a longer name is cut with an ellipsis. */
-export const TAG_MAX_WIDTH = 260;
 
 export interface TagPlace {
   /** The tag's top-left corner, in window coordinates. */
   x: number;
   y: number;
-  /** True when the tag stands on the pointer's inline-start side (it flipped, or RTL). */
+  /** True when the tag stands left of the pointer (it changed side, or the interface is RTL). */
   left: boolean;
   /** True when the tag stands above the pointer. */
   above: boolean;

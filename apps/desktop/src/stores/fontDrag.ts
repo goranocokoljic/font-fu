@@ -56,10 +56,11 @@ export function sameTarget(a: DropTarget | null, b: DropTarget | null): boolean 
  * its payload as before; this store adds what the drag looks like inside the window. The
  * webview's own drag image is a blank, and a small tag (`DragTag.vue`, E63.2, board 22) with
  * 'Aa' in the dragged font and its name follows beside the pointer from the document's
- * `dragover`; nothing of the card or row is copied. The dragged rows fade to 35 % (`isOrigin`). While the drag is on, `dropCounts` tells every
- * collection's and tag's count now and after the drop, so a target the pointer enters shows
- * "31 → 34". A drop flies the tag into the target; Esc (the OS's own cancel, or the key
- * when the webview passes it on) ends the drag and nothing is dropped.
+ * `dragover`; nothing of the card or row is copied. The dragged rows fade to 35 %
+ * (`isOrigin`). While the drag is on, `dropCounts` tells every collection's and tag's count
+ * now and after the drop, so a target the pointer enters shows "31 → 34". A drop flies the
+ * tag into the target; Esc (the OS's own cancel, or the key when the webview passes it on)
+ * ends the drag and nothing is dropped.
  */
 export const useFontDragStore = defineStore('fontDrag', () => {
   const active = ref(false);
