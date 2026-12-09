@@ -348,6 +348,20 @@ to be wrong, change the rule in this file *and* the code in the same iteration.
   checkbox. While shuffled the button reads "Shuffle" with the shuffle icon, a "Shuffle again"
   button stands before it, and the direction pair is faded with one line saying why (as
   Preview options does for a control with no effect, board 12).
+- **Drag (board 22, E63; replaces the ghost of board 4):** what follows the pointer is a tag,
+  never a copy of the card or row: 32 px high, at most 260 px wide, "Aa" in the dragged font
+  at 19 px and the family's name at 12 px; several fonts are a stack of at most three edges
+  with the count on its corner in the accent and "+ N more" after the name. It is the same
+  from every view. The tag stands beside the pointer (16 px to the side of the tip, 12 px
+  below) and changes side at the window's edge; the tip is never inside it. It never enters
+  the sidebar: there it waits 10 px outside the sidebar's edge, level with the pointer, and
+  over the selection bar it stays above the bar, so every place to drop and every count can
+  be read. Over a place to drop, the tag gains an action part on the accent that says what
+  the drop will do ("Add to Editorial", "Tag as display"); where nothing can be dropped the
+  part is quiet and says why ("Already in Editorial", "Fills itself" for a smart collection),
+  and no note appears under the row. While a drag is on, smart collections and the catalogs
+  are at 45 %, the dragged rows at 35 %, and the sidebar scrolls by itself within 32 px of
+  its top or bottom. The row under the pointer keeps its ring and "31 → 34". Nothing tilts.
 - **Letters (match by letters, board 8, E49):** the letters in the preview field are the
   controls: a letter that has traits carries a hairline underline, a letter with a value
   chosen carries an accent underline, and the field's right edge says what to do ("click an

@@ -3222,6 +3222,91 @@
           ]
         }
       ]
+    },
+    {
+      "id": "E63",
+      "title": "Drag and drop: a small tag beside the pointer in place of the copied card, and a sidebar that stays readable",
+      "phase": 3,
+      "track": "ui",
+      "milestone": "Launch",
+      "depends": [
+        "E62"
+      ],
+      "labels": [
+        "launch"
+      ],
+      "summary": "What the owner hit while dragging fonts to a collection (9 Dec 2026): the thing that follows the pointer is a copy of the whole card or row at 90 % (E44.2, board 4). In Grid that is a card; in List, Table and Waterfall it is a row as wide as the window, and it covers the sidebar he is aiming at, so he cannot see where the drop will go. Board 22 of the concept canvas (file `DragTag`) is the target and replaces the ghost of board 4; the selection, the selection bar, the row's ring and its count '31 → 34' stay as board 4 has them. (1) What follows the pointer is a tag 32 px high: 'Aa' in the dragged font and the family's name; several fonts are a small stack with a count. It is the same from every view. (2) The tag stands beside the pointer, never under it, and never enters the sidebar: over the sidebar it waits just outside the sidebar's edge, level with the pointer. (3) Over a place to drop the tag says what the drop will do ('Add to Editorial', 'Tag as display'); where nothing can be dropped it says why ('Already in Editorial', 'Fills itself'). Smart collections and the catalogs dim while a drag is on. (4) The sidebar scrolls by itself while the pointer is near its top or bottom. (5) The tag grows out of the pointer, flies into the row on a drop and goes back to where it came from on Esc; the −3° tilt is gone. Not in this epic (asked 9 Dec 2026, not chosen): a collapsed sidebar that opens during a drag, and a 'New collection' row to drop on. Frontend only: `DropCounts` already gives every target's count before and after, and no fm-api type changes, so every story takes the short frontend CI job. What the drag carries is unchanged (ADR 0017), so dragging a font out to a design app works as before.",
+      "stories": [
+        {
+          "id": "E63.1",
+          "title": "Board 22: the export, and what the board adds",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [],
+          "criteria": [
+            "dev-docs/design/redesign/ gains `22-drag-tag.png`, board 22 (file `DragTag`) exported at 2× as it is (one state, 1440 × 1420, so 2880 px wide); the README table already lists it, the export date is filled in",
+            "the owner confirms what the board adds that was not asked for: the words on the tag ('Add to <collection>', 'Tag as <tag>', 'Already in <collection>', 'Fills itself'), smart collections and the catalogs dimmed to 45 % during a drag, the sidebar scrolling by itself, and the drag without the tilt",
+            "the owner confirms two things the board does not draw: over the Studio button of the selection bar the tag says 'Add to the Studio' and stays above the bar; over a tag every dragged font already carries it says 'Already tagged <tag>'",
+            "the owner confirms that E63 is before the launch (it is drafted in the Launch milestone), or moves it"
+          ]
+        },
+        {
+          "id": "E63.2",
+          "title": "The drag tag: a small tag beside the pointer replaces the copied card or row (board 22)",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E63.1"
+          ],
+          "criteria": [
+            "`DragGhost.vue` gives way to a `DragTag.vue` drawn as board 22: 32 px high, as wide as its text and 260 px at most, on the specimen surface with the app's raised shadow and corner radius; 'Aa' in the dragged font at 19 px, then the name at 12 px in the medium weight, cut with an ellipsis. The sample is drawn by the webview in the font's own face, as the row draws it; no image of the row or card is made",
+            "the name and the font are those of the family or style the drag started on. More than one dragged row: two more edges show behind the tag (one for two rows), the count stands on its corner in the accent with `--fm-on-accent`, and '+ N more' follows the name (the string the ghost uses today, plural forms included)",
+            "the drag store no longer copies the element: `ghostCopy`, the `data-ghost` marks in the cards and rows, and the copy's size and grab point go; `start` is given the name and the font instead. The blank drag image stays, and what the drag carries is unchanged (ADR 0017): a drop on a collection, a tag or the Studio and a drag out to a design app work as before, and outside the window no tag is shown",
+            "placement: the tag's near edge is 16 px to the side of the pointer's tip and its top 12 px below it. Where it would pass the window's far edge it stands on the other side of the pointer, and above the pointer where it would pass the bottom. The pointer's tip is never inside the tag. In a right-to-left interface the sides are mirrored",
+            "the same tag from Grid, List, Table, Waterfall and the list beside Layout, in the library and in the catalog views that allow a drag; the dragged rows stay in place and fade to 35 % as today",
+            "pick up: the tag grows out of the pointer's tip over `--fm-motion-fast` (85 % to 100 %, fading in) and stays level: no tilt. Under reduced motion it is simply there",
+            "the tag moves by `transform` only and nothing in the list is laid out again while the pointer moves; the wall's 60 fps budget holds during a drag",
+            "both themes from the tokens (no colour written in the component); the interface sizes of E58 scale the tag's text and height, not the 'Aa' sample's font",
+            "Vitest for the store and the placement (each edge of the window, right-to-left); drag-drop.spec.ts drags from each of the five views and checks that the tag is at most 260 px wide and that the pointer is outside it; motion-moments.spec.ts follows; the a11y specs pass in both themes (the tag is `aria-hidden`: the drop targets speak)"
+          ]
+        },
+        {
+          "id": "E63.3",
+          "title": "The tag stays out of the sidebar and says what the drop will do (board 22)",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E63.2"
+          ],
+          "criteria": [
+            "while the pointer is over the sidebar the tag does not enter it: its near edge is 10 px outside the sidebar's edge and its middle is level with the pointer. The sidebar's edge is read from the shell's layout (its remembered width), never a number in the component; a sidebar on the other side (right-to-left) mirrors it. Over the selection bar the tag stays above the bar. A test moves the pointer over every sidebar row and finds no row covered by the tag",
+            "over a manual collection the tag gains an action part at its end: a plus icon and 'Add to <name>' on the accent with `--fm-on-accent`; over a tag 'Tag as <name>'; over the Studio button 'Add to the Studio'. The part slides out over `--fm-motion-fast` (a cut under reduced motion) and is 200 px wide at most, the name cut with an ellipsis",
+            "where the drop would add nothing (the two numbers `dropCounts` gives for the target are equal) the part is quiet (the hover tint, the muted colour, the 'no' icon) and reads 'Already in <name>' for a collection and 'Already tagged <name>' for a tag; the row shows no ring and no count pair, the pointer shows that no drop is possible, and a release there changes nothing. Until `dropCounts` has answered the tag shows the 'Add to' form. The frontend compares the two numbers and computes nothing else (rule 1)",
+            "over a smart collection the part reads 'Fills itself' in the same quiet form. The note under the row (`drag.smartRefused`) goes; the row's accessible description still gives the reason in a sentence",
+            "while a font drag is on, smart collections and the catalog rows are at 45 % opacity; they come back when it ends. The row under the pointer keeps its accent ring and '31 → 34' as board 4 has it, and the Tags group unfolds as today",
+            "the new strings are in all nine catalogs, with the name as a placeholder so each language can place it",
+            "a Playwright spec on the mock checks the four wordings, the dimmed rows and that the tag never overlaps the sidebar; the a11y specs pass in both themes"
+          ]
+        },
+        {
+          "id": "E63.4",
+          "title": "The sidebar scrolls by itself during a drag, and the tag's drop and return",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E63.3"
+          ],
+          "criteria": [
+            "during a font drag, while the pointer is within 32 px of the top or the bottom of the sidebar's scrolling area, the sidebar scrolls that way: faster the nearer the edge, 600 px a second at most, one step per animation frame. It stops at the list's end, when the pointer leaves the zone and when the drag ends. The row under the pointer takes the ring as rows pass under it. Reordering a collection by dragging scrolls the same way",
+            "drop: the tag flies to the middle of the target's row over `--fm-motion-move`, shrinking and fading, and the row's count crossfades to the new number as today; on the Studio button it flies into the button",
+            "Esc, or a release anywhere that takes no drop: the tag goes back to the row or card it came from over `--fm-motion-move` and fades, and nothing is dropped. If that row is no longer in the list's rendered range it fades where it is",
+            "under reduced motion the drop and the return are cuts, and the sidebar still scrolls",
+            "dev-docs/redesign/MOTION.md: the section 'The moments of E46.4' names `DragTag.vue` in place of `DragGhost.vue` (the table's row 'Drag to a collection' already describes the tag)",
+            "Vitest for the scroll speed by distance and for the return when the origin row is gone; motion-moments.spec.ts checks the drop and the return, with and without reduced motion; drag-drop.spec.ts drops on a collection that is out of view when the drag starts"
+          ]
+        }
+      ]
     }
   ]
 }
