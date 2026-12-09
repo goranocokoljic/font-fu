@@ -1517,6 +1517,11 @@ export interface MockOptions {
   /** Delay between the steps of a scan, in ms, so progress is visible (e2e). */
   scanStepMs?: number;
   /**
+   * How long `listFamilies` and `removeSource` take, in ms (0 by default): the two calls
+   * that take seconds in a large library, so what the UI says meanwhile shows (e2e).
+   */
+  slowMs?: number;
+  /**
    * Delay between the files of an applied cleanup, in ms (E56.15). At 0 (the default)
    * the apply is done at once, as the Rust mock does; above 0 it runs file by file, so
    * its progress shows and `cancelCleanup` stops it between two files, as fm-core does.
@@ -3665,6 +3670,10 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     if (!s) throw coded('source.notFound', { id });
     return s;
   };
+  /** The wait of a call that is slow in a large library (`slowMs`); none by default. */
+  const slow = (): Promise<void> =>
+    options.slowMs ? new Promise((done) => setTimeout(done, options.slowMs)) : Promise.resolve();
+
   // Emits a scan of `files` files: the start, progress steps, then the finish.
   const runScan = (job: JobId, source: SourceId | null, files: number) => {
     const steps = [...Array(files + 1).keys()];
@@ -4624,6 +4633,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     // Families in id order (the sample ones first), or in `order`; `sort` is not mocked.
     listFamilies: async (req) => {
+      await slow();
       const offset = req.page?.offset ?? 0;
       const limit = req.page?.limit ?? 100;
       if (req.order) {
@@ -5899,6 +5909,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     },
     removeSource: async (id) => {
       if (findSource(id).kind === 'system') throw coded('source.systemNotRemovable');
+      await slow();
       sources.splice(
         sources.findIndex((s) => s.id === id),
         1,
@@ -6280,6 +6291,8 @@ const library = libraryFromUrl();
 // Browser mode (e2e) steps scans slowly enough to see the inline progress.
 const browserClient: FmClient = createMockClient({
   scanStepMs: 150,
+  // `?mockSlow=800` makes the list of fonts and the removal of a source take that long.
+  slowMs: countFromUrl('mockSlow', 10_000),
   // `?mockSources=1` adds a folder in Dropbox and a missing one (Settings › Sources, E50.13).
   moreSources: countFromUrl('mockSources', 1) ? mockMoreSources : [],
   settingsStorage: sessionStorageOf(),

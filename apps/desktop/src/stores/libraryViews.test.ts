@@ -72,4 +72,27 @@ describe('the library views', () => {
     await store.refresh();
     expect(store.counts).toEqual(before);
   });
+
+  it('reads its counts after the list of fonts a view has announced, not ahead of it', async () => {
+    setActivePinia(createPinia());
+    const client = createMockClient();
+    const calls: string[] = [];
+    const [list, search] = [client.listFamilies.bind(client), client.search.bind(client)];
+    client.listFamilies = (req) => (calls.push('listFamilies'), list(req));
+    client.search = (req) => (calls.push('search'), search(req));
+    setClient(client);
+    const library = useLibraryStore();
+    const store = useLibraryViewsStore();
+    // The view's setup announces its load; the sidebar mounts, and asks, before it loads.
+    library.expectLoad();
+    const counted = store.refresh();
+    await flushPromises();
+    expect(calls).toEqual([]);
+    await library.load();
+    await counted;
+    await flushPromises();
+    expect(calls[0]).toBe('listFamilies');
+    expect(calls).toContain('search');
+    expect(store.counts.all).toBeGreaterThan(0);
+  });
 });

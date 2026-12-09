@@ -89,6 +89,9 @@ pub struct SidecarSync {
     pub conflicts: usize,
     /// Sidecar files that could not be read or written.
     pub failed: usize,
+    /// Sidecar files whose content on disk was not what this index last read
+    /// or wrote: another machine's version, which the merge took in.
+    pub foreign: usize,
 }
 
 impl SidecarSync {
@@ -99,6 +102,7 @@ impl SidecarSync {
         self.written += other.written;
         self.conflicts += other.conflicts;
         self.failed += other.failed;
+        self.foreign += other.foreign;
     }
 }
 
@@ -213,10 +217,31 @@ impl Index {
 
     /// [`Index::write_sidecars`] after a metadata write: a failure is logged,
     /// not returned, because the write itself succeeded.
-    pub(super) fn mirror_sidecars(&mut self) {
-        if let Err(e) = self.write_sidecars() {
-            tracing::warn!(error = %e, "sidecar metadata could not be written");
+    ///
+    /// Returns whether the index now holds that write and nothing else. The
+    /// mirror merges the file on disk first, and a file another machine
+    /// wrote since this index last read it brings that machine's tags,
+    /// ratings and notes in with it: then (and after a failure, which may
+    /// have merged a part) this is `false`, no caller keeps what it read
+    /// before, and [`Index::take_merged_other`] says so once.
+    pub(super) fn mirror_sidecars(&mut self) -> bool {
+        let own_only = match self.write_sidecars() {
+            Ok(sync) => sync.foreign == 0,
+            Err(e) => {
+                tracing::warn!(error = %e, "sidecar metadata could not be written");
+                false
+            }
+        };
+        if !own_only {
+            self.merged_other.set(true);
         }
+        own_only
+    }
+
+    /// Whether a sidecar mirror since the last call also merged what another
+    /// machine wrote: the caller's event then names more than its own write.
+    pub(crate) fn take_merged_other(&self) -> bool {
+        self.merged_other.replace(false)
     }
 
     /// [`Index::sync_sidecars`] at the end of a scan, logged, not returned:
@@ -636,6 +661,9 @@ impl Index {
         let disk_stamp = on_disk.as_ref().map(|(_, s)| s.clone());
         if !dirty && disk_stamp.is_some() && disk_stamp == stamp {
             return Ok(out);
+        }
+        if disk_stamp.is_some() && disk_stamp != stamp {
+            out.foreign += 1;
         }
         let disk = match on_disk {
             None => None,

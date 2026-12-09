@@ -110,6 +110,9 @@ pub struct Index {
     /// The damaged index this one replaced when it was opened, listed by
     /// [`Index::problems`] for the rest of the session.
     rebuilt: Option<Rebuilt>,
+    /// The last sidecar mirror also merged what another machine wrote
+    /// ([`Index::take_merged_other`]).
+    merged_other: std::cell::Cell<bool>,
 }
 
 impl fmt::Debug for Index {
@@ -167,7 +170,9 @@ impl Index {
     }
 
     /// [`Index::open`], with the check of the file's pages when `check`
-    /// says. Damage an earlier [`PageCheck::Later`] found counts either way.
+    /// says. Damage an earlier [`PageCheck::Later`] found is taken by the
+    /// next [`PageCheck::Later`] open only: that caller scans the sources
+    /// again, and one that checks at open finds the damage itself.
     pub fn open_checking(path: &Path, check: PageCheck) -> FmResult<Opened> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).map_err(|e| {
@@ -179,9 +184,22 @@ impl Index {
                 )
             })?;
         }
-        let first = match take_damage_mark(path) {
+        let marked = match check {
+            PageCheck::Later => take_damage_mark(path),
+            PageCheck::AtOpen => None,
+        };
+        let first = match marked {
             Some(reason) => Err(Damage::Corrupt(reason)),
-            None => Self::open_checked(path, check),
+            None => match Self::open_checked(path, check) {
+                // The open itself read a damaged page, as a plain database
+                // error, before the check behind it could run: check now,
+                // so the file is replaced and not refused at every start.
+                Err(Damage::Other(e)) if check == PageCheck::Later => match file_damage(path) {
+                    Ok(Some(reason)) => Err(Damage::Corrupt(reason)),
+                    Ok(None) | Err(_) => Err(Damage::Other(e)),
+                },
+                other => other,
+            },
         };
         match first {
             Ok(index) => Ok(Opened {
@@ -229,6 +247,7 @@ impl Index {
             search_cache: RefCell::default(),
             derived: RefCell::default(),
             rebuilt: None,
+            merged_other: std::cell::Cell::new(false),
         };
         index.configure().map_err(Damage::into_error)?;
         index.migrate().map_err(Damage::into_error)?;
@@ -274,6 +293,7 @@ impl Index {
             search_cache: RefCell::default(),
             derived: RefCell::default(),
             rebuilt: None,
+            merged_other: std::cell::Cell::new(false),
         };
         index.configure()?;
         if check == PageCheck::AtOpen {
@@ -385,6 +405,18 @@ fn read_only(path: &Path) -> rusqlite::Result<Connection> {
     Ok(conn)
 }
 
+/// What is wrong with the pages of the database at `path`, read on a
+/// connection of its own; `None` when they are sound. An error when the
+/// check could not run.
+fn file_damage(path: &Path) -> FmResult<Option<String>> {
+    let found = read_only(path).and_then(|conn| page_damage(&conn));
+    match found.map_err(Damage::from) {
+        Ok(found) => Ok(found),
+        Err(Damage::Corrupt(reason)) => Ok(Some(reason)),
+        Err(Damage::Other(e)) => Err(e),
+    }
+}
+
 /// The file beside the database at `path` that says a [`PageCheck::Later`]
 /// found it damaged, with the reason in it.
 fn damage_mark(path: &Path) -> PathBuf {
@@ -414,11 +446,10 @@ fn take_damage_mark(path: &Path) -> Option<String> {
 /// A check that could not run is logged: the next start checks again.
 fn check_later(path: PathBuf) -> Option<std::thread::JoinHandle<()>> {
     let check = move || {
-        let found = read_only(&path).and_then(|conn| page_damage(&conn));
-        let reason = match found.map_err(Damage::from) {
+        let reason = match file_damage(&path) {
             Ok(None) => return,
-            Ok(Some(reason)) | Err(Damage::Corrupt(reason)) => reason,
-            Err(Damage::Other(e)) => {
+            Ok(Some(reason)) => reason,
+            Err(e) => {
                 tracing::warn!(error = %e, "the library index was not checked for damage");
                 return;
             }

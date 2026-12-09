@@ -43,8 +43,9 @@ impl Index {
                 .map_err(|e| db_error(&e))?;
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
-        self.keep_rows_over_family_notes(before, &key)?;
+        if self.mirror_sidecars() {
+            self.keep_rows_over_family_notes(before, &key)?;
+        }
         Ok(faces)
     }
 

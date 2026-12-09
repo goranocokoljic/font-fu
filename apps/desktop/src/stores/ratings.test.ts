@@ -150,4 +150,35 @@ describe('rating families (E60.2)', () => {
     await flushPromises();
     expect(page.summary?.rating ?? null).toBeNull();
   });
+
+  it('keeps the rating over a list read that started before the write, until the next read', async () => {
+    const { library } = await setup();
+    const [a] = library.families.map((f) => f.id);
+    const listed = () => library.families.find((f) => f.id === a)?.rating ?? null;
+    const shown = () =>
+      library.withHeldRatings(library.families).find((f) => f.id === a)?.rating ?? null;
+    let open = (): void => undefined;
+    const wait = new Promise<void>((done) => (open = done));
+    const list = client.listFamilies.bind(client);
+    client.listFamilies = async (req) => {
+      // What the library had when the read started; the answer comes late.
+      const read = await list(req);
+      await wait;
+      return read;
+    };
+    const older = library.refresh();
+    const hold = library.holdRating([a!], 5);
+    expect(shown()).toBe(5);
+    hold.written();
+    open();
+    await older;
+    await flushPromises();
+    // The older read lands with the rating from before the click, and cannot undo the click.
+    expect(listed()).toBeNull();
+    expect(shown()).toBe(5);
+    // A read that started after the write takes over: nothing is held over it.
+    await library.refresh();
+    await flushPromises();
+    expect(library.withHeldRatings(library.families)).toBe(library.families);
+  });
 });

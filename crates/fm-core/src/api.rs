@@ -611,7 +611,15 @@ impl CoreApi {
     /// Faces of which only what the user says about them changed: a tag, a
     /// rating, a favorite mark, a note. The event names their families, so
     /// a listener reads those again and nothing else.
-    fn user_data_changed(&self, faces: &[FaceId]) {
+    ///
+    /// `merged_other` ([`Index::take_merged_other`]): the write's sidecar
+    /// mirror also took in what another machine wrote, for faces this
+    /// request does not name. The event is then the plain one, after which
+    /// a listener reads everything again.
+    fn user_data_changed(&self, faces: &[FaceId], merged_other: bool) {
+        if merged_other {
+            return self.updated(faces);
+        }
         if faces.is_empty() {
             return;
         }
@@ -1799,18 +1807,23 @@ impl OrganizationService for CoreApi {
     }
 
     fn tag_faces(&self, req: TagFacesRequest) -> ApiResult<Vec<Tag>> {
-        let (tags, faces) = {
+        let (tags, faces, other) = {
             let mut index = self.lock();
             let tags = index.tag_faces(&req)?;
-            (tags, index.faces_of(&req.faces, &req.families)?)
+            let other = index.take_merged_other();
+            (tags, index.faces_of(&req.faces, &req.families)?, other)
         };
-        self.user_data_changed(&faces);
+        self.user_data_changed(&faces, other);
         Ok(tags)
     }
 
     fn untag_faces(&self, req: UntagFacesRequest) -> ApiResult<()> {
-        self.lock().untag_faces(&req)?;
-        self.user_data_changed(&req.faces);
+        let other = {
+            let mut index = self.lock();
+            index.untag_faces(&req)?;
+            index.take_merged_other()
+        };
+        self.user_data_changed(&req.faces, other);
         Ok(())
     }
 
@@ -1823,8 +1836,11 @@ impl OrganizationService for CoreApi {
     }
 
     fn update_user_meta(&self, req: UserMetaUpdate) -> ApiResult<()> {
-        let faces = self.lock().update_user_meta(&req)?;
-        self.user_data_changed(&faces);
+        let (faces, other) = {
+            let mut index = self.lock();
+            (index.update_user_meta(&req)?, index.take_merged_other())
+        };
+        self.user_data_changed(&faces, other);
         Ok(())
     }
 
@@ -1877,8 +1893,11 @@ impl OrganizationService for CoreApi {
 
     /// The list shows the family again through `LibraryChanged`.
     fn update_family_notes(&self, req: FamilyNotesUpdate) -> ApiResult<()> {
-        let faces = self.lock().update_family_notes(&req)?;
-        self.user_data_changed(&faces);
+        let (faces, other) = {
+            let mut index = self.lock();
+            (index.update_family_notes(&req)?, index.take_merged_other())
+        };
+        self.user_data_changed(&faces, other);
         Ok(())
     }
 

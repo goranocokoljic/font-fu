@@ -327,6 +327,61 @@ fn a_check_behind_the_open_index_leaves_damaged_pages_to_the_next_open() {
     assert!(!path.with_extension("db.damaged").exists());
 }
 
+/// Damage the open itself reads (the table of the index's own notes, read at
+/// every start) is not a start that fails for ever: with the check behind
+/// the open, the open checks the file there and then and replaces it.
+#[test]
+fn damage_the_open_reads_is_rebuilt_with_the_check_behind_the_open_too() {
+    let dir = TempDir::new("index-meta-damaged");
+    let path = db_in(&dir);
+    let mut index = open(&path).index;
+    let source = index
+        .add_source("/fonts/work", SourceKind::Watched)
+        .expect("add");
+    let (page, size): (u32, u32) = (
+        index
+            .conn
+            .query_row(
+                "SELECT rootpage FROM sqlite_master WHERE name = 'index_meta'",
+                [],
+                |r| r.get(0),
+            )
+            .expect("root page"),
+        index
+            .conn
+            .pragma_query_value(None, "page_size", |r| r.get(0))
+            .expect("page size"),
+    );
+    drop(index); // closing checkpoints the WAL into the file
+    let mut bytes = fs::read(&path).expect("read");
+    let from = usize::try_from((page - 1) * size).expect("offset");
+    for b in &mut bytes[from..from + usize::try_from(size).expect("size")] {
+        *b = 0xA5;
+    }
+    fs::write(&path, &bytes).expect("damage");
+
+    let opened = Index::open_checking(&path, PageCheck::Later).expect("opened, not refused");
+    let rebuilt = opened.rebuilt.expect("rebuilt");
+    assert_eq!(rebuilt.sources.len(), 1);
+    assert_eq!(rebuilt.sources[0].id, source.id);
+}
+
+/// The mark of a check behind the open index is for the opener that scans
+/// after a rebuild: an open that checks the pages itself leaves it.
+#[test]
+fn an_open_that_checks_at_once_leaves_the_damage_mark() {
+    let dir = TempDir::new("index-mark-kept");
+    let path = db_in(&dir);
+    drop(open(&path));
+    let mark = path.with_extension("db.damaged");
+    fs::write(&mark, "quick_check: seen by the app").expect("mark");
+    assert!(open(&path).rebuilt.is_none(), "the file is sound");
+    assert!(mark.exists(), "left for the app");
+    let opened = Index::open_checking(&path, PageCheck::Later).expect("open");
+    assert!(opened.rebuilt.is_some(), "the app takes it");
+    assert!(!mark.exists());
+}
+
 /// A sound file is not marked, whichever way it is checked.
 #[test]
 fn a_check_behind_the_open_index_leaves_a_sound_file_alone() {

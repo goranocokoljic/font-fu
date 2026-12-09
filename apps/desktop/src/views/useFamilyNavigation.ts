@@ -60,7 +60,7 @@ function specimenOf(family: FamilyId): HTMLElement | null {
 }
 
 /** How long Back waits for a card's live text before it moves the specimen anyway. */
-const LIVE_TEXT_WAIT_MS = 250;
+export const LIVE_TEXT_WAIT_MS = 250;
 
 /**
  * Waits until a Grid card's live text (tracking, outlines or a palette, CardLiveText) is in
@@ -68,7 +68,7 @@ const LIVE_TEXT_WAIT_MS = 250;
  * it draws in the fallback font first and fits a moment later, and a specimen sent to that
  * first drawing jumps to the real one when it lands.
  */
-async function liveTextSettled(specimen: HTMLElement | null): Promise<void> {
+export async function liveTextSettled(specimen: HTMLElement | null): Promise<void> {
   const live = specimen?.closest<HTMLElement>('[data-testid="card-live-text"]');
   if (!live) return;
   const until = performance.now() + LIVE_TEXT_WAIT_MS;

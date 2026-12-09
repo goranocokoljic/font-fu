@@ -304,8 +304,23 @@ export const useProblemsStore = defineStore('problems', () => {
     }
   }
 
+  /** The sync conflicts alone: one short call, where `refresh` is seconds in a large library. */
+  async function refreshConflicts(): Promise<void> {
+    const mine = round;
+    try {
+      const conflicts = await useClient().listSidecarConflicts();
+      if (mine === round) sidecarConflicts.value = conflicts;
+    } catch {
+      // The list keeps what it had; the next refresh reads it again.
+    }
+  }
+
   function onEvent(event: Event): void {
-    if (onlyUserData(event)) return;
+    if (onlyUserData(event)) {
+      // A rating, a tag or a note set here settles a sync conflict on it: the row goes.
+      if (sidecarConflicts.value.length) void refreshConflicts();
+      return;
+    }
     if (
       event.type === 'libraryChanged' ||
       event.type === 'scanFinished' ||

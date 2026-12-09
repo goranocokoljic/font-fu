@@ -176,8 +176,9 @@ impl Index {
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
-        self.keep_rows_over_tags(before, &faces)?;
+        if self.mirror_sidecars() {
+            self.keep_rows_over_tags(before, &faces)?;
+        }
         let all = self.tags()?;
         Ok(ids
             .iter()
@@ -221,9 +222,9 @@ impl Index {
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
+        let own_only = self.mirror_sidecars();
         // A deleted tag leaves the filter values: the rows are read afresh.
-        if deleted == 0 {
+        if own_only && deleted == 0 {
             self.keep_rows_over_tags(before, &req.faces)?;
         }
         Ok(())
@@ -260,10 +261,11 @@ impl Index {
             }
         }
         tx.commit().map_err(|e| db_error(&e))?;
-        self.mirror_sidecars();
         // Notes are not searched; the favorite mark and the rating are, and
         // the rows of these faces take them without a fresh read of them all.
-        self.keep_rows_over_user_meta(before, &faces, req.favorite, req.rating)?;
+        if self.mirror_sidecars() {
+            self.keep_rows_over_user_meta(before, &faces, req.favorite, req.rating)?;
+        }
         Ok(faces)
     }
 }
