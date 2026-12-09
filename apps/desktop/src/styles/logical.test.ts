@@ -20,8 +20,8 @@ const SOURCES = Object.fromEntries(
  * `physicalDeclarations` reports it), each with the reason it must not mirror.
  */
 const ALLOWED: Record<string, string> = {
-  'components/DragGhost.vue: left: 0':
-    "The drag ghost is placed with translate() from the pointer's clientX, a physical window coordinate; its origin is the window's left edge in every direction.",
+  'components/DragTag.vue: left: 0':
+    "The drag tag is placed with translate() from the pointer's clientX, a physical window coordinate; its origin is the window's left edge in every direction.",
   'components/ui/UiSegmentedControl.vue: left: 0':
     "The view switch's thumb is placed with translate() from the chosen segment's offsetLeft, a physical coordinate; its origin is the track's left edge in every direction, so it still lands under the mirrored segment.",
 };

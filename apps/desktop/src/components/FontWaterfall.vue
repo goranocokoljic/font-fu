@@ -411,7 +411,7 @@ function onToggle(row: ListRow): void {
   color: var(--fm-warning);
   font-size: var(--fm-text-xs);
 }
-/* A dragged row stays in place, faded, while its ghost travels (E44.2). */
+/* A dragged row stays in place, faded, while the drag tag travels (E44.2, E63.2). */
 .slot.origin {
   opacity: 0.35;
 }

@@ -407,8 +407,8 @@ async function labelInName(page: Page, selector: string): Promise<boolean> {
   }, selector);
 }
 
-/** The WCAG 2.2 AA violations on the page now, one line each. */
-async function violations(page: Page): Promise<string[]> {
+/** The WCAG 2.2 AA violations on the page now, one line each; `exclude` is left out. */
+async function violations(page: Page, exclude?: string): Promise<string[]> {
   // Sheets and the palette rise in; scan them where they come to rest. A sheet that has
   // just opened starts its transition a frame later, and a pending one is not yet
   // "running": wait until nothing has moved for three frames in a row.
@@ -427,7 +427,9 @@ async function violations(page: Page): Promise<string[]> {
         requestAnimationFrame(frame);
       }),
   );
-  const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const axe = new AxeBuilder({ page }).withTags(WCAG_TAGS);
+  if (exclude) axe.exclude(exclude);
+  const result = await axe.analyze();
   // The 24×24 target check (2.5.8) is part of the run.
   expect(
     [...result.passes, ...result.violations, ...result.inapplicable].map((r) => r.id),
@@ -481,6 +483,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
         );
         expect(await violations(page), mode).toEqual([]);
       }
+    });
+
+    test('during a font drag: the tag is hidden and the drop targets speak (E63.2)', async ({
+      page,
+    }) => {
+      await open(page);
+      const row = page.getByRole('treeitem').nth(1);
+      await expect(row).toBeVisible();
+      await inTheme(page);
+      const at = (await row.boundingBox())!;
+      await page.mouse.move(at.x + 120, at.y + at.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 160, at.y + at.height / 2 + 30, { steps: 4 });
+      const tag = page.getByTestId('drag-tag');
+      await expect(tag).toBeVisible();
+      await expect(tag).toHaveAttribute('aria-hidden', 'true');
+      // The dragged row is faded to 35 % on purpose while the drag is on (E44.2, board 22):
+      // it is the drag's origin, not content to read. Everything else is scanned.
+      expect(await violations(page, '.origin'), 'a drag in progress').toEqual([]);
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+      await expect(tag).toHaveCount(0);
     });
 
     test('the Preview options popover, with a control that has no effect (E54.8)', async ({

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// Dragging families onto collections, tags and the Studio (E44.2, board `4-drag.png`). The
+// Dragging families onto collections, tags and the Studio (E44.2, board `4-drag.png`); what
+// follows the pointer is the drag tag (E63.2, board 22), from every view. The
 // wall's sidebar has Editorial (31 fonts), the smart Variable, and the tags display, body,
 // serbian and pitch.
 const fixture = readFileSync(
@@ -38,7 +39,26 @@ const countOf = (row: Locator) => row.getByTestId('collection-count');
 const tag = (page: Page, name: string) =>
   page.getByRole('region', { name: 'Tags' }).locator(`li[data-tag="${name}"]`);
 const bar = (page: Page) => page.getByRole('toolbar', { name: 'Selection' });
-const ghost = (page: Page) => page.getByTestId('drag-ghost');
+const dragTag = (page: Page) => page.getByTestId('drag-tag');
+
+/**
+ * Checks the tag while the pointer is at `p`: at most 260 px wide, the pointer's tip outside
+ * it, beside the tip (16 px to the side, 12 px below, or the other side at an edge).
+ */
+async function tagBeside(page: Page, p: { x: number; y: number }): Promise<void> {
+  await expect(dragTag(page)).toBeVisible();
+  await expect
+    .poll(async () => {
+      const b = (await dragTag(page).boundingBox())!;
+      const inside = p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
+      // The events carry whole pixels; the mouse may be between two.
+      const near = (d: number, want: number) => Math.abs(d - want) <= 1;
+      const side = near(b.x - p.x, 16) || near(p.x - (b.x + b.width), 16);
+      const drop = near(b.y - p.y, 12) || near(p.y - (b.y + b.height), 12);
+      return { narrow: b.width <= 260, inside, side, drop };
+    })
+    .toEqual({ narrow: true, inside: false, side: true, drop: true });
+}
 
 /** The centre of `el` in the window. */
 async function centre(el: Locator): Promise<{ x: number; y: number }> {
@@ -67,7 +87,7 @@ async function selectFirst(wall: Locator, n: number): Promise<void> {
 }
 
 test.describe('dragging fonts to a target', () => {
-  test('the ghost lifts and follows, the origin fades, Editorial shows 31 → n and takes the drop', async ({
+  test('the tag grows and follows, the origin fades, Editorial shows 31 → n and takes the drop', async ({
     page,
   }) => {
     const wall = await openWall(page);
@@ -81,21 +101,30 @@ test.describe('dragging fonts to a target', () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 40, start.y + 30, { steps: 4 });
 
-    // The ghost: the card at 0.9 scale, tilted −3°, with a shadow and the count badge.
-    await expect(ghost(page)).toBeVisible();
-    await expect(ghost(page)).toHaveAttribute('data-count', '3');
-    await expect(page.getByTestId('drag-ghost-badge')).toHaveText('3');
-    await expect(ghost(page)).toContainText('+ 2 more');
-    const lift = page.getByTestId('drag-ghost-lift');
+    // The tag: 'Aa' in the first card's face and its name, two edges behind it, the count
+    // on its corner, "+ 2 more" after the name; level and at full size once it has grown.
+    await tagBeside(page, { x: start.x + 40, y: start.y + 30 });
+    await expect(dragTag(page)).toHaveAttribute('data-count', '3');
+    await expect(page.getByTestId('drag-tag-count')).toHaveText('3');
+    await expect(page.getByTestId('drag-tag-edge')).toHaveCount(2);
+    await expect(page.getByTestId('drag-tag-more')).toHaveText('+ 2 more');
+    const name = (await from.getAttribute('aria-label'))!;
+    expect(name.startsWith((await page.getByTestId('drag-tag-name').textContent())!)).toBe(true);
     await expect
-      .poll(() => lift.evaluate((el) => getComputedStyle(el).transform))
-      .toMatch(/^matrix\(0\.89\d*, -0\.047\d*, 0\.047\d*, 0\.89\d*, 0, 0\)$/);
-    await expect.poll(() => lift.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+      .poll(() =>
+        page.getByTestId('drag-tag-sample').evaluate((el) => getComputedStyle(el).fontFamily),
+      )
+      .toMatch(/^"?fm-face-\d+"?/);
+    const grow = page.getByTestId('drag-tag-grow');
+    await expect.poll(() => grow.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    await expect.poll(() => grow.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    // No copy of the card: the tag is 32 px high plus its stack.
+    expect((await dragTag(page).boundingBox())!.height).toBeLessThanOrEqual(40);
     // It follows the pointer: its box moves with it.
-    const before = (await ghost(page).boundingBox())!;
+    const before = (await dragTag(page).boundingBox())!;
     await page.mouse.move(start.x + 140, start.y + 90, { steps: 4 });
     await expect
-      .poll(async () => Math.round((await ghost(page).boundingBox())!.x - before.x))
+      .poll(async () => Math.round((await dragTag(page).boundingBox())!.x - before.x))
       .toBe(100);
     // The three dragged cards stay in place at 35 %; the others do not fade.
     for (const i of [0, 1, 2]) await expect(cards(wall).nth(i)).toHaveCSS('opacity', '0.35');
@@ -111,16 +140,16 @@ test.describe('dragging fonts to a target', () => {
     const after = (await countOf(editorial).textContent())!.split(' → ')[1]!;
     expect(Number(after)).toBeGreaterThan(31);
 
-    // The drop: the ghost flies into the row, the drag ends, the count becomes n.
+    // The drop: the tag flies into the row, the drag ends, the count becomes n.
     await page.mouse.up();
-    await expect(ghost(page)).toHaveCount(0);
-    await expect(page.getByTestId('drag-ghost-flight')).toHaveCount(0);
+    await expect(dragTag(page)).toHaveCount(0);
+    await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
     await expect(countOf(editorial)).toHaveText(after);
     await expect(editorial).not.toHaveClass(/drop-inside/);
     await expect(cards(wall).nth(0)).toHaveCSS('opacity', '1');
   });
 
-  test('the drop flies the ghost into the row', async ({ page }) => {
+  test('the drop flies the tag into the row', async ({ page }) => {
     const wall = await openWall(page);
     await selectFirst(wall, 1);
     const editorial = collection(page, 'Editorial');
@@ -128,29 +157,26 @@ test.describe('dragging fonts to a target', () => {
     await expect(countOf(editorial)).toHaveText(/→/);
     await page.mouse.up();
     // The flight is on screen for the move duration, then lands.
-    const flight = page.getByTestId('drag-ghost-flight');
+    const flight = page.getByTestId('drag-tag-flight');
     await expect(flight).toBeAttached();
     await expect(flight).toHaveCount(0);
   });
 
-  test('under reduced motion the ghost follows without the tilt and the drop is a cut', async ({
-    page,
-  }) => {
+  test('under reduced motion the tag is simply there and the drop is a cut', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const wall = await openWall(page);
     await selectFirst(wall, 1);
     const editorial = collection(page, 'Editorial');
     await dragOver(page, cards(wall).nth(0), editorial);
-    await expect
-      .poll(() =>
-        page.getByTestId('drag-ghost-lift').evaluate((el) => getComputedStyle(el).transform),
-      )
-      .toBe('matrix(0.9, 0, 0, 0.9, 0, 0)');
+    const grow = page.getByTestId('drag-tag-grow');
+    await expect(grow).toHaveCSS('transform', 'none');
+    await expect(grow).toHaveCSS('opacity', '1');
+    await expect(grow).toHaveCSS('transition-duration', '0s');
     const flights: number[] = [];
     await page.exposeFunction('sawFlight', () => flights.push(1));
     await page.evaluate(() =>
       new MutationObserver(() => {
-        if (document.querySelector('[data-testid="drag-ghost-flight"]'))
+        if (document.querySelector('[data-testid="drag-tag-flight"]'))
           (window as unknown as { sawFlight: () => void }).sawFlight();
       }).observe(document.body, { childList: true, subtree: true }),
     );
@@ -236,7 +262,7 @@ test.describe('dragging fonts to a target', () => {
     await expect(page.getByTestId('toast')).toHaveCount(0);
   });
 
-  test('Esc cancels a drag: the ghost goes, the cards come back, nothing is dropped', async ({
+  test('Esc cancels a drag: the tag goes, the cards come back, nothing is dropped', async ({
     page,
   }) => {
     const wall = await openWall(page);
@@ -245,14 +271,83 @@ test.describe('dragging fonts to a target', () => {
     await dragOver(page, cards(wall).nth(0), editorial);
     await expect(countOf(editorial)).toHaveText(/^31 → /);
     await page.keyboard.press('Escape');
-    await expect(ghost(page)).toHaveCount(0);
+    await expect(dragTag(page)).toHaveCount(0);
     await expect(cards(wall).nth(0)).toHaveCSS('opacity', '1');
     await expect(countOf(editorial)).toHaveText('31');
     await page.mouse.up();
     await expect(countOf(editorial)).toHaveText('31');
-    await expect(page.getByTestId('drag-ghost-flight')).toHaveCount(0);
+    await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
     // Esc ended the drag, not the selection.
     await expect(bar(page)).toBeVisible();
+  });
+});
+
+test.describe('the same tag from every view (E63.2)', () => {
+  const VIEWS: { mode: string; rows: (page: Page) => Locator }[] = [
+    {
+      mode: 'Grid',
+      rows: (p) => p.getByRole('listbox', { name: 'Font grid' }).getByRole('option'),
+    },
+    { mode: 'List', rows: (p) => p.getByRole('tree', { name: 'Font list' }).getByRole('treeitem') },
+    {
+      mode: 'Table',
+      rows: (p) =>
+        p.getByRole('treegrid', { name: 'Font table' }).locator('[role="row"][data-key]'),
+    },
+    {
+      mode: 'Waterfall',
+      rows: (p) => p.getByRole('tree', { name: 'Font waterfall' }).getByRole('treeitem'),
+    },
+    {
+      mode: 'Layout',
+      rows: (p) => p.getByRole('tree', { name: 'Font list' }).getByRole('treeitem'),
+    },
+  ];
+  for (const { mode, rows } of VIEWS)
+    test(`${mode}: the tag beside the pointer, the row faded in place`, async ({ page }) => {
+      await openWall(page);
+      await page
+        .getByRole('group', { name: 'View mode' })
+        .getByRole('button', { name: mode, exact: true })
+        .click();
+      const row = rows(page).nth(1);
+      await expect(row).toBeVisible();
+      const at = (await row.boundingBox())!;
+      const a = { x: at.x + Math.min(120, at.width / 2), y: at.y + Math.min(20, at.height / 2) };
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await page.mouse.move(a.x + 30, a.y + 20, { steps: 4 });
+      await tagBeside(page, { x: a.x + 30, y: a.y + 20 });
+      await expect(dragTag(page)).toHaveAttribute('data-count', '1');
+      await expect(page.getByTestId('drag-tag-edge')).toHaveCount(0);
+      await expect(page.getByTestId('drag-tag-sample')).toHaveText('Aa');
+      // The row stays where it was, faded to 35 %.
+      await expect(row).toHaveCSS('opacity', '0.35');
+      expect((await row.boundingBox())!.y).toBe(at.y);
+      // Near the window's right edge the tag stands on the pointer's left.
+      const vw = page.viewportSize()!.width;
+      await page.mouse.move(vw - 20, a.y + 20, { steps: 6 });
+      await tagBeside(page, { x: vw - 20, y: a.y + 20 });
+      await expect(dragTag(page)).toHaveAttribute('data-side', 'start');
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+      await expect(dragTag(page)).toHaveCount(0);
+      await expect(row).toHaveCSS('opacity', '1');
+    });
+
+  test('near the bottom edge the tag stands above the pointer', async ({ page }) => {
+    const wall = await openWall(page);
+    const from = await centre(cards(wall).nth(0));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 30, from.y + 20, { steps: 4 });
+    const vh = page.viewportSize()!.height;
+    await page.mouse.move(from.x + 30, vh - 10, { steps: 8 });
+    await tagBeside(page, { x: from.x + 30, y: vh - 10 });
+    const b = (await dragTag(page).boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(vh - 10);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
   });
 });
 

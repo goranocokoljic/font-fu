@@ -4,7 +4,9 @@ import { setClient, type FmClient } from '../api/client';
 import { createMockClient } from '../api/mock';
 import type { FaceId } from '../api/types';
 import { FONT_SWITCH_MIME, FONTS_MIME } from '../list/drag';
-import { faceKey, type ListRow } from '../list/rows';
+import { faceKey, familyKey, type ListRow } from '../list/rows';
+import { useFontDragStore } from './fontDrag';
+import { useFontListStore } from './fontList';
 import { useFontSwitchStore } from './fontSwitch';
 import { useToastStore } from './toast';
 
@@ -140,5 +142,44 @@ describe('font switch store (E34.1)', () => {
   it('copies the payload as JSON', async () => {
     const text = await useFontSwitchStore().clipboardText(1);
     expect(JSON.parse(text)).toEqual(await client.fontSwitchPayload(1));
+  });
+});
+
+describe('the drag tag (E63.2)', () => {
+  it('a style row names the family and the style, and draws its own face', async () => {
+    const row = await faceRow(6);
+    if (row.kind !== 'face') throw new Error('a face row');
+    useFontSwitchStore().startDrag({ dataTransfer: transfer() } as DragEvent, [row.key], row);
+    expect(useFontDragStore().source).toEqual({
+      name: `${row.family.name} ${row.face.style}`,
+      face: 6,
+    });
+  });
+
+  it('a virtual style row names the pinned style, not the variable face', async () => {
+    const base = await faceRow(1);
+    if (base.kind !== 'face') throw new Error('a face row');
+    const row: ListRow = {
+      ...base,
+      virtual: { id: 9, face: 1, name: 'Semi Wide', coordinates: [] },
+    };
+    useFontSwitchStore().startDrag({ dataTransfer: transfer() } as DragEvent, [row.key], row);
+    expect(useFontDragStore().source?.name).toBe(`${base.family.name} Semi Wide`);
+  });
+
+  it('a family row names the family and draws the face its row previews', async () => {
+    const { face } = await client.getFace(6);
+    const family = (await client.getFamily(face.family)).summary;
+    // The family's row previews face 6 (its faces are loaded).
+    vi.spyOn(useFontListStore(), 'previewFace').mockReturnValue(face);
+    const row: ListRow = {
+      kind: 'family',
+      key: familyKey(family.id),
+      family,
+      position: 1,
+      expanded: false,
+    };
+    useFontSwitchStore().startDrag({ dataTransfer: transfer() } as DragEvent, [row.key], row);
+    expect(useFontDragStore().source).toEqual({ name: family.name, face: 6 });
   });
 });

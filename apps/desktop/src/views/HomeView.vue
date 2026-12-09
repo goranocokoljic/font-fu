@@ -10,7 +10,7 @@ import CollectionsSidebar from '../components/CollectionsSidebar.vue';
 import FoundriesSidebar from '../components/FoundriesSidebar.vue';
 import CompareSheet from '../components/CompareSheet.vue';
 import DocumentFontsPanel from '../components/DocumentFontsPanel.vue';
-import DragGhost from '../components/DragGhost.vue';
+import DragTag from '../components/DragTag.vue';
 import FilterChips from '../components/FilterChips.vue';
 import FontGrid from '../components/FontGrid.vue';
 import FontLayout from '../components/FontLayout.vue';
@@ -868,7 +868,7 @@ async function openFace(face: FaceId): Promise<void> {
           <FmSlide from="bottom" distance="16px" reduced="fade">
             <SelectionBar v-if="showSelectionBar" @cleared="focusList" />
           </FmSlide>
-          <DragGhost />
+          <DragTag />
         </div>
       </template>
       <SimilarPanel :preview="preview.settingsFor(ALL_FONTS_VIEW)" @select="openFace" />

@@ -84,7 +84,7 @@ const selectRows = (process.env.FM_SCREENS_SELECT ?? '')
 // row actions (Find similar) are in it.
 const hoverRow = Number(process.env.FM_SCREENS_HOVER ?? 0);
 // FM_SCREENS_DRAG=Editorial takes the first selected card (or the first card) with the pointer
-// and holds it over that sidebar collection for the shot: the ghost, the faded cards, the
+// and holds it over that sidebar collection for the shot: the drag tag, the faded cards, the
 // ring and "31 → 34" (E44.2).
 const dragTo = process.env.FM_SCREENS_DRAG;
 // FM_SCREENS_COLLECTION=Empty makes a collection of that name in the sidebar and opens it
@@ -385,7 +385,7 @@ test.describe('@screens', () => {
                 .getByRole('region', { name: 'Collections' })
                 .getByRole('listitem', { name: dragTo, exact: true })
                 .boundingBox())!;
-              // Taken at its top edge and held on the row's lower edge, the ghost hangs below the
+              // Taken at its top edge and held on the row's lower edge, the tag stands beside the
               // row, as on the board, and the row's "31 → 34" stays in view.
               await page.mouse.move(from.x + 24, from.y + 2);
               await page.mouse.down();
@@ -395,7 +395,7 @@ test.describe('@screens', () => {
               await expect(
                 page.getByTestId('collection-count').filter({ hasText: '→' }),
               ).toBeVisible();
-              await page.waitForTimeout(300); // the ghost lifts, the count crossfades
+              await page.waitForTimeout(300); // the tag grows, the count crossfades
             }
             await page.screenshot({
               path: `${dir}/${name}`,

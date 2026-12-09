@@ -3,7 +3,7 @@ import { useClient } from '../api/client';
 import { t } from '../i18n';
 import type { FaceId, FaceSummary, FontSwitchPayload } from '../api/types';
 import { leftWindow, startFontDrag } from '../list/drag';
-import type { ListRow, RowKey } from '../list/rows';
+import { styleName, type ListRow, type RowKey } from '../list/rows';
 import { useFontDragStore } from './fontDrag';
 import { useFontListStore } from './fontList';
 import { useSettingsStore } from './settings';
@@ -51,6 +51,11 @@ export const useFontSwitchStore = defineStore('fontSwitch', () => {
     if (face) void read(face.id).catch(() => undefined);
   }
 
+  /** The name the drag tag shows for `row`: the family's, or the family's and the style's. */
+  function tagName(row: ListRow): string {
+    return row.kind === 'family' ? row.family.name : `${row.family.name} ${styleName(row)}`;
+  }
+
   /** The face of the drag in flight, until it leaves the window or ends. */
   let dragging: FaceSummary | null = null;
 
@@ -70,17 +75,13 @@ export const useFontSwitchStore = defineStore('fontSwitch', () => {
   /**
    * Starts a font drag of `keys` on `e`; the face of `row`, the row the drag
    * starts on, is the one a design app gets, when its payload is known. Inside
-   * the window the drag shows the ghost of the element it starts on (E44.2).
+   * the window a tag beside the pointer names that row and draws its 'Aa' (E63.2).
    */
   function startDrag(e: DragEvent, keys: RowKey[], row: ListRow): void {
     const face = faceOf(row);
     const known = face ? payloads.get(face.id) : undefined;
     startFontDrag(e, keys, known);
-    useFontDragStore().start(
-      e,
-      keys,
-      e.currentTarget instanceof HTMLElement ? e.currentTarget : null,
-    );
+    useFontDragStore().start(e, keys, { name: tagName(row), face: face?.id ?? null });
     stopWatching();
     if (!face || !known) return;
     dragging = face;
