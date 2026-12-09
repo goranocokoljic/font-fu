@@ -137,8 +137,9 @@ describe('a font drag', () => {
     expect(drag.land(row, drop)).toBe(true);
     expect(drag.active).toBe(false);
     expect(drag.isOrigin('face:1')).toBe(false);
+    expect(drag.flight?.kind).toBe('drop');
     expect(drag.flight?.from).toEqual({ x: 60, y: 310 });
-    expect(drag.flight?.to.top).toBe(300);
+    expect(drag.flight?.to?.top).toBe(300);
     expect(drag.flight?.source).toEqual({ name: 'Fraunces Italic', face: 1 });
     drag.landed();
     expect(drag.flight).toBeNull();
@@ -153,7 +154,7 @@ describe('a font drag', () => {
     expect(drag.active).toBe(false);
     expect(drag.isOrigin('face:1')).toBe(false);
     expect(drag.land(document.body, { clientX: 0, clientY: 0 } as DragEvent)).toBe(false);
-    expect(drag.flight).toBeNull();
+    expect(drag.flight?.kind).toBe('return');
     // The next drag drops again.
     drag.start(dragStart().e, ['face:1'], card());
     expect(drag.land(document.body, { clientX: 0, clientY: 0 } as DragEvent)).toBe(true);
@@ -179,6 +180,101 @@ describe('a font drag', () => {
     expect(drag.active).toBe(true);
     window.dispatchEvent(new MouseEvent('pointermove', { buttons: 0 }));
     expect(drag.active).toBe(false);
+  });
+
+  describe('the return (E63.4)', () => {
+    /** A row of a list, at `top`, that the drag starts on. */
+    function row(key: string, top: number): HTMLElement {
+      const el = document.createElement('li');
+      el.dataset.key = key;
+      el.getBoundingClientRect = () => ({ left: 300, top, width: 400, height: 40 }) as DOMRect;
+      document.body.append(el);
+      return el;
+    }
+    const from = (el: HTMLElement) => ({ ...dragStart().e, currentTarget: el }) as DragEvent;
+    const dragend = (x: number, y: number) =>
+      document.dispatchEvent(new MouseEvent('dragend', { clientX: x, clientY: y }));
+
+    it('Esc and a release that takes no drop send the tag back to its row', () => {
+      const drag = useFontDragStore();
+      const el = row('face:1', 120);
+      for (const end of [
+        () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+        () => dragend(60, 70),
+        () => window.dispatchEvent(new MouseEvent('pointermove', { buttons: 0 })),
+      ]) {
+        drag.start(from(el), ['face:1'], card());
+        expect(drag.flight).toBeNull();
+        end();
+        expect(drag.active).toBe(false);
+        expect(drag.flight).toMatchObject({
+          kind: 'return',
+          from: { x: 40, y: 50 },
+          source: card(),
+        });
+        expect(drag.flight?.to?.top).toBe(120);
+      }
+    });
+
+    it('follows the row when the list drew it in another element', () => {
+      const drag = useFontDragStore();
+      const el = row('face:1', 120);
+      drag.start(from(el), ['face:1', 'face:2'], card());
+      // The list scrolled: the element holds another row now, the row another element.
+      el.dataset.key = 'face:9';
+      row('face:1', 480);
+      dragend(60, 70);
+      expect(drag.flight?.to?.top).toBe(480);
+    });
+
+    it('has no place to go when the row is no longer rendered', () => {
+      const drag = useFontDragStore();
+      const el = row('face:1', 120);
+      drag.start(from(el), ['face:1'], card());
+      el.dataset.key = 'face:9';
+      dragend(60, 70);
+      expect(drag.flight).toMatchObject({ kind: 'return', to: null });
+    });
+
+    it('comes for a row the list has taken out of the document', () => {
+      const drag = useFontDragStore();
+      const el = row('face:1', 120);
+      drag.start(from(el), ['face:1'], card());
+      el.remove();
+      el.dispatchEvent(new MouseEvent('dragend', { clientX: 60, clientY: 70 }));
+      expect(drag.active).toBe(false);
+      expect(drag.flight).toMatchObject({ kind: 'return', to: null });
+    });
+
+    it('comes back after a cancel that the webview reports as leaving the window', () => {
+      const drag = useFontDragStore();
+      drag.start(from(row('face:1', 120)), ['face:1'], card());
+      document.dispatchEvent(new MouseEvent('dragleave', { clientX: 0, clientY: 0 }));
+      dragend(60, 70);
+      expect(drag.flight?.kind).toBe('return');
+    });
+
+    it('does not come for a drag that ended outside the window', () => {
+      const drag = useFontDragStore();
+      drag.start(from(row('face:1', 120)), ['face:1'], card());
+      document.dispatchEvent(new MouseEvent('dragleave', { clientX: -1, clientY: 10 }));
+      dragend(-200, 10);
+      expect(drag.flight).toBeNull();
+    });
+  });
+
+  it('whenLanded waits for the flight, and not at all without one', async () => {
+    const drag = useFontDragStore();
+    await drag.whenLanded();
+    drag.start(dragStart().e, ['face:1'], card());
+    drag.land(document.body, { clientX: 5, clientY: 5 } as DragEvent);
+    let done = false;
+    const waiting = drag.whenLanded().then(() => (done = true));
+    await settle();
+    expect(done).toBe(false);
+    drag.landed();
+    await waiting;
+    expect(done).toBe(true);
   });
 
   it('a drag with no tag source shows no tag and lands without a flight', () => {

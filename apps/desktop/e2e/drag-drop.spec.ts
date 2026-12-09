@@ -547,6 +547,119 @@ test.describe('the tag stays out of the sidebar (E63.3)', () => {
   });
 });
 
+test.describe('the sidebar scrolls by itself during a drag (E63.4)', () => {
+  const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Library' });
+  const scrolled = (page: Page) => sidebar(page).evaluate((el) => Math.round(el.scrollTop));
+  const end = (page: Page) => sidebar(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+
+  /** The wall in a window so low that the sidebar does not fit. */
+  async function openLow(page: Page): Promise<Locator> {
+    const wall = await openWall(page);
+    await page.setViewportSize({ width: 1440, height: 480 });
+    await expect.poll(() => end(page)).toBeGreaterThan(200);
+    return wall;
+  }
+
+  test('a drop on a collection that was out of view when the drag started', async ({ page }) => {
+    const wall = await openLow(page);
+    const editorial = collection(page, 'Editorial');
+    await expect(countOf(editorial)).toHaveText('31');
+    await sidebar(page).evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(editorial).not.toBeInViewport();
+    const started = await scrolled(page);
+
+    const a = await centre(cards(wall).nth(0));
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(a.x + 20, a.y + 20, { steps: 4 });
+    await expect(dragTag(page)).toBeVisible();
+    // Which rows take the ring while the pointer stands still and they pass under it.
+    await page.evaluate(() => {
+      const w = window as unknown as { fmRings: string[] };
+      w.fmRings = [];
+      new MutationObserver((all) => {
+        for (const { target } of all)
+          if ((target as Element).matches('li.drop-inside'))
+            w.fmRings.push(target.textContent ?? '');
+      }).observe(document.querySelector('#fm-sidebar')!, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+    });
+    const nav = (await sidebar(page).boundingBox())!;
+    await page.mouse.move(nav.x + nav.width / 2, nav.y + 12, { steps: 6 });
+    await expect.poll(() => scrolled(page)).toBe(0);
+    expect(started).toBeGreaterThan(100);
+    const rings = await page.evaluate(() => (window as unknown as { fmRings: string[] }).fmRings);
+    expect(rings.some((r) => r.includes('Editorial'))).toBe(true);
+    // The row that passed has let the ring go.
+    await expect(editorial).not.toHaveClass(/drop-inside/);
+
+    await expect(editorial).toBeInViewport();
+    const t = await centre(editorial);
+    await page.mouse.move(t.x, t.y, { steps: 6 });
+    await page.mouse.move(t.x + 1, t.y, { steps: 2 });
+    await expect(action(page)).toHaveText('Add to Editorial');
+    await page.mouse.up();
+    await expect(countOf(editorial)).not.toHaveText(/→|^31$/);
+  });
+
+  test('it stops when the pointer leaves the zone and when the drag ends', async ({ page }) => {
+    const wall = await openLow(page);
+    const a = await centre(cards(wall).nth(0));
+    const nav = (await sidebar(page).boundingBox())!;
+    const x = nav.x + nav.width / 2;
+    const bottom = nav.y + nav.height;
+    for (const stop of [
+      () => page.mouse.move(x, nav.y + nav.height / 2, { steps: 2 }),
+      () => page.keyboard.press('Escape'),
+    ]) {
+      await sidebar(page).evaluate((el) => (el.scrollTop = 0));
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await page.mouse.move(a.x + 20, a.y + 20, { steps: 4 });
+      await expect(dragTag(page)).toBeVisible();
+      // Slow, deep in neither zone's edge: there is list left when it stops.
+      await page.mouse.move(x, bottom - 28, { steps: 4 });
+      await expect.poll(() => scrolled(page)).toBeGreaterThan(5);
+      await stop();
+      await page.waitForTimeout(100);
+      const at = await scrolled(page);
+      expect(at).toBeLessThan(await end(page));
+      await page.waitForTimeout(300);
+      expect(await scrolled(page)).toBe(at);
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+    }
+  });
+
+  test('reordering a collection scrolls the same way', async ({ page }) => {
+    await openLow(page);
+    const row = collection(page, 'Client brand');
+    await row.scrollIntoViewIfNeeded();
+    const started = await scrolled(page);
+    const a = await centre(row);
+    const nav = (await sidebar(page).boundingBox())!;
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(a.x, a.y + 10, { steps: 4 });
+    await page.mouse.move(a.x, nav.y + nav.height - 8, { steps: 6 });
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(started + 60);
+    await expect.poll(() => scrolled(page)).toBe(await end(page));
+    // And back up, onto the row it goes after.
+    await page.mouse.move(a.x, nav.y + 8, { steps: 6 });
+    await expect.poll(() => scrolled(page)).toBe(0);
+    const after = (await collection(page, 'Editorial').boundingBox())!;
+    await page.mouse.move(a.x, after.y + after.height - 4, { steps: 6 });
+    await page.mouse.move(a.x, after.y + after.height - 3, { steps: 2 });
+    await page.mouse.up();
+    await expect
+      .poll(() => collections(page).getByRole('listitem').first().getAttribute('aria-label'))
+      .toBe('Editorial');
+  });
+});
+
 test.describe('the same tag from every view (E63.2)', () => {
   const VIEWS: { mode: string; rows: (page: Page) => Locator }[] = [
     {

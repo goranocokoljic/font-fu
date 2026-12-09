@@ -36,6 +36,21 @@ export interface DragTagSource {
   face: FaceId | null;
 }
 
+/**
+ * The tag's last flight (E63.4): `drop` into the target's box, or `return` to the row or card
+ * the drag came from. `to` is null when that row is not rendered any more: the tag fades
+ * where it is.
+ */
+export interface DragFlight {
+  kind: 'drop' | 'return';
+  from: Point;
+  to: DOMRect | null;
+  source: DragTagSource;
+}
+
+/** How long `whenLanded` waits for a flight that nothing shows. */
+const LANDED_MS = 600;
+
 /** A 1×1 transparent picture: the webview draws no drag image of its own, the tag is ours. */
 let blank: HTMLImageElement | null = null;
 function blankImage(): HTMLImageElement | null {
@@ -65,8 +80,8 @@ export function sameTarget(a: DropTarget | null, b: DropTarget | null): boolean 
  * `dragover`; nothing of the card or row is copied. The dragged rows fade to 35 %
  * (`isOrigin`). While the drag is on, `dropCounts` tells every collection's and tag's count
  * now and after the drop, so a target the pointer enters shows "31 → 34". A drop flies the
- * tag into the target; Esc (the OS's own cancel, or the key when the webview passes it on)
- * ends the drag and nothing is dropped.
+ * tag into the target; Esc (the OS's own cancel, or the key when the webview passes it on) and
+ * a release that takes no drop end the drag: the tag goes back to its row (E63.4).
  */
 export const useFontDragStore = defineStore('fontDrag', () => {
   const active = ref(false);
@@ -81,8 +96,13 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   const target = shallowRef<DropTarget | null>(null);
   /** The name of the collection or tag the pointer is over: the tag's action part says it. */
   const targetName = ref('');
-  /** The tag's last flight: from where it was dropped into the target's box. */
-  const flight = shallowRef<{ from: Point; to: DOMRect; source: DragTagSource } | null>(null);
+  const flight = shallowRef<DragFlight | null>(null);
+  /** The row or card the drag started on. */
+  let origin: HTMLElement | null = null;
+  let originKey: string | undefined;
+  /** Where the pointer was last inside the window. */
+  let lastPoint: Point | null = null;
+  const onLanded: (() => void)[] = [];
   let token = 0;
   /** Esc ended this drag: its drop, when the pointer is let go, drops nothing. */
   let cancelled = false;
@@ -103,7 +123,7 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   function onOver(e: DragEvent): void {
     if (!active.value) return;
     if (e.type === 'drag' && e.clientX === 0 && e.clientY === 0) return;
-    pointer.value = { x: e.clientX, y: e.clientY };
+    pointer.value = lastPoint = { x: e.clientX, y: e.clientY };
   }
 
   function onLeave(e: DragEvent): void {
@@ -114,7 +134,7 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     if (active.value && e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      end();
+      goBack();
       cancelled = true;
       // The drag's own end (after the drop that follows, if any) closes the cancel.
       window.addEventListener('dragend', () => setTimeout(() => (cancelled = false)), {
@@ -129,7 +149,48 @@ export const useFontDragStore = defineStore('fontDrag', () => {
    * drag started on, and its `dragend` then never reaches the document.
    */
   function onPointer(e: PointerEvent): void {
-    if (e.buttons === 0) end();
+    if (e.buttons === 0) goBack();
+  }
+
+  /**
+   * The drag's own end: Esc, or a release that took no drop (a drop has ended it already).
+   * As it is cancelled the webview can say the pointer left the window; where the drag ended
+   * tells whether it did.
+   */
+  function onEnd(e: DragEvent): void {
+    if (!active.value) return;
+    const inside =
+      e.clientX > 0 &&
+      e.clientY > 0 &&
+      e.clientX < window.innerWidth &&
+      e.clientY < window.innerHeight;
+    if (!pointer.value && inside) pointer.value = lastPoint;
+    goBack();
+  }
+
+  /** The box of the row the drag came from, when it is still rendered. */
+  function originBox(): DOMRect | null {
+    if (!originKey) return null;
+    // A list reuses its row elements: the one the drag started on can hold another row now.
+    const row =
+      origin?.isConnected && origin.dataset.key === originKey
+        ? origin
+        : [...document.querySelectorAll<HTMLElement>(`[data-key="${originKey}"]`)].find(
+            (el) => !el.closest('[inert]'),
+          );
+    return row?.getBoundingClientRect() ?? null;
+  }
+
+  /** The drag ends with no drop: the tag, when it shows, goes back to where it came from. */
+  function goBack(): void {
+    if (active.value && pointer.value && source.value)
+      flight.value = {
+        kind: 'return',
+        from: pointer.value,
+        to: originBox(),
+        source: source.value,
+      };
+    end();
   }
 
   function listen(on: boolean): void {
@@ -137,14 +198,14 @@ export const useFontDragStore = defineStore('fontDrag', () => {
       document.addEventListener('dragover', onOver, true);
       document.addEventListener('drag', onOver, true);
       document.addEventListener('dragleave', onLeave);
-      document.addEventListener('dragend', end);
+      document.addEventListener('dragend', onEnd);
       window.addEventListener('keydown', onKey, true);
       window.addEventListener('pointermove', onPointer, true);
     } else {
       document.removeEventListener('dragover', onOver, true);
       document.removeEventListener('drag', onOver, true);
       document.removeEventListener('dragleave', onLeave);
-      document.removeEventListener('dragend', end);
+      document.removeEventListener('dragend', onEnd);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('pointermove', onPointer, true);
     }
@@ -157,13 +218,18 @@ export const useFontDragStore = defineStore('fontDrag', () => {
    */
   function start(e: DragEvent, dragged: RowKey[], tag: DragTagSource | null): void {
     end();
+    landed();
     cancelled = false;
+    origin = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    originKey = origin?.dataset.key;
+    // A row the list has dropped is out of the document, and its `dragend` stays on it.
+    origin?.addEventListener('dragend', onEnd);
     const image = blankImage();
     if (image && e.dataTransfer?.setDragImage) e.dataTransfer.setDragImage(image, 0, 0);
     active.value = true;
     keys.value = new Set(dragged);
     pick.value = pickOf(dragged);
-    pointer.value = { x: e.clientX, y: e.clientY };
+    pointer.value = lastPoint = { x: e.clientX, y: e.clientY };
     source.value = tag;
     listen(true);
     const mine = ++token;
@@ -185,6 +251,8 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     pointer.value = null;
     counts.value = null;
     source.value = null;
+    origin?.removeEventListener('dragend', onEnd);
+    origin = null;
   }
 
   /** The count `target` shows while the drag is over it, once fm-api has answered. */
@@ -236,6 +304,7 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     const from = source.value;
     if (el && from)
       flight.value = {
+        kind: 'drop',
         from: { x: e.clientX, y: e.clientY },
         to: el.getBoundingClientRect(),
         source: from,
@@ -247,6 +316,16 @@ export const useFontDragStore = defineStore('fontDrag', () => {
   /** The tag has landed. */
   function landed(): void {
     flight.value = null;
+    onLanded.splice(0).forEach((done) => done());
+  }
+
+  /** Resolves once the tag has landed; at once when it does not fly. */
+  function whenLanded(): Promise<void> {
+    if (!flight.value) return Promise.resolve();
+    return new Promise((done) => {
+      onLanded.push(done);
+      setTimeout(done, LANDED_MS);
+    });
   }
 
   return {
@@ -270,5 +349,6 @@ export const useFontDragStore = defineStore('fontDrag', () => {
     isTarget,
     land,
     landed,
+    whenLanded,
   };
 });

@@ -123,7 +123,8 @@ function onStudioDrop(e: DragEvent): void {
   const fonts = readFontDrop(e);
   if (!fonts || !fontDrag.land(e.currentTarget as Element | null, e)) return;
   const keys = new Set<RowKey>([...fonts.families.map(familyKey), ...fonts.faces.map(faceKey)]);
-  void openStudio(keys);
+  // The Studio takes the button's place: the tag flies into the button first (E63.4).
+  void fontDrag.whenLanded().then(() => openStudio(keys));
 }
 
 function clear(): void {

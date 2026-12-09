@@ -168,6 +168,75 @@ describe('DragTag (E63.2)', () => {
     });
   });
 
+  describe('the flight (E63.4)', () => {
+    const flight = () => part('drag-tag-flight');
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    async function startAt(el: HTMLElement): Promise<void> {
+      const e = { ...dragStart(), currentTarget: el } as DragEvent;
+      useFontDragStore().start(e, ['face:1'], { name: 'Lora', face: 1 });
+      for (let i = 0; i < 4; i++) await nextTick();
+    }
+    async function fly(): Promise<void> {
+      for (let i = 0; i < 3; i++) await nextTick();
+      for (let i = 0; i < 4; i++) await frame();
+      await nextTick();
+    }
+    const esc = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    function row(): HTMLElement {
+      const el = document.createElement('li');
+      el.dataset.key = 'face:1';
+      el.getBoundingClientRect = () => new DOMRect(300, 500, 400, 40);
+      document.body.append(el);
+      return el;
+    }
+
+    it('Esc: back to the middle of the row, fading but not shrinking, then gone', async () => {
+      await startAt(row());
+      esc();
+      await nextTick();
+      // It starts where the tag stood, not at the window's corner.
+      const start = flight()!.getAttribute('style');
+      expect(start).not.toContain('translate3d(0px, 0px, 0)');
+      await fly();
+      expect(flight()!.getAttribute('style')).toContain('translate3d(500px, 520px, 0)');
+      expect(flight()!.querySelector('.gone')).not.toBeNull();
+      expect(flight()!.querySelector('.shrunk')).toBeNull();
+      await vi.waitFor(() => expect(flight()).toBeNull());
+    });
+
+    it('fades where it is when the row is not rendered any more', async () => {
+      const el = row();
+      await startAt(el);
+      el.remove();
+      esc();
+      await nextTick();
+      const start = flight()!.getAttribute('style');
+      await fly();
+      expect(flight()!.getAttribute('style')).toBe(start);
+      expect(flight()!.querySelector('.gone')).not.toBeNull();
+      await vi.waitFor(() => expect(flight()).toBeNull());
+    });
+
+    it('a drop shrinks into the middle of the target', async () => {
+      await startAt(row());
+      const to = document.createElement('li');
+      to.getBoundingClientRect = () => new DOMRect(0, 100, 200, 30);
+      useFontDragStore().land(to, { clientX: 20, clientY: 110 } as DragEvent);
+      await fly();
+      expect(flight()!.getAttribute('style')).toContain('translate3d(100px, 115px, 0)');
+      expect(flight()!.querySelector('.gone.shrunk')).not.toBeNull();
+    });
+
+    it('leaves no flight behind when the page goes while it flies', async () => {
+      await startAt(row());
+      esc();
+      await nextTick();
+      w!.unmount();
+      w = null;
+      expect(useFontDragStore().flight).toBeNull();
+    });
+  });
+
   it('shows no tag outside the window or without a source', async () => {
     const drag = useFontDragStore();
     drag.start(dragStart(), ['face:1'], null);
