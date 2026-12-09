@@ -21,11 +21,16 @@
 // `ci.frontend_check` alone; that job's run stands in for all three. For a
 // `ci:defer` PR (scope linux) ci.yml runs the Linux OS job alone
 // (`ci.defer_check`); it stands in for Windows and macOS.
+//
+// The web jobs (`ci.web_checks`: `frontend` and the `e2e-*` parts, once, on
+// Linux) count like required checks when they ran: every one must be green,
+// and a red one settles the verdict at once. ci.yml skips them for a change
+// of Rust code only; a skipped one is not waited for.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns, deferCheck } from './lib.mjs';
+import { loadConfig, gh, ghJson, parseArgs, isMain, withLight, standIns, deferCheck, webChecks, webRuns } from './lib.mjs';
 import { blocking, changesNative } from '../bench/lib.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +61,7 @@ export function verdictChecks(found) {
     const stand = f.run?.standIn ?? null;
     return {
       name: stand ? `ci / ${stand}` : f.want,
-      os: stand ? 'linux' : osOf(f.want),
+      os: stand || f.web ? 'linux' : osOf(f.want),
       conclusion: f.run?.conclusion ?? 'missing',
       url: f.run?.html_url ?? null,
       id: f.run?.id ?? null,
@@ -118,12 +123,22 @@ function jobLog(id) {
   return gh(['api', `repos/{owner}/{repo}/actions/jobs/${id}/logs`], { allowFail: true }) ?? '';
 }
 
+/**
+ * `found` plus one row per web job that ran (lib.mjs webRuns) and is not in it
+ * yet (the `frontend` job of a frontend PR already stands in for the OS jobs).
+ */
+export function withWeb(found, runs, web) {
+  const have = new Set(found.map((f) => f.run?.id).filter((id) => id != null));
+  const extra = webRuns(runs, web).filter((r) => !have.has(r.id));
+  return [...found, ...extra.map((r) => ({ want: `ci / ${r.name}`, run: r, web: true }))];
+}
+
 async function waitFor(sha, names, cfg, deadline, pr = null, opts = {}) {
   for (;;) {
     // The light or frontend job (a PR with harness scripts, developer docs or
     // frontend code only) stands in for the OS jobs ci.yml skipped.
     const runs = withLight(checkRuns(sha, opts), names, opts.light, 'conclusion', opts.defer);
-    const found = names.map((n) => ({ want: n, run: matchCheck(n, runs) }));
+    const found = withWeb(names.map((n) => ({ want: n, run: matchCheck(n, runs) })), runs, opts.web);
     // No run yet and the PR conflicts with main: GitHub will never start one.
     if (pr && found.every((f) => !f.run) && mergeable(pr) === 'CONFLICTING') return 'conflict';
     const done = found.every((f) => f.run && f.run.status === 'completed');
@@ -184,7 +199,7 @@ async function main() {
   if (!existsSync('.github/workflows/ci.yml')) {
     verdict = { status: 'no-ci', sha, checks: [], failed: [], bench: null, note: '.github/workflows/ci.yml does not exist (E1.2 not merged?)' };
   } else {
-    const found = await waitFor(sha, cfg.ci.required_checks, cfg, deadline, pr.number, { light: standIns(cfg), defer: deferCheck(cfg) });
+    const found = await waitFor(sha, cfg.ci.required_checks, cfg, deadline, pr.number, { light: standIns(cfg), defer: deferCheck(cfg), web: webChecks(cfg) });
     if (found === 'conflict') {
       verdict = { status: 'conflict', sha, checks: [], failed: [], bench: null, note: 'the PR conflicts with main, so no CI runs' };
     } else if (!found) {

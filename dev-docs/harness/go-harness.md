@@ -162,12 +162,31 @@ reads the changed files of a PR or a push to `main` and gives one of four answer
 | Scope | When | ci.yml runs | The harness reads |
 |---|---|---|---|
 | `light` | every file is a harness script or a developer doc: `scripts/harness/`, `dev-docs/`, `docs/adr/`, `.claude/`, `go-harness.*`, `CLAUDE.md` | the `light` job alone: ESLint and the script tests on Linux | `ci / light` (`ci.light_check`) |
-| `frontend` | every file is under `apps/desktop/src/` (but not `src/api/types.ts`, generated from fm-api), `apps/desktop/e2e/`, `apps/desktop/public/`, or is `apps/desktop/index.html`, or is light | the `frontend` job alone (Linux, no Rust, 30 min): `pnpm lint:js`, `pnpm test`, the desktop build (`vue-tsc`, `vite build`), the Playwright browser, `pnpm test:e2e` | `ci / frontend` (`ci.frontend_check`) |
-| `linux` | it would be `full`, the PR carries `ci:defer` (not `ci:full`), and no file is code that differs by system (below) | the Linux job of the matrix alone: lint, Rust tests, Vitest, e2e, Tauri build; not Windows, not macOS | `ci / linux` alone (`ci.defer_check`) |
-| `full` | anything else, and everything the script cannot tell (no file list, an API error, 300+ files, a manual run) | the three OS jobs (lint, Rust tests, Vitest, e2e, Tauri build) | `ci / windows`, `ci / macos`, `ci / linux` |
+| `frontend` | every file is under `apps/desktop/src/` (but not `src/api/types.ts`, generated from fm-api), `apps/desktop/e2e/`, `apps/desktop/public/`, or is `apps/desktop/index.html`, or is light | the web jobs alone (below; Linux, no Rust) | `ci / frontend` (`ci.frontend_check`) and every `e2e-*` part (`ci.web_checks`) |
+| `linux` | it would be `full`, the PR carries `ci:defer` (not `ci:full`), and no file is code that differs by system (below) | the Linux job of the matrix alone: lint, Rust tests, script tests, Tauri build; not Windows, not macOS; and the web jobs when `web` is true | `ci / linux` alone (`ci.defer_check`), and the web jobs that ran |
+| `full` | anything else, and everything the script cannot tell (no file list, an API error, 300+ files, a manual run) | the three OS jobs (lint, Rust tests, script tests, Tauri build), and the web jobs when `web` is true | `ci / windows`, `ci / macos`, `ci / linux`, and the web jobs that ran |
+
+**The web jobs (CI by part).** Vitest and the end-to-end tests run in a browser
+on the mock API. They use no Rust and no system code, so they run once, on
+Linux, beside the OS jobs, and not in each OS job: `frontend` (`pnpm lint:js`,
+`pnpm test`, the desktop build) and `e2e-1` to `e2e-4` (Playwright,
+`pnpm test:e2e --shard=N/4`). Before, the end-to-end step alone took 15 to 40
+min in each OS job and a red test showed after about 50 min, three times. The
+scope job prints a second answer, `web`: `false` when every changed file is
+Rust code or light (`crates/`, `apps/desktop/src-tauri/`, `Cargo.toml`,
+`Cargo.lock`, the Rust tool settings at the root), `true` for anything else
+and for everything the script cannot tell. With `web=false` the web jobs are
+skipped: a change of Rust code only cannot change what they test. `data/`,
+`fixtures/` and `src/api/types.ts` are not Rust-only: the mock and the tests
+read them. The harness (`ci-wait.mjs`, `main-check.mjs --pr`, `merge-check.mjs`)
+counts every web job that ran like a required check; a skipped one is not
+waited for. A manual run (`workflow_dispatch`, the keeper's full run) also runs
+Vitest and Playwright inside the Windows and macOS jobs, so a difference by
+system in the browser tests is found there. The preflight runs `pnpm test:e2e`
+for a change the web jobs test (`/go-cycle`, preflight).
 
 One more case is `light` for a single run: a PR push that changed light files only since a commit of the PR that already passed
-the jobs of the PR's scope (the three OS jobs for `full`). The harness pushes such a commit after a review (the parking-lot
+the jobs of the PR's scope (the three OS jobs for `full`, with the web jobs that ran). The harness pushes such a commit after a review (the parking-lot
 notes and the lessons); the code is the code that passed, so the `light` job runs alone and stands in as above. The script looks
 at most ten commits back. A merge of `main` into the branch brings code and is never this case; `ci:full` switches it off.
 

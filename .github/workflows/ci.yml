@@ -5,8 +5,7 @@
 #   light    — only harness scripts and developer docs: the `light` job alone
 #              (ESLint and the script tests on Linux).
 #   frontend — only Vue/TypeScript frontend code, its tests and static files:
-#              the `frontend` job alone (lint:js, Vitest, the desktop build and
-#              Playwright on Linux, no Rust toolchain).
+#              the web jobs alone (below; Linux, no Rust toolchain).
 #   linux    — a change that would be full, on a PR labelled `ci:defer`, that
 #              touches no code that differs by system: the matrix has the Linux
 #              entry alone. Windows and macOS see the commit at the keeper's full
@@ -14,7 +13,18 @@
 #              (go-harness.config.json `ci.defer_check`).
 # In the light and frontend scopes the three OS jobs and the Tauri build are
 # skipped. go-harness reads `ci / light` or `ci / frontend` in their place
-# (go-harness.config.json `ci.light_check`, `ci.frontend_check`). A PR labelled
+# (go-harness.config.json `ci.light_check`, `ci.frontend_check`).
+#
+# The web jobs: `frontend` (lint:js, Vitest, the desktop build) and `e2e-1` to
+# `e2e-4` (Playwright, in four parts). They run in a browser on the mock API
+# and use no Rust and no system code, so they run once, on Linux, beside the OS
+# jobs, and not in each OS job. ci-scope.mjs prints `web=false` for a change of
+# Rust code only, which they cannot see: they are skipped then. go-harness
+# reads every web job that ran (go-harness.config.json `ci.web_checks`). A
+# manual run (the keeper's full run) also runs Vitest and Playwright inside the
+# Windows and macOS jobs, as every run did before.
+#
+# A PR labelled
 # `ci:full` (it wins over `ci:defer`), a push to main from such a PR and a
 # manual run (workflow_dispatch; the keeper starts one for main) are always full.
 #
@@ -51,15 +61,16 @@ env:
   RUST_BACKTRACE: short
 
 jobs:
-  # light, frontend, linux or full, from the changed files and the ci:full and
-  # ci:defer labels.
-  # Anything it cannot tell is full.
+  # light, frontend, linux or full, and web true or false, from the changed
+  # files and the ci:full and ci:defer labels.
+  # Anything it cannot tell is full, with the web jobs.
   scope:
     name: scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
+      web: ${{ steps.scope.outputs.web }}
     steps:
       - uses: actions/checkout@v7
       - id: scope
@@ -94,19 +105,18 @@ jobs:
       - name: Script tests (harness, bench, release, docs, community)
         run: pnpm test:scripts
 
-  # Frontend only: what the OS jobs run for the frontend, on Linux, without Rust.
-  # The same commands as the `check` job: lint:js is the JS half of `pnpm lint`
-  # (ESLint, Prettier, the community check, vue-tsc); the desktop build is
-  # vue-tsc and vite build, as `pnpm tauri build` runs it (beforeBuildCommand).
+  # The web part, once, on Linux, without Rust. lint:js is the JS half of
+  # `pnpm lint` (ESLint, Prettier, the community check, vue-tsc); the desktop
+  # build is vue-tsc and vite build, as `pnpm tauri build` runs it
+  # (beforeBuildCommand). `pnpm test` is Vitest, the plugin tests and the script
+  # tests. A failed scope job must not skip it: only an explicit "light" or
+  # web "false" does.
   frontend:
     name: frontend
     needs: scope
-    if: needs.scope.outputs.scope == 'frontend'
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'light' && needs.scope.outputs.web != 'false' }}
     runs-on: ubuntu-latest
-    # 30, not 20: the e2e step alone needs ~15 min for ~1,000 tests on an ordinary
-    # runner and the job ~18 min; a slower runner passed 20 with no test failed
-    # (PR #786 run of 1 Dec, PR #795 runs 46811832494 twice on 2 Dec).
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -128,11 +138,36 @@ jobs:
       - name: Desktop build (vue-tsc and vite build)
         run: pnpm --filter @fm/desktop build
 
+  # The end-to-end tests (Playwright, browser mode on the mock API), in four
+  # parts side by side: ~1,000 tests need 15 to 40 min in one job, and a failed
+  # test must show in minutes. Same condition as `frontend`.
+  e2e:
+    name: e2e-${{ matrix.part }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'light' && needs.scope.outputs.web != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
       - name: Playwright browser
         run: pnpm --filter @fm/desktop exec playwright install --with-deps chromium
 
-      - name: UI end-to-end tests (browser mode on the mock API)
-        run: pnpm test:e2e
+      - name: UI end-to-end tests (part ${{ matrix.part }} of 4)
+        run: pnpm test:e2e --shard=${{ matrix.part }}/4
 
   check:
     name: ${{ matrix.name }}
@@ -238,8 +273,16 @@ jobs:
           if (-not $script.Trim()) { throw 'fm completions powershell printed nothing.' }
           $null = [scriptblock]::Create($script)
 
-      - name: Frontend and harness tests
-        run: pnpm test
+      # Vitest runs once, in the `frontend` job. The script tests (harness,
+      # bench, release ...) run on every system; a manual run has all of it.
+      - name: Script tests (and Vitest in a manual run)
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            pnpm test
+          else
+            pnpm test:scripts
+          fi
 
       # E31.2: the Sketch plugin bundle and the zip the release attaches.
       - name: Sketch plugin bundle (font-fu.sketchplugin and its zip)
@@ -249,10 +292,14 @@ jobs:
           test -f plugins/sketch/dist/font-fu.sketchplugin/Contents/Sketch/manifest.json
           test -f plugins/sketch/dist/font-fu.sketchplugin.zip
 
+      # The end-to-end tests run once, in the `e2e` jobs. A manual run (the
+      # keeper's full run) also runs them here on Windows and macOS.
       - name: Playwright browser
+        if: github.event_name == 'workflow_dispatch' && runner.os != 'Linux'
         run: pnpm --filter @fm/desktop exec playwright install --with-deps chromium
 
       - name: UI end-to-end tests (browser mode on the mock API)
+        if: github.event_name == 'workflow_dispatch' && runner.os != 'Linux'
         run: pnpm test:e2e
 
       - name: Generated types are up to date
