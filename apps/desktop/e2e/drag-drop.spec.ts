@@ -605,6 +605,45 @@ test.describe('the sidebar scrolls by itself during a drag (E63.4)', () => {
     await expect(countOf(editorial)).not.toHaveText(/→|^31$/);
   });
 
+  for (const how of ['the pointer leaves the sidebar', 'Esc ends the drag'] as const)
+    test(`a row that took the ring under a still pointer lets it go when ${how}`, async ({
+      page,
+    }) => {
+      const wall = await openLow(page);
+      const editorial = collection(page, 'Editorial');
+      await sidebar(page).evaluate((el) => (el.scrollTop = el.scrollHeight));
+      const a = await centre(cards(wall).nth(0));
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await page.mouse.move(a.x + 20, a.y + 20, { steps: 4 });
+      const nav = (await sidebar(page).boundingBox())!;
+      await page.mouse.move(nav.x + nav.width / 2, nav.y + 12, { steps: 6 });
+      // The list ends here: what passes the pointer stops when Editorial is under it, so no
+      // row follows it there.
+      await page.evaluate(() => {
+        const nav = document.querySelector('#fm-sidebar')!;
+        const row = [...nav.querySelectorAll('li[data-collection]')].find(
+          (el) => el.getAttribute('aria-label') === 'Editorial',
+        )!;
+        const stop = () => {
+          if (!row.matches('.drop-inside')) return requestAnimationFrame(stop);
+          (window as unknown as { fmRinged: boolean }).fmRinged = true;
+          nav.setAttribute('style', `${nav.getAttribute('style')}; overflow: hidden`);
+          const at = nav.scrollTop;
+          Object.defineProperty(nav, 'scrollTop', { get: () => at, set: () => undefined });
+        };
+        requestAnimationFrame(stop);
+      });
+      await page.waitForFunction(() => (window as unknown as { fmRinged?: boolean }).fmRinged);
+      if (how === 'Esc ends the drag') await page.keyboard.press('Escape');
+      else await page.mouse.move(nav.x + nav.width + 400, 240, { steps: 4 });
+      await expect(collections(page).locator('.drop-inside')).toHaveCount(0);
+      await expect(countOf(editorial)).toHaveText('31');
+      await expect(action(page)).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+    });
+
   test('it stops when the pointer leaves the zone and when the drag ends', async ({ page }) => {
     const wall = await openLow(page);
     const a = await centre(cards(wall).nth(0));

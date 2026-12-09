@@ -1,10 +1,10 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { setClient } from '../api/client';
 import { createMockClient } from '../api/mock';
-import { COLLECTION_MIME } from '../list/drag';
+import { COLLECTION_MIME, FONTS_MIME } from '../list/drag';
 import { useFontDragStore } from '../stores/fontDrag';
 import { useDragScroll } from './useDragScroll';
 
@@ -114,6 +114,106 @@ describe('useDragScroll (E63.4)', () => {
       expect(area.scrollTop).toBe(10);
       expect(frames).toHaveLength(0);
     }
+  });
+
+  describe('tells the rows that pass under a still pointer', () => {
+    let events: string[] = [];
+    const rows: HTMLElement[] = [];
+    let under: HTMLElement;
+
+    function listen(el: HTMLElement, name: string): void {
+      el.addEventListener('dragover', (e) => {
+        if (!(e as DragEvent).dataTransfer?.types.includes(FONTS_MIME)) return;
+        events.push(`over ${name}`);
+      });
+      el.addEventListener('dragleave', () => events.push(`leave ${name}`));
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'DataTransfer',
+        class {
+          types: string[] = [];
+          setData(type: string): void {
+            this.types.push(type);
+          }
+        },
+      );
+      vi.stubGlobal(
+        'DragEvent',
+        class extends MouseEvent {
+          dataTransfer: DataTransfer | null;
+          constructor(type: string, init: DragEventInit = {}) {
+            super(type, init);
+            this.dataTransfer = init.dataTransfer ?? null;
+          }
+        },
+      );
+      open();
+      rows.length = 0;
+      for (const name of ['A', 'B']) {
+        const row = document.createElement('p');
+        area.append(row);
+        listen(row, name);
+        rows.push(row);
+      }
+      document.elementFromPoint = () => under;
+      startFonts();
+      // The webview itself is over A; the list scrolls and B comes under the pointer.
+      under = rows[0]!;
+      under.dispatchEvent(new MouseEvent('dragover', { clientX: 50, clientY: 400, bubbles: true }));
+      step(16);
+      under = rows[1]!;
+      events = [];
+      step(16);
+      expect(events).toEqual(['leave A', 'over B']);
+      events = [];
+    });
+    afterEach(() => {
+      delete (document as Partial<Document>).elementFromPoint;
+    });
+
+    it('the row told last hears that the drag left it for another place', () => {
+      document.body.dispatchEvent(
+        new MouseEvent('dragover', { clientX: 500, clientY: 200, bubbles: true }),
+      );
+      expect(events).toEqual(['leave B']);
+      // Once.
+      document.dispatchEvent(new Event('dragend'));
+      expect(events).toEqual(['leave B']);
+    });
+
+    it('also when only `drag` on the source tells of the move', () => {
+      under = document.body;
+      document.dispatchEvent(new MouseEvent('drag', { clientX: 500, clientY: 200 }));
+      expect(events).toEqual(['leave B']);
+    });
+
+    it('and nothing when the webview enters it itself', () => {
+      rows[1]!.dispatchEvent(
+        new MouseEvent('dragover', { clientX: 50, clientY: 399, bubbles: true }),
+      );
+      document.dispatchEvent(new Event('dragend'));
+      expect(events).toEqual([]);
+    });
+
+    it.each([
+      ['dragend', () => document.dispatchEvent(new Event('dragend'))],
+      ['Esc', () => useFontDragStore().end()],
+      [
+        'leaving the window',
+        () => document.dispatchEvent(new MouseEvent('dragleave', { clientX: -1, clientY: 9 })),
+      ],
+    ])('and when the drag ends: %s', async (_, end) => {
+      end();
+      await nextTick();
+      expect(events).toEqual(['leave B']);
+    });
+
+    it('but not when the drop is on it', () => {
+      rows[1]!.dispatchEvent(new Event('drop', { bubbles: true }));
+      expect(events).toEqual([]);
+    });
   });
 
   it('scrolls for a dragged collection, and for no other drag', () => {
