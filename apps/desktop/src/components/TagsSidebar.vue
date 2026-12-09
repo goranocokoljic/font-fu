@@ -5,15 +5,15 @@
 // included. While fonts are dragged the group unfolds and marks the tags the dragged
 // fonts already carry; after the drop it folds back if it was folded. The tag under the
 // pointer shows the accent ring and its count now and after the drop ("31 → 34", E44.2);
-// the drop flies the ghost into it.
+// the drop flies the drag tag into it. A tag every dragged font carries takes no drop (E63.3).
 // Each tag is a button (E54.3): a click filters the list by it and marks it pressed, a second
 // click takes it off; several combine. It is the search store's `filters.tags`, the one the
 // Filters popover and its chips set. Tab and the arrow keys move between the tags. A drop
 // only tags: it is no click, so it never toggles the filter.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import type { TagId } from '../api/types';
+import type { Tag, TagId } from '../api/types';
 import { formatNumber, t } from '../i18n';
-import { isFontDrag, readFontDrop } from '../list/drag';
+import { isFontDrag, readFontDrop, staysInside } from '../list/drag';
 import { FmFade } from '../motion';
 import { useFontDragStore, type DropTarget } from '../stores/fontDrag';
 import { useSearchStore } from '../stores/search';
@@ -62,25 +62,33 @@ onBeforeUnmount(() => {
   window.removeEventListener('drop', onWindowDragEnd);
 });
 
-function onDragOver(id: TagId, e: DragEvent): void {
+function onDragOver(tag: Tag, e: DragEvent): void {
   if (!isFontDrag(e)) return;
+  const to = dropTarget(tag.id);
+  fontDrag.enter(to, tag.name);
+  if (!fontDrag.accepts(to)) {
+    // Not prevented: the pointer shows that no drop is possible, and none comes.
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    return;
+  }
   e.preventDefault();
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-  target.value = id;
-  fontDrag.enter(dropTarget(id));
+  target.value = tag.id;
 }
 
-function onDragLeave(id: TagId): void {
+function onDragLeave(id: TagId, e: DragEvent): void {
+  if (staysInside(e)) return;
   target.value = null;
   fontDrag.leave(dropTarget(id));
 }
 
-function onDrop(name: string, e: DragEvent): void {
+function onDrop(tag: Tag, e: DragEvent): void {
   e.preventDefault();
   target.value = null;
+  if (!fontDrag.accepts(dropTarget(tag.id))) return;
   const fonts = readFontDrop(e);
   if (fonts && fontDrag.land(e.currentTarget as Element | null, e))
-    void tagging.dropOn(name, fonts);
+    void tagging.dropOn(tag.name, fonts);
 }
 
 /** The arrow keys, Home and End move the focus between the tags, in the reading direction. */
@@ -135,13 +143,13 @@ function countLabel(n: number): string {
         class="tag"
         :class="{
           carried: tagging.dragging && tagging.dragCarried.has(tag.id),
-          drop: target === tag.id,
+          drop: target === tag.id && fontDrag.accepts(dropTarget(tag.id)),
         }"
         :data-tag="tag.name"
         :data-carried="tagging.dragging && tagging.dragCarried.has(tag.id) ? 'true' : undefined"
-        @dragover="onDragOver(tag.id, $event)"
-        @dragleave="onDragLeave(tag.id)"
-        @drop="onDrop(tag.name, $event)"
+        @dragover="onDragOver(tag, $event)"
+        @dragleave="onDragLeave(tag.id, $event)"
+        @drop="onDrop(tag, $event)"
       >
         <button
           type="button"

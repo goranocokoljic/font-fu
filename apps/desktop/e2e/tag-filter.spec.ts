@@ -84,9 +84,11 @@ test('a click filters, a second tag combines, the chip releases it, a drop never
   );
   await page.keyboard.press('Escape');
 
-  // A drop on a pressed tag tags the fonts and leaves the filter on.
+  // A drop on a pressed tag leaves the filter on. The family carries the tag already, so the
+  // drop changes nothing (E63.3).
   await rows(page).first().dragTo(item(page, 'display'));
-  await expect(page.getByTestId('toast')).toContainText('display');
+  await expect(page.getByTestId('drag-tag')).toHaveCount(0);
+  await expect(page.getByTestId('toast')).not.toContainText('display');
   await expect(tag(page, 'display')).toHaveAttribute('aria-pressed', 'true');
   await expect(rows(page)).toHaveCount(1);
 

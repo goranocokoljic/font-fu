@@ -3094,7 +3094,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, nach dem Ablegen {after}",
-    "smartRefused": "Eine intelligente Sammlung füllt sich selbst nach ihren Regeln; Schriften lassen sich dort nicht ablegen."
+    "smartRefused": "Eine intelligente Sammlung füllt sich selbst nach ihren Regeln; Schriften lassen sich dort nicht ablegen.",
+    "addTo": "Zu {name} hinzufügen",
+    "tagAs": "Als {name} taggen",
+    "addToStudio": "Zum Studio hinzufügen",
+    "alreadyIn": "Bereits in {name}",
+    "alreadyTagged": "Bereits als {name} getaggt",
+    "fillsItself": "Füllt sich selbst"
   },
   "letters": {
     "row": "Buchstaben",

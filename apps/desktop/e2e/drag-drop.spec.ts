@@ -244,24 +244,6 @@ test.describe('dragging fonts to a target', () => {
     await expect(page).toHaveURL(/#\/studio\?face=\d+&headline=\d+$/);
   });
 
-  test('a smart collection takes no drop and says why', async ({ page }) => {
-    const wall = await openWall(page);
-    await selectFirst(wall, 1);
-    const variable = collection(page, 'Variable');
-    const was = (await countOf(variable).textContent())!;
-    await dragOver(page, cards(wall).nth(0), variable);
-    const why = variable.getByRole('tooltip');
-    await expect(why).toHaveText(
-      'A smart collection fills itself from its rules, so fonts cannot be dropped on it.',
-    );
-    await expect(variable).not.toHaveClass(/drop-inside/);
-    await expect(countOf(variable)).toHaveText(was);
-    await page.mouse.up();
-    await expect(why).toHaveCount(0);
-    await expect(countOf(variable)).toHaveText(was);
-    await expect(page.getByTestId('toast')).toHaveCount(0);
-  });
-
   test('Esc cancels a drag: the tag goes, the cards come back, nothing is dropped', async ({
     page,
   }) => {
@@ -279,6 +261,289 @@ test.describe('dragging fonts to a target', () => {
     await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
     // Esc ended the drag, not the selection.
     await expect(bar(page)).toBeVisible();
+  });
+});
+
+/** The words of the tag's action part, and whether it is the quiet form. */
+const action = (page: Page) => page.getByTestId('drag-tag-action');
+
+/** Remembers, for every `dragover` in the page, whether a drop is possible there. */
+async function watchDrops(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.addEventListener('dragover', (e) => {
+      (window as unknown as { fmCanDrop: boolean }).fmCanDrop =
+        e.defaultPrevented && e.dataTransfer?.dropEffect !== 'none';
+    });
+  });
+}
+const canDrop = (page: Page) =>
+  page.evaluate(() => (window as unknown as { fmCanDrop: boolean }).fmCanDrop);
+
+test.describe('what the tag says over a target (E63.3)', () => {
+  test('a collection: "Add to", then "Already in" where nothing is added', async ({ page }) => {
+    const wall = await openWall(page);
+    await watchDrops(page);
+    const editorial = collection(page, 'Editorial');
+    await dragOver(page, cards(wall).nth(0), editorial);
+    await expect(action(page)).toHaveText('Add to Editorial');
+    await expect(action(page)).not.toHaveClass(/quiet/);
+    expect(await canDrop(page)).toBe(true);
+    // Whole once it has slid out, joined to the tag, and 200 px wide at most.
+    await expect(action(page)).toHaveCSS('transform', 'none');
+    const part = (await action(page).boundingBox())!;
+    const whole = (await dragTag(page).boundingBox())!;
+    expect(part.width).toBeLessThanOrEqual(200);
+    expect(part.x).toBeGreaterThan(whole.x + 40);
+    const colours = await action(page).evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--fm-on-accent)';
+      probe.style.backgroundColor = 'var(--fm-accent)';
+      document.body.append(probe);
+      const of = (e: Element) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor];
+      const pair = { part: of(el), tokens: of(probe) };
+      probe.remove();
+      return pair;
+    });
+    expect(colours.part).toEqual(colours.tokens);
+    await page.mouse.up();
+    await expect(countOf(editorial)).not.toHaveText(/→|^31$/);
+    const now = (await countOf(editorial).textContent())!;
+
+    // The same card again: it is in there already. A release changes nothing.
+    await dragOver(page, cards(wall).nth(0), editorial);
+    await expect(action(page)).toHaveText('Already in Editorial');
+    await expect(action(page)).toHaveClass(/quiet/);
+    await expect(editorial).not.toHaveClass(/drop-inside/);
+    await expect(countOf(editorial)).toHaveText(now);
+    expect(await canDrop(page)).toBe(false);
+    await page.mouse.up();
+    await expect(dragTag(page)).toHaveCount(0);
+    await expect(page.getByTestId('drag-tag-flight')).toHaveCount(0);
+    await expect(countOf(editorial)).toHaveText(now);
+  });
+
+  test('a tag: "Tag as", then "Already tagged" where nothing is added', async ({ page }) => {
+    const wall = await openWall(page);
+    await watchDrops(page);
+    const pitch = tag(page, 'pitch');
+    await dragOver(page, cards(wall).nth(0), pitch);
+    await expect(action(page)).toHaveText('Tag as pitch');
+    await expect(pitch).toHaveClass(/drop/);
+    await page.mouse.up();
+    await expect(page.getByTestId('toast')).toContainText('pitch');
+    await dragOver(page, cards(wall).nth(0), pitch);
+    await expect(action(page)).toHaveText('Already tagged pitch');
+    await expect(action(page)).toHaveClass(/quiet/);
+    await expect(pitch).not.toHaveClass(/drop/);
+    await expect(pitch.getByTestId('tag-drop-count')).toHaveCount(0);
+    expect(await canDrop(page)).toBe(false);
+    await page.mouse.up();
+    await expect(dragTag(page)).toHaveCount(0);
+  });
+
+  test('a smart collection: "Fills itself", and its row says why', async ({ page }) => {
+    const wall = await openWall(page);
+    await watchDrops(page);
+    const variable = collection(page, 'Variable');
+    const was = (await countOf(variable).textContent())!;
+    await dragOver(page, cards(wall).nth(0), variable);
+    await expect(action(page)).toHaveText('Fills itself');
+    await expect(action(page)).toHaveClass(/quiet/);
+    await expect(variable).toHaveAccessibleDescription(
+      'A smart collection fills itself from its rules, so fonts cannot be dropped on it.',
+    );
+    await expect(variable.getByRole('tooltip')).toHaveCount(0);
+    await expect(variable).not.toHaveClass(/drop-inside/);
+    await expect(countOf(variable)).toHaveText(was);
+    expect(await canDrop(page)).toBe(false);
+    await page.mouse.up();
+    await expect(dragTag(page)).toHaveCount(0);
+    await expect(countOf(variable)).toHaveText(was);
+    await expect(page.getByTestId('toast')).toHaveCount(0);
+  });
+
+  test('the Studio: "Add to the Studio", with the tag above the selection bar', async ({
+    page,
+  }) => {
+    const wall = await openWall(page);
+    await selectFirst(wall, 1);
+    const studio = bar(page).getByTestId('bar-studio');
+    await dragOver(page, cards(wall).nth(0), studio);
+    await expect(action(page)).toHaveText('Add to the Studio');
+    const top = (await bar(page).boundingBox())!.y;
+    const at = (await bar(page).boundingBox())!;
+    for (const dy of [2, at.height / 2, at.height - 2]) {
+      await page.mouse.move(at.x + 30, at.y + dy, { steps: 2 });
+      await expect
+        .poll(async () => {
+          const b = (await dragTag(page).boundingBox())!;
+          return b.y + b.height;
+        })
+        .toBeLessThanOrEqual(top);
+    }
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+
+  test('the action part slides in 120 ms, and is a cut under reduced motion', async ({ page }) => {
+    const wall = await openWall(page);
+    const probe = () =>
+      page.evaluate(() => {
+        const w = window as unknown as { fmSlides: string[] };
+        w.fmSlides = [];
+        document.addEventListener('transitionrun', (e) => {
+          const el = e.target as Element;
+          if (el.matches('[data-testid="drag-tag-action"]'))
+            w.fmSlides.push(`${e.propertyName} ${getComputedStyle(el).transitionDuration}`);
+        });
+      });
+    const slides = () =>
+      page.evaluate(() => (window as unknown as { fmSlides: string[] }).fmSlides);
+    await probe();
+    await dragOver(page, cards(wall).nth(0), collection(page, 'Editorial'));
+    await expect.poll(slides).toEqual(expect.arrayContaining(['transform 0.12s, 0.12s']));
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => ((window as unknown as { fmSlides: string[] }).fmSlides = []));
+    await dragOver(page, cards(wall).nth(0), collection(page, 'Editorial'));
+    await expect(action(page)).toBeVisible();
+    await expect(action(page)).toHaveCSS('transform', 'none');
+    expect(await slides()).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+
+  test('a long name is cut, and the part is 200 px wide at most', async ({ page }) => {
+    const wall = await openWall(page);
+    await page.getByRole('button', { name: 'New collection', exact: true }).click();
+    const name = page.getByRole('textbox', { name: 'New collection name' });
+    await name.fill('Everything for the spring catalogue of the museum');
+    await name.press('Enter');
+    const long = collection(page, 'Everything for the spring catalogue of the museum');
+    await dragOver(page, cards(wall).nth(0), long);
+    await expect(action(page)).toContainText('Add to Everything');
+    await expect.poll(async () => (await action(page).boundingBox())!.width).toBeCloseTo(200, 0);
+    const cut = await action(page)
+      .locator('.target')
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+
+  test('smart collections and catalogs dim while the drag is on, nothing else does', async ({
+    page,
+  }) => {
+    const wall = await openWall(page);
+    const smart = ['Variable', 'Web-licensed'].map((n) => collection(page, n));
+    const catalogs = page.getByRole('region', { name: /Catalogs/ }).locator('.side-row');
+    const n = await catalogs.count();
+    expect(n).toBeGreaterThan(2);
+    const opacities = async (value: string) => {
+      for (const row of smart) await expect(row).toHaveCSS('opacity', value);
+      for (let i = 0; i < n; i++) await expect(catalogs.nth(i)).toHaveCSS('opacity', value);
+    };
+    await opacities('1');
+    const a = await centre(cards(wall).nth(0));
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(a.x + 20, a.y + 20, { steps: 4 });
+    await expect(dragTag(page)).toBeVisible();
+    await opacities('0.45');
+    await expect(collection(page, 'Editorial')).toHaveCSS('opacity', '1');
+    await expect(tag(page, 'display')).toHaveCSS('opacity', '1');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await opacities('1');
+  });
+});
+
+test.describe('the tag stays out of the sidebar (E63.3)', () => {
+  /** Moves a drag over every row of the sidebar and checks the tag against all of them. */
+  async function overEveryRow(page: Page, rtl: boolean): Promise<void> {
+    const sidebar = page.getByRole('navigation', { name: 'Library' });
+    const rows = sidebar.locator('.side-row:visible, li[data-tag]:visible');
+    const n = await rows.count();
+    expect(n).toBeGreaterThan(10);
+    const nav = (await sidebar.boundingBox())!;
+    for (let i = 0; i < n; i++) {
+      await rows.nth(i).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const p = await centre(rows.nth(i));
+      await page.mouse.move(p.x, p.y, { steps: 2 });
+      await page.mouse.move(p.x + 1, p.y, { steps: 2 });
+      await expect
+        .poll(
+          async () => {
+            const b = (await dragTag(page).boundingBox())!;
+            const gap = rtl ? nav.x - (b.x + b.width) : b.x - (nav.x + nav.width);
+            return {
+              gap: Math.round(gap),
+              level: Math.abs(b.y + b.height / 2 - p.y) <= 1,
+            };
+          },
+          { message: `row ${i}` },
+        )
+        .toEqual({ gap: 10, level: true });
+      // No row is covered: the tag with its badge and shadowless parts against every row.
+      const covered = await page.evaluate(() => {
+        const boxes = [
+          ...document.querySelectorAll('[data-testid="drag-tag"], [data-testid="drag-tag"] *'),
+        ].map((el) => el.getBoundingClientRect());
+        return [...document.querySelectorAll('#fm-sidebar .side-row, #fm-sidebar li')].filter(
+          (row) => {
+            const r = row.getBoundingClientRect();
+            return boxes.some(
+              (b) =>
+                b.width > 0 &&
+                b.left < r.right &&
+                b.right > r.left &&
+                b.top < r.bottom &&
+                b.bottom > r.top,
+            );
+          },
+        ).length;
+      });
+      expect(covered, `row ${i}`).toBe(0);
+    }
+  }
+
+  test('over every row it waits 10 px outside the edge, also after a resize', async ({ page }) => {
+    test.setTimeout(60_000);
+    const wall = await openWall(page);
+    await selectFirst(wall, 3);
+    await dragOver(page, cards(wall).nth(0), collection(page, 'Editorial'));
+    await overEveryRow(page, false);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+
+    // The edge is the shell's: a wider sidebar moves the tag with it.
+    const divider = page.getByRole('separator', { name: 'Resize sidebar' });
+    await divider.focus();
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
+    const editorial = collection(page, 'Editorial');
+    await dragOver(page, cards(wall).nth(0), editorial);
+    const nav = (await page.getByRole('navigation', { name: 'Library' }).boundingBox())!;
+    await expect
+      .poll(async () => Math.round((await dragTag(page).boundingBox())!.x - nav.x - nav.width))
+      .toBe(10);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+
+  test.describe('right to left', () => {
+    test.use({ locale: 'ar-XB' });
+    test('the sidebar is on the right: the tag waits on its left', async ({ page }) => {
+      test.setTimeout(60_000);
+      const wall = await openWall(page);
+      await selectFirst(wall, 3);
+      await dragOver(page, cards(wall).nth(0), collection(page, 'Editorial'));
+      await expect(action(page)).toHaveText('Add to Editorial');
+      await overEveryRow(page, true);
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+    });
   });
 });
 

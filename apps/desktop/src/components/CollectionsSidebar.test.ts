@@ -6,6 +6,7 @@ import { createMockClient } from '../api/mock';
 import { FONTS_MIME } from '../list/drag';
 import { useCollectionsStore } from '../stores/collections';
 import { useCommandsStore } from '../stores/commands';
+import { useFontDragStore } from '../stores/fontDrag';
 import { useFontListStore } from '../stores/fontList';
 import { useLibraryStore } from '../stores/library';
 import CollectionsSidebar from './CollectionsSidebar.vue';
@@ -245,6 +246,61 @@ describe('collections sidebar', () => {
     await flushPromises();
     expect(count(w, 'Brand')).toBe('2 fonts');
     expect(count(w, 'Clients')).toBe('0 fonts');
+  });
+
+  it('takes no drop where it adds nothing, and dims the smart ones (E63.3)', async () => {
+    const w = await mountSidebar();
+    const made = await client.createCollection({ name: 'Bold', rules: { variable: true } });
+    const clients = useCollectionsStore().collections[0]!.id;
+    await client.addToCollection({ collection: clients, faces: [6], families: [] });
+    await useCollectionsStore().refresh();
+    await flushPromises();
+    expect(made.rules).toBeTruthy();
+    const drag = useFontDragStore();
+    const dataTransfer = transfer();
+    dataTransfer.setData(FONTS_MIME, JSON.stringify({ faces: [6], families: [] }));
+    const over = async (name: string) => {
+      const e = new Event('dragover', { bubbles: true, cancelable: true });
+      Object.assign(e, { dataTransfer });
+      item(w, name).element.dispatchEvent(e);
+      await flushPromises();
+      return e.defaultPrevented;
+    };
+    expect(item(w, 'Bold').classes()).not.toContain('side-dimmed');
+    drag.start({ clientX: 1, clientY: 1, dataTransfer: null } as DragEvent, ['face:6'], null);
+    await flushPromises();
+    // Only the smart one dims, and only while the drag is on; it says why.
+    expect(item(w, 'Bold').classes()).toContain('side-dimmed');
+    expect(item(w, 'Clients').classes()).not.toContain('side-dimmed');
+    const why = item(w, 'Bold').attributes('aria-describedby')!;
+    expect(document.getElementById(why)!.textContent).toMatch(/^A smart collection fills itself/);
+    expect(item(w, 'Clients').attributes('aria-describedby')).toBeUndefined();
+
+    // Face 6 is in Clients already: no drop, no ring, no count pair.
+    expect(await over('Clients')).toBe(false);
+    expect(dataTransfer.dropEffect).toBe('none');
+    expect(item(w, 'Clients').classes()).not.toContain('drop-inside');
+    expect(item(w, 'Clients').get('.count').text()).toBe('1');
+    await item(w, 'Clients').trigger('drop', { dataTransfer });
+    await flushPromises();
+    expect(drag.flight).toBeNull();
+    // The smart one: no drop either.
+    expect(await over('Bold')).toBe(false);
+    expect(drag.target).toEqual({ kind: 'smart', id: made.id });
+    // Brand takes it.
+    expect(await over('Brand')).toBe(true);
+    expect(dataTransfer.dropEffect).toBe('copy');
+    expect(item(w, 'Brand').classes()).toContain('drop-inside');
+    // Leaving for a part of the row is not leaving it.
+    const inside = item(w, 'Brand').get('button').element;
+    await item(w, 'Brand').trigger('dragleave', { relatedTarget: inside });
+    expect(drag.target).not.toBeNull();
+    await item(w, 'Brand').trigger('dragleave', { relatedTarget: document.body });
+    expect(drag.target).toBeNull();
+    drag.end();
+    await flushPromises();
+    expect(item(w, 'Bold').classes()).not.toContain('side-dimmed');
+    expect(item(w, 'Bold').attributes('aria-describedby')).toBeUndefined();
   });
 
   it('adds the selected fonts from the palette, one command per collection', async () => {

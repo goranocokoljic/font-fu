@@ -15,13 +15,14 @@ import UiPopover from './ui/UiPopover.vue';
 // smart collection's "Edit rules" open the rule editor (E14.1).
 // While fonts are dragged (E44.2), the row under the pointer shows the accent ring and its
 // count now and after the drop ("31 → 34"); the drop flies the drag tag into it and the count
-// crossfades to the new one. A smart collection is no drop target and says why.
+// crossfades to the new one. Where a drop adds nothing (a smart collection, or one that holds
+// every dragged font) the row shows no ring and takes no drop; the drag tag says why (E63.3).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { COLLECTION_COLORS, collectionColorVar } from '../api/collectionColors';
 import type { CollectionId } from '../api/types';
 import { formatNumber, t } from '../i18n';
 import { useFolded } from './useFolded';
-import { isFontDrag, pickOf, readFontDrop } from '../list/drag';
+import { isFontDrag, pickOf, readFontDrop, staysInside } from '../list/drag';
 import { FmCrossfade } from '../motion';
 import { useCatalogsStore } from '../stores/catalogs';
 import { useCollectionsStore, type CollectionRow } from '../stores/collections';
@@ -46,10 +47,8 @@ const fontList = useFontListStore();
 const commands = useCommandsStore();
 const ruleEditor = useRuleEditorStore();
 const fontDrag = useFontDragStore();
-/** The smart collection a font drag is over: it says why it takes no fonts. */
-const refused = ref<CollectionId | null>(null);
 const dropTarget = (row: CollectionRow): DropTarget => ({
-  kind: 'collection',
+  kind: row.collection.rules ? 'smart' : 'collection',
   id: row.collection.id,
 });
 onMounted(() => void store.refresh());
@@ -123,16 +122,15 @@ function onDragStart(row: CollectionRow, e: DragEvent): void {
 
 function onDragOver(row: CollectionRow, e: DragEvent): void {
   if (isFontDrag(e)) {
-    if (row.collection.rules) {
-      // A smart collection fills itself: no drop, and the row says why.
+    fontDrag.enter(dropTarget(row), row.collection.name);
+    if (!fontDrag.accepts(dropTarget(row))) {
+      // Not prevented: the pointer shows that no drop is possible, and none comes.
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
-      refused.value = row.collection.id;
       return;
     }
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
     target.value = { id: row.collection.id, zone: 'inside' };
-    fontDrag.enter(dropTarget(row));
   } else if (dragged.value != null && dragged.value !== row.collection.id) {
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
@@ -140,9 +138,9 @@ function onDragOver(row: CollectionRow, e: DragEvent): void {
   }
 }
 
-function onDragLeave(row: CollectionRow): void {
+function onDragLeave(row: CollectionRow, e: DragEvent): void {
+  if (staysInside(e)) return;
   target.value = null;
-  refused.value = null;
   fontDrag.leave(dropTarget(row));
 }
 
@@ -150,10 +148,9 @@ function onDrop(row: CollectionRow, e: DragEvent): void {
   e.preventDefault();
   const zone = target.value?.zone ?? 'inside';
   target.value = null;
-  refused.value = null;
   const fonts = readFontDrop(e);
   if (fonts) {
-    if (row.collection.rules) return;
+    if (!fontDrag.accepts(dropTarget(row))) return;
     if (fontDrag.land(e.currentTarget as Element | null, e))
       void store.add(row.collection.id, fonts);
     return;
@@ -176,13 +173,12 @@ function onDragEnd(): void {
   dragged.value = null;
   target.value = null;
 }
-// Any drag that ends (dropped elsewhere, cancelled) takes the smart row's note with it.
-watch(
-  () => fontDrag.active,
-  (on) => {
-    if (!on) refused.value = null;
-  },
-);
+/** The mark of the drag over `row`: none for a font drag whose drop adds nothing there. */
+function dropClass(row: CollectionRow): string | undefined {
+  if (target.value?.id !== row.collection.id) return undefined;
+  if (fontDrag.active && !fontDrag.accepts(dropTarget(row))) return undefined;
+  return `drop-${target.value.zone}`;
+}
 
 /** The count a row shows: "31 → 34" while a font drag is over it, else its face count. */
 function countText(row: CollectionRow): string {
@@ -378,18 +374,18 @@ const { folded, toggle } = useFolded('collections');
       <template v-for="row in store.rows" :key="row.collection.id">
         <li
           class="item"
-          :class="{
-            [`drop-${target?.zone}`]: target?.id === row.collection.id,
-            refused: refused === row.collection.id,
-          }"
+          :class="[dropClass(row), { 'side-dimmed': fontDrag.active && row.collection.rules }]"
           :style="{ paddingInlineStart: `${row.depth * 14}px` }"
           :data-collection="row.collection.id"
           :data-depth="row.depth"
           :aria-label="row.collection.name"
+          :aria-describedby="
+            fontDrag.active && row.collection.rules ? 'fm-collections-smart-why' : undefined
+          "
           draggable="true"
           @dragstart="onDragStart(row, $event)"
           @dragover="onDragOver(row, $event)"
-          @dragleave="onDragLeave(row)"
+          @dragleave="onDragLeave(row, $event)"
           @drop="onDrop(row, $event)"
           @dragend="onDragEnd"
         >
@@ -461,13 +457,6 @@ const { folded, toggle } = useFolded('collections');
               />
             </span>
           </div>
-          <span
-            v-if="refused === row.collection.id"
-            class="refused-why"
-            role="tooltip"
-            data-testid="collection-refused"
-            >{{ t('drag.smartRefused') }}</span
-          >
         </li>
         <li
           v-if="editing && editing.id == null && editing.parent === row.collection.id"
@@ -485,6 +474,10 @@ const { folded, toggle } = useFolded('collections');
         </li>
       </template>
     </ul>
+    <!-- Why a smart collection takes no fonts: the description of its row during a font drag. -->
+    <span v-if="fontDrag.active" id="fm-collections-smart-why" hidden>{{
+      t('drag.smartRefused')
+    }}</span>
     <UiPopover :open="menu !== null" :anchor="menuAnchor" @close="closeMenu">
       <div
         v-if="menuRow"
@@ -603,23 +596,6 @@ const { folded, toggle } = useFolded('collections');
 }
 .drop-inside {
   outline: 2px solid var(--fm-accent);
-}
-.refused {
-  position: relative;
-}
-/* Why a smart collection takes no fonts: a note under its row while a drag is over it. */
-.refused-why {
-  position: absolute;
-  top: 100%;
-  inset-inline: var(--fm-space-2);
-  z-index: 3;
-  padding: var(--fm-space-1) var(--fm-space-2);
-  border-radius: var(--fm-radius-sm);
-  background-color: var(--fm-bar-bg);
-  box-shadow: var(--fm-shadow-2);
-  color: var(--fm-bar-fg);
-  font-size: var(--fm-text-sm);
-  pointer-events: none;
 }
 /* "31 → 34": the count a drop would give, in the row's text colour. */
 .count.preview {

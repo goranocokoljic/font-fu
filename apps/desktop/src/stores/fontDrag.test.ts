@@ -84,6 +84,39 @@ describe('a font drag', () => {
     expect(drag.isTarget(collection)).toBe(false);
   });
 
+  it('takes a drop only where it adds something, once fm-api has answered (E63.3)', async () => {
+    const made = await client.createCollection({ name: 'Editorial' });
+    await client.addToCollection({ collection: made.id, faces: [1], families: [] });
+    const display = (await client.listTags()).find((t) => t.name === 'Display')!.id;
+    const collection = { kind: 'collection' as const, id: made.id };
+    const tag = { kind: 'tag' as const, id: display };
+    const smart = { kind: 'smart' as const, id: made.id };
+    const drag = useFontDragStore();
+    // Face 1 is in the collection and carries the tag: nothing to add.
+    drag.start(dragStart().e, ['face:1'], card());
+    drag.enter(collection, 'Editorial');
+    expect(drag.targetName).toBe('Editorial');
+    // Not answered yet: the drop is taken, except on a smart collection.
+    expect(drag.accepts(collection)).toBe(true);
+    expect(drag.isTarget(collection)).toBe(true);
+    expect(drag.accepts(smart)).toBe(false);
+    await settle();
+    expect(drag.accepts(collection)).toBe(false);
+    expect(drag.isTarget(collection)).toBe(false);
+    expect(drag.accepts(tag)).toBe(false);
+    expect(drag.accepts({ kind: 'studio' })).toBe(true);
+    // A smart collection has no counts, not even those of a tag with its id.
+    expect(drag.countOf({ kind: 'smart', id: display })).toBeNull();
+    // A face that is in neither: both take it.
+    drag.start(dragStart().e, ['face:1', 'face:6'], card());
+    await settle();
+    expect(drag.accepts(collection)).toBe(true);
+    expect(drag.accepts(tag)).toBe(true);
+    // With no drag of this window (another window's), the target is not judged.
+    drag.end();
+    expect(drag.accepts(collection)).toBe(true);
+  });
+
   it('drops a late answer that belongs to an ended drag', async () => {
     let answer!: (v: Awaited<ReturnType<FmClient['dropCounts']>>) => void;
     vi.spyOn(client, 'dropCounts').mockReturnValue(new Promise((r) => (answer = r)));

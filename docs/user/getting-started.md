@@ -236,8 +236,11 @@ also shows how many. The fonts you drag stay in the list, faded. Drop them on:
 - a tag in the sidebar. The tag also shows its count now and after the drop.
 - **Studio** in the selection bar. The Studio opens with the fonts.
 
-You cannot drop fonts on a smart collection, because it fills itself from its
-rules. Press `Esc` to stop a drag; nothing changes. To do the same with the
+The tag tells you what the drop will do, for example **Add to Editorial**. When
+the fonts are already there, it says **Already in Editorial** and the drop
+changes nothing. You cannot drop fonts on a smart collection, because it fills
+itself from its rules: the tag says **Fills itself**. Over the sidebar, the tag
+stays beside it, so you can read every row. Press `Esc` to stop a drag; nothing changes. To do the same with the
 keyboard, use **Collection** and **Tag** in the selection bar.
 
 ## Filter by tag from the sidebar

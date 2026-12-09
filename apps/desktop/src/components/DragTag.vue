@@ -7,20 +7,25 @@
 // "+ N more" after the name. It stands beside the pointer (`list/dragTag.ts`), moves by
 // `transform` only and grows out of the pointer's tip over `--fm-motion-fast` (85 % to
 // 100 %, fading in), level. Under reduced motion it is simply there and the drop is a cut.
+// It never enters the sidebar, and over a place to drop it grows an action part that says what
+// the drop will do, or in a quiet form why nothing happens (E63.3, "What it says").
 // Outside the window the webview shows no tag. The tag is decoration (`aria-hidden`): the
 // drop targets speak.
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { formatNumber, t } from '../i18n';
+import { formatNumber, t, type MessageKey } from '../i18n';
 import { tagPlace, type TagPlace } from '../list/dragTag';
-import { useReducedMotion } from '../motion';
+import { FmSlide, useReducedMotion } from '../motion';
 import { faceFamily, useFaceLoader } from '../preview/faceLoader';
 import type { FaceId } from '../api/types';
 import { useFontDragStore } from '../stores/fontDrag';
+import { useLayoutStore } from '../stores/layout';
+import UiIcon from './ui/UiIcon.vue';
 
 /** The sample: two letters of the font, the same in every language (board 22), not a string. */
 const SAMPLE = 'Aa';
 
 const drag = useFontDragStore();
+const layout = useLayoutStore();
 const reduced = useReducedMotion();
 const loader = useFaceLoader();
 
@@ -34,6 +39,8 @@ const flying = ref(false);
 const size = shallowRef<{ width: number; height: number } | null>(null);
 /** True in a right-to-left interface: the tag's sides are mirrored. */
 const rtl = ref(false);
+/** The selection bar while the tag is shown: the tag stays above it. */
+let bar: Element | null = null;
 /** Where the tag stood last: the flight starts there. */
 let last: TagPlace | null = null;
 
@@ -75,6 +82,7 @@ watch(
       return;
     }
     hold(source.face);
+    bar = document.querySelector('[data-drag-tag-above]');
     rtl.value = getComputedStyle(document.documentElement).direction === 'rtl';
     await nextTick();
     measure();
@@ -95,7 +103,34 @@ const place = computed<TagPlace | null>(() => {
   const p = drag.pointer;
   const s = size.value;
   if (!p || !s) return null;
-  return tagPlace(p.x, p.y, s.width, s.height, window.innerWidth, window.innerHeight, rtl.value);
+  return tagPlace(p.x, p.y, s.width, s.height, window.innerWidth, window.innerHeight, rtl.value, {
+    sidebar: layout.sidebarShown ? layout.sidebarWidth : 0,
+    bar: bar?.getBoundingClientRect() ?? null,
+  });
+});
+
+/** Stands for the name in a message, so the name can be cut and the words around it not. */
+const NAME = '\u0000';
+
+/** The action part: what a drop where the pointer is will do; null where there is no target. */
+const action = computed(() => {
+  const to = drag.target;
+  if (!drag.active || !to) return null;
+  const quiet = !drag.accepts(to);
+  const key: MessageKey =
+    to.kind === 'studio'
+      ? 'drag.addToStudio'
+      : to.kind === 'smart'
+        ? 'drag.fillsItself'
+        : to.kind === 'tag'
+          ? quiet
+            ? 'drag.alreadyTagged'
+            : 'drag.tagAs'
+          : quiet
+            ? 'drag.alreadyIn'
+            : 'drag.addTo';
+  const [before = '', after] = t(key, { name: NAME }).split(NAME);
+  return { quiet, before, after, name: after === undefined ? null : drag.targetName };
 });
 
 const boxStyle = computed(() => {
@@ -208,17 +243,36 @@ onBeforeUnmount(() => {
       >
         <span v-if="edges > 1" class="edge edge-2" data-testid="drag-tag-edge" />
         <span v-if="edges > 0" class="edge edge-1" data-testid="drag-tag-edge" />
-        <span class="face">
-          <span
-            class="sample fm-true-size"
-            data-testid="drag-tag-sample"
-            :style="sampleFont(drag.source.face)"
-            >{{ SAMPLE }}</span
-          >
-          <bdi class="name" data-testid="drag-tag-name">{{ drag.source.name }}</bdi>
-          <span v-if="more > 0" class="more" data-testid="drag-tag-more">{{
-            t('drag.more', { count: more })
-          }}</span>
+        <span class="body">
+          <span class="face" :class="{ joined: action }">
+            <span
+              class="sample fm-true-size"
+              data-testid="drag-tag-sample"
+              :style="sampleFont(drag.source.face)"
+              >{{ SAMPLE }}</span
+            >
+            <bdi class="name" data-testid="drag-tag-name">{{ drag.source.name }}</bdi>
+            <span v-if="more > 0" class="more" data-testid="drag-tag-more">{{
+              t('drag.more', { count: more })
+            }}</span>
+          </span>
+          <span class="action-clip">
+            <FmSlide from="start" distance="100%" speed="fast">
+              <span
+                v-if="action"
+                class="action"
+                :class="{ quiet: action.quiet }"
+                data-testid="drag-tag-action"
+              >
+                <UiIcon :name="action.quiet ? 'ban' : 'plus'" />
+                <span class="words">
+                  <span class="word">{{ action.before }}</span>
+                  <bdi v-if="action.name !== null" class="target">{{ action.name }}</bdi>
+                  <span v-if="action.after" class="word">{{ action.after }}</span>
+                </span>
+              </span>
+            </FmSlide>
+          </span>
         </span>
         <span v-if="drag.count > 1" class="badge" data-testid="drag-tag-count">{{
           formatNumber(drag.count)
@@ -262,7 +316,6 @@ onBeforeUnmount(() => {
   top: 0;
   left: 0;
   z-index: 1000;
-  max-width: 260px;
   pointer-events: none;
   will-change: transform;
 }
@@ -297,7 +350,7 @@ onBeforeUnmount(() => {
   transform: scale(0.1);
 }
 /* The stack's edges stand 3 px down and to the inline end per edge, inside the tag's box,
-   so the tag with its stack is still at most 260 px wide. */
+   so the tag with its stack is still at most 260 px wide (its action part comes on top). */
 .grow.stacked {
   padding-block-end: 3px;
   padding-inline-end: 3px;
@@ -330,19 +383,88 @@ onBeforeUnmount(() => {
   inset-block-start: 6px;
   inset-inline-start: 6px;
 }
-/* The front of the tag carries the raised shadow; the edges behind it the quiet one. */
-.face {
+/* The front of the tag (with its action part) carries the raised shadow; the edges behind it
+   the quiet one. */
+.body {
+  position: relative;
+  display: flex;
+  width: max-content;
+  border-radius: var(--fm-radius-md);
   box-shadow: var(--fm-shadow-2);
+}
+.face {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--fm-space-2);
   box-sizing: border-box;
+  max-width: 260px;
   height: 32px;
   padding-inline: var(--fm-space-3);
   overflow: hidden;
+  box-shadow: none;
   color: var(--fm-fg);
   white-space: nowrap;
+}
+.flight .face {
+  box-shadow: var(--fm-shadow-2);
+}
+.grow.stacked .face {
+  max-width: 257px;
+}
+.grow.stacked-2 .face {
+  max-width: 254px;
+}
+.face.joined {
+  border-inline-end: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+/* The action part comes out from behind the tag's end: the clip hides it until it has. */
+.action-clip {
+  flex: none;
+  overflow: hidden;
+  border-start-end-radius: var(--fm-radius-md);
+  border-end-end-radius: var(--fm-radius-md);
+}
+.action {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-2);
+  box-sizing: border-box;
+  max-width: 200px;
+  height: 32px;
+  padding-inline: var(--fm-space-3);
+  border: 1px solid var(--fm-accent);
+  border-inline-start: 0;
+  border-start-end-radius: var(--fm-radius-md);
+  border-end-end-radius: var(--fm-radius-md);
+  background-color: var(--fm-accent);
+  color: var(--fm-on-accent);
+  font-size: var(--fm-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* The hover tint is see-through: it lies on the tag's own ground. */
+.action.quiet {
+  border-color: var(--fm-border);
+  background-color: var(--fm-bg);
+  background-image: linear-gradient(var(--fm-hover), var(--fm-hover));
+  color: var(--fm-muted);
+  font-weight: 500;
+}
+.words {
+  display: flex;
+  min-width: 0;
+}
+.word {
+  flex: none;
+  white-space: pre;
+}
+.target {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sample {
   flex: none;

@@ -9,8 +9,11 @@ import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 import { useFolded } from './useFolded';
 import { useCatalogsStore } from '../stores/catalogs';
+import { useFontDragStore } from '../stores/fontDrag';
 
 const store = useCatalogsStore();
+// A catalog takes no fonts: its row dims while fonts are dragged (E63.3).
+const fontDrag = useFontDragStore();
 const { folded, toggle } = useFolded('catalogs');
 onMounted(() => void store.load());
 </script>
@@ -30,7 +33,7 @@ onMounted(() => void store.load());
         v-for="c in store.catalogs"
         :key="c.id"
         class="side-row"
-        :class="{ current: store.open === c.id }"
+        :class="{ current: store.open === c.id, 'side-dimmed': fontDrag.active }"
       >
         <span class="side-lead"><UiIcon name="globe" /></span>
         <button
@@ -57,7 +60,10 @@ onMounted(() => void store.load());
           />
         </span>
       </div>
-      <div class="side-row" :class="{ current: store.open === 'adobeFonts' }">
+      <div
+        class="side-row"
+        :class="{ current: store.open === 'adobeFonts', 'side-dimmed': fontDrag.active }"
+      >
         <span class="side-lead"><UiIcon name="globe" /></span>
         <button
           type="button"

@@ -56,6 +56,15 @@ export function leftWindow(e: DragEvent, width: number, height: number): boolean
   return e.clientX <= 0 || e.clientY <= 0 || e.clientX >= width || e.clientY >= height;
 }
 
+/**
+ * True when a `dragleave` on a row only went to another element inside that row, so the
+ * pointer is still over it (a webview that names no element it entered counts as left).
+ */
+export function staysInside(e: DragEvent): boolean {
+  const row = e.currentTarget;
+  return row instanceof Node && e.relatedTarget instanceof Node && row.contains(e.relatedTarget);
+}
+
 /** True when `e` drags fonts (the payload itself is only readable on drop). */
 export function isFontDrag(e: DragEvent): boolean {
   return !!e.dataTransfer?.types.includes(FONTS_MIME);

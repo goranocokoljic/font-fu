@@ -3181,7 +3181,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, {after} depois de soltar",
-    "smartRefused": "Uma coleção inteligente se preenche pelas próprias regras, então não é possível soltar fontes nela."
+    "smartRefused": "Uma coleção inteligente se preenche pelas próprias regras, então não é possível soltar fontes nela.",
+    "addTo": "Adicionar a {name}",
+    "tagAs": "Adicionar tag {name}",
+    "addToStudio": "Adicionar ao Estúdio",
+    "alreadyIn": "Já está em {name}",
+    "alreadyTagged": "Já tem a tag {name}",
+    "fillsItself": "Se preenche sozinha"
   },
   "letters": {
     "row": "Letras",

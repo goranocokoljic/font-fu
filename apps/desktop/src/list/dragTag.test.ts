@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TAG_DROP_GAP, TAG_SIDE_GAP, tagPlace } from './dragTag';
+import { TAG_DROP_GAP, TAG_SIDEBAR_GAP, TAG_SIDE_GAP, tagPlace } from './dragTag';
 
 const W = 1000;
 const H = 700;
@@ -73,5 +73,60 @@ describe('tagPlace', () => {
           const p = tagPlace(px, py, 260, TAG.h, W, H, rtl);
           expect(inside(px, py, p.x, p.y, 260, TAG.h), `${px},${py} rtl=${rtl}`).toBe(false);
         }
+  });
+});
+
+describe('tagPlace in the main window (E63.3)', () => {
+  const at = (x: number, y: number, rtl = false, sidebar = 232) =>
+    tagPlace(x, y, TAG.w, TAG.h, W, H, rtl, { sidebar });
+
+  it('over the sidebar it waits 10 px outside its edge, its middle level with the pointer', () => {
+    expect(at(100, 300)).toEqual({ x: 232 + TAG_SIDEBAR_GAP, y: 284, left: false, above: false });
+    expect(at(232, 300).x).toBe(242);
+    expect(at(100, 300, false, 400).x).toBe(410);
+    // It stays in the window at the top and the bottom.
+    expect(at(100, 2).y).toBe(0);
+    expect(at(100, H - 2).y).toBe(H - TAG.h);
+  });
+
+  it('a hidden sidebar changes nothing', () => {
+    expect(at(100, 300, false, 0)).toEqual(tagPlace(100, 300, TAG.w, TAG.h, W, H));
+  });
+
+  it('right to left: the sidebar is on the right, the tag on its left', () => {
+    expect(at(900, 300, true)).toEqual({
+      x: W - 232 - TAG_SIDEBAR_GAP - TAG.w,
+      y: 284,
+      left: true,
+      above: false,
+    });
+    expect(at(W - 232, 300, true).y).toBe(284);
+    // The left of the window is not the sidebar there.
+    expect(at(100, 300, true)).toMatchObject({ x: 116, y: 312 });
+  });
+
+  it('never enters the sidebar, wherever the pointer is', () => {
+    for (const rtl of [false, true])
+      for (let px = 0; px <= W; px += 10)
+        for (let py = 0; py <= H; py += 50) {
+          // 460 px: the widest tag with its action part; a 400 px sidebar is the widest.
+          const p = tagPlace(px, py, 460, TAG.h, W, H, rtl, { sidebar: 400 });
+          if (rtl) expect(p.x + 460, `${px},${py}`).toBeLessThanOrEqual(W - 400 - TAG_SIDEBAR_GAP);
+          else expect(p.x, `${px},${py}`).toBeGreaterThanOrEqual(400 + TAG_SIDEBAR_GAP);
+          expect(inside(px, py, p.x, p.y, 460, TAG.h), `${px},${py}`).toBe(false);
+        }
+  });
+
+  it('over the selection bar it stays above the bar', () => {
+    const bar = { left: 300, top: 600, right: 800, bottom: 650 };
+    for (const y of [600, 620, 650])
+      expect(tagPlace(400, y, TAG.w, TAG.h, W, H, false, { bar })).toMatchObject({
+        x: 416,
+        y: 600 - TAG_DROP_GAP - TAG.h,
+        above: true,
+      });
+    // Beside the bar and over it: the usual place.
+    expect(tagPlace(290, 620, TAG.w, TAG.h, W, H, false, { bar }).y).toBe(632);
+    expect(tagPlace(400, 590, TAG.w, TAG.h, W, H, false, { bar }).y).toBe(602);
   });
 });

@@ -3181,7 +3181,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, {after} después de soltar",
-    "smartRefused": "Una colección inteligente se llena sola según sus reglas, así que no se pueden soltar fuentes en ella."
+    "smartRefused": "Una colección inteligente se llena sola según sus reglas, así que no se pueden soltar fuentes en ella.",
+    "addTo": "Añadir a {name}",
+    "tagAs": "Etiquetar como {name}",
+    "addToStudio": "Añadir al Estudio",
+    "alreadyIn": "Ya en {name}",
+    "alreadyTagged": "Ya con la etiqueta {name}",
+    "fillsItself": "Se llena sola"
   },
   "letters": {
     "row": "Letras",

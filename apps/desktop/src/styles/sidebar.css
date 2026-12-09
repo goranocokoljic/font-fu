@@ -121,6 +121,10 @@ button.side-label::before {
 .side-actions:has([aria-expanded='true']) {
   opacity: 1;
 }
+/* While fonts are dragged (E63.3), the rows that take none (smart collections, catalogs). */
+.side-dimmed {
+  opacity: 0.45;
+}
 /* An empty section is this one line. */
 .side-quiet {
   margin: 0;

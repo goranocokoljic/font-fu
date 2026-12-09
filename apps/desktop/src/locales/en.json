@@ -3094,7 +3094,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, {after} after the drop",
-    "smartRefused": "A smart collection fills itself from its rules, so fonts cannot be dropped on it."
+    "smartRefused": "A smart collection fills itself from its rules, so fonts cannot be dropped on it.",
+    "addTo": "Add to {name}",
+    "tagAs": "Tag as {name}",
+    "addToStudio": "Add to the Studio",
+    "alreadyIn": "Already in {name}",
+    "alreadyTagged": "Already tagged {name}",
+    "fillsItself": "Fills itself"
   },
   "letters": {
     "row": "Letters",

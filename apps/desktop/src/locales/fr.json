@@ -3181,7 +3181,13 @@
     },
     "count": "{before} → {after}",
     "countLabel": "{before}, {after} après le dépôt",
-    "smartRefused": "Une collection intelligente se remplit selon ses règles ; on ne peut pas y déposer de polices."
+    "smartRefused": "Une collection intelligente se remplit selon ses règles ; on ne peut pas y déposer de polices.",
+    "addTo": "Ajouter à {name}",
+    "tagAs": "Étiqueter comme {name}",
+    "addToStudio": "Ajouter au Studio",
+    "alreadyIn": "Déjà dans {name}",
+    "alreadyTagged": "Étiquette {name} déjà mise",
+    "fillsItself": "Se remplit seule"
   },
   "letters": {
     "row": "Lettres",
