@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  BUDGETS, COMMENT_MARKER, OSES, SCAN_FILES, activation100, blocking, failures, firstScan, fontsNeeded100, gate, median, merge, metric, target, TRAIT_PASS_FACES, traitPass,
+  BUDGETS, COMMENT_MARKER, OSES, SCAN_FILES, activation100, bestOf, blocking, failures, firstScan, fontsNeeded100, gate, median, merge, metric, target, TRAIT_PASS_FACES, traitPass,
   nightlyRunsArgs, osName, parseCli, parseRss, renderTable, renderTrend, rssProbe, touchesNative, changesNative,
   withInterfaceSize,
 } from './lib.mjs';
@@ -192,6 +192,27 @@ describe('helpers', () => {
     assert.equal(median([3, 1, 2]), 2);
     assert.equal(median([4, 1, 3, 2]), 2.5);
     assert.equal(median([]), null);
+  });
+
+  test('the best of several passes is the lowest value of each metric', () => {
+    const best = bestOf([
+      { first_scan: metric('first_scan', 14251), search: metric('search', 20), glyph_geometry: metric('glyph_geometry', null, 'none') },
+      { first_scan: metric('first_scan', 6532), search: metric('search', 30), glyph_geometry: metric('glyph_geometry', null, 'none') },
+      { first_scan: metric('first_scan', 9470), search: metric('search', 25), glyph_geometry: metric('glyph_geometry', 0.4) },
+    ]);
+    assert.deepEqual([best.first_scan.value, best.first_scan.pass], [6532, true]);
+    assert.equal(best.search.value, 20);
+    assert.equal(best.glyph_geometry.value, 0.4, 'a measured pass beats an unmeasured one');
+    assert.equal(bestOf([{ search: metric('search', 80) }, { search: metric('search', 60) }]).search.pass, false, 'every pass over budget stays red');
+    assert.equal(bestOf([{ glyph_geometry: metric('glyph_geometry', null, 'none') }]).glyph_geometry.note, 'none');
+  });
+
+  test('a pass that failed for another reason than its time is not dropped as noise', () => {
+    const ok = activation100({ ms: 300, faces: 100, done: 100, conflicts: 0 }, 'linux');
+    const broken = activation100({ ms: 5, faces: 100, done: 40, conflicts: 0 }, 'linux');
+    const best = bestOf([{ activation_100: ok }, { activation_100: broken }, { activation_100: ok }]);
+    assert.equal(best.activation_100.pass, false);
+    assert.match(best.activation_100.note, /60 of 100 faces were not activated/);
   });
 
   test('os names match the CI matrix', () => {
@@ -457,6 +478,8 @@ describe('cli', () => {
     assert.equal(o.runs, 3);
     assert.equal(o.library, '/lib');
     assert.equal(parseCli([], {}).library, undefined);
+    assert.equal(parseCli([], {}).passes, 1);
+    assert.equal(parseCli(['--passes', '3'], {}).passes, 3);
   });
 
   test('merge takes the report files', () => {
@@ -501,7 +524,7 @@ describe('bench.sh end to end', () => {
     const out = join(dir, 'bench.json');
     try {
       const r = spawnSync(bash, [join(ROOT, 'scripts', 'bench.sh'), '--library', join(ROOT, 'fixtures', 'fonts'),
-        '--bin', bin, '--out', out, '--runs', '2', '--rounds', '2', '--settle-ms', '200'], { encoding: 'utf8' });
+        '--bin', bin, '--out', out, '--runs', '2', '--rounds', '2', '--passes', '2', '--settle-ms', '200'], { encoding: 'utf8' });
       // A debug build on 200 fixtures proves that every metric is measured
       // and reported, not the budgets: first_scan (scaled to 10,000 files)
       // and the macOS 100-face activation (1012 ms vs 1 s on a CI Mac) can
@@ -520,7 +543,13 @@ describe('bench.sh end to end', () => {
       assert.equal(rep.detail.activation.done + rep.detail.activation.conflicts, 100,
         `every face activated or clashed: ${JSON.stringify(rep.detail.activation)}`);
       assert.equal(rep.metrics.first_scan.files, rep.library.files, 'the scaled time names its file count');
-      assert.equal(rep.metrics.first_scan.measured_ms, Math.round(rep.detail.scan.ms * 10) / 10);
+      assert.match(r.stdout, /pass 2 of 2[\s\S]*best of 2 passes/);
+      assert.equal(rep.detail.passes.length, 2, 'every pass is in the report');
+      for (const name of ['cold_start', 'first_scan', 'search']) {
+        assert.equal(rep.metrics[name].value, Math.min(...rep.detail.passes.map((p) => p[name])), `${name} is the best pass`);
+      }
+      assert.equal(rep.detail.passes[0].first_scan, Math.round((rep.detail.scan.ms * SCAN_FILES / rep.detail.scan.files) * 10) / 10,
+        'detail is the first pass');
       assert.equal(rep.detail.cold_start_runs.length, 2);
       assert.equal(rep.detail.incremental.added, 0, 'the rescan reads nothing new');
       assert.ok(existsSync(join(ROOT, 'fixtures', 'fonts', 'manifest.tsv')), 'the library is left in place');
@@ -548,6 +577,10 @@ describe('bench workflow', () => {
       const job = required.split('/').pop().trim();
       assert.ok(!names.includes(job), `${job} is a ci job name`);
     }
+  });
+
+  test('each OS measures three passes and reports the best', () => {
+    assert.match(yml, /run: scripts\/bench\.sh --library "\$LIBRARY" --passes 3 --out/);
   });
 
   test('it runs nightly, by hand and on the bench label', () => {

@@ -4,6 +4,8 @@
 // Per-OS report (bench.sh --out):
 //   { schema: 1, os, arch, sha, date, library: { path, files, faces }, metrics: { <name>: Metric } }
 //   first_scan is per SCAN_FILES files; it also carries { files, measured_ms }.
+//   With --passes N each metric is the best of N passes (bestOf); `detail` is the first
+//   pass and `detail.passes` lists the value of every metric in every pass.
 // bench-report.json (the `bench` CI job; read by scripts/harness/ci-wait.mjs and epic-sync.mjs):
 //   { "<os>.<name>": Metric }
 // Metric: { value: number|null, unit, target: number|null, pass: boolean|null, note? }
@@ -148,6 +150,27 @@ export function median(values) {
   const s = [...values].sort((a, b) => a - b);
   const mid = s.length >> 1;
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+/**
+ * One set of metrics from several passes of the whole measurement (`--passes`):
+ * for each metric, the pass with the lowest value. A shared CI runner makes one
+ * pass slow for a while (the same commit of main measured a first scan of 6.5 s
+ * and of 14.3 s on two nights); the code cannot be slower than its fastest pass.
+ * A metric that failed for a reason other than its time (a face not activated,
+ * a font not matched: `pass` false at a value within the target) is not noise,
+ * so that pass wins and the failure stays in the report.
+ * `passes`: [{ <name>: Metric }], each as one run made it.
+ */
+export function bestOf(passes) {
+  const out = {};
+  for (const name of Object.keys(passes[0] ?? {})) {
+    const all = passes.map((p) => p[name]).filter(Boolean);
+    const broken = all.find((m) => m.pass === false && (m.value == null || m.target == null || m.value <= m.target));
+    const measured = all.filter((m) => m.value != null);
+    out[name] = broken ?? (measured.length ? measured.reduce((a, b) => (b.value < a.value ? b : a)) : all[0]);
+  }
+  return out;
 }
 
 /**
@@ -389,7 +412,7 @@ export function renderTable(report) {
 
 export function parseCli(argv, env = process.env) {
   const [command = 'run', ...rest] = argv[0]?.startsWith('--') || argv.length === 0 ? ['run', ...argv] : argv;
-  const opts = { command, runs: 5, rounds: 20, settleMs: 2000, build: true, files: [] };
+  const opts = { command, runs: 5, rounds: 20, passes: 1, settleMs: 2000, build: true, files: [] };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     const value = () => {
@@ -403,6 +426,7 @@ export function parseCli(argv, env = process.env) {
     else if (a === '--home') opts.home = value();
     else if (a === '--runs') opts.runs = positiveInt(a, value());
     else if (a === '--rounds') opts.rounds = positiveInt(a, value());
+    else if (a === '--passes') opts.passes = positiveInt(a, value());
     else if (a === '--settle-ms') opts.settleMs = positiveInt(a, value());
     else if (a === '--no-build') opts.build = false;
     else if (a === '--current') opts.current = value();
