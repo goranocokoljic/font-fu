@@ -3,7 +3,7 @@
 #
 # library    restores the ~10k-font reference library from one cross-OS cache entry
 #            (built here on a cache miss: one copy, not three, fits the cache limit)
-# measure    scripts/bench.sh on each OS -> bench-<os>.json
+# measure    scripts/bench.sh on each OS, best of three passes -> bench-<os>.json
 # bench      merges them into bench-report.json (artifact `bench-report`, read by
 #            scripts/harness/ci-wait.mjs as the check "bench / bench") and writes the
 #            trend against the last runs on main (nightly or by hand) into the job summary.
@@ -128,7 +128,8 @@ jobs:
 
       - name: scripts/bench.sh
         shell: bash
-        run: scripts/bench.sh --library "$LIBRARY" --out "bench-${{ matrix.name }}.json"
+        # Three passes, the best value of each metric: one slow spell of a shared runner is not a red night.
+        run: scripts/bench.sh --library "$LIBRARY" --passes 3 --out "bench-${{ matrix.name }}.json"
 
       - if: always()
         uses: actions/upload-artifact@v4

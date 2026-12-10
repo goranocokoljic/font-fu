@@ -4,7 +4,7 @@
 # and idle memory. Writes a JSON report (default target/bench/bench-<os>.json) and
 # prints a table. The library is only read; the index goes to a throwaway folder.
 #
-#   scripts/bench.sh [--library DIR] [--out FILE] [--runs N] [--rounds N] [--settle-ms N]
+#   scripts/bench.sh [--library DIR] [--out FILE] [--runs N] [--rounds N] [--passes N] [--settle-ms N]
 #   FM_REFERENCE_LIBRARY=<dir> scripts/bench.sh       # scripts/build-reference-library.sh makes it
 #
 # Exit code: 0 within budget, 1 a metric over budget, 2 usage or setup error.

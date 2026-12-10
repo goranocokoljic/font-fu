@@ -67,6 +67,7 @@ JSON report (`target/bench/bench-<os>.json`) and exits 1 when a metric is over b
 ```
 scripts/bench.sh                         # uses FM_REFERENCE_LIBRARY
 scripts/bench.sh --library DIR --out report.json
+scripts/bench.sh --passes 3              # measure three times, report the best of each metric (CI does)
 ```
 
 CI runs it nightly on `main` on Windows, macOS and Linux and writes the trend against
