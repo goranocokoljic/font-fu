@@ -264,6 +264,31 @@ test.describe('the screenshots default (E40.2)', () => {
     }
   });
 
+  test("with ?mockThumbs=font a grid card of the mock is drawn in the face's own font", async ({
+    page,
+  }) => {
+    await serveFonts(page);
+    await page.addInitScript(() =>
+      localStorage.setItem('fm.views.v1', JSON.stringify({ all: { mode: 'grid' } })),
+    );
+    await page.goto(`/${withWall('?mockThumbs=font')}#/`);
+    const thumbs = page.getByRole('listbox', { name: 'Font grid' }).getByTestId('thumbnail');
+    await expect(thumbs.nth(4)).toHaveAttribute('data-state', 'ready');
+    // The same word in Asap Sharp, Crimson Pro, Archivo, Roboto Slab and Clicker Script: in
+    // one font the five thumbnails had one size (the card draws a thumbnail as a mask).
+    const sizes = await thumbs.evaluateAll((els) =>
+      els.slice(0, 5).map((el) => {
+        const style = getComputedStyle(el);
+        return style.maskSize || style.webkitMaskSize;
+      }),
+    );
+    expect(new Set(sizes).size).toBeGreaterThan(3);
+    const own = await page.evaluate(
+      () => [...document.fonts].filter((f) => f.family.includes('fm-mock-thumb-')).length,
+    );
+    expect(own).toBeGreaterThanOrEqual(5);
+  });
+
   test('the theme loop knows every built-in theme, Paper first (E47.2)', () => {
     expect(builtInThemes().map((t) => t.id)).toEqual(['paper', 'graphite', 'indigo', 'moss']);
     expect(screensThemes('all').map((t) => t.id)).toEqual(['paper', 'graphite', 'indigo', 'moss']);

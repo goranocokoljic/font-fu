@@ -113,6 +113,8 @@ export const SCENES = {
       { wait: 600 },
     ],
   },
+  // A grid card is a thumbnail: `mockThumbs=font` makes the mock draw it in the face's font.
+  'views-grid': { page: 'getting-started', query: '?mockThumbs=font', routes: '/', storage: views('grid'), steps: [{ see: '[data-testid="thumbnail"][data-state="ready"] >> nth=19' }, { wait: 400 }] },
   'views-table': { page: 'getting-started', routes: '/', storage: views('table') },
   'views-waterfall': { page: 'getting-started', routes: '/', storage: views('waterfall') },
   'views-layout': {
@@ -154,8 +156,6 @@ export const SCENES = {
 export const SKIPPED = {
   'tour-inspector':
     'the library has no inspector since E41.5: what it showed is on the family page, which `family-page` shows',
-  'views-grid':
-    'a grid card shows a thumbnail that the core draws; the mock cannot draw one and writes the text in the browser\'s sans-serif (mockPreviewImage), so every card would look the same. The app itself is right. Grid view is in `find-letters`, where the cards draw live text',
 };
 
 const ENV_KEY = {

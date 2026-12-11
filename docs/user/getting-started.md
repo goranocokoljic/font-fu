@@ -126,6 +126,8 @@ your team, read [Shared libraries](shared-libraries.md).
   Waterfall. When you change the view, the selected fonts stay selected and the list
   stays at the same font.
 
+![Grid view: one card for each family, with a short sample in the family's own font, its name and the number of its styles](img/views-grid.webp "Grid view.")
+
 ![Table view: one row for each family with its styles, weights, format, version and manufacturer](img/views-table.webp "Table view.")
 
 ![Waterfall view: each family in the same sentence at sizes from 12 to 72 px](img/views-waterfall.webp "Waterfall view.")
