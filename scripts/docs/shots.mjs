@@ -146,10 +146,10 @@ export const SCENES = {
     clip: `${ROW} >> nth=0 | ${ROW} >> nth=4`,
   },
   'duplicates-set': { page: 'duplicates', query: '?mockDuplicates=1&mockLibrary=small', routes: '/duplicates?section=sets' },
-  'sources-problems': { page: 'sources', routes: '/problems' },
+  'sources-problems': { page: 'problems', routes: '/problems' },
   'settings-appearance': { page: 'settings', routes: '/settings?section=appearance' },
   'settings-appearance-dark': { page: 'settings', routes: '/settings?section=appearance', scheme: 'dark' },
-  'catalog-google': { page: 'sources', query: '?mockCatalog=1', routes: '/', click: 'Google Fonts' },
+  'catalog-google': { page: 'catalogs', query: '?mockCatalog=1', routes: '/', click: 'Google Fonts' },
 };
 
 /** Scenes of the brief's first batch that the script does not make, with the reason. */

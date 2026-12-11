@@ -13,8 +13,9 @@ on 11 Dec 2026.
   `apps/desktop/e2e/screens.spec.ts` already takes its picture in any state
   (`scripts/redesign/shots.mjs` drives it for the redesign loop). The docs get their own
   table of scenes, and one command makes every picture again after the interface changes.
-- **By hand only what a browser cannot show:** the installer's windows, the tray menu,
-  system dialogs. They are listed at the end and are the owner's to take.
+- **Nothing by hand.** What a browser cannot show (the installer's windows, the tray
+  menu, a design app's font menu) gets no picture: the owner found nothing unusual in
+  them to show (11 Dec 2026).
 - **No window frame.** The app runs on three systems and no frame is right for all of
   them: a picture is the app's content only. The website draws the rounded corners and
   the hairline around it.
@@ -123,26 +124,14 @@ Scene names are also the file names. "Existing scene" names a scene of
 | `studio-magazine` | pairing-studio | Pairing Studio, Magazine context, roles rail visible | existing scene `studio` |
 | `activation-list` | activation | The list with session, permanent and inactive fonts; detail of five rows | list view, crop to rows |
 | `duplicates-set` | duplicates | One duplicate set with the keeper marked and the plan bar | the Duplicates module on the mock |
-| `sources-problems` | sources | The Problems view | existing scene `problems` |
+| `sources-problems` | problems | The Problems view | existing scene `problems` |
 | `settings-appearance` | settings | Settings › Appearance with the interface size | existing scene `settings-appearance` |
 | `settings-appearance-dark` | settings | The same in the dark theme | the same, dark theme |
-| `catalog-google` | sources | The Google Fonts catalog with one family's Install button | existing scene `catalog` |
+| `catalog-google` | catalogs | The Google Fonts catalog with one family's Install button | existing scene `catalog` |
 
 Twenty-one pictures. The page of a scene is the page its text is on since Getting started
 was split into pages (find-fonts, letters, views, family-page, layouts, pairing-studio,
-collections, settings, updates).
-
-## Taken by hand (the owner)
-
-Not part of the script. Same naming, same folder, PNG or WebP at the size the system
-gives.
-
-| Picture | Page |
-|---|---|
-| The Windows installer's first page | install |
-| The macOS disk image window with the Applications folder | install |
-| The tray menu on Windows and the menu bar item on macOS | activation |
-| A design app's font menu with an activated font in it | activation |
+collections, settings, updates), and Sources into sources, catalogs and problems.
 
 ## Done when
 

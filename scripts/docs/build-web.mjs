@@ -32,9 +32,9 @@ import { escapeHtml, pictureLine, renderMarkdown } from './markdown.mjs';
  */
 export const WEB_GROUPS = [
   { title: 'Start', pages: ['install', 'first-start', 'getting-started'] },
-  { title: 'Find and look', pages: ['find-fonts', 'letters', 'views', 'family-page'] },
+  { title: 'Find and look', pages: ['find-fonts', 'letters', 'similar', 'views', 'family-page'] },
   { title: 'Try fonts on a page', pages: ['layouts', 'pairing-studio'] },
-  { title: 'Your library', pages: ['sources', 'collections', 'duplicates'] },
+  { title: 'Your library', pages: ['sources', 'collections', 'catalogs', 'duplicates', 'problems'] },
   { title: 'Using fonts', pages: ['activation', 'adobe-plugins', 'shared-libraries'] },
   { title: 'Settings and more', pages: ['settings', 'updates', 'keyboard-shortcuts', 'cli', 'mcp'] },
 ];

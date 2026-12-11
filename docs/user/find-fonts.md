@@ -35,6 +35,11 @@ you chose, and the features you chose stay shown under it.
 To show only the fonts with a tag, click the tag under **Tags** in the sidebar.
 [Collections and tags](collections.md#filter-by-tag-from-the-sidebar) has the details.
 
+## Fonts that look like another
+
+To see the fonts that look like one you have, select it and press `S`. Read
+[Similar fonts](similar.md).
+
 ## The shapes of letters
 
 To find fonts by the shape of their letters, or fonts with a letter like one you see,
