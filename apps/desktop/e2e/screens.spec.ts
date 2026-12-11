@@ -121,6 +121,96 @@ function screensThemes(value: string | undefined) {
   });
 }
 const shotThemes = screensThemes(process.env.FM_SCREENS_THEMES);
+// The variables below serve the pictures of the website's docs (scripts/docs/shots.mjs).
+// FM_SCREENS_SCALE=2 renders at that device scale: a 1440 x 900 viewport gives a 2880 x 1800 file.
+const scale = Number(process.env.FM_SCREENS_SCALE ?? 0);
+// FM_SCREENS_SCHEMES=light shoots only that color scheme (or `dark`, or both: `light,dark`).
+const schemes = screensSchemes(process.env.FM_SCREENS_SCHEMES);
+/** The color schemes a value of FM_SCREENS_SCHEMES names; both when it names none. */
+function screensSchemes(value: string | undefined): ('light' | 'dark')[] {
+  const named = (value ?? '').split(',').map((v) => v.trim());
+  const found = (['light', 'dark'] as const).filter((s) => named.includes(s));
+  return found.length ? found : ['light', 'dark'];
+}
+// FM_SCREENS_CLOCK=2026-12-01T10:00:00Z starts the page's clock at that time, so a text such as
+// "Read 2 days ago" is the same in every run. The clock runs on until a `freeze` step.
+const clock = process.env.FM_SCREENS_CLOCK;
+// FM_SCREENS_STEPS='[{"click":"role=button[name=\"Continue\"]"}]' does those steps in order,
+// after every other variable's work and before the shot. A step is one of:
+//   { "pick": ["/a/folder"] }        the folders the mock's folder picker returns next
+//   { "click": "<selector>" }        a Playwright selector (CSS, `role=…`, `text=…`)
+//   { "hover": "<selector>" }
+//   { "fill": ["<selector>", "text"] }
+//   { "press": "Escape" }
+//   { "see": "<selector>" }          wait until it is visible
+//   { "wait": 300 }                  milliseconds, for a fade
+//   { "freeze": true }               stop the page's clock (needs FM_SCREENS_CLOCK)
+//   { "run": 450 }                   then let that many milliseconds of timers pass
+type ScreenStep =
+  | { pick: string[] }
+  | { click: string }
+  | { hover: string }
+  | { fill: [string, string] }
+  | { press: string }
+  | { see: string }
+  | { wait: number }
+  | { freeze: true }
+  | { run: number };
+const steps: ScreenStep[] = JSON.parse(process.env.FM_SCREENS_STEPS ?? '[]');
+// FM_SCREENS_CLIP='[data-testid="setup-folders"]' cuts the shot to the elements that selector
+// finds (the box around all of them) with 16 px of their surroundings; several selectors are
+// joined by ` | `; `x,y,width,height` cuts to that rectangle. Unset, the shot is the whole page.
+const clipTo = process.env.FM_SCREENS_CLIP;
+const CLIP_MARGIN = 16;
+type Box = { x: number; y: number; width: number; height: number };
+/** The box around `boxes` with the margin, kept inside a `width` x `height` page. */
+function clipBox(boxes: Box[], width: number, height: number, margin = CLIP_MARGIN): Box {
+  const left = Math.max(0, Math.floor(Math.min(...boxes.map((b) => b.x)) - margin));
+  const top = Math.max(0, Math.floor(Math.min(...boxes.map((b) => b.y)) - margin));
+  const right = Math.min(width, Math.ceil(Math.max(...boxes.map((b) => b.x + b.width)) + margin));
+  const bottom = Math.min(
+    height,
+    Math.ceil(Math.max(...boxes.map((b) => b.y + b.height)) + margin),
+  );
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+/** The rectangle FM_SCREENS_CLIP names on this page. */
+async function screensClip(page: import('@playwright/test').Page, value: string): Promise<Box> {
+  const vp = page.viewportSize()!;
+  const rect = /^(\d+),(\d+),(\d+),(\d+)$/.exec(value.trim());
+  if (rect) {
+    const [x, y, width, height] = rect.slice(1).map(Number) as [number, number, number, number];
+    return clipBox([{ x, y, width, height }], vp.width, vp.height, 0);
+  }
+  const boxes: Box[] = [];
+  for (const selector of value.split(' | ')) {
+    const found = page.locator(selector);
+    await expect(found.first()).toBeVisible();
+    for (const el of await found.all()) {
+      const box = await el.boundingBox();
+      if (box) boxes.push(box);
+    }
+  }
+  return clipBox(boxes, vp.width, vp.height);
+}
+/** Does one step of FM_SCREENS_STEPS. */
+async function doStep(page: import('@playwright/test').Page, step: ScreenStep): Promise<void> {
+  if ('pick' in step) {
+    await page.evaluate((paths) => {
+      const w = window as unknown as { __fmMockPickFolders?: string[] };
+      (w.__fmMockPickFolders ??= []).push(...paths);
+    }, step.pick);
+  } else if ('click' in step) await page.locator(step.click).first().click();
+  else if ('hover' in step) await page.locator(step.hover).first().hover();
+  else if ('fill' in step) await page.locator(step.fill[0]).first().fill(step.fill[1]);
+  else if ('press' in step) await page.keyboard.press(step.press);
+  else if ('see' in step) await expect(page.locator(step.see).first()).toBeVisible();
+  else if ('wait' in step) await page.waitForTimeout(step.wait);
+  else if ('freeze' in step) {
+    // The clock runs on while this call travels: stop it one second ahead, never in the past.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  } else await page.clock.runFor(step.run);
+}
 // FM_SCREENS_VIEWPORTS=1280x800,1440x900 replaces the default viewports.
 const defaultViewports = [
   { width: 1280, height: 800 },
@@ -187,15 +277,34 @@ test.describe('the screenshots default (E40.2)', () => {
     expect(withWall('?mockColor=1')).toBe('?mockColor=1&mockLibrary=wall');
     expect(withWall('?mockLibrary=small')).toBe('?mockLibrary=small');
   });
+
+  test('the docs pictures: the schemes to shoot and the box of a detail', () => {
+    expect(screensSchemes(undefined)).toEqual(['light', 'dark']);
+    expect(screensSchemes('light')).toEqual(['light']);
+    expect(screensSchemes('dark, light')).toEqual(['light', 'dark']);
+    const rows = [
+      { x: 300, y: 100.4, width: 800, height: 40 },
+      { x: 300, y: 140.4, width: 800, height: 40 },
+    ];
+    expect(clipBox(rows, 1440, 900)).toEqual({ x: 284, y: 84, width: 832, height: 113 });
+    // At the page's edge the margin is cut, not the element.
+    expect(clipBox([{ x: 0, y: 880, width: 1440, height: 20 }], 1440, 900)).toEqual({
+      x: 0,
+      y: 864,
+      width: 1440,
+      height: 36,
+    });
+  });
 });
 
 test.describe('@screens', () => {
   test.skip(!dir, 'FM_SCREENS_DIR is not set');
   if (locale) test.use({ locale });
+  if (scale) test.use({ deviceScaleFactor: scale });
 
   for (const route of routes) {
     for (const theme of shotThemes.length ? shotThemes : [undefined]) {
-      for (const scheme of ['light', 'dark'] as const) {
+      for (const scheme of schemes) {
         for (const vp of viewports) {
           const [path, press] = route.split('@');
           const slug =
@@ -221,6 +330,7 @@ test.describe('@screens', () => {
             }, seeded);
             await page.setViewportSize(vp);
             await page.emulateMedia({ colorScheme: scheme });
+            if (clock) await page.clock.install({ time: new Date(clock) });
             await page.goto(`/${query}#${path}`);
             await expect(page.locator('#app')).not.toBeEmpty();
             if (theme) {
@@ -397,10 +507,14 @@ test.describe('@screens', () => {
               ).toBeVisible();
               await page.waitForTimeout(300); // the tag grows, the count crossfades
             }
+            for (const step of steps) await doStep(page, step);
+            // A docs picture waits for the fonts of its previews: no row in a fallback font.
+            if (scale) await page.evaluate(() => document.fonts.ready.then(() => undefined));
             await page.screenshot({
               path: `${dir}/${name}`,
               fullPage: true,
               animations: 'disabled',
+              ...(clipTo ? { clip: await screensClip(page, clipTo) } : {}),
             });
           });
         }

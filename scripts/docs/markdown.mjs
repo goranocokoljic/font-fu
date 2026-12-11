@@ -3,6 +3,10 @@
 // tables, `>` notes, fenced code, and inline `code`, **bold**, _emphasis_ and
 // [links](page.md) to other pages. Everything else is text: the source is escaped, so raw HTML
 // in a page shows as written instead of running.
+//
+// A picture is a line of its own, `![description](img/file.webp "caption")`. Pictures are
+// for the website only (dev-docs/docs-screenshots.md): the renderer drops the line unless
+// it is given a `picture` function, so nothing of a picture reaches the Help of the app.
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -47,6 +51,17 @@ export function renderInline(text) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${escapeHtml(codes[Number(i)])}</code>`);
 }
 
+const PICTURE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/;
+
+/**
+ * A picture line's parts: the description (for people who cannot see the picture), the
+ * file and the caption (`null` when the line has none); `null` when the line is no picture.
+ */
+export function pictureLine(line) {
+  const m = PICTURE.exec(line.trim());
+  return m ? { alt: m[1].trim(), src: m[2], caption: m[3]?.trim() || null } : null;
+}
+
 const cells = (line) =>
   line
     .trim()
@@ -60,8 +75,11 @@ const isTableRule = (line) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$
 /**
  * Renders a page. Returns the body HTML and the text of its first `#` heading,
  * which is the page title; `null` when the page has none.
+ *
+ * `picture` renders a picture line: it gets `{ alt, src, caption }` and returns the HTML.
+ * Without it (the default, the Help of the app) picture lines are dropped.
  */
-export function renderMarkdown(source) {
+export function renderMarkdown(source, { picture } = {}) {
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let title = null;
@@ -81,6 +99,13 @@ export function renderMarkdown(source) {
       while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
       i++; // the closing fence (or the end of the page)
       out.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);
+      continue;
+    }
+    const pic = pictureLine(line);
+    if (pic) {
+      flush();
+      if (picture) out.push(picture(pic));
+      i++;
       continue;
     }
     const h = /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);

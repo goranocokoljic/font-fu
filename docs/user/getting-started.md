@@ -73,6 +73,8 @@ your team, read [Shared libraries](shared-libraries.md).
 
 ## Find a font
 
+![The Font Fu window in List view: the sidebar with collections, tags and sources on the left, the toolbar with search and the view buttons at the top, the list of families with a preview line each, and the status bar at the bottom](img/tour-window.webp "The window in List view.")
+
 - Type in the search box at the top. Press `/` to go to it from anywhere.
 - To find fonts by the shape of their letters, click **Letters** above the list (or
   choose **Match by letters…** in the command palette) and type the letters that
@@ -83,6 +85,9 @@ your team, read [Shared libraries](shared-libraries.md).
   type the shapes in the search box: `R:straight O:round`.
   Letters is in the library only: a catalog (Google Fonts, Fontshare, Adobe Fonts) shows
   fonts you do not have yet, so it has no letter shapes to match.
+
+![The Letters preset with ROag typed: each letter is a button, and the menu of the letter R offers the shapes Straight, Curved and Curve then straight with the number of families for each](img/find-letters.webp "Click an underlined letter to choose its shape.")
+
 - A family's page shows the shapes of its letters under the characters, in the
   **Characters** section (for example "g · double-storey"). Point to a shape (or go to it
   with `Tab`) and choose **find fonts with this**: the list comes back in **Letters** with
@@ -100,6 +105,9 @@ your team, read [Shared libraries](shared-libraries.md).
   (for example `đ` for Serbian) is left out. When you look for fonts that cover a text
   you paste, a font that lacks up to 5 of its characters is still shown, with the
   characters it lacks.
+
+![The filters open at the left with the class Serif and the language Polish chosen; the list shows the 11 families that match, in a Polish sample text](img/find-filters.webp "Two filters chosen. Each choice also shows next to the Filters button.")
+
 - To find fonts with an OpenType feature, open **Filters** and click **Features** at
   the end. It is folded at first. Under it are the named features, for example small
   capitals, and then **Stylistic sets and variants**, which also folds. Font Fu keeps
@@ -117,11 +125,19 @@ your team, read [Shared libraries](shared-libraries.md).
   the page in the **Preset** box: Book, Columns, Magazine, Quote, Characters or
   Waterfall. When you change the view, the selected fonts stay selected and the list
   stays at the same font.
+
+![Table view: one row for each family with its styles, weights, format, version and manufacturer](img/views-table.webp "Table view.")
+
+![Waterfall view: each family in the same sentence at sizes from 12 to 72 px](img/views-waterfall.webp "Waterfall view.")
+
 - To resize a block of text in the layout, drag it: drag to the right or left to make
   the text larger or smaller, and drag up or down to add or remove space between the
   lines. Hold `Ctrl` and turn the mouse wheel over a block to change its size. On a
   trackpad on Windows or a Mac, pinch the block to change its size. Press `Esc` during a
   drag to go back.
+
+![Layout view: the list of fonts on the left and a magazine page set in the selected font on the right](img/views-layout.webp "Layout view with the Magazine preset.")
+
 - In the layout, double-click a block of text (or press `Enter` on it) to change the
   text. Click **Save** to keep the change, or **Revert** to drop it. **Duplicate** makes
   a copy of the layout with a new name. **Reset to original** puts back the preset as
@@ -152,6 +168,9 @@ your team, read [Shared libraries](shared-libraries.md).
   letters. The font you choose sets all blocks of that role. Under the font are the style,
   the size and the line height. The lock button locks the role, so **Shuffle unlocked**
   does not change it.
+
+![Pairing Studio with the Magazine page: the Roles rail on the left has a card for Headline, Deck, Body and Caption, each with its font, and under them three fonts to try for the headline](img/studio-magazine.webp "Pairing Studio. Each role has a card in the rail.")
+
 - **Shuffle unlocked** gives each role that is not locked a new font from your library:
   the next font that pairs with the locked roles (with no lock, with the page's font).
   Each click goes on to the next font. The blocks fade to the new fonts. Press Ctrl+Z
@@ -188,6 +207,15 @@ your team, read [Shared libraries](shared-libraries.md).
   or click the name to open the family page. It shows everything about the family:
   styles, axes, characters, features, license, notes and the data for developers.
   Press `Esc` to go back. Press `Space` for a quick look without leaving the list.
+
+![The family page of Asap Sharp: a large sample, sliders for weight and width, the named styles, and facts about the family on the right](img/family-page.webp "A family's page.")
+
+- To compare fonts, select a font and press `C` to pin it to **Compare**; you can pin up
+  to four. Click **Compare** in the toolbar to open the sheet. **Overlay** draws the
+  fonts on top of each other, each in its own colour.
+
+![The Compare sheet in Overlay mode: the same sentence in Asap Sharp and in Crimson Pro, one drawn over the other in two colours](img/compare-overlay.webp "Compare in Overlay mode.")
+
 - Open the **Text** section of the family page to read a passage at 12, 17 and 24 px.
   **Measure** sets the line length and **Leading** sets the space between the lines.
   **Paper** and **Ink** change the ground. The passage is your preview text when it has
@@ -307,6 +335,10 @@ these places:
 - The status bar at the bottom of the window: click **Settings**.
 
 There you can choose the theme, the size of the rows, and how activation works.
+
+![Settings, Appearance: four themes, the choice of light or dark, the interface size and the language of the app](img/settings-appearance.webp "Settings › Appearance.")
+
+![The same settings page in the dark theme](img/settings-appearance-dark.webp "The same page in dark.")
 
 ### Interface size
 
