@@ -152,11 +152,24 @@ describe('ci.yml: the web jobs', () => {
     assert.doesNotMatch(front, /test:e2e|playwright/);
   });
 
-  test('the OS jobs run the script tests; Vitest and Playwright there only in a manual run', () => {
+  test('the OS jobs run the script tests, Vitest only in a manual run, and no end-to-end tests', () => {
     const check = yml.slice(yml.indexOf('\n  check:\n'));
     assert.match(check, /if \[ "\$GITHUB_EVENT_NAME" = workflow_dispatch \]; then\n\s+pnpm test\n\s+else\n\s+pnpm test:scripts\n/);
-    const e2eStep = /- name: UI end-to-end tests[^\n]*\n\s+if: ([^\n]+)\n\s+run: pnpm test:e2e\n/.exec(check);
-    assert.equal(e2eStep?.[1], "github.event_name == 'workflow_dispatch' && runner.os != 'Linux'");
+    assert.doesNotMatch(check, /test:e2e|playwright install/);
+  });
+
+  test('a manual run has the end-to-end tests on Windows and macOS in four parts each, counted as web jobs', () => {
+    const os = block('e2eos');
+    assert.ok(os, 'the e2eos job exists');
+    assert.ok(os.includes("if: github.event_name == 'workflow_dispatch'\n"));
+    assert.ok(os.includes('name: e2e-${{ matrix.os }}-${{ matrix.part }}'));
+    assert.match(os, /os: \[windows, macos\]/);
+    assert.match(os, /part: \[1, 2, 3, 4\]/);
+    assert.match(os, /fail-fast: false/);
+    assert.ok(os.includes('pnpm test:e2e --shard=${{ matrix.part }}/4'));
+    assert.doesNotMatch(os, /rustup|cargo|rust-cache|tauri build/);
+    const runs = [{ name: 'e2e-windows-3', conclusion: 'failure' }, { name: 'e2e-macos-1', conclusion: 'success' }, { name: 'windows', conclusion: 'success' }];
+    assert.deepEqual(webRuns(runs, WEB).map((r) => r.name), ['e2e-windows-3', 'e2e-macos-1']);
   });
 
   test('the preflight runs the end-to-end tests, and ci-fix reproduces a web failure first', () => {
