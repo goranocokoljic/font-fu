@@ -96,7 +96,7 @@ the same number and compare the two.
 The copies that update themselves are the Windows `.exe` install, the macOS app and the
 Linux AppImage. Font Fu looks for a new version only when you ask it to, or when you
 turn on the automatic check. It installs nothing without asking.
-[Get updates](getting-started.md#get-updates) explains the choices.
+[Updates](updates.md) explains the choices.
 
 ## Remove Font Fu
 

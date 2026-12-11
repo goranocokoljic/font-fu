@@ -19,9 +19,10 @@ pub struct HelpPage {
     pub title: &'static str,
 }
 
-/// The pages the Help menu lists, in menu order. `PAGES` in
+/// The pages the Help menu lists, in menu order. `MENU_PAGES` in
 /// `scripts/docs/build-site.mjs` and `HELP_PAGES` in `src/help.ts` list the
-/// same slugs; `scripts/docs/site.test.mjs` checks it.
+/// same slugs; `scripts/docs/site.test.mjs` checks it. The Help has more pages
+/// (`PAGES` there); its own navigation lists them all.
 pub const HELP_PAGES: &[HelpPage] = &[
     HelpPage {
         slug: "getting-started",

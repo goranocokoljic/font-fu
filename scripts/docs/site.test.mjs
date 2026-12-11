@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PAGES, SOURCE_DIR, buildSite } from './build-site.mjs';
+import { MENU_PAGES, PAGES, SOURCE_DIR, buildSite } from './build-site.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const tmp = mkdtempSync(join(tmpdir(), 'fm-docs-'));
@@ -17,8 +17,18 @@ const page = (slug) => readFileSync(join(out, `${slug}.html`), 'utf8');
 test('the site has the required pages, in reading order', () => {
   assert.deepEqual(built, [
     { slug: 'getting-started', title: 'Getting started' },
+    { slug: 'first-start', title: 'The first start' },
+    { slug: 'find-fonts', title: 'Find a font' },
+    { slug: 'letters', title: 'Match by letters' },
+    { slug: 'views', title: 'Views' },
+    { slug: 'family-page', title: 'The family page' },
+    { slug: 'layouts', title: 'Layouts' },
+    { slug: 'pairing-studio', title: 'Pairing Studio' },
+    { slug: 'collections', title: 'Collections and tags' },
     { slug: 'sources', title: 'Sources' },
     { slug: 'activation', title: 'Activation' },
+    { slug: 'settings', title: 'Settings' },
+    { slug: 'updates', title: 'Updates' },
     { slug: 'keyboard-shortcuts', title: 'Keyboard shortcuts' },
     { slug: 'shared-libraries', title: 'Shared libraries' },
     { slug: 'mcp', title: 'AI assistants' },
@@ -73,11 +83,12 @@ test('the shortcuts page lists every key of the keymap', () => {
   }
 });
 
-test('the Help menu and the palette list the same pages as the site', () => {
+test('the Help menu and the palette list the same pages, and the site has each of them', () => {
   const rust = readFileSync(join(ROOT, 'apps/desktop/src-tauri/src/help.rs'), 'utf8');
   const ts = readFileSync(join(ROOT, 'apps/desktop/src/help.ts'), 'utf8');
-  assert.deepEqual([...rust.matchAll(/slug: "([a-z0-9-]+)"/g)].map((m) => m[1]), PAGES);
-  assert.deepEqual([...ts.matchAll(/slug: '([a-z0-9-]+)'/g)].map((m) => m[1]), PAGES);
+  assert.deepEqual([...rust.matchAll(/slug: "([a-z0-9-]+)"/g)].map((m) => m[1]), MENU_PAGES);
+  assert.deepEqual([...ts.matchAll(/slug: '([a-z0-9-]+)'/g)].map((m) => m[1]), MENU_PAGES);
+  for (const slug of MENU_PAGES) assert.ok(PAGES.includes(slug), slug);
   for (const slug of PAGES) assert.ok(existsSync(join(SOURCE_DIR, `${slug}.md`)), slug);
 });
 
