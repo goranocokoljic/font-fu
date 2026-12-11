@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { renderInline, renderMarkdown, siteHref, slugify } from './markdown.mjs';
+import { pictureLine, renderInline, renderMarkdown, siteHref, slugify } from './markdown.mjs';
 
 test('the first # heading is the title and every heading gets an anchor', () => {
   const { html, title } = renderMarkdown('# Getting started\n\n## Add a folder\n\ntext\n');
@@ -66,4 +66,44 @@ test('links that leave the bundled pages are plain text', () => {
 
 test('slugify makes anchor ids', () => {
   assert.equal(slugify('Rescan, pause and remove'), 'rescan-pause-and-remove');
+});
+
+test('a picture line has a description, a file and maybe a caption', () => {
+  assert.deepEqual(pictureLine('![Three folders](img/first-start-folders.webp "Each shows its count.")'), {
+    alt: 'Three folders',
+    src: 'img/first-start-folders.webp',
+    caption: 'Each shows its count.',
+  });
+  assert.deepEqual(pictureLine('  ![The list](img/tour-window.webp)  '), {
+    alt: 'The list',
+    src: 'img/tour-window.webp',
+    caption: null,
+  });
+  assert.equal(pictureLine('![](img/x.webp)').alt, '');
+  // Only a line of its own is a picture.
+  assert.equal(pictureLine('See ![x](img/x.webp) here'), null);
+  assert.equal(pictureLine('[a link](sources.md)'), null);
+});
+
+test('pictures are dropped unless the renderer is asked for them (the Help of the app)', () => {
+  const source = '# T\n\nbefore\n![The list](img/tour-window.webp "A caption.")\nafter\n';
+  const { html } = renderMarkdown(source);
+  assert.equal(html, '<h1 id="t">T</h1>\n<p>before</p>\n<p>after</p>');
+  assert.doesNotMatch(html, /img|webp|caption|The list/i);
+});
+
+test('a picture function renders the line, between the paragraphs and list items around it', () => {
+  const seen = [];
+  const picture = (p) => {
+    seen.push(p);
+    return `<figure>${p.src}</figure>`;
+  };
+  const { html } = renderMarkdown('- a\n\n![One](img/one.webp)\n\n- b\n', { picture });
+  assert.equal(html, '<ul>\n<li>a</li>\n</ul>\n<figure>img/one.webp</figure>\n<ul>\n<li>b</li>\n</ul>');
+  assert.deepEqual(seen, [{ alt: 'One', src: 'img/one.webp', caption: null }]);
+});
+
+test('a picture line inside fenced code stays code', () => {
+  const { html } = renderMarkdown('```\n![x](img/x.webp)\n```\n');
+  assert.equal(html, '<pre><code>![x](img/x.webp)</code></pre>');
 });

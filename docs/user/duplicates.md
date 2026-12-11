@@ -49,6 +49,8 @@ bar at the top of the screen. You can also open it from the command palette (Ctr
 a cleanup frees. Work through the sets, or clean up two folders that hold the same
 fonts. Then apply the plan. Undo it from the list of sessions.
 
+![One set of three copies of Inter-Regular: the first copy is marked Keep, the other two go to the trash, and the bar at the bottom says 2 files to the Trash with the button Add to plan and go on](img/duplicates-set.webp "One set. The copy that stays is marked; the bar at the bottom adds the decision to the plan.")
+
 ## On the command line
 
 | Command | What it does |

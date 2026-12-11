@@ -28,6 +28,8 @@ Every row in the list and every card in the grid has a dot:
 
 The status bar shows how many fonts are active.
 
+![Five rows of the list. The dot is filled on the rows of Asap Sharp and Roboto Slab, has a ring on the row of Archivo, and is empty on the others](img/activation-list.webp "Asap Sharp and Roboto Slab are active for the session, Archivo is active permanently, and the others are not active.")
+
 ## Deactivate all
 
 Press `Ctrl+K` and choose **Deactivate all**. All fonts that Font Fu activated stop

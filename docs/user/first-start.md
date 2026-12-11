@@ -19,6 +19,8 @@ you look at keep their own size.
 
 ## 1. Where are your fonts?
 
+![The setup's first step before a folder is added: an empty box with the Add folder button, and an empty library on the right](img/first-start-folders-empty.webp "The first step. The right side fills as Font Fu reads your folders.")
+
 1. Select **Add folder…** and choose a folder that holds fonts. Folders inside it are
    read too.
 2. Do it again for each place you keep fonts in: **Add another folder…**. You can add as
@@ -26,6 +28,8 @@ you look at keep their own size.
 3. Font Fu starts to read each folder at once. The folder's row shows how many fonts it
    has found. The right side of the window shows the families found so far.
 4. To take a folder out again, select **×** on its row. The files stay on your disk.
+
+![The first step with three folders: two are read and show 12 fonts each, the third shows a progress bar; the right side lists the first families found](img/first-start-folders.webp "Each folder shows how many fonts were found. The third folder is still being read.")
 
 You do not have to wait until a folder is read. Select **Continue**; Font Fu goes on
 reading while you answer the next question, and while you work afterwards.
@@ -44,6 +48,8 @@ Adobe Fonts is not in the list: Font Fu cannot download from it.
 
 If you leave both off, select **Continue**. If you turn a catalog on later, the first
 **Install** asks where its fonts go.
+
+![The catalogs step with the Google Fonts switch on, the question where downloaded fonts go, and on the right the folder an install lands in](img/first-start-catalogs.webp "With a catalog on, the setup asks where its fonts go.")
 
 ### Where should downloaded fonts go?
 
@@ -70,6 +76,8 @@ After the setup, **Install** in a catalog is one click, with no question.
 
 The last question is one switch: **Check for updates automatically**. It is off until you
 turn it on.
+
+![The updates step with the switch Check for updates automatically, and on the right what a check does](img/first-start-updates.webp "The right side says what a check sends: nothing about you or your fonts.")
 
 With it on, Font Fu asks its release server for the newest version when it starts, and
 once a day while it runs. The request carries nothing about you or your fonts. When

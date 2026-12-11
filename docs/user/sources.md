@@ -45,6 +45,8 @@ health mark in the list. Font Fu does not delete or change the file.
 The bottom row of the sidebar shows how many problems your library has.
 Select it to open the **Problems** view. The view lists:
 
+![The Problems view: two broken files, one sync conflict and one activation conflict, each with what is wrong and where the file is](img/sources-problems.webp "The Problems view.")
+
 | Group | What it means |
 |-------|---------------|
 | **Duplicates** | The same font is in two or more files. The list names the copy to keep. |
@@ -93,6 +95,8 @@ then select **Undo** again. If you emptied the trash, the copy cannot come back.
 
 You can get a free family from Google Fonts or Fontshare. Turn the catalog on
 first, under **Online catalogs** in the sidebar.
+
+![The Google Fonts catalog in the list: four families with a preview line each and an install button at the right of each row](img/catalog-google.webp "A catalog in the list. The button at the right of a row installs the family.")
 
 ### Preview a catalog in your language
 
