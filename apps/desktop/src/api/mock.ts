@@ -1450,16 +1450,48 @@ const PNG_1X1 = [
   0x42, 0x60, 0x82,
 ];
 
+/** The fonts of the mock's thumbnails, by face: the CSS family, or `null` when the file did not load. */
+const thumbFonts = new Map<FaceId, Promise<string | null>>();
+
 /**
- * A mock thumbnail: in a browser, the text drawn black on transparent in the
- * browser's sans-serif (so e2e screenshots show something); else the 1×1 PNG.
- * Bytes, as the Tauri client decodes them (E35.5).
+ * The CSS family a thumbnail of `face` is drawn in: the face's own file, loaded from
+ * `/fmfont/<id>` (the path a spec serves the fixture fonts on) under a name of its own, so
+ * it never meets the names the previews register. `null` where the file is no font (a spec
+ * that serves none gets the page back) or the browser has no `FontFace`. Only
+ * `?mockThumbs=font` asks for it: a thousand cards would load a thousand fonts, and the
+ * specs that time the wall count on thumbnails that cost nothing.
+ */
+function thumbFont(face: FaceId): Promise<string | null> {
+  let font = thumbFonts.get(face);
+  if (!font) {
+    font = (async () => {
+      if (typeof FontFace === 'undefined' || typeof document === 'undefined') return null;
+      const family = `fm-mock-thumb-${face}`;
+      try {
+        document.fonts.add(await new FontFace(family, `url(/fmfont/${face})`).load());
+        return family;
+      } catch {
+        return null;
+      }
+    })();
+    thumbFonts.set(face, font);
+  }
+  return font;
+}
+
+/**
+ * A mock thumbnail: in a browser, the text drawn black on transparent in the browser's
+ * sans-serif (so e2e screenshots show something); with `?mockThumbs=font` in the face's own
+ * font, as the core's rasterizer does (the docs' pictures show the grid, where each card is
+ * a thumbnail). Else the 1×1 PNG. Bytes, as the Tauri client decodes them (E35.5).
  */
 export async function mockPreviewImage(req: PreviewRequest): Promise<PreviewBytes> {
   const sizePx = req.sizePx ?? 0;
   if (typeof OffscreenCanvas === 'undefined' || sizePx <= 0)
     return { width: 1, height: 1, png: Uint8Array.from(PNG_1X1) };
-  const font = `${sizePx}px sans-serif`;
+  // Without the option there is no extra step at all: the wall's timing stays as it was.
+  const own = textFromUrl('mockThumbs')[0] === 'font' ? await thumbFont(req.face) : null;
+  const font = `${sizePx}px ${own ? `"${own}", ` : ''}sans-serif`;
   const probe = new OffscreenCanvas(1, 1).getContext('2d');
   if (!probe) return { width: 1, height: 1, png: Uint8Array.from(PNG_1X1) };
   probe.font = font;
