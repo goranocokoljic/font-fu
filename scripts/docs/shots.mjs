@@ -155,7 +155,7 @@ export const SKIPPED = {
   'tour-inspector':
     'the library has no inspector since E41.5: what it showed is on the family page, which `family-page` shows',
   'views-grid':
-    'in the browser on the mock, the grid draws the Word and Pangram text of its cards in a spare font, not in each font (Alphabet and Letters are right): the picture would show a fault. Grid view is in `find-letters`',
+    'a grid card shows a thumbnail that the core draws; the mock cannot draw one and writes the text in the browser\'s sans-serif (mockPreviewImage), so every card would look the same. The app itself is right. Grid view is in `find-letters`, where the cards draw live text',
 };
 
 const ENV_KEY = {
