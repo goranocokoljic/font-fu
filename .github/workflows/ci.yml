@@ -21,8 +21,9 @@
 # jobs, and not in each OS job. ci-scope.mjs prints `web=false` for a change of
 # Rust code only, which they cannot see: they are skipped then. go-harness
 # reads every web job that ran (go-harness.config.json `ci.web_checks`). A
-# manual run (the keeper's full run) also runs Vitest and Playwright inside the
-# Windows and macOS jobs, as every run did before.
+# manual run (the keeper's full run) also runs Vitest inside the Windows and
+# macOS jobs, and Playwright on both in four parts each (`e2e-windows-1` to
+# `e2e-macos-4`, the `e2eos` job).
 #
 # A PR labelled
 # `ci:full` (it wins over `ci:defer`), a push to main from such a PR and a
@@ -169,6 +170,45 @@ jobs:
       - name: UI end-to-end tests (part ${{ matrix.part }} of 4)
         run: pnpm test:e2e --shard=${{ matrix.part }}/4
 
+  # A manual run (the keeper's full run) also runs the end-to-end tests on
+  # Windows and macOS, to find a difference by system in the browser tests. In
+  # four parts beside the OS jobs, as on Linux: as one step inside the OS jobs
+  # they took 32 min (Windows) and 41 min (macOS) on 10 Dec 2026, after 25 min
+  # of Rust work, so the full run needed more than an hour. The names start
+  # with `e2e-`, so the harness counts each part that ran (`ci.web_checks`).
+  e2eos:
+    name: e2e-${{ matrix.os }}-${{ matrix.part }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows, macos]
+        part: [1, 2, 3, 4]
+        include:
+          - os: windows
+            runner: windows-latest
+          - os: macos
+            runner: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Playwright browser
+        run: pnpm --filter @fm/desktop exec playwright install --with-deps chromium
+
+      - name: UI end-to-end tests (part ${{ matrix.part }} of 4)
+        run: pnpm test:e2e --shard=${{ matrix.part }}/4
+
   check:
     name: ${{ matrix.name }}
     needs: scope
@@ -292,15 +332,8 @@ jobs:
           test -f plugins/sketch/dist/font-fu.sketchplugin/Contents/Sketch/manifest.json
           test -f plugins/sketch/dist/font-fu.sketchplugin.zip
 
-      # The end-to-end tests run once, in the `e2e` jobs. A manual run (the
-      # keeper's full run) also runs them here on Windows and macOS.
-      - name: Playwright browser
-        if: github.event_name == 'workflow_dispatch' && runner.os != 'Linux'
-        run: pnpm --filter @fm/desktop exec playwright install --with-deps chromium
-
-      - name: UI end-to-end tests (browser mode on the mock API)
-        if: github.event_name == 'workflow_dispatch' && runner.os != 'Linux'
-        run: pnpm test:e2e
+      # The end-to-end tests are not here: the `e2e` jobs run them once, on
+      # Linux, and the `e2eos` jobs on Windows and macOS in a manual run.
 
       - name: Generated types are up to date
         shell: bash

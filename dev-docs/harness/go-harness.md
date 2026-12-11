@@ -181,8 +181,11 @@ skipped: a change of Rust code only cannot change what they test. `data/`,
 read them. The harness (`ci-wait.mjs`, `main-check.mjs --pr`, `merge-check.mjs`)
 counts every web job that ran like a required check; a skipped one is not
 waited for. A manual run (`workflow_dispatch`, the keeper's full run) also runs
-Vitest and Playwright inside the Windows and macOS jobs, so a difference by
-system in the browser tests is found there. The preflight runs `pnpm test:e2e`
+Vitest inside the Windows and macOS jobs, and Playwright on both systems in
+four parts each beside the OS jobs (`e2e-windows-1` to `e2e-macos-4`), so a
+difference by system in the browser tests is found there. As one step inside
+the OS jobs Playwright took 32 to 41 min after the Rust work, and the full run
+more than an hour. The preflight runs `pnpm test:e2e`
 for a change the web jobs test (`/go-cycle`, preflight).
 
 One more case is `light` for a single run: a PR push that changed light files only since a commit of the PR that already passed
