@@ -97,7 +97,7 @@ already have.
 
 Select a font and press `S`. You can also click **Similar** on the row (point to
 the row to see it), click **Find similar** on the family page, or run **Find similar
-fonts** in the command palette. The panel **Similar to** opens below the font list.
+fonts** in the command palette. The panel **Similar to** opens in place of the font list.
 It shows the fonts that look like the selected font, closest first. Each font shows
 the preview text in that font, how similar it is in percent, and why.
 

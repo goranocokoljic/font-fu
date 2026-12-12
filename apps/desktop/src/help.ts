@@ -1,6 +1,7 @@
 // The pages of the user docs the palette's Help actions open: the same pages, in
 // the same order, as the native Help menu (`HELP_PAGES` in src-tauri/src/help.rs).
-// scripts/docs/site.test.mjs checks both lists against docs/user.
+// scripts/docs/site.test.mjs checks both lists against `MENU_PAGES` of
+// scripts/docs/build-site.mjs; the Help has more pages, in its own navigation.
 
 export interface HelpPage {
   slug: string;

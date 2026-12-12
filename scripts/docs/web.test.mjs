@@ -35,7 +35,7 @@ test('docs.json lists every page with a title, a description and its headings', 
 test('links between pages lead to /docs/<page>/, with the part of the page', () => {
   const html = readFileSync(join(out, 'install.html'), 'utf8');
   assert.match(html, /<a href="\/docs\/first-start\/">The first start<\/a>/);
-  assert.match(html, /<a href="\/docs\/getting-started\/#get-updates">Get updates<\/a>/);
+  assert.match(html, /<a href="\/docs\/updates\/">Updates<\/a>/);
   assert.doesNotMatch(html, /\.html"/);
 });
 

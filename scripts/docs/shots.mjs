@@ -93,7 +93,7 @@ export const SCENES = {
   },
   'tour-window': { page: 'getting-started', routes: '/', storage: views('list') },
   'find-filters': {
-    page: 'getting-started',
+    page: 'find-fonts',
     routes: '/',
     storage: views('list'),
     click: 'Filters',
@@ -101,7 +101,7 @@ export const SCENES = {
   },
   // The Letters preset: each typed letter is a button, and R opens the menu of its shapes.
   'find-letters': {
-    page: 'getting-started',
+    page: 'letters',
     routes: '/',
     storage: views('grid'),
     steps: [
@@ -114,18 +114,18 @@ export const SCENES = {
     ],
   },
   // A grid card is a thumbnail: `mockThumbs=font` makes the mock draw it in the face's font.
-  'views-grid': { page: 'getting-started', query: '?mockThumbs=font', routes: '/', storage: views('grid'), steps: [{ see: '[data-testid="thumbnail"][data-state="ready"] >> nth=19' }, { wait: 400 }] },
-  'views-table': { page: 'getting-started', routes: '/', storage: views('table') },
-  'views-waterfall': { page: 'getting-started', routes: '/', storage: views('waterfall') },
+  'views-grid': { page: 'views', query: '?mockThumbs=font', routes: '/', storage: views('grid'), steps: [{ see: '[data-testid="thumbnail"][data-state="ready"] >> nth=19' }, { wait: 400 }] },
+  'views-table': { page: 'views', routes: '/', storage: views('table') },
+  'views-waterfall': { page: 'views', routes: '/', storage: views('waterfall') },
   'views-layout': {
-    page: 'getting-started',
+    page: 'layouts',
     routes: '/?face=1',
     storage: views('layout'),
     steps: [{ click: 'role=combobox[name="Preset"]' }, { click: 'role=option[name="Magazine"]' }, { wait: 600 }],
   },
-  'family-page': { page: 'getting-started', routes: '/family/500' },
-  'compare-overlay': { page: 'getting-started', routes: '/?face=1', pin: '2', pinMode: 'Overlay', steps: TOASTS_GONE },
-  'studio-magazine': { page: 'getting-started', routes: '/studio?face=1', steps: [{ see: 'data-testid=studio-roles' }, { wait: 600 }] },
+  'family-page': { page: 'family-page', routes: '/family/500' },
+  'compare-overlay': { page: 'views', routes: '/?face=1', pin: '2', pinMode: 'Overlay', steps: TOASTS_GONE },
+  'studio-magazine': { page: 'pairing-studio', routes: '/studio?face=1', steps: [{ see: 'data-testid=studio-roles' }, { wait: 600 }] },
   // Session, permanent and inactive fonts: A activates a row for the session, Shift+A for good.
   'activation-list': {
     page: 'activation',
@@ -146,10 +146,10 @@ export const SCENES = {
     clip: `${ROW} >> nth=0 | ${ROW} >> nth=4`,
   },
   'duplicates-set': { page: 'duplicates', query: '?mockDuplicates=1&mockLibrary=small', routes: '/duplicates?section=sets' },
-  'sources-problems': { page: 'sources', routes: '/problems' },
-  'settings-appearance': { page: 'getting-started', routes: '/settings?section=appearance' },
-  'settings-appearance-dark': { page: 'getting-started', routes: '/settings?section=appearance', scheme: 'dark' },
-  'catalog-google': { page: 'sources', query: '?mockCatalog=1', routes: '/', click: 'Google Fonts' },
+  'sources-problems': { page: 'problems', routes: '/problems' },
+  'settings-appearance': { page: 'settings', routes: '/settings?section=appearance' },
+  'settings-appearance-dark': { page: 'settings', routes: '/settings?section=appearance', scheme: 'dark' },
+  'catalog-google': { page: 'catalogs', query: '?mockCatalog=1', routes: '/', click: 'Google Fonts' },
 };
 
 /** Scenes of the brief's first batch that the script does not make, with the reason. */

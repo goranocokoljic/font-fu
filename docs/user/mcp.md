@@ -103,6 +103,20 @@ message that names the switch, for example: "AI assistants may not use deactivat
 yet. Turn on "Deactivate fonts" in Settings → AI assistants to allow it." Turn the switch
 on and tell the assistant to try again.
 
+## Tools that do a whole job in one step
+
+- **Pick fonts for a brief** reads a brief such as "a calm bilingual brand, sans serif"
+  and suggests up to 5 families. Each family covers the languages the assistant asks for
+  and has a license that allows the use it asks for. Each suggestion says why it fits. It
+  needs no switch, because it changes nothing.
+- **Prepare for web** checks that the family's license allows the web, activates the
+  family for this session, and writes WOFF2 files and `fonts.css` to a folder. It needs
+  both **Activate fonts** and **Export web fonts**. If the license does not allow the web,
+  nothing is activated and nothing is written.
+- **Build specimen** writes an HTML specimen of a family into a folder, as
+  `specimen-<number>.html`. It needs **Export web fonts**. It does not replace a file
+  that is already there unless the assistant asks for that.
+
 ## Allow or deny a deactivation
 
 Deactivating a font can break a document that is open in another program. So

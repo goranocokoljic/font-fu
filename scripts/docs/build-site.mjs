@@ -19,11 +19,38 @@ export const SOURCE_DIR = join(ROOT, 'docs', 'user');
 export const DEFAULT_OUT = join(ROOT, 'apps', 'desktop', 'public', 'help');
 
 /**
- * The pages in reading order. The Help menu (`HELP_PAGES` in
- * apps/desktop/src-tauri/src/help.rs) and the palette's Help actions
- * (apps/desktop/src/help.ts) list the same slugs; site.test.mjs checks it.
+ * The pages of the Help, in reading order: the navigation of every Help page lists
+ * them all.
  */
 export const PAGES = [
+  'getting-started',
+  'first-start',
+  'find-fonts',
+  'letters',
+  'similar',
+  'views',
+  'family-page',
+  'layouts',
+  'pairing-studio',
+  'collections',
+  'sources',
+  'catalogs',
+  'problems',
+  'activation',
+  'settings',
+  'updates',
+  'keyboard-shortcuts',
+  'shared-libraries',
+  'mcp',
+];
+
+/**
+ * The pages the Help menu (`HELP_PAGES` in apps/desktop/src-tauri/src/help.rs) and the
+ * palette's Help actions (apps/desktop/src/help.ts) open directly: the same slugs in
+ * the same order, each a page of `PAGES`; site.test.mjs checks it. The other pages are
+ * one click away, in the navigation of the Help window.
+ */
+export const MENU_PAGES = [
   'getting-started',
   'sources',
   'activation',

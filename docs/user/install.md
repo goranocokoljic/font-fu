@@ -12,8 +12,8 @@ file of the newest version.
 | System | You need |
 |--------|----------|
 | Windows | Windows 10 (version 21H2 or newer) or Windows 11, 64-bit |
-| macOS | TO CONFIRM: the oldest macOS version, and Intel, Apple silicon or both |
-| Linux | A 64-bit desktop. TO CONFIRM: the oldest distributions the AppImage runs on |
+| macOS | macOS 11 (Big Sur) or newer, on a Mac with Apple silicon (M1 or newer). There is no version for Intel Macs |
+| Linux | A 64-bit (x86) desktop. The AppImage needs Ubuntu 24.04, Fedora 40, Debian 13 or newer. The Flatpak runs on every distribution that has Flatpak |
 
 ## Windows
 
@@ -96,7 +96,7 @@ the same number and compare the two.
 The copies that update themselves are the Windows `.exe` install, the macOS app and the
 Linux AppImage. Font Fu looks for a new version only when you ask it to, or when you
 turn on the automatic check. It installs nothing without asking.
-[Get updates](getting-started.md#get-updates) explains the choices.
+[Updates](updates.md) explains the choices.
 
 ## Remove Font Fu
 
