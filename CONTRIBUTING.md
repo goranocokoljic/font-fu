@@ -4,6 +4,11 @@ Thank you for helping. This guide tells you how to build the project, which rule
 change must keep, and how to send a pull request. Please also read the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
+One person maintains Font Fu. Bug reports are welcome, and so are fixes to the data
+files (a language preset, a classification rule). For a larger change to the code, open an
+issue first and wait for an answer before you write it: a pull request that was not agreed
+on may be closed without a review.
+
 Coding agents and people who want the short technical version: read [CLAUDE.md](CLAUDE.md).
 Design decisions are in [docs/adr](docs/adr/README.md). Read the decision record (ADR) for
 the area you change before you change it.
