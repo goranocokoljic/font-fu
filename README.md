@@ -6,7 +6,7 @@ API.
 
 Made by Goran Ocokoljic. Website: [fontfu.app](https://fontfu.app).
 
-Status: Phase 1 (MVP) in progress. Not usable yet.
+Version 1 is being prepared; signed installers will be on the Releases page.
 
 ## Build
 
