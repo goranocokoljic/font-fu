@@ -25,7 +25,7 @@ app keeps your choices for each font until you quit it.
 
 ## Every character
 
-Open the **Glyphs** tab to see every character of the font, in groups by Unicode
+Open the **Characters** section to see every character of the font, in groups by Unicode
 block (for example Basic Latin or Cyrillic). Choose a block in the list to see only
 that block. Type in the search field to find a character: type the character itself
 (`Ж`), its code point (`U+0416` or `0416`) or its glyph name (`uni0416`). Click a
@@ -37,20 +37,20 @@ letters](letters.md) shows how to find fonts with the same shape.
 ## Color palettes
 
 Some color fonts have more than one color palette. For such a font, the **Info**
-tab shows **Color palette** with the colors and the name of each palette. Click a
+section shows **Color palette** with the colors and the name of each palette. Click a
 palette, or use the arrow keys, to choose it. All styles of the family then show in
 that palette, in every view mode. Font Fu keeps your choice for the view.
 
 ## Notes
 
-Write notes in the **Info** tab. **Notes** are for the style that you selected.
+Write notes in the **Info** section. **Notes** are for the style that you selected.
 **Family notes** are for all styles of the family. Font Fu saves a note when
 you leave its field. To delete a note, clear its field. The **Notes** column of the
 table shows the family notes. Notes stay when Font Fu reads the folder again.
 
 ## Your license
 
-Record your license in the **License** section of the **Info** tab. Set the license
+Record your license in the **License** section of the **Info** section. Set the license
 type, the number of seats and the purchase date, then click **Save license**. The
 license is for all styles of the family. To attach a receipt, choose where Font
 Fu keeps its copy and click **Attach receipt…**. **Next to the font** puts the
