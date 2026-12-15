@@ -19,6 +19,15 @@
 #   ZXP_CERT_P12_BASE64, ZXP_CERT_PASSWORD  the Illustrator extension's certificate
 #                                       (.github/workflows/adobe-plugins.yml)
 # Without them the build fails: a release without a signed update is not published.
+#
+# macOS signing and notarisation (E64.4, scripts/release/macos-sign.mjs) are on when all
+# of these exist, and off when none does (docs/building.md, "Signing the macOS build"):
+#   APPLE_CERTIFICATE             the Developer ID Application certificate, base64 .p12
+#   APPLE_CERTIFICATE_PASSWORD    its password
+#   APPLE_TEAM_ID                 the Team ID of the Apple Developer account
+#   APPLE_ID, APPLE_PASSWORD      the Apple Account and app-specific password that notarise
+# Off, the macOS build is unsigned as before and the release notes say so; only some of
+# them is a warning and an unsigned build. Nothing fails because of Apple.
 name: release
 
 on:
@@ -109,16 +118,81 @@ jobs:
           name: release-adobe-plugins
           path: apps/desktop/src-tauri/plugins
 
+      # E64.4: macOS signing is on when every Apple secret exists, off when none does.
+      - name: macOS signing on or off (the Apple secrets)
+        id: apple
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+        run: node scripts/release/macos-sign.mjs status >> "$GITHUB_OUTPUT"
+
+      # The certificate goes into a keychain of this job; the build signs from it.
+      - name: Developer ID certificate into a keychain of the job
+        id: keychain
+        if: runner.os == 'macOS' && steps.apple.outputs.signed == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: node scripts/release/macos-sign.mjs keychain --keychain "$RUNNER_TEMP/fm-signing.keychain-db" >> "$GITHUB_OUTPUT"
+
       # The documented release build plus the updater artifacts and their signatures.
+      # Signed on macOS (E64.4): Tauri signs the app with the hardened runtime, notarises
+      # and staples it, and makes the updater artifact from that app. The APPLE_* values
+      # are empty when signing is off; build.mjs drops empty ones, so Tauri does not sign.
       - name: Release build with signed updater artifacts
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ steps.keychain.outputs.identity }}
+          APPLE_ID: ${{ steps.keychain.outputs.identity != '' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ steps.keychain.outputs.identity != '' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ steps.keychain.outputs.identity != '' && secrets.APPLE_TEAM_ID || '' }}
         run: |
           plugins=""
           if [ "${{ runner.os }}" != Linux ]; then plugins="--plugins"; fi
           node scripts/release/build.mjs installer --os ${{ matrix.name }} --updater $plugins
+
+      - name: Sign, notarise and staple the .dmg
+        if: steps.keychain.outputs.identity != ''
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ steps.keychain.outputs.identity }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: node scripts/release/macos-sign.mjs dmg
+
+      # codesign (hardened runtime), spctl --assess and stapler validate on the app, the
+      # app inside the updater artifact and the .dmg.
+      - name: Check the signatures as a Mac does
+        if: steps.keychain.outputs.identity != ''
+        run: node scripts/release/macos-sign.mjs verify
+
+      - name: Remove the signing keychain
+        if: always() && steps.keychain.outcome == 'success'
+        run: security delete-keychain "$RUNNER_TEMP/fm-signing.keychain-db"
+
+      # The release job adds the "not signed" note to the release notes from this file.
+      - name: Record whether the macOS build is signed
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p signing
+          if [ -n "${{ steps.keychain.outputs.identity }}" ]; then echo signed; else echo unsigned; fi > signing/macos.txt
+          cat signing/macos.txt
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: signing-macos
+          path: signing/macos.txt
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Gather the installers and updater artifacts under their release names
         shell: bash
@@ -212,6 +286,16 @@ jobs:
           node scripts/release/update-manifest.mjs manifest --dir release-assets --version "$VERSION" \
             --repo "${{ github.repository }}" --notes-file release-notes.md
           node scripts/release/update-manifest.mjs check --file release-assets/latest.json
+
+      # E64.4: an unsigned macOS build is named in the release notes (after latest.json,
+      # so the in-app update notes on Windows and Linux stay the tag's message).
+      - uses: actions/download-artifact@v4
+        with:
+          name: signing-macos
+          path: signing
+
+      - name: Release notes say when the macOS build is not signed
+        run: node scripts/release/macos-sign.mjs notes --status "$(cat signing/macos.txt)" --file release-notes.md
 
       # E64.2: after latest.json, so the updater's manifest is unchanged (the copies
       # have no .sig); before SHA256SUMS, so it lists them too.

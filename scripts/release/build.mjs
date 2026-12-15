@@ -30,6 +30,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { BUNDLES } from './dev-build.mjs';
+import { withoutEmptyApple } from './macos-sign.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -369,7 +370,9 @@ function run(steps) {
   for (const step of steps) {
     // stderr: stdout of `cli` is the hash line alone, so a failed build prints no hash.
     console.error(`$ ${renderStep(step)}`);
-    const env = { ...process.env };
+    // A missing Apple secret arrives as an empty APPLE_* variable; Tauri must not see it
+    // (macos-sign.mjs, E64.4), so an unsigned macOS build is the build of before.
+    const env = withoutEmptyApple(process.env);
     for (const [k, v] of Object.entries(step.env)) {
       if (k === 'RUSTFLAGS') env.CARGO_ENCODED_RUSTFLAGS = v.join('\x1f');
       else env[k] = v;
