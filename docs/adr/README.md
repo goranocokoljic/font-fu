@@ -39,5 +39,6 @@ that contradicts one needs a new ADR that supersedes it, not a quiet workaround.
 | [0032](0032-layout-width.md) | Layout width: unlocking keeps the fixed width, locking without a number returns to it; Characters and Waterfall start at Fit | Accepted |
 | [0033](0033-the-apps-identity.md) | The app's identity: `app.fontfu.desktop`, every name that follows from it per system, a clean start without migration | Accepted |
 | [0034](0034-flatpak-and-installer-sizes.md) | The Flatpak: made from the release build (.deb) on the GNOME runtime, what the sandbox may reach, the host's fonts folder and trash; size limits (50 MB, an AppImage 150 MB) | Accepted |
+| [0035](0035-windows-code-signing.md) | Windows code signing: a phone code per release (SimplySign on the runner), signing inside the build through signCommand, the certificate by thumbprint; why not after the build | Accepted |
 
 Format: Context, Decision, Consequences. Decided on 2026-10-14 with the specification.

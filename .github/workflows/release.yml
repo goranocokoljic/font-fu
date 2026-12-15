@@ -28,6 +28,17 @@
 #   APPLE_ID, APPLE_PASSWORD      the Apple Account and app-specific password that notarise
 # Off, the macOS build is unsigned as before and the release notes say so; only some of
 # them is a warning and an unsigned build. Nothing fails because of Apple.
+#
+# Windows signing (E64.3, ADR 0035, scripts/release/windows-sign.mjs) always runs: the
+# installer jobs run in the GitHub environment `release`, which waits for the owner's
+# approval. The Windows job then waits for a code from the owner's phone (the owner runs
+# scripts/release/give-code.ps1), logs in to SimplySign Desktop with it and signs inside
+# the build. The environment holds, and only it:
+#   CERTUM_THUMBPRINT   (variable) the certificate's SHA-1 thumbprint; signtool /sha1
+#   SIMPLYSIGN_LOGIN    (secret) the e-mail address SimplySign logs in with
+#   MAILBOX_TOKEN       (secret) a fine-grained token, Environments read and write on this
+#                       repository only: it carries the code to the job and cannot sign
+# A wrong or late code fails installer-windows only: re-run the failed jobs.
 name: release
 
 on:
@@ -76,8 +87,13 @@ jobs:
     needs: [plan, adobe-plugins]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
+    # E64.3: the environment's secrets reach these jobs only, after the owner approves.
+    # One approval covers the three jobs of a run.
+    environment: release
     strategy:
-      fail-fast: true
+      # A wrong or late phone code fails the Windows job alone; macOS and Linux finish,
+      # and "Re-run failed jobs" builds Windows again without them.
+      fail-fast: false
       matrix:
         include:
           - name: windows
@@ -95,6 +111,47 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+
+      # E64.3: before anything is built, so a missing variable costs no build time.
+      - name: Windows signing — the variables are set
+        if: runner.os == 'Windows'
+        env:
+          CERTUM_THUMBPRINT: ${{ vars.CERTUM_THUMBPRINT || secrets.CERTUM_THUMBPRINT }}
+          SIMPLYSIGN_LOGIN: ${{ secrets.SIMPLYSIGN_LOGIN }}
+          MAILBOX_TOKEN: ${{ secrets.MAILBOX_TOKEN }}
+        run: node scripts/release/windows-sign.mjs check
+
+      - name: Install SimplySign Desktop (pinned, hash and signature checked)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/release/simplysign-ci.ps1 -Install
+
+      - name: Open the SimplySign login window
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/release/simplysign-ci.ps1 -OpenLogin
+
+      # give-code.ps1 finds this step by its name. The code arrives in the environment
+      # variable SIMPLYSIGN_CODE_<run id>_<attempt>; one code opens the session for every
+      # file of this build. No code in 10 minutes, or a wrong one, fails this job only.
+      - name: Waiting for your SimplySign code
+        id: simplysign
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 15
+        env:
+          CERTUM_THUMBPRINT: ${{ vars.CERTUM_THUMBPRINT || secrets.CERTUM_THUMBPRINT }}
+          SIMPLYSIGN_LOGIN: ${{ secrets.SIMPLYSIGN_LOGIN }}
+          MAILBOX_TOKEN: ${{ secrets.MAILBOX_TOKEN }}
+        run: scripts/release/simplysign-ci.ps1 -WaitAndLogin
+
+      # Tauri signs every program and installer through bundle.windows.signCommand,
+      # which calls windows-sign.mjs sign (signtool /sha1, SHA-256, Certum timestamp).
+      - name: Tauri config that signs inside the build
+        id: signconfig
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "file=$(node scripts/release/windows-sign.mjs config)" >> "$GITHUB_OUTPUT"
 
       - name: Linux system packages (from scripts/release/build.mjs)
         if: runner.os == 'Linux'
@@ -144,9 +201,13 @@ jobs:
       # Signed on macOS (E64.4): Tauri signs the app with the hardened runtime, notarises
       # and staples it, and makes the updater artifact from that app. The APPLE_* values
       # are empty when signing is off; build.mjs drops empty ones, so Tauri does not sign.
+      # Signed on Windows (E64.3): Tauri signs fm-app.exe, the fm-mcp-stdio sidecar, the
+      # NSIS plugins and uninstaller, the NSIS installer and the .msi, then writes the
+      # updater artifact and its .sig from the signed installer.
       - name: Release build with signed updater artifacts
         shell: bash
         env:
+          CERTUM_THUMBPRINT: ${{ runner.os == 'Windows' && (vars.CERTUM_THUMBPRINT || secrets.CERTUM_THUMBPRINT) || '' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ steps.keychain.outputs.identity }}
@@ -156,7 +217,41 @@ jobs:
         run: |
           plugins=""
           if [ "${{ runner.os }}" != Linux ]; then plugins="--plugins"; fi
-          node scripts/release/build.mjs installer --os ${{ matrix.name }} --updater $plugins
+          sign=""
+          if [ "${{ runner.os }}" = Windows ]; then sign="--sign-config ${{ steps.signconfig.outputs.file }}"; fi
+          node scripts/release/build.mjs installer --os ${{ matrix.name }} --updater $plugins $sign
+
+      # fm.exe is built by the same build but is in no installer; it is signed the same way.
+      - name: Sign fm.exe
+        if: runner.os == 'Windows'
+        env:
+          CERTUM_THUMBPRINT: ${{ vars.CERTUM_THUMBPRINT || secrets.CERTUM_THUMBPRINT }}
+        run: node scripts/release/windows-sign.mjs sign target/release/fm.exe
+
+      # signtool verify /pa /all on every signed file, the signer's thumbprint and the
+      # timestamp: the installers, fm.exe, the sidecar and the programs inside each
+      # installer (msiexec /a, 7-Zip). One unsigned file fails the release. The signer's
+      # name goes to the release notes.
+      - name: Check every Windows signature as Windows does
+        if: runner.os == 'Windows'
+        env:
+          CERTUM_THUMBPRINT: ${{ vars.CERTUM_THUMBPRINT || secrets.CERTUM_THUMBPRINT }}
+        run: node scripts/release/windows-sign.mjs verify --signer-out signing/windows.txt
+
+      - name: Log out of SimplySign and empty the mailbox
+        if: always() && runner.os == 'Windows' && steps.simplysign.outcome != 'skipped'
+        shell: pwsh
+        env:
+          MAILBOX_TOKEN: ${{ secrets.MAILBOX_TOKEN }}
+        run: scripts/release/simplysign-ci.ps1 -Logout
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: signing-windows
+          path: signing/windows.txt
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Sign, notarise and staple the .dmg
         if: steps.keychain.outputs.identity != ''
@@ -277,6 +372,9 @@ jobs:
           merge-multiple: true
 
       # The release notes are the tag's message (`git tag -a v0.2.0 -m "…"`).
+      # The manifest step first checks every .sig against the file that is uploaded, with
+      # the updater key of tauri.conf.json (E64.3): a file changed after Tauri signed it
+      # would be refused by every user's updater, so the release stops here instead.
       - name: Update manifest (latest.json) with per-platform URLs and signatures
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -296,6 +394,15 @@ jobs:
 
       - name: Release notes say when the macOS build is not signed
         run: node scripts/release/macos-sign.mjs notes --status "$(cat signing/macos.txt)" --file release-notes.md
+
+      # E64.3: the release notes name who signed the Windows files.
+      - uses: actions/download-artifact@v4
+        with:
+          name: signing-windows
+          path: signing
+
+      - name: Release notes name the signer of the Windows files
+        run: node scripts/release/windows-sign.mjs notes --signer-file signing/windows.txt --file release-notes.md
 
       # E64.2: after latest.json, so the updater's manifest is unchanged (the copies
       # have no .sig); before SHA256SUMS, so it lists them too.

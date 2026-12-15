@@ -127,6 +127,59 @@ public half is in `tauri.conf.json`). Your own build does not need the key. A co
 build yourself still checks for updates; a package manager that builds Font Fu sets
 `FM_PACKAGED_BY=<its name>` at build time to turn that off (ADR 0012).
 
+## Signed releases
+
+A release from a tag is signed on Windows with the project owner's Certum code signing
+certificate (E64.3, ADR 0035). Nightly builds and your own builds are not signed.
+
+**What is signed.** Inside the Windows release build, Tauri signs every program and
+installer through `bundle.windows.signCommand`, which calls
+`scripts/release/windows-sign.mjs sign`: `fm-app.exe`, the `fm-mcp-stdio` sidecar, the
+NSIS plugins and uninstaller, the NSIS installer (`-setup.exe`) and the `.msi`. The job
+then signs `fm.exe` the same way. Every signature is SHA-256 with a timestamp from
+`http://time.certum.pl`, so it stays valid after the certificate expires. The updater
+artifact and its `.sig` are made after the signing, from the signed installer; the release
+job checks each `.sig` against the file it uploads and stops when one does not match.
+
+**By whom, and how.** The certificate lives in Certum's cloud (SimplySign), not in GitHub.
+Nothing stored in GitHub can sign alone. Each release goes like this:
+
+1. The owner pushes the tag and approves the `release` environment of the run.
+2. The Windows job installs SimplySign Desktop, opens its login window and waits.
+3. On their PC, the owner runs `pwsh scripts/release/give-code.ps1`. It beeps when the job
+   waits, asks for the 6-digit code of the SimplySign app on the owner's phone, and puts
+   it into a variable of the `release` environment that only this job attempt reads.
+4. The job logs in with that code. One code covers the whole build.
+5. `signtool verify /pa /all` checks every signed file, with the certificate's thumbprint
+   and the timestamp: the installers, `fm.exe`, the sidecar, and the programs inside each
+   installer (unpacked). One unsigned file fails the release. The release notes name the
+   signer.
+
+A wrong or late code (10 minutes) fails the Windows job only. macOS and Linux finish, and
+the release stays a draft. Choose **Re-run failed jobs** in the run (or
+`gh run rerun <run id> --failed`), approve, and run `give-code.ps1` again.
+
+The `release` environment (Settings → Environments → release) holds:
+
+| Name | Kind | What it is |
+|------|------|------------|
+| `CERTUM_THUMBPRINT` | variable | The SHA-1 thumbprint of the certificate: 40 hex digits, no spaces. The certificate is picked by it (`signtool /sha1`), never by its name. |
+| `SIMPLYSIGN_LOGIN` | secret | The e-mail address the SimplySign app logs in with. It cannot sign without a code. |
+| `MAILBOX_TOKEN` | secret | A fine-grained token with "Environments: read and write" on this repository only. It carries the code to the job. It cannot sign. |
+
+When one is missing, the job fails before the build with a line that names it.
+
+**Check a file.** Right-click the installer or `Font Fu.exe`, choose **Properties**, then
+the **Digital Signatures** tab. The signer is the name in the release notes, and the
+details say "This digital signature is OK". In PowerShell:
+`Get-AuthenticodeSignature <file> | Format-List Status, SignerCertificate, TimeStamperCertificate`.
+
+**When the certificate is renewed**, it gets a new thumbprint. Change the variable
+`CERTUM_THUMBPRINT` of the `release` environment to the new one (the certificate's
+**Details** tab in SimplySign Desktop or `certmgr.msc`, field **Thumbprint**). Nothing in
+the repository changes. Files signed before stay valid: their timestamp proves they were
+signed while the old certificate was valid.
+
 ## Signing the macOS build
 
 The release workflow signs and notarises the macOS build when five repository secrets
@@ -294,4 +347,4 @@ Get-AuthenticodeSignature $file | Format-List Status, SignerCertificate
 
 **Nightly builds** are not signed (see the nightly workflow). Their `SHA256SUMS` lets
 you check the download, but there is no signature to check. Signing comes with
-E18.1.
+epic E64 and is for releases only (see "Signed releases").
