@@ -127,6 +127,38 @@ public half is in `tauri.conf.json`). Your own build does not need the key. A co
 build yourself still checks for updates; a package manager that builds Font Fu sets
 `FM_PACKAGED_BY=<its name>` at build time to turn that off (ADR 0012).
 
+## Signing the macOS build
+
+The release workflow signs and notarises the macOS build when five repository secrets
+exist (Settings → Secrets and variables → Actions). It needs all of them:
+
+| Secret | What it is | Where it comes from |
+|--------|------------|---------------------|
+| `APPLE_CERTIFICATE` | The Developer ID Application certificate with its private key, as a base64 `.p12` | An Apple Developer Program membership. Make the certificate in Xcode (Settings → Accounts → Manage Certificates → + → Developer ID Application) or at developer.apple.com → Certificates. Export it from Keychain Access as a `.p12` with its private key, then `base64 -i cert.p12 \| pbcopy`. |
+| `APPLE_CERTIFICATE_PASSWORD` | The password of that `.p12` | You choose it when you export the `.p12`. |
+| `APPLE_TEAM_ID` | The ten-character Team ID | developer.apple.com → Account → Membership details. It is also in brackets at the end of the certificate's name. |
+| `APPLE_ID` | The Apple Account e-mail that sends the build to notarisation | The Apple Account that is a member of the team. |
+| `APPLE_PASSWORD` | An app-specific password of that Apple Account, not its own password | account.apple.com → Sign-In and Security → App-Specific Passwords. |
+
+With the secrets, the macOS job (`scripts/release/macos-sign.mjs`):
+
+1. puts the certificate into a keychain that only this job uses;
+2. builds as above; Tauri signs `Font Fu.app` with the hardened runtime, notarises it and
+   staples the ticket, then makes the updater artifact (`.app.tar.gz` and its `.sig`)
+   from that signed app;
+3. signs the `.dmg`, notarises it and staples the ticket;
+4. checks the app, the app inside the updater artifact and the `.dmg` with `codesign`,
+   `spctl --assess` and `xcrun stapler validate`. The job fails when one check fails.
+
+Without the secrets, the macOS build is not signed, as before, and the release notes say
+so. When only some of the secrets exist, the job shows a warning that names the missing
+ones and builds without signing. Nothing in the release fails because of Apple.
+
+Your own build is not signed. To sign it, set the same variables and
+`APPLE_SIGNING_IDENTITY` (the certificate's name, `security find-identity -v -p codesigning`
+prints it) before `build.mjs installer --os macos`. Tauri then signs and notarises the
+app; `node scripts/release/macos-sign.mjs dmg` does the same for the `.dmg`.
+
 ## The Flatpak
 
 The Flatpak (`app.fontfu.desktop`, ADR 0034) is made from the Linux build above. It needs
@@ -181,6 +213,27 @@ and hides nothing. For example: `/demo/?mode=grid&letters=ROag`.
 `node scripts/release/build.mjs sizes --dir <folder>` fails when a file in the folder is
 over 50 MB. An AppImage may be 150 MB, because it carries the web view (ADR 0034). The
 nightly and the release workflow run it on every file they attach.
+
+## Download addresses that do not change
+
+Every release has three installers a second time, under a name without a version. The
+names are in `scripts/release/fixed-names.mjs`. GitHub answers these addresses with the
+file of the newest release, so a link to them never has to change:
+
+- Windows (the .exe installer):
+  `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-windows-x64.exe`
+- macOS: `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-macos.dmg`
+- Linux (AppImage):
+  `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-linux-x86_64.AppImage`
+
+Each copy is the same file as the installer with the version in its name, and
+`SHA256SUMS` lists both. The updater does not use these names: it reads `latest.json`
+(ADR 0012).
+
+The release workflow makes the release as a draft. Its last job makes the release public
+and latest, after every other job has finished. So these addresses never answer with a
+release that is still missing a file. A nightly is a pre-release, is never latest and
+has no files with these names.
 
 ## What is reproducible, and what is not
 
