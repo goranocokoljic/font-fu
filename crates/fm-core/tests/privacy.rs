@@ -26,16 +26,19 @@ fn repo_root() -> PathBuf {
 /// The folders that hold the app's code and its data, from the root.
 const SCANNED: [&str; 4] = ["crates", "apps/desktop", "plugins", "data"];
 
-/// Folders that hold no shipped code: build output, packages, tests, and the
-/// help pages built from `docs/user` into `apps/desktop/public/help`.
-const SKIPPED_DIRS: [&str; 11] = [
+/// Folders that hold no shipped code: build output (the browser demo's too, E64.5),
+/// packages, tests, and the help pages built from `docs/user` into
+/// `apps/desktop/public/help`.
+const SKIPPED_DIRS: [&str; 13] = [
     "target",
     "node_modules",
     "dist",
+    "dist-demo",
     "gen",
     "tests",
     "test",
     "e2e",
+    "e2e-demo",
     "fixtures",
     "test-results",
     "playwright-report",
