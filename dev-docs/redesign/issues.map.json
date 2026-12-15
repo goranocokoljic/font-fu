@@ -1,4 +1,29 @@
 {
+  "E63.4": {
+    "number": 829,
+    "id": 6903374512,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/829"
+  },
+  "E63.3": {
+    "number": 828,
+    "id": 6903373834,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/828"
+  },
+  "E63.2": {
+    "number": 827,
+    "id": 6903373228,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/827"
+  },
+  "E63.1": {
+    "number": 826,
+    "id": 6903372653,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/826"
+  },
+  "E63": {
+    "number": 825,
+    "id": 6903372047,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/825"
+  },
   "E62.7": {
     "number": 810,
     "id": 6781512314,
@@ -2099,29 +2124,54 @@
     "id": 5857317171,
     "url": "https://github.com/goranocokoljic/font-fu/issues/1"
   },
-  "E63": {
-    "number": 825,
-    "id": 6903372047,
-    "url": "https://github.com/goranocokoljic/font-fu/issues/825"
+  "E64": {
+    "number": 841,
+    "id": 7034356398,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/841"
   },
-  "E63.1": {
-    "number": 826,
-    "id": 6903372653,
-    "url": "https://github.com/goranocokoljic/font-fu/issues/826"
+  "E64.1": {
+    "number": 842,
+    "id": 7034356950,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/842"
   },
-  "E63.2": {
-    "number": 827,
-    "id": 6903373228,
-    "url": "https://github.com/goranocokoljic/font-fu/issues/827"
+  "E64.2": {
+    "number": 843,
+    "id": 7034357480,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/843"
   },
-  "E63.3": {
-    "number": 828,
-    "id": 6903373834,
-    "url": "https://github.com/goranocokoljic/font-fu/issues/828"
+  "E64.3": {
+    "number": 844,
+    "id": 7034358045,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/844"
   },
-  "E63.4": {
-    "number": 829,
-    "id": 6903374512,
-    "url": "https://github.com/goranocokoljic/font-fu/issues/829"
+  "E64.4": {
+    "number": 845,
+    "id": 7034358572,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/845"
+  },
+  "E64.5": {
+    "number": 846,
+    "id": 7034359113,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/846"
+  },
+  "E64.6": {
+    "number": 847,
+    "id": 7034359702,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/847"
+  },
+  "E64.7": {
+    "number": 848,
+    "id": 7034360244,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/848"
+  },
+  "E64.8": {
+    "number": 849,
+    "id": 7034360797,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/849"
+  },
+  "E64.9": {
+    "number": 850,
+    "id": 7034361346,
+    "url": "https://github.com/goranocokoljic/font-fu/issues/850"
   }
 }
