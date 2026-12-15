@@ -3307,6 +3307,173 @@
           ]
         }
       ]
+    },
+    {
+      "id": "E64",
+      "title": "Signed releases that feed the website: fixed download addresses, the demo and the docs as release files",
+      "phase": 3,
+      "track": "ops",
+      "milestone": "Launch",
+      "depends": [
+        "E62"
+      ],
+      "labels": [
+        "launch"
+      ],
+      "summary": "What the owner asked for (10 Dec 2026): a website in a repository of its own that follows every release without hand work, Windows installers signed with his Certum Open Source cloud certificate, installers downloaded from GitHub. Decided: a phone code per release for the Certum signing (nothing that can sign is stored in GitHub); macOS signing is wired but waits for the Apple enrolment; the site is plain HTML on Cloudflare and is not published before the first signed release. Split on 11 Dec 2026: go-harness works in this repository only, so this epic holds only what this repository does. The site itself is built directly, without the harness, from PLAN.md in the site repository (in the project as claude/fontfu-site-plan.md); the two meet at the files of a release. What this repository gives the site: (1) one tag builds, signs and publishes one release. Signing happens inside the build, never afterwards: the updater's signature is made over the finished installer, so an installer signed later would no longer match its .sig. (2) The release carries every home-page installer a second time under a name without a version, so that https://github.com/<repo>/releases/latest/download/<name> is a download address that never changes. (3) It carries the demo (the app's web build in a demo mode), the docs and the list of libraries as files with fixed names. (4) When it is published it tells the site repository, which rebuilds itself. Open on purpose: the Certum tools for a build server are community-made and none has been tried, so E64.3 starts with a trial on a test tag. Certum, 15 Dec 2026: the certificate is issued and was tried on the owner's PC with SimplySign Desktop and signtool: a small exe was signed (SHA-256, timestamp from http://time.certum.pl) and verified, by name and by thumbprint. The certificate's name contains 'ć', so every script and workflow picks the certificate by its thumbprint (`signtool /sha1`), never by name. Older issues, checked on 15 Dec 2026: E18.1 (#129) is the same work as E64.3 and E64.4 once its Linux half was merged (#820), and this epic takes its place; the test that #129 carried over from E55.9 (#648) is now in E64.9; E18.3 (#131, winget and Homebrew) waited on #129 and now waits on E64.3 and E64.4; the website part of E36.3 (#205) is the site repository's plan.",
+      "stories": [
+        {
+          "id": "E64.1",
+          "title": "What the owner settles before the work starts",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [],
+          "criteria": [
+            "the site repository exists (`font-fu-site`, public). Its work is not in this epic: it is built directly from PLAN.md in that repository, without the harness",
+            "fontfu.app is registered and its DNS is at Cloudflare; a Cloudflare API token that may deploy the site is a secret of the site repository",
+            "the Certum certificate is issued and the SimplySign app on the owner's phone gives codes (done 15 Dec 2026, tried with signtool on the owner's PC); the SimplySign login is the secret `SIMPLYSIGN_LOGIN` of this repository's release environment, and nothing else of Certum that could sign is stored",
+            "the certificate's SHA-1 thumbprint is the variable `CERTUM_THUMBPRINT` of the same release environment (a variable, not a secret: a thumbprint is public). It changes when the certificate is renewed, and that variable is the only place to change it",
+            "the older issues are put in order when this epic is imported: #129 (E18.1) is closed as replaced by E64.3 and E64.4, with a comment that names them and says that its carried-over test is in E64.9; #131 (E18.3) is marked as waiting on the issues of E64.3 and E64.4 instead of #129; #205 (E36.3) is narrowed to the Getting started video, with a comment that the website is the site repository's plan",
+            "the owner confirms the three files of the home page and their fixed names: `FontFu-windows-x64.exe` (the NSIS installer), `FontFu-macos.dmg`, `FontFu-linux-x86_64.AppImage`; and whether the macOS build stays one architecture or becomes universal (today the release job builds on `macos-latest` only)",
+            "the owner says what happens if the Apple enrolment is still open when the rest is ready: launch with macOS marked 'coming soon', or wait",
+            "the owner confirms that E64 is before the launch (it is drafted in the Launch milestone), or moves it"
+          ]
+        },
+        {
+          "id": "E64.2",
+          "title": "Every installer a second time under a name without a version, and a release that starts as a draft",
+          "size": "S",
+          "track": "ops",
+          "depends": [
+            "E64.1"
+          ],
+          "criteria": [
+            "the publish job of release.yml uploads, beside `font-fu_<version>_<os>_<arch>.<ext>`, a copy of the three home-page installers under the fixed names of E64.1; SHA256SUMS lists them too; the names are in one place in scripts/release and a test keeps the workflow and the script in step",
+            "`…/releases/latest/download/<fixed name>` answers with the newest release's file; docs/building.md says so and names the three addresses",
+            "the release is created as a draft and is published by the last step, after every job has finished: no visitor and no updater ever sees a release with a file missing. latest.json and the updater's endpoint are unchanged (ADR 0012)",
+            "a nightly never carries the fixed names and is never 'latest'"
+          ]
+        },
+        {
+          "id": "E64.3",
+          "title": "Windows: the app and its installers are signed with the Certum certificate inside the build, with a phone code",
+          "size": "L",
+          "track": "platform",
+          "depends": [
+            "E64.2"
+          ],
+          "criteria": [
+            "first a trial on a test tag in a fork or a scratch repository: one of the community ways to open a SimplySign session on a GitHub Windows runner signs a small exe with the owner's certificate, with the owner typing the phone code. The PR records which way was chosen, its version pinned, and what was tried and dropped. If none works, the story stops and the owner decides (signing on his own PC is the fallback)",
+            "the release job for Windows waits in a GitHub environment for the owner, opens the SimplySign session with the code he gives, and signs through Tauri's `bundle.windows.signCommand`: fm-app.exe, the `fm` and `fm-mcp-stdio` binaries, the NSIS installer and the .msi, SHA-256 with a timestamp from http://time.certum.pl",
+            "the certificate is picked by thumbprint: the sign command uses `signtool /sha1` with the value of the environment variable `CERTUM_THUMBPRINT`, never `/n` with the name (the name contains 'ć', which a workflow file or a shell can mangle). No thumbprint and no name of the certificate is written in the repository's files; a missing or empty variable fails the job before the build with a line that says which variable to set",
+            "the updater artifact and its .sig are made after the signing, from the signed installer: a test of update-manifest.mjs fails when the .sig does not verify against the file that is uploaded",
+            "a step runs `signtool verify /pa /all` on every signed file and fails the release on one unsigned file; the release notes name the signer",
+            "no password, seed or token that could sign without the owner is stored: the only secret is the SimplySign login (`SIMPLYSIGN_LOGIN`), and it is readable by the release environment alone",
+            "a code that is wrong or late fails that job only; the job can be run again without building the other systems again, and the draft of E64.2 stays a draft",
+            "nightly.yml stays unsigned and says so; docs/building.md gains 'Signed releases': what is signed, by whom, how a user checks it in the file's properties, and what to change when the certificate is renewed (the `CERTUM_THUMBPRINT` variable). Its sentence 'Signing comes with E18.1' names this epic instead",
+            "an ADR records the choice (phone code per release, signing inside the build, the certificate picked by thumbprint) and why signing after the build is not possible with the updater"
+          ]
+        },
+        {
+          "id": "E64.4",
+          "title": "macOS: signing and notarisation, switched on by its secrets",
+          "size": "M",
+          "track": "platform",
+          "depends": [
+            "E64.2"
+          ],
+          "criteria": [
+            "when the Apple secrets exist (the Developer ID certificate and its password, the team, and the notarisation credentials), the macOS job signs the app and the .dmg with the hardened runtime, notarises and staples them; `spctl --assess` and `stapler validate` pass in the job",
+            "when they do not exist the job builds as today and the release notes say that the macOS build is not signed; nothing fails because of Apple",
+            "the updater artifact for macOS is made from the signed app, as on Windows",
+            "docs/building.md says which secrets are needed and where each comes from"
+          ]
+        },
+        {
+          "id": "E64.5",
+          "title": "The demo build: the app in a browser with a showcase library, as one zip on the release",
+          "size": "L",
+          "track": "ui",
+          "depends": [
+            "E64.1"
+          ],
+          "criteria": [
+            "a build mode `demo` of apps/desktop (the gaps of claude/live-demo-feasibility.md): it starts on a curated library of 30 to 40 families that is a fixture of its own beside the mock, the mock itself untouched; the families cover Latin, Cyrillic and Greek so that the language filter and the Serbian pangram show something true",
+            "a script copies every demo font from fixtures/fonts to `fmfont/<id>` in the build, unchanged, with each family's licence text and one `licenses.json` (family, licence, file); a family whose licence is not OFL, Apache or UFL fails the build",
+            "grid cards show the right typeface: thumbnails are drawn in the browser with the loaded face, or the grid uses live text in demo mode",
+            "what has no meaning in a browser is hidden or disabled with one short line: dragging files out, catalog installs, updates, MCP and Local API status, start at login, the first-run setup. Activation stays simulated. Settings are kept in memory, not in `localStorage`",
+            "a flag in the address hides nothing but lets the site open the demo on a deep link (for example Match by letters with `ROag` typed)",
+            "the build works from any sub-path (`/demo/`), makes no request to another host, and passes the Playwright smoke run in Chromium, WebKit and Firefox",
+            "release.yml builds it once (on Linux) and attaches `fontfu-demo.zip`; the zip is under 40 MB and no file in it is over 20 MB"
+          ]
+        },
+        {
+          "id": "E64.6",
+          "title": "The docs and the licences as files of the release",
+          "size": "S",
+          "track": "ops",
+          "depends": [
+            "E64.1"
+          ],
+          "criteria": [
+            "scripts/docs/build-site.mjs gains an output for the website: the pages of docs/user as plain HTML fragments with a `docs.json` (title, address, order, the headings of each page), no styles and no shell of their own; the in-app help is unchanged",
+            "release.yml attaches `fontfu-docs.zip`, and the list of libraries of E62 once under the fixed name `fontfu-licenses.json` (name, version, licence, text, project page)",
+            "links between the pages work in both places, and a test fails on a link to a page that does not exist"
+          ]
+        },
+        {
+          "id": "E64.7",
+          "title": "A published release tells the site",
+          "size": "S",
+          "track": "ops",
+          "depends": [
+            "E64.2"
+          ],
+          "criteria": [
+            "the last step of release.yml, after the release is published, sends a `repository_dispatch` named `release` to the site repository with the tag; the token may do that and nothing else and is a secret of this repository",
+            "a failure of that step does not fail the release: it says in the job summary that the site was not told and how to run the site's workflow by hand",
+            "a nightly tells nobody"
+          ]
+        },
+        {
+          "id": "E64.8",
+          "title": "App links point at the site",
+          "size": "S",
+          "track": "ui",
+          "depends": [
+            "E64.6"
+          ],
+          "criteria": [
+            "the Website tile of Settings › About, the README and the installers' metadata give https://fontfu.app; 'What's new' opens the release notes; nothing in the app requests the site by itself (rule 7)",
+            "the README's first paragraph links the site and the three download addresses of E64.2"
+          ]
+        },
+        {
+          "id": "E64.9",
+          "title": "The first signed release, end to end",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [
+            "E64.3",
+            "E64.4",
+            "E64.5",
+            "E64.6",
+            "E64.7",
+            "E64.8"
+          ],
+          "criteria": [
+            "the owner pushes the tag, types the phone code, and the release is published with signed Windows installers; on a clean Windows the installer shows the owner's name as publisher. What SmartScreen says on the first downloads is written down, whatever it is",
+            "the owner confirms by hand that the site repository's plan (PLAN.md there, steps S1 to S5) is done and deployed: the harness of this repository cannot see the other repository, so nothing here waits for it automatically",
+            "the site rebuilds by itself within ten minutes and shows the new version, the three working download links, the demo, the docs and the licences",
+            "an installed 0.1.0 test build updates to the release through the updater, signatures verified",
+            "the test carried over from E55.9 (#648) through #129: with 'install updates when I quit' on, an update from one signed build to the next is recorded on each system, as an integration test or as a manual run written into this story's issue (what was installed, what was found, that it installed after the normal quit and started as the new version). Windows and Linux are recorded with the first two signed releases. macOS is recorded with the first two signed and notarised macOS builds: if those come later than the launch, this story closes without it and an issue of its own carries the macOS run, named here",
+            "a second release a day later changes the site with no hand work but the tag and the code",
+            "the owner checks the shared link in a chat app and a social network: the title, the description and the image appear"
+          ]
+        }
+      ]
     }
   ]
 }
