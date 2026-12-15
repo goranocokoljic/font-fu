@@ -737,3 +737,8 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 
 - [E63.2 #827] apps/desktop/src/components/PreviewStrip.vue:48 — the "family plus style" name for a row is written inline in several places (fontSwitch.ts, WallCountLine.vue, FontWaterfall.vue); PreviewStrip uses `row.face.style` and ignores a pinned style's name.
 - [E63.2 #827] apps/desktop/src/components/FontPreviewRow.vue:160 — the preview font stack `"${faceFamily(id)}", var(--fm-preview-fallback, system-ui), sans-serif` is repeated in 7 components (8 with DragTag.vue) with no shared helper.
+
+## 2026-12-15
+
+- [E64.5 #846] apps/desktop/src/views/FamilyView.vue:145 — "Browse catalogs" in the empty-pairings state still opens the catalog browser in the browser demo (StudioView.vue:300 too), a second way into catalog installs beside the hidden sidebar.
+- [E64.5 #846] apps/desktop/src/api/mockInterfaceSize.test.ts:6 — test-only memoryStorage() copies (also mock.test.ts:75, settings.test.ts:105) could use the exported memoryStorage from src/demo.ts.
