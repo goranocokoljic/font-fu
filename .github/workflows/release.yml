@@ -4,7 +4,12 @@
 # them), every updater artifact and its .sig, the Sketch plugin zip, the Adobe plugin files (.ccx, .zxp; E30.3, also inside the
 # Windows and macOS installers), SHA256SUMS, and the update manifest latest.json that the
 # in-app updater reads from https://github.com/<repo>/releases/latest/download/latest.json
-# (ADR 0012).
+# (ADR 0012). The three home-page installers are there a second time under names without
+# a version (scripts/release/fixed-names.mjs, E64.2), so that
+# https://github.com/<repo>/releases/latest/download/<fixed name> never changes.
+#
+# The release is made as a draft, and the publish job, which waits for every other job,
+# makes it public and latest: no visitor and no updater sees a release with a file missing.
 #
 # Secrets (repository settings → Secrets → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           the updater private key (`tauri signer generate`);
@@ -208,15 +213,47 @@ jobs:
             --repo "${{ github.repository }}" --notes-file release-notes.md
           node scripts/release/update-manifest.mjs check --file release-assets/latest.json
 
+      # E64.2: after latest.json, so the updater's manifest is unchanged (the copies
+      # have no .sig); before SHA256SUMS, so it lists them too.
+      - name: The home-page installers a second time under their fixed names
+        run: node scripts/release/fixed-names.mjs copy --dir release-assets --version "${{ needs.plan.outputs.version }}"
+
       - name: SHA256SUMS for every file (docs/building.md, "Verify a download")
         run: node scripts/release/build.mjs sums --dir release-assets
 
-      - name: Publish the release with every installer and latest.json attached
+      # A draft: nobody sees it, and releases/latest still answers with the release
+      # before it, until the publish job. A re-run uploads into the same draft again;
+      # a tag that already has a public release is not touched.
+      - name: Upload every file to a draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           ls -l release-assets
-          gh release create "$TAG" release-assets/* --verify-tag --latest \
-            --title "Font Fu ${{ needs.plan.outputs.version }}" --notes-file release-notes.md
+          draft=$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null || echo none)
+          if [ "$draft" = none ]; then
+            gh release create "$TAG" release-assets/* --verify-tag --draft \
+              --title "Font Fu ${{ needs.plan.outputs.version }}" --notes-file release-notes.md
+          elif [ "$draft" = true ]; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            echo "$TAG is already published; a release is never changed after it is public." >&2
+            exit 1
+          fi
+
+  # The last step: it waits for every other job, then makes the draft public and latest.
+  # fixed-names.test.mjs checks that it needs every job of this workflow.
+  publish:
+    name: publish
+    needs: [plan, adobe-plugins, installer, sketch-plugin, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft release and make it latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release edit "$TAG" --draft=false --latest
