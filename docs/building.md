@@ -153,6 +153,27 @@ fetches the runtime from Flathub.
 over 50 MB. An AppImage may be 150 MB, because it carries the web view (ADR 0034). The
 nightly and the release workflow run it on every file they attach.
 
+## Download addresses that do not change
+
+Every release has three installers a second time, under a name without a version. The
+names are in `scripts/release/fixed-names.mjs`. GitHub answers these addresses with the
+file of the newest release, so a link to them never has to change:
+
+- Windows (the .exe installer):
+  `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-windows-x64.exe`
+- macOS: `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-macos.dmg`
+- Linux (AppImage):
+  `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-linux-x86_64.AppImage`
+
+Each copy is the same file as the installer with the version in its name, and
+`SHA256SUMS` lists both. The updater does not use these names: it reads `latest.json`
+(ADR 0012).
+
+The release workflow makes the release as a draft. Its last job makes the release public
+and latest, after every other job has finished. So these addresses never answer with a
+release that is still missing a file. A nightly is a pre-release, is never latest and
+has no files with these names.
+
 ## What is reproducible, and what is not
 
 **`fm-cli` on Linux is bit-for-bit reproducible.** Two builds of the same commit give the
