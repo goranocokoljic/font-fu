@@ -139,3 +139,27 @@ test('settings and view preferences stay in memory, not in the browser', async (
   await expect(page.getByRole('tree', { name: 'Font list' })).toBeVisible();
   await expect(page.getByRole('listbox', { name: 'Font grid' })).toHaveCount(0);
 });
+
+// The demo's screens for the story's PR (go-harness): skipped unless FM_SCREENS_DIR is set.
+test('the demo screens at 1280×800 and 1000×700 @screens', async ({ page }, info) => {
+  const dir = process.env.FM_SCREENS_DIR;
+  test.skip(!dir || info.project.name !== 'chromium', 'FM_SCREENS_DIR is not set');
+  const shots = [
+    ['list', './'],
+    ['grid-letters', './?mode=grid&letters=ROag'],
+    ['pangram-sr', './?pangram=sr-Cyrl'],
+    ['settings-mcp', './#/settings?section=mcp'],
+    ['settings-about', './#/settings?section=about'],
+  ] as const;
+  for (const [width, height] of [
+    [1280, 800],
+    [1000, 700],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [name, path] of shots) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({ path: `${dir}/demo-${name}-${width}x${height}.png` });
+    }
+  }
+});
