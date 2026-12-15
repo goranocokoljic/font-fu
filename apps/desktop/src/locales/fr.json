@@ -3915,5 +3915,8 @@
     "rated": "Notée {rating} sur 5",
     "rate": "Noter : {stars}",
     "clear": "Effacer la note"
+  },
+  "demo": {
+    "unavailable": "La démo dans le navigateur ne peut pas faire cela. Télécharge Font Fu pour l’utiliser."
   }
 }

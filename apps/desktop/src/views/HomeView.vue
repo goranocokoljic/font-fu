@@ -77,6 +77,7 @@ import { LAYOUT_PRESETS, PRESET_LABELS, useViewsStore, VIEW_MODES } from '../sto
 import { useFamilyNavigation } from './useFamilyNavigation';
 import { useLiveLibrary } from './useLiveLibrary';
 import ErrorText from '../components/ErrorText.vue';
+import { isDemo } from '../demo';
 
 const app = useAppStore();
 const updates = useUpdatesStore();
@@ -703,7 +704,8 @@ async function openFace(face: FaceId): Promise<void> {
       <TagsSidebar />
       <ProjectSetsSidebar />
       <SourcesSidebar />
-      <OnlineCatalogsSidebar />
+      <!-- The browser demo (E64.5) installs no font: Settings › Online catalogs says so. -->
+      <OnlineCatalogsSidebar v-if="!isDemo" />
       <ProblemsSidebar />
     </template>
 

@@ -7,6 +7,7 @@ import graphiteTheme from '../../../../data/themes/graphite.json';
 import indigoTheme from '../../../../data/themes/indigo.json';
 import mossTheme from '../../../../data/themes/moss.json';
 import paperTheme from '../../../../data/themes/paper.json';
+import { isDemo } from '../demo';
 import { HELP_PAGES } from '../help';
 import { catalogFontPath } from './catalogFont';
 import { COLLECTION_COLORS } from './collectionColors';
@@ -22,6 +23,7 @@ import {
 } from './mockAdobe';
 import type { FmClient, FullSettings } from './client';
 import type { PreviewBytes } from './preview';
+import { demoLibrary } from './mockDemo';
 import {
   WALL_VIETNAMESE,
   wallDuplicates,
@@ -441,6 +443,17 @@ const user = { tags: [], favorite: false, rating: null, notes: null };
  */
 let wall: WallLibrary | undefined;
 export const mockWall = (): WallLibrary => (wall ??= wallLibrary(features));
+
+/**
+ * The 36-family demo library (E64.5, the browser demo of the website), built once; its
+ * family ids (700+) are apart from the wall's, so both are looked up by family.
+ */
+let demo: WallLibrary | undefined;
+export const mockDemo = (): WallLibrary => (demo ??= demoLibrary(features));
+
+/** The characters a wall or demo family maps; `undefined` for any other family. */
+const libraryChars = (family: FamilyId): Set<string> | undefined =>
+  mockWall().chars.get(family) ?? mockDemo().chars.get(family);
 
 /** Faces 1, 6 and 7 of the Rust mock: variable, system clash, unsupported. */
 export const mockFaces: FaceDetail[] = [
@@ -926,7 +939,7 @@ function mockChars(f: FaceDetail): Set<string> {
 }
 
 function ownChars(f: FaceDetail): Set<string> {
-  const own = mockWall().chars.get(f.face.family);
+  const own = libraryChars(f.face.family);
   if (own) return own;
   const cyrl = f.scripts.includes('cyrl');
   const hebr = f.scripts.includes('hebr');
@@ -1450,6 +1463,13 @@ const PNG_1X1 = [
   0x42, 0x60, 0x82,
 ];
 
+/**
+ * Where browser mode loads a face's file: `fmfont/<id>` under the page's base, so the
+ * demo build (E64.5) finds its copied fonts from any sub-path; `/fmfont/<id>` elsewhere,
+ * where a spec serves the fixtures.
+ */
+export const mockFontUrl = (face: FaceId): string => `${import.meta.env.BASE_URL}fmfont/${face}`;
+
 /** The fonts of the mock's thumbnails, by face: the CSS family, or `null` when the file did not load. */
 const thumbFonts = new Map<FaceId, Promise<string | null>>();
 
@@ -1468,7 +1488,7 @@ function thumbFont(face: FaceId): Promise<string | null> {
       if (typeof FontFace === 'undefined' || typeof document === 'undefined') return null;
       const family = `fm-mock-thumb-${face}`;
       try {
-        document.fonts.add(await new FontFace(family, `url(/fmfont/${face})`).load());
+        document.fonts.add(await new FontFace(family, `url(${mockFontUrl(face)})`).load());
         return family;
       } catch {
         return null;
@@ -1481,31 +1501,62 @@ function thumbFont(face: FaceId): Promise<string | null> {
 
 /**
  * A mock thumbnail: in a browser, the text drawn black on transparent in the browser's
- * sans-serif (so e2e screenshots show something); with `?mockThumbs=font` in the face's own
- * font, as the core's rasterizer does (the docs' pictures show the grid, where each card is
- * a thumbnail). Else the 1×1 PNG. Bytes, as the Tauri client decodes them (E35.5).
+ * sans-serif (so e2e screenshots show something); with `?mockThumbs=font`, and always in
+ * the demo build (E64.5), in the face's own font, as the core's rasterizer does (the docs'
+ * pictures and the demo show the grid, where each card is a thumbnail). Else the 1×1 PNG. Bytes, as the Tauri client decodes them (E35.5).
  */
 export async function mockPreviewImage(req: PreviewRequest): Promise<PreviewBytes> {
   const sizePx = req.sizePx ?? 0;
-  if (typeof OffscreenCanvas === 'undefined' || sizePx <= 0)
-    return { width: 1, height: 1, png: Uint8Array.from(PNG_1X1) };
+  if (!canDraw() || sizePx <= 0) return { width: 1, height: 1, png: Uint8Array.from(PNG_1X1) };
   // Without the option there is no extra step at all: the wall's timing stays as it was.
-  const own = textFromUrl('mockThumbs')[0] === 'font' ? await thumbFont(req.face) : null;
+  const own = isDemo || textFromUrl('mockThumbs')[0] === 'font' ? await thumbFont(req.face) : null;
   const font = `${sizePx}px ${own ? `"${own}", ` : ''}sans-serif`;
-  const probe = new OffscreenCanvas(1, 1).getContext('2d');
+  const probe = drawing(1, 1);
   if (!probe) return { width: 1, height: 1, png: Uint8Array.from(PNG_1X1) };
-  probe.font = font;
-  const width = Math.max(1, Math.ceil(probe.measureText(req.text).width));
+  probe.ctx.font = font;
+  const width = Math.max(1, Math.ceil(probe.ctx.measureText(req.text).width));
   const height = Math.max(1, Math.ceil(sizePx * 1.3));
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return { width: 1, height: 1, png: Uint8Array.from(PNG_1X1) };
+  const canvas = drawing(width, height);
+  if (!canvas) return { width: 1, height: 1, png: Uint8Array.from(PNG_1X1) };
+  const { ctx } = canvas;
   ctx.font = font;
   ctx.fillStyle = req.foreground ?? '#000000';
   ctx.textBaseline = 'middle';
   ctx.fillText(req.text, 0, height / 2);
-  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  const blob = await canvas.png();
   return { width, height, png: new Uint8Array(await blob.arrayBuffer()) };
+}
+
+/**
+ * Whether the mock can draw a thumbnail: with an `OffscreenCanvas`, or in the demo build
+ * (E64.5) with a page canvas, for a browser without one (WebKit), so a Safari visitor sees
+ * the faces too. Elsewhere without one (jsdom) the thumbnail stays the 1×1 PNG.
+ */
+const canDraw = (): boolean =>
+  typeof OffscreenCanvas !== 'undefined' || (isDemo && typeof document !== 'undefined');
+
+/** A 2D canvas of that size and its PNG; `null` where the browser gives no 2D context. */
+function drawing(
+  width: number,
+  height: number,
+): {
+  ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+  png: () => Promise<Blob>;
+} | null {
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    return ctx && { ctx, png: () => canvas.convertToBlob({ type: 'image/png' }) };
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  const png = () =>
+    new Promise<Blob>((ok, fail) =>
+      canvas.toBlob((b) => (b ? ok(b) : fail(new Error('the canvas made no PNG'))), 'image/png'),
+    );
+  return ctx && { ctx, png };
 }
 
 // fm-api's UNKNOWN_FOUNDRY (E50.11): the name the faces with no foundry list under.
@@ -1541,9 +1592,10 @@ const checkCollectionColor = (color: string | null | undefined): void => {
 export interface MockOptions {
   /**
    * The sample library: `small` (the default: Inter, JetBrains Mono, Legacy Grotesk,
-   * like the Rust mock) or `wall` (60 families from fixtures/fonts/, E40.2).
+   * like the Rust mock), `wall` (60 families from fixtures/fonts/, E40.2) or `demo` (the
+   * 36 families of the browser demo, E64.5).
    */
-  library?: 'small' | 'wall';
+  library?: 'small' | 'wall' | 'demo';
   /** Answers `mockMoreLanguages` too: more languages than the filter drawer shows (E58.3). */
   moreLanguages?: boolean;
   /** Delay between the steps of a scan, in ms, so progress is visible (e2e). */
@@ -2319,7 +2371,7 @@ export function mockPermissions(l: LicenseInfo): LicensePermissions | null {
  */
 export function mockClassification(d: FaceDetail): Classification {
   const family = d.face.family;
-  const own = mockWall().classes.get(family);
+  const own = mockWall().classes.get(family) ?? mockDemo().classes.get(family);
   if (own) return own;
   const model = family >= EXTRA_ID_BASE ? ((family - EXTRA_ID_BASE) % 2 === 0 ? 1 : 3) : family;
   return model === 3 ? 'mono' : 'sans';
@@ -2352,7 +2404,7 @@ function passes(
   // unlike fm-core's near miss: the "render your text completely" line (E43.3) needs every
   // glyph, and its e2e checks run on this mock (see ADR 0024).
   const covers = (code: string) => {
-    const own = mockWall().chars.get(f.family);
+    const own = libraryChars(f.family);
     const preset = [...mockLanguages, ...(own ? [WALL_VIETNAMESE] : [])].find(
       (l) => l.code === code,
     );
@@ -3524,6 +3576,9 @@ function createMockLayouts(
 }
 
 export function createMockClient(options: MockOptions = {}): FmClient {
+  /** A library of fixture families (the wall or the demo), measured like a real one. */
+  const rich = options.library === 'wall' || options.library === 'demo';
+  const richLibrary = (): WallLibrary => (options.library === 'demo' ? mockDemo() : mockWall());
   const active = new Map<FaceId, ActivationMode>(
     (options.activeFaces ?? []).map((id) => [id, 'session']),
   );
@@ -3732,11 +3787,14 @@ export function createMockClient(options: MockOptions = {}): FmClient {
             .faces.filter((d) => d.face.postscriptName === 'JetBrainsMono-Regular')
             .map((d) => [d.face.id, '/System/Library/Fonts/JetBrainsMono-Regular.ttf']),
         )
-      : systemClash;
+      : // The demo's face ids are its own: the sample's face 6 is not one of them.
+        options.library === 'demo'
+        ? {}
+        : systemClash;
   const styles = Math.min(EXTRA_STYLES.length, Math.max(1, options.stylesPerFamily ?? 1));
   // The sample faces are copied: tagging and rating edit this client's faces only.
   const faces = [
-    ...(options.library === 'wall' ? mockWall().faces : mockFaces).map((f) => structuredClone(f)),
+    ...(rich ? richLibrary().faces : mockFaces).map((f) => structuredClone(f)),
     ...(options.colorFace ? [structuredClone(mockColorFace)] : []),
     ...(options.hebrewFace ? [structuredClone(mockHebrewFace)] : []),
     ...Array.from({ length: options.extraFaces ?? 0 }, (_, i) => extraFamily(i, styles)).flat(),
@@ -3807,7 +3865,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
   };
   // The wall's watched folder holds its own faces.
   const wallFolder = sources.find((s) => s.kind === 'watched');
-  if (options.library === 'wall' && wallFolder) wallFolder.faceCount = faces.length;
+  if (rich && wallFolder) wallFolder.faceCount = faces.length;
   // Tags by id; a face holds their names (`FaceDetail.tags`), like the Rust mock.
   const tags: { id: TagId; name: string }[] = [];
   // Like fm-core's `COLLATE NOCASE`: only A–Z case is folded ("Äb" and "äb" are two tags).
@@ -4653,14 +4711,13 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       detail.license.permissions = mockPermissions(detail.license);
       // As fm-core: the sure detections, in catalog order (E49.10). Only the wall's
       // families are measured; the sample faces have none.
-      detail.glyphTraits =
-        options.library === 'wall'
-          ? wallGlyphTraits.map((t) => ({
-              traitId: t.id,
-              value: wallTraitValue(detail.face.family, t),
-              confidence: 0.9,
-            }))
-          : [];
+      detail.glyphTraits = rich
+        ? wallGlyphTraits.map((t) => ({
+            traitId: t.id,
+            value: wallTraitValue(detail.face.family, t),
+            confidence: 0.9,
+          }))
+        : [];
       return detail;
     },
     // Families in id order (the sample ones first), or in `order`; `sort` is not mocked.
@@ -4769,8 +4826,9 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       }
       if (traits.length > 0) {
         // As MockApi in fm-api: the sample faces carry no glyph-trait detections, so a
-        // trait filter (E49.5) finds nothing. The wall's families have some (E49.6).
-        if (options.library !== 'wall') {
+        // trait filter (E49.5) finds nothing. The wall's and the demo's families have some
+        // (E49.6).
+        if (!rich) {
           return { families: [], total: 0, counts: null } satisfies SearchResponse;
         }
         const passing = paged.all.filter((h) =>
@@ -4860,8 +4918,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       return foundryList();
     },
     listGlyphTraits: async () => {
-      if (options.library !== 'wall') return structuredClone(mockGlyphTraits);
-      const families = [...mockWall().classes.keys()];
+      if (!rich) return structuredClone(mockGlyphTraits);
+      const families = [...richLibrary().classes.keys()];
       return wallGlyphTraits.map((t) => {
         const values = t.values.map((v) => {
           const n = families.filter((id) => wallTraitValue(id, t) === v.id).length;
@@ -5214,7 +5272,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       comparisons = comparisons.filter((c) => c.id !== id);
     },
     // Same origin as the page; e2e serves fixture fonts on this path.
-    fontUrl: (id) => `/fmfont/${id}`,
+    fontUrl: mockFontUrl,
     renderPreview: async (req) => {
       const sizePx = req.sizePx ?? NaN;
       if (!(sizePx >= 8 && sizePx <= 300)) throw coded('preview.sizeOutOfRange');
@@ -6318,147 +6376,189 @@ function wallExtras(): Pick<
   };
 }
 
+/**
+ * The browser demo of the website (E64.5): the demo library, a few collections and
+ * favorites so the sidebar shows what they are, activation simulated as in browser mode.
+ * No setup, no problems, settings in memory (no `settingsStorage`); "Start at login",
+ * updates, catalogs, the Local API, MCP and the Adobe plugins say in one line that the
+ * browser cannot (the UI asks `isDemo`); dragging files out says so as in browser mode.
+ */
+export function demoOptions(): MockOptions {
+  const ids = mockDemo().faces.map((d) => d.face.id);
+  const named = (...families: string[]) =>
+    mockDemo()
+      .faces.filter((d) => families.includes(d.face.familyName))
+      .map((d) => d.face.id);
+  return {
+    library: 'demo',
+    scanStepMs: 150,
+    setup: 'none',
+    problems: false,
+    sidecarConflicts: [],
+    collections: [
+      { name: 'Client brand', color: 'coral', faces: named('Plus Jakarta Sans', 'Crimson Pro') },
+      {
+        name: 'Cyrillic',
+        color: 'orchid',
+        faces: named('Ubuntu', 'JetBrains Mono', 'Roboto Slab', 'Comfortaa', 'Mulish', 'Nobile'),
+      },
+      { name: 'Variable', rules: { variable: true } },
+    ],
+    favoriteFaces: ids.slice(0, 6),
+  };
+}
+
 const library = libraryFromUrl();
 
 // Browser mode (e2e) steps scans slowly enough to see the inline progress.
-const browserClient: FmClient = createMockClient({
-  scanStepMs: 150,
-  // `?mockSlow=800` makes the list of fonts and the removal of a source take that long.
-  slowMs: countFromUrl('mockSlow', 10_000),
-  // `?mockSources=1` adds a folder in Dropbox and a missing one (Settings › Sources, E50.13).
-  moreSources: countFromUrl('mockSources', 1) ? mockMoreSources : [],
-  settingsStorage: sessionStorageOf(),
-  library,
-  // `?mockLanguages=more` answers more languages than the filter drawer shows (E58.3).
-  moreLanguages: textFromUrl('mockLanguages')[0] === 'more',
-  // `?mockSetup=first` opens the first-run setup as at a first start (E55.4); without it the
-  // setup has no open step, so the other specs see the library.
-  setup: setupFromUrl(),
-  ...(library === 'wall'
-    ? wallExtras()
+const browserClient: FmClient = createMockClient(
+  isDemo
+    ? demoOptions()
     : {
-        extraProblems: mockExtraProblems,
-        duplicates: mockDuplicates,
-        sidecarConflicts: mockSidecarConflicts,
-        sets: mockSets,
-      }),
-  // `?mockProblems=0` lists no problem and no sync conflict: the empty state of Problems
-  // (E57.9).
-  ...(textFromUrl('mockProblems')[0] === '0' ? { problems: false, sidecarConflicts: [] } : {}),
-  // `?mockDuplicates=1` adds copies for the Duplicates module (E56.11): JetBrains Mono
-  // twice as the same file, Inter in three versions, Legacy Grotesk twice in one version.
-  // `?mockCopyCompare=1` adds Inter as a WOFF2 of the same version (E56.13).
-  // `?mockConflict=1` rates the sample Inter 5 stars and its older copy 3 (E56.15), so a
-  // plan of the Inter set shows a metadata conflict.
-  ...(countFromUrl('mockDuplicates', 1)
-    ? {
-        copies: [
-          ...mockDuplicateCopies.map((c) =>
-            countFromUrl('mockConflict', 1) && c.path.includes('/Fonts/Old/')
-              ? { ...c, rating: 3 }
-              : c,
-          ),
-          ...(countFromUrl('mockCopyCompare', 1) ? mockCopyCompareCopies : []),
+        scanStepMs: 150,
+        // `?mockSlow=800` makes the list of fonts and the removal of a source take that long.
+        slowMs: countFromUrl('mockSlow', 10_000),
+        // `?mockSources=1` adds a folder in Dropbox and a missing one (Settings › Sources, E50.13).
+        moreSources: countFromUrl('mockSources', 1) ? mockMoreSources : [],
+        settingsStorage: sessionStorageOf(),
+        library,
+        // `?mockLanguages=more` answers more languages than the filter drawer shows (E58.3).
+        moreLanguages: textFromUrl('mockLanguages')[0] === 'more',
+        // `?mockSetup=first` opens the first-run setup as at a first start (E55.4); without it the
+        // setup has no open step, so the other specs see the library.
+        setup: setupFromUrl(),
+        ...(library === 'wall'
+          ? wallExtras()
+          : {
+              extraProblems: mockExtraProblems,
+              duplicates: mockDuplicates,
+              sidecarConflicts: mockSidecarConflicts,
+              sets: mockSets,
+            }),
+        // `?mockProblems=0` lists no problem and no sync conflict: the empty state of Problems
+        // (E57.9).
+        ...(textFromUrl('mockProblems')[0] === '0'
+          ? { problems: false, sidecarConflicts: [] }
+          : {}),
+        // `?mockDuplicates=1` adds copies for the Duplicates module (E56.11): JetBrains Mono
+        // twice as the same file, Inter in three versions, Legacy Grotesk twice in one version.
+        // `?mockCopyCompare=1` adds Inter as a WOFF2 of the same version (E56.13).
+        // `?mockConflict=1` rates the sample Inter 5 stars and its older copy 3 (E56.15), so a
+        // plan of the Inter set shows a metadata conflict.
+        ...(countFromUrl('mockDuplicates', 1)
+          ? {
+              copies: [
+                ...mockDuplicateCopies.map((c) =>
+                  countFromUrl('mockConflict', 1) && c.path.includes('/Fonts/Old/')
+                    ? { ...c, rating: 3 }
+                    : c,
+                ),
+                ...(countFromUrl('mockCopyCompare', 1) ? mockCopyCompareCopies : []),
+              ],
+              ratings: countFromUrl('mockConflict', 1) ? { 1: 5 } : {},
+            }
+          : {}),
+        // `?mockCleanupStep=<ms>` applies a cleanup file by file, so its progress and Cancel
+        // show (E56.15).
+        cleanupStepMs: countFromUrl('mockCleanupStep', 5000),
+        // `?mockUndoFail=Older` makes the undo of every file whose path holds "Older" fail, as
+        // when the trash was emptied, so History shows a file that cannot come back (E56.15).
+        undoFails: textFromUrl('mockUndoFail'),
+        // `?mockFolderPairs=1` adds three folders that hold the same sample fonts (E56.12): a
+        // contained pair, a partial pair and a system font folder that can only be kept.
+        // `=2` adds 20 archive folders with Sample 1–5, for a few hundred pairs.
+        ...(countFromUrl('mockFolderPairs', 2)
+          ? {
+              copies: [
+                ...mockFolderPairCopies,
+                ...(countFromUrl('mockFolderPairs', 2) === 2 ? mockFolderPairArchive : []),
+              ],
+            }
+          : {}),
+        // `?mockComparisons=1` starts with a saved comparison that names a missing font.
+        comparisons: countFromUrl('mockComparisons', 1) ? mockComparisons : [],
+        extraFaces:
+          countFromUrl('mockFaces', 100_000) ||
+          (countFromUrl('mockFolderPairs', 1) ? MOCK_FOLDER_PAIR_FACES : 0),
+        stylesPerFamily: countFromUrl('mockStyles', EXTRA_STYLES.length) || 1,
+        // `?mockActive=1` starts with face 1 active, `=6` with face 6 (Document fonts, E32.2).
+        activeFaces: [countFromUrl('mockActive', 9)].filter((id) => id > 0),
+        // `?mockCjk=1` gives face 1 a CJK-sized glyph map.
+        cjkFaces: countFromUrl('mockCjk', 1) ? [1] : [],
+        // "Start at login" is offered; `?mockStartAtLogin=2` refuses changes, `=3` hides it.
+        startAtLogin: (['off', 'refuse', 'unsupported'] as const)[
+          countFromUrl('mockStartAtLogin', 3) - 1
         ],
-        ratings: countFromUrl('mockConflict', 1) ? { 1: 5 } : {},
-      }
-    : {}),
-  // `?mockCleanupStep=<ms>` applies a cleanup file by file, so its progress and Cancel
-  // show (E56.15).
-  cleanupStepMs: countFromUrl('mockCleanupStep', 5000),
-  // `?mockUndoFail=Older` makes the undo of every file whose path holds "Older" fail, as
-  // when the trash was emptied, so History shows a file that cannot come back (E56.15).
-  undoFails: textFromUrl('mockUndoFail'),
-  // `?mockFolderPairs=1` adds three folders that hold the same sample fonts (E56.12): a
-  // contained pair, a partial pair and a system font folder that can only be kept.
-  // `=2` adds 20 archive folders with Sample 1–5, for a few hundred pairs.
-  ...(countFromUrl('mockFolderPairs', 2)
-    ? {
-        copies: [
-          ...mockFolderPairCopies,
-          ...(countFromUrl('mockFolderPairs', 2) === 2 ? mockFolderPairArchive : []),
+        // `?mockPlatform=windows|macos|linux` sets the OS the app reports.
+        platform: platformFromUrl(),
+        // `?mockFileDrag=1`: the system can drag font files out (E44.4); the drags the mock
+        // starts are kept in `window.__fmMockFileDrags` for the browser specs.
+        ...(countFromUrl('mockFileDrag', 1)
+          ? {
+              fileDrag: 'on' as const,
+              onFileDrag: (req: DragFilesRequest) => {
+                const w = globalThis as { __fmMockFileDrags?: DragFilesRequest[] };
+                (w.__fmMockFileDrags ??= []).push(req);
+              },
+            }
+          : {}),
+        // `?mockUpdate=1` offers a patch, `=2` a major update, `=3` cannot reach the
+        // server, `=4` offers an unsigned package, `=5` is a Flatpak (no update section).
+        update: (['patch', 'major', 'offline', 'unsigned', 'managed'] as const)[
+          countFromUrl('mockUpdate', 5) - 1
         ],
-      }
-    : {}),
-  // `?mockComparisons=1` starts with a saved comparison that names a missing font.
-  comparisons: countFromUrl('mockComparisons', 1) ? mockComparisons : [],
-  extraFaces:
-    countFromUrl('mockFaces', 100_000) ||
-    (countFromUrl('mockFolderPairs', 1) ? MOCK_FOLDER_PAIR_FACES : 0),
-  stylesPerFamily: countFromUrl('mockStyles', EXTRA_STYLES.length) || 1,
-  // `?mockActive=1` starts with face 1 active, `=6` with face 6 (Document fonts, E32.2).
-  activeFaces: [countFromUrl('mockActive', 9)].filter((id) => id > 0),
-  // `?mockCjk=1` gives face 1 a CJK-sized glyph map.
-  cjkFaces: countFromUrl('mockCjk', 1) ? [1] : [],
-  // "Start at login" is offered; `?mockStartAtLogin=2` refuses changes, `=3` hides it.
-  startAtLogin: (['off', 'refuse', 'unsupported'] as const)[
-    countFromUrl('mockStartAtLogin', 3) - 1
-  ],
-  // `?mockPlatform=windows|macos|linux` sets the OS the app reports.
-  platform: platformFromUrl(),
-  // `?mockFileDrag=1`: the system can drag font files out (E44.4); the drags the mock
-  // starts are kept in `window.__fmMockFileDrags` for the browser specs.
-  ...(countFromUrl('mockFileDrag', 1)
-    ? {
-        fileDrag: 'on' as const,
-        onFileDrag: (req: DragFilesRequest) => {
-          const w = globalThis as { __fmMockFileDrags?: DragFilesRequest[] };
-          (w.__fmMockFileDrags ??= []).push(req);
-        },
-      }
-    : {}),
-  // `?mockUpdate=1` offers a patch, `=2` a major update, `=3` cannot reach the
-  // server, `=4` offers an unsigned package, `=5` is a Flatpak (no update section).
-  update: (['patch', 'major', 'offline', 'unsigned', 'managed'] as const)[
-    countFromUrl('mockUpdate', 5) - 1
-  ],
-  // `?mockAutoUpdate=1` starts with "Check automatically" on, so the shell's quiet check
-  // runs at start (E55.8).
-  checkUpdatesAutomatically: countFromUrl('mockAutoUpdate', 1) > 0,
-  // `?mockUpdateWaiting=1`: 0.1.1 was downloaded and installs when you quit (E55.10).
-  updateWaiting: countFromUrl('mockUpdateWaiting', 1) > 0,
-  // `?mockUpdateNotice=1`: the start after an install at quit says it updated to 0.1.1,
-  // `=2` that it could not install it (E55.9).
-  ...([
-    {},
-    {
-      updateNotice: {
-        type: 'updated' as const,
-        version: '0.1.1',
-        notesUrl: 'https://github.com/goranocokoljic/font-manager/releases/tag/v0.1.1',
+        // `?mockAutoUpdate=1` starts with "Check automatically" on, so the shell's quiet check
+        // runs at start (E55.8).
+        checkUpdatesAutomatically: countFromUrl('mockAutoUpdate', 1) > 0,
+        // `?mockUpdateWaiting=1`: 0.1.1 was downloaded and installs when you quit (E55.10).
+        updateWaiting: countFromUrl('mockUpdateWaiting', 1) > 0,
+        // `?mockUpdateNotice=1`: the start after an install at quit says it updated to 0.1.1,
+        // `=2` that it could not install it (E55.9).
+        ...([
+          {},
+          {
+            updateNotice: {
+              type: 'updated' as const,
+              version: '0.1.1',
+              notesUrl: 'https://github.com/goranocokoljic/font-manager/releases/tag/v0.1.1',
+            },
+          },
+          {
+            updateNotice: {
+              type: 'notInstalled' as const,
+              version: '0.1.1',
+              message:
+                'Font Fu could not install version 0.1.1 when it quit, so version 0.1.0 started as before.',
+            },
+          },
+        ][countFromUrl('mockUpdateNotice', 2)] ?? {}),
+        // `?mockColor=1` adds a color font with two palettes.
+        colorFace: countFromUrl('mockColor', 1) > 0,
+        // `?mockHebrew=1` adds a Latin + Hebrew face with a mixed-script name and path.
+        hebrewFace: countFromUrl('mockHebrew', 1) > 0,
+        // `?mockSimilar=1` finds no similar face, `=2` answers with an error, `=3` says the
+        // face cannot be compared (no fingerprint).
+        similar: (['ranked', 'none', 'fail', 'unmeasured'] as const)[
+          countFromUrl('mockSimilar', 3)
+        ],
+        // `?mockCatalog=1` starts with Google Fonts on, a cached list, and no connection.
+        catalog: countFromUrl('mockCatalog', 1) ? 'offline' : 'online',
+        // `?mockCatalogDownload=1` makes "Download..." fail as without a connection, `=2`
+        // stop after the first file;
+        // `?mockDownloadMs=<n>` makes a download take n ms.
+        catalogDownload: (['ok', 'fail', 'stopped'] as const)[
+          countFromUrl('mockCatalogDownload', 2)
+        ],
+        catalogDownloadMs: countFromUrl('mockDownloadMs', 10_000),
+        // `?mockCatalogUpdates=1` starts with three families downloaded from Google Fonts before.
+        catalogUpdates: countFromUrl('mockCatalogUpdates', 1) > 0,
+        // `?mockMcpConfirm=1`: turning the deactivate_fonts grant on asks a confirmation.
+        mcpConfirm: countFromUrl('mockMcpConfirm', 1) > 0,
+        // `?mockAdobe=linux`: no Adobe app exists for the system; `?mockAdobe=noInstaller`: the
+        // Creative Cloud installer is not here (E30.3).
+        adobe: adobeFromUrl(),
       },
-    },
-    {
-      updateNotice: {
-        type: 'notInstalled' as const,
-        version: '0.1.1',
-        message:
-          'Font Fu could not install version 0.1.1 when it quit, so version 0.1.0 started as before.',
-      },
-    },
-  ][countFromUrl('mockUpdateNotice', 2)] ?? {}),
-  // `?mockColor=1` adds a color font with two palettes.
-  colorFace: countFromUrl('mockColor', 1) > 0,
-  // `?mockHebrew=1` adds a Latin + Hebrew face with a mixed-script name and path.
-  hebrewFace: countFromUrl('mockHebrew', 1) > 0,
-  // `?mockSimilar=1` finds no similar face, `=2` answers with an error, `=3` says the
-  // face cannot be compared (no fingerprint).
-  similar: (['ranked', 'none', 'fail', 'unmeasured'] as const)[countFromUrl('mockSimilar', 3)],
-  // `?mockCatalog=1` starts with Google Fonts on, a cached list, and no connection.
-  catalog: countFromUrl('mockCatalog', 1) ? 'offline' : 'online',
-  // `?mockCatalogDownload=1` makes "Download..." fail as without a connection, `=2`
-  // stop after the first file;
-  // `?mockDownloadMs=<n>` makes a download take n ms.
-  catalogDownload: (['ok', 'fail', 'stopped'] as const)[countFromUrl('mockCatalogDownload', 2)],
-  catalogDownloadMs: countFromUrl('mockDownloadMs', 10_000),
-  // `?mockCatalogUpdates=1` starts with three families downloaded from Google Fonts before.
-  catalogUpdates: countFromUrl('mockCatalogUpdates', 1) > 0,
-  // `?mockMcpConfirm=1`: turning the deactivate_fonts grant on asks a confirmation.
-  mcpConfirm: countFromUrl('mockMcpConfirm', 1) > 0,
-  // `?mockAdobe=linux`: no Adobe app exists for the system; `?mockAdobe=noInstaller`: the
-  // Creative Cloud installer is not here (E30.3).
-  adobe: adobeFromUrl(),
-});
+);
 
 // `window.__fmMockFailNext` makes a method's next call fail with a coded error (E59.4).
 export const mockClient: FmClient = withFailNext(browserClient);

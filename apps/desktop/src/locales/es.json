@@ -3915,5 +3915,8 @@
     "rated": "Valorada con {rating} de 5",
     "rate": "Valorar: {stars}",
     "clear": "Borrar la valoración"
+  },
+  "demo": {
+    "unavailable": "La demo en el navegador no puede hacer esto. Descarga Font Fu para usarlo."
   }
 }

@@ -5,6 +5,8 @@
 !/package.json
 node_modules/
 dist/
+dist-demo/
+fontfu-demo.zip
 target/
 apps/desktop/src-tauri/gen/
 apps/desktop/src-tauri/icons/

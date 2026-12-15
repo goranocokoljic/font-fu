@@ -10,6 +10,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/dist-demo/**',
       'target/**',
       'apps/desktop/src-tauri/**',
       'apps/desktop/src/api/types.ts',

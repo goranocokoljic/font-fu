@@ -3915,5 +3915,8 @@
     "rated": "Ocijenjeno s {rating} od 5",
     "rate": "Ocijeni: {stars}",
     "clear": "Ukloni ocjenu"
+  },
+  "demo": {
+    "unavailable": "Demo u pregledniku to ne može. Za to preuzmi Font Fu."
   }
 }
