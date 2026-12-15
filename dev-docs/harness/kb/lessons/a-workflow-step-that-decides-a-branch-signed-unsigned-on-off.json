@@ -1,0 +1,20 @@
+{
+  "id": "a-workflow-step-that-decides-a-branch-signed-unsigned-on-off",
+  "title": "A workflow step that decides a branch (signed/unsigned, on/off) needs a test that pins its condition and the argument that reads it",
+  "category": "testing",
+  "rule": "When a workflow step writes a decision that a later step or job reads (a status file, a step output, an artifact), keep a test that matches the exact condition that writes each value and the exact argument that reads it back (e.g. `--status \"$(cat signing/macos.txt)\"`, not a literal). Check the test by inverting the condition (-n to -z) and by hard-coding the argument once: each must fail. Do not assert a property of a string literal (it can never fail); read the value from the workflow text.",
+  "rationale": "E64.4 (#845): the macOS job's signed/unsigned record step could be inverted, or the notes step given a fixed --status, with every test green; an unsigned release would ship without the required 'not signed' note.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    845
+  ],
+  "file_globs": [
+    ".github/workflows/*.yml",
+    "scripts/release/*.test.mjs",
+    "scripts/**/*.test.mjs"
+  ],
+  "first_seen": "2026-12-15T21:55:02.450Z",
+  "last_seen": "2026-12-15T21:55:02.450Z"
+}
