@@ -6411,154 +6411,146 @@ export function demoOptions(): MockOptions {
 const library = libraryFromUrl();
 
 // Browser mode (e2e) steps scans slowly enough to see the inline progress.
-const browserClient: FmClient = createMockClient(
-  isDemo
-    ? demoOptions()
+const browserOptions: MockOptions = {
+  scanStepMs: 150,
+  // `?mockSlow=800` makes the list of fonts and the removal of a source take that long.
+  slowMs: countFromUrl('mockSlow', 10_000),
+  // `?mockSources=1` adds a folder in Dropbox and a missing one (Settings › Sources, E50.13).
+  moreSources: countFromUrl('mockSources', 1) ? mockMoreSources : [],
+  settingsStorage: sessionStorageOf(),
+  library,
+  // `?mockLanguages=more` answers more languages than the filter drawer shows (E58.3).
+  moreLanguages: textFromUrl('mockLanguages')[0] === 'more',
+  // `?mockSetup=first` opens the first-run setup as at a first start (E55.4); without it the
+  // setup has no open step, so the other specs see the library.
+  setup: setupFromUrl(),
+  ...(library === 'wall'
+    ? wallExtras()
     : {
-        scanStepMs: 150,
-        // `?mockSlow=800` makes the list of fonts and the removal of a source take that long.
-        slowMs: countFromUrl('mockSlow', 10_000),
-        // `?mockSources=1` adds a folder in Dropbox and a missing one (Settings › Sources, E50.13).
-        moreSources: countFromUrl('mockSources', 1) ? mockMoreSources : [],
-        settingsStorage: sessionStorageOf(),
-        library,
-        // `?mockLanguages=more` answers more languages than the filter drawer shows (E58.3).
-        moreLanguages: textFromUrl('mockLanguages')[0] === 'more',
-        // `?mockSetup=first` opens the first-run setup as at a first start (E55.4); without it the
-        // setup has no open step, so the other specs see the library.
-        setup: setupFromUrl(),
-        ...(library === 'wall'
-          ? wallExtras()
-          : {
-              extraProblems: mockExtraProblems,
-              duplicates: mockDuplicates,
-              sidecarConflicts: mockSidecarConflicts,
-              sets: mockSets,
-            }),
-        // `?mockProblems=0` lists no problem and no sync conflict: the empty state of Problems
-        // (E57.9).
-        ...(textFromUrl('mockProblems')[0] === '0'
-          ? { problems: false, sidecarConflicts: [] }
-          : {}),
-        // `?mockDuplicates=1` adds copies for the Duplicates module (E56.11): JetBrains Mono
-        // twice as the same file, Inter in three versions, Legacy Grotesk twice in one version.
-        // `?mockCopyCompare=1` adds Inter as a WOFF2 of the same version (E56.13).
-        // `?mockConflict=1` rates the sample Inter 5 stars and its older copy 3 (E56.15), so a
-        // plan of the Inter set shows a metadata conflict.
-        ...(countFromUrl('mockDuplicates', 1)
-          ? {
-              copies: [
-                ...mockDuplicateCopies.map((c) =>
-                  countFromUrl('mockConflict', 1) && c.path.includes('/Fonts/Old/')
-                    ? { ...c, rating: 3 }
-                    : c,
-                ),
-                ...(countFromUrl('mockCopyCompare', 1) ? mockCopyCompareCopies : []),
-              ],
-              ratings: countFromUrl('mockConflict', 1) ? { 1: 5 } : {},
-            }
-          : {}),
-        // `?mockCleanupStep=<ms>` applies a cleanup file by file, so its progress and Cancel
-        // show (E56.15).
-        cleanupStepMs: countFromUrl('mockCleanupStep', 5000),
-        // `?mockUndoFail=Older` makes the undo of every file whose path holds "Older" fail, as
-        // when the trash was emptied, so History shows a file that cannot come back (E56.15).
-        undoFails: textFromUrl('mockUndoFail'),
-        // `?mockFolderPairs=1` adds three folders that hold the same sample fonts (E56.12): a
-        // contained pair, a partial pair and a system font folder that can only be kept.
-        // `=2` adds 20 archive folders with Sample 1–5, for a few hundred pairs.
-        ...(countFromUrl('mockFolderPairs', 2)
-          ? {
-              copies: [
-                ...mockFolderPairCopies,
-                ...(countFromUrl('mockFolderPairs', 2) === 2 ? mockFolderPairArchive : []),
-              ],
-            }
-          : {}),
-        // `?mockComparisons=1` starts with a saved comparison that names a missing font.
-        comparisons: countFromUrl('mockComparisons', 1) ? mockComparisons : [],
-        extraFaces:
-          countFromUrl('mockFaces', 100_000) ||
-          (countFromUrl('mockFolderPairs', 1) ? MOCK_FOLDER_PAIR_FACES : 0),
-        stylesPerFamily: countFromUrl('mockStyles', EXTRA_STYLES.length) || 1,
-        // `?mockActive=1` starts with face 1 active, `=6` with face 6 (Document fonts, E32.2).
-        activeFaces: [countFromUrl('mockActive', 9)].filter((id) => id > 0),
-        // `?mockCjk=1` gives face 1 a CJK-sized glyph map.
-        cjkFaces: countFromUrl('mockCjk', 1) ? [1] : [],
-        // "Start at login" is offered; `?mockStartAtLogin=2` refuses changes, `=3` hides it.
-        startAtLogin: (['off', 'refuse', 'unsupported'] as const)[
-          countFromUrl('mockStartAtLogin', 3) - 1
+        extraProblems: mockExtraProblems,
+        duplicates: mockDuplicates,
+        sidecarConflicts: mockSidecarConflicts,
+        sets: mockSets,
+      }),
+  // `?mockProblems=0` lists no problem and no sync conflict: the empty state of Problems
+  // (E57.9).
+  ...(textFromUrl('mockProblems')[0] === '0' ? { problems: false, sidecarConflicts: [] } : {}),
+  // `?mockDuplicates=1` adds copies for the Duplicates module (E56.11): JetBrains Mono
+  // twice as the same file, Inter in three versions, Legacy Grotesk twice in one version.
+  // `?mockCopyCompare=1` adds Inter as a WOFF2 of the same version (E56.13).
+  // `?mockConflict=1` rates the sample Inter 5 stars and its older copy 3 (E56.15), so a
+  // plan of the Inter set shows a metadata conflict.
+  ...(countFromUrl('mockDuplicates', 1)
+    ? {
+        copies: [
+          ...mockDuplicateCopies.map((c) =>
+            countFromUrl('mockConflict', 1) && c.path.includes('/Fonts/Old/')
+              ? { ...c, rating: 3 }
+              : c,
+          ),
+          ...(countFromUrl('mockCopyCompare', 1) ? mockCopyCompareCopies : []),
         ],
-        // `?mockPlatform=windows|macos|linux` sets the OS the app reports.
-        platform: platformFromUrl(),
-        // `?mockFileDrag=1`: the system can drag font files out (E44.4); the drags the mock
-        // starts are kept in `window.__fmMockFileDrags` for the browser specs.
-        ...(countFromUrl('mockFileDrag', 1)
-          ? {
-              fileDrag: 'on' as const,
-              onFileDrag: (req: DragFilesRequest) => {
-                const w = globalThis as { __fmMockFileDrags?: DragFilesRequest[] };
-                (w.__fmMockFileDrags ??= []).push(req);
-              },
-            }
-          : {}),
-        // `?mockUpdate=1` offers a patch, `=2` a major update, `=3` cannot reach the
-        // server, `=4` offers an unsigned package, `=5` is a Flatpak (no update section).
-        update: (['patch', 'major', 'offline', 'unsigned', 'managed'] as const)[
-          countFromUrl('mockUpdate', 5) - 1
+        ratings: countFromUrl('mockConflict', 1) ? { 1: 5 } : {},
+      }
+    : {}),
+  // `?mockCleanupStep=<ms>` applies a cleanup file by file, so its progress and Cancel
+  // show (E56.15).
+  cleanupStepMs: countFromUrl('mockCleanupStep', 5000),
+  // `?mockUndoFail=Older` makes the undo of every file whose path holds "Older" fail, as
+  // when the trash was emptied, so History shows a file that cannot come back (E56.15).
+  undoFails: textFromUrl('mockUndoFail'),
+  // `?mockFolderPairs=1` adds three folders that hold the same sample fonts (E56.12): a
+  // contained pair, a partial pair and a system font folder that can only be kept.
+  // `=2` adds 20 archive folders with Sample 1–5, for a few hundred pairs.
+  ...(countFromUrl('mockFolderPairs', 2)
+    ? {
+        copies: [
+          ...mockFolderPairCopies,
+          ...(countFromUrl('mockFolderPairs', 2) === 2 ? mockFolderPairArchive : []),
         ],
-        // `?mockAutoUpdate=1` starts with "Check automatically" on, so the shell's quiet check
-        // runs at start (E55.8).
-        checkUpdatesAutomatically: countFromUrl('mockAutoUpdate', 1) > 0,
-        // `?mockUpdateWaiting=1`: 0.1.1 was downloaded and installs when you quit (E55.10).
-        updateWaiting: countFromUrl('mockUpdateWaiting', 1) > 0,
-        // `?mockUpdateNotice=1`: the start after an install at quit says it updated to 0.1.1,
-        // `=2` that it could not install it (E55.9).
-        ...([
-          {},
-          {
-            updateNotice: {
-              type: 'updated' as const,
-              version: '0.1.1',
-              notesUrl: 'https://github.com/goranocokoljic/font-manager/releases/tag/v0.1.1',
-            },
-          },
-          {
-            updateNotice: {
-              type: 'notInstalled' as const,
-              version: '0.1.1',
-              message:
-                'Font Fu could not install version 0.1.1 when it quit, so version 0.1.0 started as before.',
-            },
-          },
-        ][countFromUrl('mockUpdateNotice', 2)] ?? {}),
-        // `?mockColor=1` adds a color font with two palettes.
-        colorFace: countFromUrl('mockColor', 1) > 0,
-        // `?mockHebrew=1` adds a Latin + Hebrew face with a mixed-script name and path.
-        hebrewFace: countFromUrl('mockHebrew', 1) > 0,
-        // `?mockSimilar=1` finds no similar face, `=2` answers with an error, `=3` says the
-        // face cannot be compared (no fingerprint).
-        similar: (['ranked', 'none', 'fail', 'unmeasured'] as const)[
-          countFromUrl('mockSimilar', 3)
-        ],
-        // `?mockCatalog=1` starts with Google Fonts on, a cached list, and no connection.
-        catalog: countFromUrl('mockCatalog', 1) ? 'offline' : 'online',
-        // `?mockCatalogDownload=1` makes "Download..." fail as without a connection, `=2`
-        // stop after the first file;
-        // `?mockDownloadMs=<n>` makes a download take n ms.
-        catalogDownload: (['ok', 'fail', 'stopped'] as const)[
-          countFromUrl('mockCatalogDownload', 2)
-        ],
-        catalogDownloadMs: countFromUrl('mockDownloadMs', 10_000),
-        // `?mockCatalogUpdates=1` starts with three families downloaded from Google Fonts before.
-        catalogUpdates: countFromUrl('mockCatalogUpdates', 1) > 0,
-        // `?mockMcpConfirm=1`: turning the deactivate_fonts grant on asks a confirmation.
-        mcpConfirm: countFromUrl('mockMcpConfirm', 1) > 0,
-        // `?mockAdobe=linux`: no Adobe app exists for the system; `?mockAdobe=noInstaller`: the
-        // Creative Cloud installer is not here (E30.3).
-        adobe: adobeFromUrl(),
+      }
+    : {}),
+  // `?mockComparisons=1` starts with a saved comparison that names a missing font.
+  comparisons: countFromUrl('mockComparisons', 1) ? mockComparisons : [],
+  extraFaces:
+    countFromUrl('mockFaces', 100_000) ||
+    (countFromUrl('mockFolderPairs', 1) ? MOCK_FOLDER_PAIR_FACES : 0),
+  stylesPerFamily: countFromUrl('mockStyles', EXTRA_STYLES.length) || 1,
+  // `?mockActive=1` starts with face 1 active, `=6` with face 6 (Document fonts, E32.2).
+  activeFaces: [countFromUrl('mockActive', 9)].filter((id) => id > 0),
+  // `?mockCjk=1` gives face 1 a CJK-sized glyph map.
+  cjkFaces: countFromUrl('mockCjk', 1) ? [1] : [],
+  // "Start at login" is offered; `?mockStartAtLogin=2` refuses changes, `=3` hides it.
+  startAtLogin: (['off', 'refuse', 'unsupported'] as const)[
+    countFromUrl('mockStartAtLogin', 3) - 1
+  ],
+  // `?mockPlatform=windows|macos|linux` sets the OS the app reports.
+  platform: platformFromUrl(),
+  // `?mockFileDrag=1`: the system can drag font files out (E44.4); the drags the mock
+  // starts are kept in `window.__fmMockFileDrags` for the browser specs.
+  ...(countFromUrl('mockFileDrag', 1)
+    ? {
+        fileDrag: 'on' as const,
+        onFileDrag: (req: DragFilesRequest) => {
+          const w = globalThis as { __fmMockFileDrags?: DragFilesRequest[] };
+          (w.__fmMockFileDrags ??= []).push(req);
+        },
+      }
+    : {}),
+  // `?mockUpdate=1` offers a patch, `=2` a major update, `=3` cannot reach the
+  // server, `=4` offers an unsigned package, `=5` is a Flatpak (no update section).
+  update: (['patch', 'major', 'offline', 'unsigned', 'managed'] as const)[
+    countFromUrl('mockUpdate', 5) - 1
+  ],
+  // `?mockAutoUpdate=1` starts with "Check automatically" on, so the shell's quiet check
+  // runs at start (E55.8).
+  checkUpdatesAutomatically: countFromUrl('mockAutoUpdate', 1) > 0,
+  // `?mockUpdateWaiting=1`: 0.1.1 was downloaded and installs when you quit (E55.10).
+  updateWaiting: countFromUrl('mockUpdateWaiting', 1) > 0,
+  // `?mockUpdateNotice=1`: the start after an install at quit says it updated to 0.1.1,
+  // `=2` that it could not install it (E55.9).
+  ...([
+    {},
+    {
+      updateNotice: {
+        type: 'updated' as const,
+        version: '0.1.1',
+        notesUrl: 'https://github.com/goranocokoljic/font-manager/releases/tag/v0.1.1',
       },
-);
+    },
+    {
+      updateNotice: {
+        type: 'notInstalled' as const,
+        version: '0.1.1',
+        message:
+          'Font Fu could not install version 0.1.1 when it quit, so version 0.1.0 started as before.',
+      },
+    },
+  ][countFromUrl('mockUpdateNotice', 2)] ?? {}),
+  // `?mockColor=1` adds a color font with two palettes.
+  colorFace: countFromUrl('mockColor', 1) > 0,
+  // `?mockHebrew=1` adds a Latin + Hebrew face with a mixed-script name and path.
+  hebrewFace: countFromUrl('mockHebrew', 1) > 0,
+  // `?mockSimilar=1` finds no similar face, `=2` answers with an error, `=3` says the
+  // face cannot be compared (no fingerprint).
+  similar: (['ranked', 'none', 'fail', 'unmeasured'] as const)[countFromUrl('mockSimilar', 3)],
+  // `?mockCatalog=1` starts with Google Fonts on, a cached list, and no connection.
+  catalog: countFromUrl('mockCatalog', 1) ? 'offline' : 'online',
+  // `?mockCatalogDownload=1` makes "Download..." fail as without a connection, `=2`
+  // stop after the first file;
+  // `?mockDownloadMs=<n>` makes a download take n ms.
+  catalogDownload: (['ok', 'fail', 'stopped'] as const)[countFromUrl('mockCatalogDownload', 2)],
+  catalogDownloadMs: countFromUrl('mockDownloadMs', 10_000),
+  // `?mockCatalogUpdates=1` starts with three families downloaded from Google Fonts before.
+  catalogUpdates: countFromUrl('mockCatalogUpdates', 1) > 0,
+  // `?mockMcpConfirm=1`: turning the deactivate_fonts grant on asks a confirmation.
+  mcpConfirm: countFromUrl('mockMcpConfirm', 1) > 0,
+  // `?mockAdobe=linux`: no Adobe app exists for the system; `?mockAdobe=noInstaller`: the
+  // Creative Cloud installer is not here (E30.3).
+  adobe: adobeFromUrl(),
+};
+
+const browserClient: FmClient = createMockClient(isDemo ? demoOptions() : browserOptions);
 
 // `window.__fmMockFailNext` makes a method's next call fail with a coded error (E59.4).
 export const mockClient: FmClient = withFailNext(browserClient);
