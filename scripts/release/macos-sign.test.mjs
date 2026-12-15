@@ -239,9 +239,31 @@ describe('release.yml signs inside the build', () => {
     assert.doesNotMatch(build, /APPLE_CERTIFICATE/);
   });
 
+  test('the job records "signed" only when the keychain gave an identity', () => {
+    const step = wf.slice(at('Record whether the macOS build is signed'), at('Gather the installers'));
+    assert.match(
+      step,
+      /if \[ -n "\$\{\{ steps\.keychain\.outputs\.identity \}\}" \]; then echo signed; else echo unsigned; fi > signing\/macos\.txt/,
+    );
+    assert.match(step, /path: signing\/macos\.txt/);
+  });
+
+  test('the notes step reads the recorded status, not a fixed one', () => {
+    const release = wf.slice(at('\n  release:\n'));
+    assert.match(release, /name: signing-macos\n\s+path: signing\n/);
+    assert.match(
+      release,
+      /macos-sign\.mjs notes --status "\$\(cat signing\/macos\.txt\)" --file release-notes\.md/,
+    );
+  });
+
   test('the signing status is not a release file, and the notes get it before the upload', () => {
-    assert.match(wf, /name: signing-macos/);
-    assert.doesNotMatch('signing-macos', /^release-/);
+    // The release files are the artifacts named release-*; the status artifact is not one.
+    const release = wf.slice(at('\n  release:\n'));
+    assert.match(release, /pattern: release-\*/);
+    const names = [...wf.matchAll(/^\s+name: (signing-\S+)$/gm)].map((m) => m[1]);
+    assert.deepEqual([...new Set(names)], ['signing-macos']);
+    for (const n of names) assert.doesNotMatch(n, /^release-/);
     const notes = at('macos-sign.mjs notes');
     assert.ok(at('update-manifest.mjs manifest') < notes, 'after latest.json');
     assert.ok(notes < at('gh release create'), 'before the release is made');
