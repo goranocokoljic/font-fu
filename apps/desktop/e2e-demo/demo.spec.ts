@@ -105,8 +105,10 @@ test('the language filter finds the Cyrillic families, and the Serbian pangram i
 
 test('what a browser cannot do says so in one line', async ({ page }) => {
   await openDemo(page);
-  // Online catalogs install fonts: no catalog in the sidebar.
-  await expect(page.getByRole('heading', { name: 'Online catalogs' })).toHaveCount(0);
+  // Online catalogs install fonts: no catalog group in the sidebar. The sidebar
+  // itself is there (Collections), so the missing group is not a missing page.
+  await expect(page.getByRole('region', { name: 'Collections', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Catalogs', exact: true })).toHaveCount(0);
   for (const section of ['catalogs', 'localApi', 'mcp', 'adobe']) {
     await page.goto(`./#/settings?section=${section}`);
     await expect(page.getByTestId('demo-unavailable')).toContainText(
