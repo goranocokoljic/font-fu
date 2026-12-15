@@ -737,3 +737,7 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 
 - [E63.2 #827] apps/desktop/src/components/PreviewStrip.vue:48 — the "family plus style" name for a row is written inline in several places (fontSwitch.ts, WallCountLine.vue, FontWaterfall.vue); PreviewStrip uses `row.face.style` and ignores a pinned style's name.
 - [E63.2 #827] apps/desktop/src/components/FontPreviewRow.vue:160 — the preview font stack `"${faceFamily(id)}", var(--fm-preview-fallback, system-ui), sans-serif` is repeated in 7 components (8 with DragTag.vue) with no shared helper.
+
+## 2026-12-15
+
+- [E64.4 #845] .github/workflows/release.yml:323 — a re-run that finds an existing draft only runs `gh release upload --clobber`, so the draft keeps the notes of the first attempt (an edited release-notes.md, such as the macOS "not signed" note, is not applied).
