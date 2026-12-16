@@ -1,0 +1,23 @@
+# The from-source Flatpak (Flathub)
+
+`app.fontfu.desktop.yml` builds Font Fu from the source of a release tag inside
+`flatpak-builder` with no network in the build, as Flathub does (E36.7, ADR 0034). This
+folder is laid out as Flathub's repository of the app: the Flathub submission (E36.4)
+sends it as it is. Nothing here is sent to Flathub by a build or a workflow.
+
+- `sources/` — the generated source lists: crates, npm packages, Rust, pnpm, cargo-about.
+  `node scripts/release/flatpak-sources.mjs write` writes them (Linux, macOS or WSL);
+  `pnpm test:scripts` fails when they are older than `Cargo.lock` or `pnpm-lock.yaml`.
+- `scripts/release/flatpak-source.sh --checkout` builds this checkout, lints it and starts
+  `fm` inside the sandbox; the `flathub` workflow runs it.
+
+## Linter exceptions
+
+`flatpak-builder-lint` runs with `linter-exceptions.json`. Each exception and its reason:
+
+- `appid-ends-with-lowercase-desktop` — the app id `app.fontfu.desktop` is fixed by
+  ADR 0033: settings, the activation records and the single-instance name are under it.
+  Flathub must grant this exception at submission (E36.4), or the id changes there.
+- `appstream-missing-screenshots`, `metainfo-missing-screenshots` — the metainfo names no
+  screenshots yet: they need a stable public address, which the Flathub submission
+  (E36.4) adds with the screenshots of the website.

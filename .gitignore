@@ -56,3 +56,6 @@ crates/*/fuzz/coverage/
 # The .deb and `fm` scripts/release/flatpak.sh puts next to the Flatpak manifest
 packaging/flatpak/font-fu.deb
 packaging/flatpak/fm
+
+# The manifest scripts/release/flatpak-source.sh --checkout writes for a build of this checkout.
+packaging/flatpak/flathub/.checkout.*.yml

@@ -1,0 +1,8 @@
+[
+  {
+    "type": "archive",
+    "url": "https://registry.npmjs.org/pnpm/-/pnpm-12.11.2.tgz",
+    "sha256": "eb57341b8b54fddaeededb15dbb77cc30a11750cecca301bfda02478fdff3a00",
+    "dest": "pnpm"
+  }
+]
