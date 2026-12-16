@@ -68,11 +68,13 @@ modules:
   - name: font-fu
     buildsystem: simple
     build-options:
-      append-path: /usr/lib/sdk/node24/bin:/app/rust/bin:/run/build/font-fu/flatpak-bin
+      append-path: /usr/lib/sdk/node24/bin:/app/rust/bin:/run/build/font-fu/pnpm
       env:
         CARGO_HOME: /run/build/font-fu/cargo
         CARGO_NET_OFFLINE: 'true'
         CARGO_INCREMENTAL: '0'
+    # pnpm of packageManager is its native program in pnpm/ (sources/pnpm-sources.json),
+    # on the path above.
     sources:
       - type: git
         url: https://github.com/goranocokoljic/font-fu.git
@@ -81,10 +83,6 @@ modules:
       - sources/node-sources.json
       - sources/pnpm-sources.json
     build-commands:
-      # pnpm of packageManager, from its npm tarball (sources/pnpm-sources.json).
-      - mkdir -p flatpak-bin
-      - printf '#!/bin/sh\nexec node /run/build/font-fu/pnpm/bin/pnpm.mjs "$@"\n' > flatpak-bin/pnpm
-      - chmod +x flatpak-bin/pnpm
       # The node packages from the store sources/node-sources.json filled.
       - pnpm install --offline --frozen-lockfile --trust-lockfile
       # The documented release build (docs/building.md) without the AppImage, which

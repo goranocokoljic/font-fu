@@ -62,7 +62,8 @@ the source of a release tag with no network in the build:
 - flatpak-builder downloads every source first, each with its checksum. The lists are
   under `sources/`: the crates of `Cargo.lock` (flatpak-cargo-generator), the packages of
   `pnpm-lock.yaml` and the pnpm store they fill (flatpak-node-generator), the Rust of
-  `rust-toolchain.toml` and the pnpm of `packageManager` as archives, and cargo-about
+  `rust-toolchain.toml` and the pnpm of `packageManager` as archives (pnpm as its native
+  program, `@pnpm/exe.linux-*`: the `pnpm` package downloads that program on first use), and cargo-about
   with its crates. The SDK's Rust extension is not used: it is older than the
   workspace's `rust-version`. Node comes from the SDK extension `node24`.
 - Build-only modules install Rust and cargo-about under `/app/rust` and are cleaned up;

@@ -9,7 +9,7 @@
 //                                                              and the pnpm store they fill
 //                                                              (flatpak-node-generator)
 //   packaging/flatpak/flathub/sources/rust-sources.json        Rust of rust-toolchain.toml
-//   packaging/flatpak/flathub/sources/pnpm-sources.json        pnpm of packageManager
+//   packaging/flatpak/flathub/sources/pnpm-sources.json        pnpm of packageManager (native)
 //   packaging/flatpak/flathub/sources/cargo-about-sources.json cargo-about and its crates: the
 //                                                              build lists the app's licences
 //                                                              with it (scripts/licenses)
@@ -55,6 +55,17 @@ export const CARGO_ABOUT = '0.9.3';
 
 /** The machines Flathub builds for, as Flatpak and Rust name them. */
 export const ARCHES = { x86_64: 'x86_64-unknown-linux-gnu', aarch64: 'aarch64-unknown-linux-gnu' };
+
+/**
+ * The npm packages of pnpm's native program per Flatpak arch. The `pnpm` package (pnpm 12)
+ * only runs this program and downloads it on first use, which the build cannot.
+ */
+export const PNPM_ARCHES = { x86_64: '@pnpm/exe.linux-x64', aarch64: '@pnpm/exe.linux-arm64' };
+
+/** The registry tarball of `pkg` (a scoped name) at `version`. */
+export function pnpmExeUrl(pkg, version) {
+  return `https://registry.npmjs.org/${pkg}/-/${pkg.split('/')[1]}-${version}.tgz`;
+}
 
 /** The Rust components the build installs: compiler, cargo, standard library. */
 export const RUST_COMPONENTS = ['rustc', 'cargo', 'rust-std'];
@@ -121,8 +132,11 @@ export function toolchainSources({ rust, pnpm }, sums) {
       list.push({ type: 'archive', url, sha256: sums[url], dest: `rust/${c}`, 'only-arches': [arch] });
     }
   }
-  const url = `https://registry.npmjs.org/pnpm/-/pnpm-${pnpm}.tgz`;
-  const pnpmList = [{ type: 'archive', url, sha256: sums[url], dest: 'pnpm' }];
+  // pnpm itself as its native program: the `pnpm` package is a wrapper that downloads it.
+  const pnpmList = Object.entries(PNPM_ARCHES).map(([arch, pkg]) => {
+    const url = pnpmExeUrl(pkg, pnpm);
+    return { type: 'archive', url, sha256: sums[url], dest: 'pnpm', 'only-arches': [arch] };
+  });
   for (const s of [...list, ...pnpmList])
     if (!/^[0-9a-f]{64}$/.test(s.sha256 ?? '')) throw new Error(`no sha256 for ${s.url}`);
   return { rust: list, pnpm: pnpmList };
@@ -221,8 +235,10 @@ async function toolchainSums({ rust, pnpm }) {
       sums[url] = (await fetchText(`${url}.sha256`)).trim().split(/\s+/)[0];
     }
   }
-  const url = `https://registry.npmjs.org/pnpm/-/pnpm-${pnpm}.tgz`;
-  sums[url] = await fetchSha256(url);
+  for (const pkg of Object.values(PNPM_ARCHES)) {
+    const url = pnpmExeUrl(pkg, pnpm);
+    sums[url] = await fetchSha256(url);
+  }
   return sums;
 }
 

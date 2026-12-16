@@ -8,12 +8,14 @@ import { fileURLToPath } from 'node:url';
 import {
   ARCHES,
   MANIFEST,
+  PNPM_ARCHES,
   RUST_COMPONENTS,
   SOURCES_DIR,
   checkoutManifest,
   externalCrates,
   inputs,
   pins,
+  pnpmExeUrl,
   pointAtTag,
   staleInputs,
   toolchainSources,
@@ -96,7 +98,16 @@ test('the toolchain lists are the pinned Rust and pnpm', () => {
   const rustList = sources('rust-sources.json');
   assert.equal(rustList.length, RUST_COMPONENTS.length * Object.keys(ARCHES).length);
   for (const s of rustList) assert.ok(s.url.includes(`-${rust}-`), s.url);
-  assert.equal(sources('pnpm-sources.json')[0].url, `https://registry.npmjs.org/pnpm/-/pnpm-${pnpm}.tgz`);
+  // pnpm's native program per arch, never the `pnpm` wrapper package: the wrapper
+  // downloads the program on first use, which the build cannot (review E36.7 COR-1).
+  const pnpmList = sources('pnpm-sources.json');
+  assert.deepEqual(
+    pnpmList.map((s) => [s.url, s['only-arches'], s.dest]),
+    Object.entries(PNPM_ARCHES).map(([arch, pkg]) => [pnpmExeUrl(pkg, pnpm), [arch], 'pnpm']),
+  );
+  for (const s of pnpmList) assert.doesNotMatch(s.url, /\/pnpm\/-\/pnpm-/);
+  assert.match(read(MANIFEST), /append-path: .*:\/run\/build\/font-fu\/pnpm(:|$)/m);
+  assert.doesNotMatch(read(MANIFEST), /pnpm\.mjs/);
 });
 
 test('externalCrates leaves out the workspace crates, so a version bump is not stale', () => {
@@ -112,6 +123,13 @@ test('staleInputs names what changed, and everything when nothing is recorded', 
   assert.deepEqual(staleInputs(now, now), []);
   assert.deepEqual(staleInputs({ ...now, pnpmLock: 'x' }, now), ['pnpmLock']);
   assert.deepEqual(staleInputs(null, now), Object.keys(now));
+});
+
+test('pnpmExeUrl is the registry tarball of a scoped package', () => {
+  assert.equal(
+    pnpmExeUrl('@pnpm/exe.linux-x64', '12.11.2'),
+    'https://registry.npmjs.org/@pnpm/exe.linux-x64/-/exe.linux-x64-12.11.2.tgz',
+  );
 });
 
 test('toolchainSources refuses an archive without a sha256', () => {
