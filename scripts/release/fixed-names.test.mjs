@@ -1,7 +1,7 @@
 // node --test scripts/release/fixed-names.test.mjs — the home-page installers under names
 // without a version (E64.2): the script copies them, release.yml runs it at the right
-// place and publishes a draft only after every job, docs/building.md names the three
-// addresses, and a nightly never carries the names.
+// place and publishes a draft only after every job, docs/building.md and the README's
+// first paragraph name the three addresses (E64.8), and a nightly never carries the names.
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -228,5 +228,19 @@ describe('docs/building.md', () => {
     for (const { name } of FIXED_NAMES) assert.ok(doc.includes(`${base}/${name}`), `${base}/${name}`);
     assert.match(doc, /newest release/);
     assert.match(doc, /draft/);
+  });
+});
+
+describe('README.md', () => {
+  // E64.8: the first paragraph (the one GitHub and package pages show) links the site
+  // and the three addresses that never change.
+  test('links the site and the three download addresses in its first paragraph', () => {
+    const readme = read('README.md');
+    const first = readme.replace(/^# .*\n+/, '').split(/\n\s*\n/)[0];
+    const conf = JSON.parse(read('apps', 'desktop', 'src-tauri', 'tauri.conf.json'));
+    assert.equal(conf.bundle.homepage, 'https://fontfu.app');
+    assert.ok(first.includes(`(${conf.bundle.homepage})`), first);
+    const base = conf.plugins.updater.endpoints[0].replace(/\/latest\.json$/, '');
+    for (const { name } of FIXED_NAMES) assert.ok(first.includes(`(${base}/${name})`), `${base}/${name}`);
   });
 });

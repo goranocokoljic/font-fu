@@ -94,7 +94,42 @@ fn the_installers_say_who_made_the_app() {
             "<project_license>{}</project_license>",
             fm_api::about::LICENSE
         )));
-        assert!(xml.contains(fm_api::about::WEBSITE));
+        assert!(xml.contains(&format!(
+            "<url type=\"homepage\">{}</url>",
+            fm_api::about::WEBSITE
+        )));
+    }
+}
+
+/// E64.8 criterion 1: the installers' metadata give the site. The Windows
+/// installers (NSIS and MSI) and the Linux packages take their home page from
+/// `bundle.homepage`; the AppStream file says it as its homepage URL.
+#[test]
+fn the_installers_give_the_site() {
+    assert_eq!(fm_api::about::WEBSITE, "https://fontfu.app");
+    assert_eq!(config()["bundle"]["homepage"], fm_api::about::WEBSITE);
+}
+
+/// E64.8 criterion 1, rule 7: nothing in the app requests the site by itself.
+/// The webview may load nothing from the network: no directive of the policy
+/// names the site, a wildcard or a whole `https:` scheme. Links to the site
+/// open in the browser on a click (the About tiles, tested end to end).
+#[test]
+fn the_webview_never_requests_the_site() {
+    let csp = config()["app"]["security"]["csp"]
+        .as_str()
+        .expect("csp string")
+        .to_owned();
+    for directive in csp.split(';').map(str::trim) {
+        for source in directive.split_whitespace().skip(1) {
+            assert!(
+                !source.contains("fontfu.app")
+                    && source != "*"
+                    && source != "https:"
+                    && source != "http:",
+                "{directive}"
+            );
+        }
     }
 }
 

@@ -177,6 +177,34 @@ test('six tiles in three columns; the links open their address on a click only',
   await expect(page, 'the app stays where it was').toHaveURL(/#\/settings/);
 });
 
+test('the app never requests the site by itself (E64.8, rule 7)', async ({ page, context }) => {
+  const asked: string[] = [];
+  await context.route(/^https?:\/\/([^/]+\.)?fontfu\.app(\/|$)/, (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: '<title>site</title>' });
+  });
+  for (const route of [
+    '/#/',
+    '/#/studio',
+    '/#/problems',
+    '/#/settings',
+    '/#/settings?section=about',
+  ]) {
+    await page.goto(route);
+    await expect(page.locator('#app')).not.toBeEmpty();
+    await page.waitForLoadState('networkidle');
+  }
+  expect(asked, 'no request to the site without a click').toEqual([]);
+  // The Website tile opens the site in the browser on a click.
+  const tiles = page.getByRole('navigation', { name: 'Font Fu on the web' });
+  const [site] = await Promise.all([
+    context.waitForEvent('page'),
+    tiles.getByRole('link', { name: /^Website/ }).click(),
+  ]);
+  await site.waitForLoadState();
+  expect(asked).toEqual(['https://fontfu.app/']);
+});
+
 test('the licences dialog: own licence, the count, the filter and a library text', async ({
   page,
 }) => {
