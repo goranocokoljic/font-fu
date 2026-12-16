@@ -32,6 +32,26 @@ test('docs.json lists every page with a title, a description and its headings', 
   assert.ok(index.pages.find((p) => p.slug === 'install').headings.some((h) => h.id === 'windows'));
 });
 
+test('docs.json gives each page its address and its place in the reading order', () => {
+  const index = JSON.parse(readFileSync(join(out, 'docs.json'), 'utf8'));
+  assert.deepEqual(index.pages.map((p) => p.slug), WEB_GROUPS.flatMap((g) => g.pages));
+  index.pages.forEach((p, i) => {
+    assert.equal(p.address, `/docs/${p.slug}/`);
+    assert.equal(p.order, i + 1);
+  });
+});
+
+test('every link between pages of the website leads to a page and a heading it has', () => {
+  const index = JSON.parse(readFileSync(join(out, 'docs.json'), 'utf8'));
+  const bySlug = new Map(index.pages.map((p) => [p.slug, readFileSync(join(out, p.file), 'utf8')]));
+  for (const [slug, html] of bySlug) {
+    for (const [, target, part] of html.matchAll(/href="\/docs\/([a-z0-9-]+)\/(?:#([^"]+))?"/g)) {
+      assert.ok(bySlug.has(target), `${slug} links to missing /docs/${target}/`);
+      if (part) assert.ok(bySlug.get(target).includes(`id="${part}"`), `${slug} links to missing /docs/${target}/#${part}`);
+    }
+  }
+});
+
 test('links between pages lead to /docs/<page>/, with the part of the page', () => {
   const html = readFileSync(join(out, 'install.html'), 'utf8');
   assert.match(html, /<a href="\/docs\/first-start\/">The first start<\/a>/);

@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { after, describe, it } from 'node:test';
 
 import {
+  RELEASE_NAME,
   checkList,
   crateEntries,
+  mergeLists,
   npmEntry,
   npmLicenses,
   packageDir,
@@ -193,5 +197,45 @@ describe('the list', () => {
       /tauri 1\.0\.0 \(Rust crate\)\nLicence: MIT\nProject page: https:\/\/x\n\nTAURI LICENCE/,
     );
     assert.match(text, /vue 1\.0\.0 \(npm package\)/);
+  });
+});
+
+describe('the release file for the website (E64.6)', () => {
+  const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'licenses.mjs');
+  const entry = (kind, name, version, license = 'MIT') => ({
+    kind,
+    name,
+    version,
+    license,
+    url: `https://example.org/${name}`,
+    text: `${license} text of ${name}`,
+  });
+  const windows = [entry('crate', 'tauri', '2.0.0'), entry('crate', 'windows-sys', '0.59.0'), entry('npm', 'vue', '3.5.0')];
+  const macos = [entry('crate', 'tauri', '2.0.0'), entry('crate', 'objc2', '0.6.0'), entry('npm', 'vue', '3.5.0')];
+
+  it('lists every library of every build once, with name, version, licence, text and project page', () => {
+    const merged = mergeLists([windows, macos]);
+    assert.deepEqual(
+      merged.map((e) => `${e.name} ${e.version}`),
+      ['objc2 0.6.0', 'tauri 2.0.0', 'vue 3.5.0', 'windows-sys 0.59.0'],
+    );
+    for (const e of merged) assert.deepEqual(Object.keys(e).sort(), ['kind', 'license', 'name', 'text', 'url', 'version']);
+  });
+
+  it('fails on a library without a licence text, and on no list at all', () => {
+    assert.throws(() => mergeLists([[...windows, { ...entry('crate', 'bad', '1.0.0'), text: '' }]]), /bad 1\.0\.0: no licence text/);
+    assert.throws(() => mergeLists([]), /no list/);
+  });
+
+  it('merge writes the file under its fixed name', () => {
+    const dir = join(tmp, 'merge');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'windows.json'), JSON.stringify(windows));
+    writeFileSync(join(dir, 'macos.json'), JSON.stringify(macos));
+    const out = join(dir, 'out', RELEASE_NAME);
+    execFileSync(process.execPath, [SCRIPT, 'merge', '--out', out, join(dir, 'windows.json'), join(dir, 'macos.json')]);
+    assert.equal(JSON.parse(readFileSync(out, 'utf8')).length, 4);
+    assert.equal(RELEASE_NAME, 'fontfu-licenses.json');
+    assert.notEqual(spawnSync(process.execPath, [SCRIPT, 'merge', join(dir, 'windows.json')]).status, 0);
   });
 });

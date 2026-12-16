@@ -179,6 +179,21 @@ describe('release.yml', () => {
     assert.equal(yml.match(/--draft=false/g).length, 1);
   });
 
+  test('the release has the docs and one list of licences under fixed names, before SHA256SUMS (E64.6)', () => {
+    const docs = job(yml, 'docs');
+    assert.match(docs, /node scripts\/docs\/build-site\.mjs --web docs-web\n/);
+    assert.match(docs, /zip -q -r -X \.\.\/release-assets\/fontfu-docs\.zip \./);
+    assert.match(docs, /name: release-docs\n/);
+    const installer = job(yml, 'installer');
+    assert.match(installer, /name: licenses-\$\{\{ matrix\.name \}\}\n\s+path: apps\/desktop\/src-tauri\/gen\/licenses\/licenses\.json\n/);
+    const merge = release.indexOf(
+      'node scripts/licenses/licenses.mjs merge --out release-assets/fontfu-licenses.json licenses/*/licenses.json',
+    );
+    assert.ok(merge > release.indexOf('pattern: licenses-*'), 'the lists are downloaded first');
+    assert.ok(release.indexOf('node scripts/release/build.mjs sums --dir release-assets') > merge, 'SHA256SUMS lists it');
+    assert.match(/needs: \[([^\]]*)\]/.exec(release)?.[1] ?? '', /\bdocs\b/);
+  });
+
   test('latest.json and the updater endpoint are unchanged (ADR 0012)', () => {
     assert.match(release, /update-manifest\.mjs check --file release-assets\/latest\.json/);
     const conf = JSON.parse(read('apps', 'desktop', 'src-tauri', 'tauri.conf.json'));

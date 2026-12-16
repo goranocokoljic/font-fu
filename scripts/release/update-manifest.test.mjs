@@ -224,7 +224,7 @@ describe('the release build', () => {
     assert.match(yml, /pnpm --filter @fm\/sketch-plugin build/);
     assert.match(yml, /release-assets\/font-fu_\$\{\{ needs\.plan\.outputs\.version \}\}_sketch-plugin\.zip/);
     // E30.3: the release also waits for the Adobe plugin files; E64.5: and for the demo.
-    assert.match(yml, /needs: \[plan, installer, sketch-plugin, adobe-plugins, demo\]/);
+    assert.match(yml, /needs: \[plan, installer, sketch-plugin, adobe-plugins, demo, docs\]/);
     // E64.5: the browser demo is built once, on Linux, packed with its limits, attached.
     assert.match(yml, /pnpm --filter @fm\/desktop build:demo/);
     assert.match(
