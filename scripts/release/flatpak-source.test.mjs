@@ -141,3 +141,19 @@ test('every linter exception is written down with its reason', () => {
     assert.match(readme, new RegExp(`^- .*\`${name}\`.* — `, 'm'), `${name} has no reason in README.md`);
   }
 });
+
+test('the metainfo names the workspace version as its newest release, with a date', () => {
+  const meta = read(join(ROOT, 'apps', 'desktop', 'src-tauri', 'linux', 'app.fontfu.desktop.metainfo.xml'));
+  const version = /^version = "([^"]+)"/m.exec(read(join(ROOT, 'Cargo.toml')))[1];
+  const newest = /<release version="([^"]+)" date="(\d{4}-\d{2}-\d{2})"/.exec(meta);
+  assert.ok(newest, 'the metainfo has no <release> with a version and a date (Flathub: releases-info-missing)');
+  assert.equal(newest[1], version);
+});
+
+test('the linted metainfo gets the launchable both manifests add', () => {
+  const launchable = '<launchable type="desktop-id">app.fontfu.desktop.desktop</launchable>';
+  for (const m of [MANIFEST, BUNDLE_MANIFEST]) assert.ok(read(m).includes(launchable), m);
+  const script = read(join(ROOT, 'scripts', 'release', 'flatpak-source.sh'));
+  assert.ok(script.includes('<launchable type=\\"desktop-id\\">$id.desktop</launchable>'));
+  assert.match(script, /lint appstream "\$shipped"/);
+});

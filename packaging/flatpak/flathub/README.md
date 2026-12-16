@@ -11,6 +11,14 @@ sends it as it is. Nothing here is sent to Flathub by a build or a workflow.
 - `scripts/release/flatpak-source.sh --checkout` builds this checkout, lints it and starts
   `fm` inside the sandbox; the `flathub` workflow runs it.
 
+## The metainfo
+
+`apps/desktop/src-tauri/linux/app.fontfu.desktop.metainfo.xml` is shared with the .deb,
+the .rpm and the AppImage. Flathub's linter needs a `<release>` for the version: each
+release adds its entry with its date (a script test checks the version). The launchable
+names the desktop file under the app id, which only the Flatpak has, so the manifests
+add it; `flatpak-source.sh` lints the metainfo as the Flatpak ships it.
+
 ## Linter exceptions
 
 `flatpak-builder-lint` runs with `linter-exceptions.json`. Each exception and its reason:

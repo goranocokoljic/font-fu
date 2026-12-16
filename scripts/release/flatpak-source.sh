@@ -45,8 +45,13 @@ lint() {
     --exceptions --user-exceptions "$exceptions" "$@"
 }
 
+# The metainfo as the Flatpak ships it: the manifest adds the launchable, which names the
+# desktop file under the app id (the .deb and the AppImage name theirs otherwise).
+shipped="$work/$id.metainfo.xml"
+sed "s|</component>|  <launchable type=\"desktop-id\">$id.desktop</launchable>\n</component>|" \
+  "$metainfo" > "$shipped"
 appstreamcli validate --no-net --explain "$metainfo"
-lint appstream "$metainfo"
+lint appstream "$shipped"
 lint manifest "$manifest"
 
 common=(--user --force-clean --install-deps-from=flathub --state-dir="$work/state")
