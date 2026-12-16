@@ -12,6 +12,8 @@
 #
 # The release is made as a draft, and the publish job, which waits for every other job,
 # makes it public and latest: no visitor and no updater sees a release with a file missing.
+# Then it tells the site repository (E64.7, scripts/release/tell-site.mjs): a failure
+# there is a warning in the job summary, never a failed release.
 #
 # Secrets (repository settings → Secrets → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           the updater private key (`tauri signer generate`);
@@ -21,6 +23,10 @@
 #   ZXP_CERT_P12_BASE64, ZXP_CERT_PASSWORD  the Illustrator extension's certificate
 #                                       (.github/workflows/adobe-plugins.yml)
 # Without them the build fails: a release without a signed update is not published.
+#   SITE_DISPATCH_TOKEN                 a fine-grained token for <owner>/font-fu-site only,
+#                                       Contents: read and write (what GitHub asks for a
+#                                       repository_dispatch); without it the site is not
+#                                       told and the job summary says so
 #
 # macOS signing and notarisation (E64.4, scripts/release/macos-sign.mjs) are on when all
 # of these exist, and off when none does (docs/building.md, "Signing the macOS build"):
@@ -416,9 +422,30 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Before the publish step: if one of these fails, the release is still a draft and
+      # a re-run of this job is safe. After it, nothing may fail the release.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/release
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
       - name: Publish the draft release and make it latest
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: gh release edit "$TAG" --draft=false --latest
+
+      # E64.7: the last step tells the site repository, which rebuilds itself from the
+      # latest release (scripts/release/tell-site.mjs). It never fails the release: on a
+      # failure the job summary says the site was not told and how to run its workflow
+      # by hand. The token is in this step only. A nightly is not built here (nightly.yml)
+      # and the script tells nobody for a tag that is not vX.Y.Z.
+      - name: Tell the site repository that the release is published
+        continue-on-error: true
+        env:
+          SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: node scripts/release/tell-site.mjs --tag "${{ github.ref_name }}" --site "${{ github.repository_owner }}/font-fu-site"
