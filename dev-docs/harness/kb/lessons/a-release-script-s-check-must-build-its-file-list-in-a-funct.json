@@ -1,0 +1,20 @@
+{
+  "id": "a-release-script-s-check-must-build-its-file-list-in-a-funct",
+  "title": "A release script's check must build its file list in a function the tests call",
+  "category": "testing",
+  "rule": "When a release or CI script checks a set of files (signatures, sizes, sums), build the complete list in an exported pure function (inject anything that needs the OS, such as unpacking an installer) and call only that from the CLI command. Test the full list it returns, including the files that come from an injected step, and check that dropping one source of files fails the test. Tests of the parts (the on-disk list, the unpack arguments, the result check) do not count: the unexported glue that joins them can lose a whole group of files with every test green.",
+  "rationale": "E64.3 (#844): verifyAll joined the on-disk files with the programs unpacked from each installer in unexported code; removing that join left all 29 signing tests green, so the installed fm-app.exe could ship unchecked.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    844
+  ],
+  "file_globs": [
+    "scripts/release/**",
+    "scripts/**/*.mjs",
+    ".github/workflows/**"
+  ],
+  "first_seen": "2026-12-16T00:46:25.915Z",
+  "last_seen": "2026-12-16T00:46:25.915Z"
+}
