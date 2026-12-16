@@ -266,8 +266,15 @@ describe('the release build', () => {
     // E31.2: the Sketch plugin zip is built once and attached with the installers.
     assert.match(yml, /pnpm --filter @fm\/sketch-plugin build/);
     assert.match(yml, /release-assets\/font-fu_\$\{\{ needs\.plan\.outputs\.version \}\}_sketch-plugin\.zip/);
-    // E30.3: the release also waits for the Adobe plugin files.
-    assert.match(yml, /needs: \[plan, installer, sketch-plugin, adobe-plugins\]/);
+    // E30.3: the release also waits for the Adobe plugin files; E64.5: and for the demo.
+    assert.match(yml, /needs: \[plan, installer, sketch-plugin, adobe-plugins, demo\]/);
+    // E64.5: the browser demo is built once, on Linux, packed with its limits, attached.
+    assert.match(yml, /pnpm --filter @fm\/desktop build:demo/);
+    assert.match(
+      yml,
+      /node scripts\/demo\/package\.mjs apps\/desktop\/dist-demo release-assets\/fontfu-demo\.zip/,
+    );
+    assert.match(yml, /name: release-demo/);
   });
 
   test('the endpoint in tauri.conf.json is the latest.json the workflow publishes', () => {

@@ -5,6 +5,7 @@
 import { computed, ref } from 'vue';
 import type { FullSettings } from '../../api/client';
 import type { SettingsUpdate } from '../../api/types';
+import { isDemo } from '../../demo';
 import { errorCode, errorMessage, t } from '../../i18n';
 import { useSettingsStore } from '../../stores/settings';
 import UiChoiceCards, { type ChoiceCard } from '../ui/UiChoiceCards.vue';
@@ -136,14 +137,16 @@ async function toggleStartAtLogin(): Promise<void> {
           v-if="s.startAtLogin != null"
           v-slot="{ control }"
           :title="t('settings.activation.startAtLogin')"
-          :line="t('settings.activation.startAtLoginHint')"
+          :line="isDemo ? t('demo.unavailable') : t('settings.activation.startAtLoginHint')"
           :error="startAtLoginError"
           :error-code="startAtLoginCode"
         >
+          <!-- The browser demo (E64.5) has no login to start at: the switch is off and disabled. -->
           <UiSwitch
             v-bind="control"
             name="start-at-login"
             :checked="s.startAtLogin"
+            :disabled="isDemo"
             @click="toggleStartAtLogin"
           />
         </UiSettingRow>

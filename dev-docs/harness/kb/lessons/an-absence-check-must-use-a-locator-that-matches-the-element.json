@@ -1,0 +1,19 @@
+{
+  "id": "an-absence-check-must-use-a-locator-that-matches-the-element",
+  "title": "An absence check must use a locator that matches the element when it is there",
+  "category": "testing",
+  "rule": "When a Playwright test proves that something is hidden or removed (`toHaveCount(0)`, `not.toBeVisible()`), find the element the way it is really named: copy the locator from an existing spec that finds it when it is shown (its region or heading name comes from the locale catalog, not from the feature's name), use `exact: true`, and add a positive control in the same test (a sibling element that must be visible) so a page that did not load cannot pass. Then remove the `v-if` or guard once and see the test fail.",
+  "rationale": "E64.5 (#846): the demo smoke checked `getByRole('heading', { name: 'Online catalogs' })` had count 0, but the sidebar heading is \"Catalogs\", so the check passed with the catalog sidebar shown.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    846
+  ],
+  "file_globs": [
+    "apps/desktop/e2e/**/*.spec.ts",
+    "apps/desktop/e2e-demo/**/*.spec.ts"
+  ],
+  "first_seen": "2026-12-15T21:33:05.306Z",
+  "last_seen": "2026-12-15T21:33:05.306Z"
+}

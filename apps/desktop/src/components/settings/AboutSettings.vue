@@ -11,6 +11,7 @@ import { computed, ref } from 'vue';
 import { aboutDetails, apiShort, platformName } from '../../api/about';
 import { useClient } from '../../api/client';
 import type { UpdateLevel } from '../../api/types';
+import { isDemo } from '../../demo';
 import { errorCode, errorMessage, formatDate, t, type MessageKey } from '../../i18n';
 import { useAppStore } from '../../stores/app';
 import { useSettingsStore } from '../../stores/settings';
@@ -262,7 +263,12 @@ const checkError = computed(() =>
       <LicensesDialog v-model:open="licensesOpen" />
       <!-- Hidden where Flatpak or a package manager installs the updates; the
            platform notes below say so (ADR 0012). -->
-      <section v-if="updates.support?.offered" class="updates" aria-labelledby="updates-title">
+      <!-- The browser demo (E64.5) has nothing to update: one line instead. -->
+      <section v-if="isDemo" class="updates" aria-labelledby="updates-title">
+        <h3 id="updates-title" class="heading">{{ t('updates.title') }}</h3>
+        <p class="demo-line" data-testid="demo-unavailable">{{ t('demo.unavailable') }}</p>
+      </section>
+      <section v-else-if="updates.support?.offered" class="updates" aria-labelledby="updates-title">
         <h3 id="updates-title" class="heading">{{ t('updates.title') }}</h3>
         <UiSettingGroup>
           <UiSettingRow
@@ -344,6 +350,10 @@ const checkError = computed(() =>
 </template>
 
 <style scoped>
+.demo-line {
+  margin: 0;
+  color: var(--fm-muted);
+}
 /* The quiet panel: the surface tone, no border. */
 .hero,
 .panel {

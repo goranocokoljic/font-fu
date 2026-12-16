@@ -7,6 +7,9 @@ target/
 # Node / pnpm
 node_modules/
 dist/
+# The browser demo build and its release zip (E64.5, scripts/demo/)
+dist-demo/
+fontfu-demo.zip
 
 # The fm-mcp-stdio sidecar copied by scripts/release/sidecar.mjs (Tauri externalBin)
 apps/desktop/src-tauri/binaries/

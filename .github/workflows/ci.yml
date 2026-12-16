@@ -170,6 +170,37 @@ jobs:
       - name: UI end-to-end tests (part ${{ matrix.part }} of 4)
         run: pnpm test:e2e --shard=${{ matrix.part }}/4
 
+  # The browser demo of the website (E64.5): the demo build served under /demo/ and its
+  # smoke run in Chromium, WebKit and Firefox (apps/desktop/playwright.demo.config.ts),
+  # then the zip the release attaches, with its limits. Same condition as `frontend`; the
+  # name starts with `e2e-`, so the harness counts it (`ci.web_checks`).
+  e2e-demo:
+    name: e2e-demo
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'light' && needs.scope.outputs.web != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Playwright browsers
+        run: pnpm --filter @fm/desktop exec playwright install --with-deps chromium webkit firefox
+
+      - name: Demo smoke run (Chromium, WebKit, Firefox)
+        run: pnpm --filter @fm/desktop test:e2e:demo
+
+      - name: The demo zip keeps its limits (under 40 MB, no file over 20 MB)
+        run: node scripts/demo/package.mjs apps/desktop/dist-demo fontfu-demo.zip
+
   # A manual run (the keeper's full run) also runs the end-to-end tests on
   # Windows and macOS, to find a difference by system in the browser tests. In
   # four parts beside the OS jobs, as on Linux: as one step inside the OS jobs

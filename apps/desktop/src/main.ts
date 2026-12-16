@@ -1,9 +1,12 @@
+// First: the browser demo (E64.5) keeps its storage in memory before any store reads it.
+import { demoLink, isDemo } from './demo';
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import App from './App.vue';
 import { useClient } from './api/client';
 import { applyInterfaceSize, interfaceFactor } from './api/interfaceSize';
 import { blockWebviewMenu } from './contextMenu';
+import { openDemoLink } from './demoLink';
 import { createAppRouter } from './router';
 import '@fontsource-variable/inter/opsz.css';
 import './styles/theme.css';
@@ -22,6 +25,9 @@ async function start(): Promise<void> {
   } catch (e) {
     console.warn('the interface size was not read; the default size applies', e);
   }
-  createApp(App).use(createPinia()).use(createAppRouter()).mount('#app');
+  const app = createApp(App).use(createPinia()).use(createAppRouter());
+  // The demo opens on the view its address names (E64.5).
+  if (isDemo) openDemoLink(demoLink(location.search));
+  app.mount('#app');
 }
 void start();

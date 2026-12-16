@@ -232,6 +232,35 @@ inside the sandbox. Start the app with `flatpak run app.fontfu.desktop`; remove 
 To install a `.flatpak` file from a release: `flatpak install --user <file>`. Flatpak
 fetches the runtime from Flathub.
 
+## The browser demo
+
+The website shows Font Fu in a browser: the app's web build on the mock API, with a
+showcase library of 36 families (`apps/desktop/src/api/mockDemo.ts`). Every release
+carries it as `fontfu-demo.zip`:
+
+```sh
+pnpm --filter @fm/desktop build:demo          # writes apps/desktop/dist-demo/
+node scripts/demo/package.mjs                 # writes fontfu-demo.zip
+pnpm --filter @fm/desktop test:e2e:demo       # the smoke run, in Chromium, WebKit and Firefox
+```
+
+The build copies each demo font from `fixtures/fonts/` unchanged to `fmfont/<id>`, with
+each family's licence under `licenses/` and one `licenses.json`. It fails when a family's
+licence is not OFL, Apache or UFL, or when the demo claims a letter or an axis that the
+file does not have. The build uses relative paths, so it works from any sub-path, such
+as `/demo/`. It sends no request to another host and keeps nothing in the browser.
+
+What a browser cannot do says so in one line: online catalogs, updates, the Local API,
+MCP, the Adobe plugins, start at login and dragging files out. There is no first-run
+setup. Activation is simulated.
+
+The address can open the demo on a view: `?mode=grid` (or `list`, `table`,
+`waterfall`), `?letters=ROag` (Match by letters with those letters typed) and
+`?pangram=sr-Cyrl` (that language's pangram). A link only sets what a visitor could set
+and hides nothing. For example: `/demo/?mode=grid&letters=ROag`.
+
+`package.mjs` fails when a file is over 20 MB or the zip is over 40 MB.
+
 ## Size limits
 
 `node scripts/release/build.mjs sizes --dir <folder>` fails when a file in the folder is
