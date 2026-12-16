@@ -6,7 +6,8 @@
 // The website shows more pages than the Help menu of the app, in groups, and wraps them
 // in its own header and navigation. So this writes no whole pages: one HTML fragment per
 // page and a `docs.json` that lists the groups, and for each page its title, its
-// description (the first paragraph) and its `##` headings. The site repository's
+// address (`/docs/<slug>/`), its place in the reading order, its description (the first
+// paragraph) and its `##` headings. The site repository's
 // build.mjs reads that folder (`--docs <dir>`), or the same files zipped on a release.
 //
 // The Help pages of the app are built by build-site.mjs and are not changed by this.
@@ -168,7 +169,16 @@ export function buildWeb({ src = SOURCE_DIR, out, groups = WEB_GROUPS } = {}) {
   for (const p of pages) writeFileSync(join(out, `${p.slug}.html`), `${p.html}\n`);
   const index = {
     groups,
-    pages: pages.map(({ slug, title, description, headings }) => ({ slug, title, description, file: `${slug}.html`, headings })),
+    // `address` is where the site shows the page, `order` its place in the reading order.
+    pages: pages.map(({ slug, title, description, headings }, i) => ({
+      slug,
+      title,
+      address: `/docs/${slug}/`,
+      order: i + 1,
+      description,
+      file: `${slug}.html`,
+      headings,
+    })),
   };
   writeFileSync(join(out, 'docs.json'), `${JSON.stringify(index, null, 2)}\n`);
   return index;

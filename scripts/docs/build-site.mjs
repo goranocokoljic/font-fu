@@ -4,6 +4,14 @@
 // the app: the Help menu opens them offline (CLAUDE.md rule 7).
 //
 //   node scripts/docs/build-site.mjs [--out <dir>]
+//   node scripts/docs/build-site.mjs --web <dir>
+//
+// `--web` is the output for the website instead (build-web.mjs, E64.6): every page of
+// docs/user as a plain HTML fragment and a `docs.json`, no styles and no shell. The
+// release packs that folder as `fontfu-docs.zip`. The in-app Help is not touched by it.
+//
+// Both outputs stop at a link to a page they do not have, so a link that works in one
+// place cannot be broken in the other.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -115,6 +123,12 @@ function navList(pages, current) {
   return `<ul>\n<li><a href="index.html"${current === 'index' ? ' aria-current="page"' : ''}>Help home</a></li>\n${items.join('\n')}\n</ul>`;
 }
 
+/** The pages that links of a rendered page (`<slug>.html`) lead to and `pages` lacks. */
+export function missingPages(html, pages) {
+  const targets = [...html.matchAll(/href="([a-z0-9-]+)\.html(?:#[^"]*)?"/g)].map((m) => m[1]);
+  return [...new Set(targets)].filter((slug) => !pages.includes(slug));
+}
+
 /**
  * Renders every page of `pages` from `src` into `out` (emptied first), with an
  * index page and the style sheet. Returns the pages with their titles.
@@ -124,6 +138,10 @@ export function buildSite({ src = SOURCE_DIR, out = DEFAULT_OUT, pages = PAGES }
   const rendered = pages.map((slug) => {
     const { html, title } = renderMarkdown(readFileSync(join(src, `${slug}.md`), 'utf8'));
     if (!title) throw new Error(`docs/user/${slug}.md has no "# Title" line`);
+    const missing = missingPages(html, pages);
+    if (missing.length) {
+      throw new Error(`docs/user/${slug}.md links to ${missing.map((m) => `${m}.md`).join(', ')}, which the Help does not have`);
+    }
     return { slug, title, html };
   });
   rmSync(out, { recursive: true, force: true });
@@ -140,6 +158,29 @@ export function buildSite({ src = SOURCE_DIR, out = DEFAULT_OUT, pages = PAGES }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const web = process.argv.indexOf('--web');
+  if (web > 0) {
+    if (!process.argv[web + 1]) {
+      console.error('usage: node scripts/docs/build-site.mjs --web <dir>');
+      process.exit(2);
+    }
+    // Imported when this file is done: build-web.mjs imports SOURCE_DIR from it.
+    const out = resolve(process.argv[web + 1]);
+    import('./build-web.mjs')
+      .then(({ buildWeb }) => {
+        const built = buildWeb({ out });
+        console.log(`docs for the website: ${built.pages.length} pages in ${built.groups.length} groups -> ${out}`);
+      })
+      .catch((e) => {
+        console.error(e instanceof Error ? e.message : e);
+        process.exit(1);
+      });
+  } else {
+    buildHelp();
+  }
+}
+
+function buildHelp() {
   const at = process.argv.indexOf('--out');
   const out = at > 0 && process.argv[at + 1] ? resolve(process.argv[at + 1]) : DEFAULT_OUT;
   const built = buildSite({ out });

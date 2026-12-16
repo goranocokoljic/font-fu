@@ -3,7 +3,8 @@
 # publishes one GitHub release with every installer (the Flatpak of ADR 0034 among
 # them), every updater artifact and its .sig, the Sketch plugin zip, the Adobe plugin files (.ccx, .zxp; E30.3, also inside the
 # Windows and macOS installers), the browser demo for the website (fontfu-demo.zip, E64.5),
-# SHA256SUMS, and the update manifest latest.json that the
+# the docs for the website (fontfu-docs.zip) and one list of the libraries of all three
+# builds with their licences (fontfu-licenses.json; both E64.6), SHA256SUMS, and the update manifest latest.json that the
 # in-app updater reads from https://github.com/<repo>/releases/latest/download/latest.json
 # (ADR 0012). The three home-page installers are there a second time under names without
 # a version (scripts/release/fixed-names.mjs, E64.2), so that
@@ -205,6 +206,15 @@ jobs:
           cp apps/desktop/src-tauri/gen/licenses/licenses.txt             "release-assets/font-fu_${{ needs.plan.outputs.version }}_${{ matrix.name }}_licenses.txt"
           ls -l release-assets
 
+      # This OS's list of libraries; the release job merges the three into
+      # fontfu-licenses.json (E64.6). Not a release-* artifact: only the merged list ships.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licenses-${{ matrix.name }}
+          path: apps/desktop/src-tauri/gen/licenses/licenses.json
+          if-no-files-found: error
+          retention-days: 7
+
       # The Flatpak (ADR 0034): the .deb of the same build, unpacked into the GNOME
       # runtime by flatpak-builder; the script also starts `fm` inside the sandbox.
       # Flatpak installs its updates, so it has no updater artifact and no .sig.
@@ -291,9 +301,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The docs for the website (E64.6): every page of docs/user as an HTML fragment with
+  # docs.json and the pictures (scripts/docs/build-site.mjs --web), under a fixed name.
+  # The build stops on a link to a page that does not exist.
+  docs:
+    name: docs
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Build the docs for the website and pack them as fontfu-docs.zip
+        run: |
+          node scripts/docs/build-site.mjs --web docs-web
+          mkdir -p release-assets
+          (cd docs-web && zip -q -r -X ../release-assets/fontfu-docs.zip .)
+          ls -l release-assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-docs
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     name: release
-    needs: [plan, installer, sketch-plugin, adobe-plugins, demo]
+    needs: [plan, installer, sketch-plugin, adobe-plugins, demo, docs]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -336,6 +374,15 @@ jobs:
       - name: The home-page installers a second time under their fixed names
         run: node scripts/release/fixed-names.mjs copy --dir release-assets --version "${{ needs.plan.outputs.version }}"
 
+      # E64.6: one list of the libraries of the three builds, each library once.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: licenses-*
+          path: licenses
+
+      - name: The libraries of every build and their licences as fontfu-licenses.json
+        run: node scripts/licenses/licenses.mjs merge --out release-assets/fontfu-licenses.json licenses/*/licenses.json
+
       - name: SHA256SUMS for every file (docs/building.md, "Verify a download")
         run: node scripts/release/build.mjs sums --dir release-assets
 
@@ -364,7 +411,7 @@ jobs:
   # fixed-names.test.mjs checks that it needs every job of this workflow.
   publish:
     name: publish
-    needs: [plan, adobe-plugins, installer, sketch-plugin, demo, release]
+    needs: [plan, adobe-plugins, installer, sketch-plugin, demo, docs, release]
     runs-on: ubuntu-latest
     permissions:
       contents: write

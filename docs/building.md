@@ -208,6 +208,24 @@ and hides nothing. For example: `/demo/?mode=grid&letters=ROag`.
 
 `package.mjs` fails when a file is over 20 MB or the zip is over 40 MB.
 
+## The docs and the licences for the website
+
+Every release also carries two files for the website, under names without a version:
+
+- `fontfu-docs.zip`: every page of `docs/user/` as a plain HTML fragment (no styles, no
+  page frame), the pictures under `img/`, and `docs.json` with the groups and, for each
+  page, its title, address (`/docs/<page>/`), place in the reading order, description
+  and headings. The in-app Help is a separate build and does not change.
+- `fontfu-licenses.json`: the libraries of the Windows, macOS and Linux builds, each
+  once, with name, version, licence, licence text and project page.
+
+```sh
+node scripts/docs/build-site.mjs --web docs-web       # the docs for the website
+node scripts/licenses/licenses.mjs merge --out fontfu-licenses.json <licenses.json>...
+```
+
+Both docs builds stop on a link to a page they do not have.
+
 ## Size limits
 
 `node scripts/release/build.mjs sizes --dir <folder>` fails when a file in the folder is
