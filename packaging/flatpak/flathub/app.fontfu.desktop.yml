@@ -42,6 +42,11 @@ modules:
   # workspace's rust-version. Build only; nothing of it is in the app.
   - name: rust
     buildsystem: simple
+    # Rust's own files as shipped: stripping and splitting debug info breaks
+    # libLLVM.so ("object file has no loadable segments").
+    build-options:
+      no-debuginfo: true
+      strip: false
     cleanup:
       - '*'
     sources:
@@ -56,6 +61,7 @@ modules:
     cleanup:
       - '*'
     build-options:
+      no-debuginfo: true
       append-path: /app/rust/bin
       env:
         CARGO_HOME: /run/build/cargo-about/cargo

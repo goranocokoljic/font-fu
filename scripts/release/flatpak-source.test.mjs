@@ -125,6 +125,15 @@ test('staleInputs names what changed, and everything when nothing is recorded', 
   assert.deepEqual(staleInputs(null, now), Object.keys(now));
 });
 
+test('the build-only Rust module is installed as shipped, not stripped', () => {
+  // flatpak-builder strips and splits debug info by default, which breaks libLLVM.so
+  // of the Rust toolchain (CI run 49922719995).
+  const rust = read(MANIFEST).split(/^ {2}- name: /m).find((m) => m.startsWith('rust\n'));
+  assert.ok(rust, 'no rust module');
+  assert.match(rust, /^ {6}no-debuginfo: true$/m);
+  assert.match(rust, /^ {6}strip: false$/m);
+});
+
 test('pnpmExeUrl is the registry tarball of a scoped package', () => {
   assert.equal(
     pnpmExeUrl('@pnpm/exe.linux-x64', '12.11.2'),
