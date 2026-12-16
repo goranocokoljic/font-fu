@@ -1,0 +1,20 @@
+{
+  "id": "an-offline-build-must-carry-every-program-a-tool-downloads-o",
+  "title": "An offline build must carry every program a tool downloads on first use",
+  "category": "correctness",
+  "rule": "When a build must run with no network (Flatpak from source, flatpak-builder --sandbox), check each tool it runs for a download on first use: pnpm 12's npm package `pnpm` is a wrapper that fetches its native program (@pnpm/exe.<platform>) from the registry, corepack fetches package managers, Tauri's AppImage bundler fetches linuxdeploy. Ship the real program as a source with a checksum (per arch with only-arches) and put it on the path, never the wrapper. Prove it by running the program with the network cut off (`unshare -rn <tool> --version`), and add a test over the source list that fails when the wrapper comes back.",
+  "rationale": "E36.7 (#861): the from-source Flatpak shipped the pnpm-12.11.2.tgz wrapper, which downloads @pnpm/exe.linux-x64 on first run; `pnpm install --offline` would exit 1 in the no-network build.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    861
+  ],
+  "file_globs": [
+    "packaging/flatpak/**",
+    "scripts/release/**",
+    ".github/workflows/**"
+  ],
+  "first_seen": "2026-12-16T21:59:15.494Z",
+  "last_seen": "2026-12-16T21:59:15.494Z"
+}
