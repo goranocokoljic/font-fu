@@ -1,0 +1,117 @@
+# The Flatpak of Font Fu built from source, as Flathub builds it (E36.7, ADR 0034).
+# This folder is laid out as Flathub's repository of the app: E36.4 sends it as it is.
+#
+# flatpak-builder downloads every source below before the build; the build itself has no
+# network. The crates, the npm packages, the Rust toolchain of rust-toolchain.toml, pnpm
+# and cargo-about come from the lists under sources/, which
+# `node scripts/release/flatpak-sources.mjs write` makes from Cargo.lock and
+# pnpm-lock.yaml (`check` fails when they are older). `write --tag vX.Y.Z` points the
+# app's source at a release tag and its commit.
+#
+# The app id, the runtime and the permissions are those of ../app.fontfu.desktop.yml,
+# the Flatpak the releases attach (scripts/release/flatpak-source.test.mjs compares them).
+id: app.fontfu.desktop
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node24
+command: fm-app
+
+finish-args:
+  # The window.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # The online catalogs (Google Fonts, Fontshare), only when the user turns one on (rule 7).
+  - --share=network
+  # The library is an index over folders the user chose, anywhere, and a font is
+  # activated from the place where its file is (rules 2 and 4): the app needs the files
+  # under their real paths, the host's fonts folder (~/.local/share/fonts/fontfu) for the
+  # links, and the host's trash for a delete.
+  - --filesystem=host
+  # The socket `fm`, the MCP shim and the plugins on the host connect to (ADR 0016).
+  - --filesystem=xdg-run/fontfu:create
+  # The tray icon (ADR 0010).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+
+modules:
+  # The Rust of rust-toolchain.toml: the SDK's Rust extension is older than the
+  # workspace's rust-version. Build only; nothing of it is in the app.
+  - name: rust
+    buildsystem: simple
+    # Rust's own files as shipped: stripping and splitting debug info breaks
+    # libLLVM.so ("object file has no loadable segments").
+    build-options:
+      no-debuginfo: true
+      strip: false
+    cleanup:
+      - '*'
+    sources:
+      - sources/rust-sources.json
+    build-commands:
+      - for c in rustc cargo rust-std; do ./rust/$c/install.sh --prefix=/app/rust --disable-ldconfig; done
+
+  # cargo-about lists the crates shipped in the app and their licences for Settings →
+  # About → Licenses (E62.7, scripts/licenses/licenses.mjs). Build only.
+  - name: cargo-about
+    buildsystem: simple
+    cleanup:
+      - '*'
+    build-options:
+      no-debuginfo: true
+      append-path: /app/rust/bin
+      env:
+        CARGO_HOME: /run/build/cargo-about/cargo
+        CARGO_NET_OFFLINE: 'true'
+    sources:
+      - sources/cargo-about-sources.json
+    build-commands:
+      - cargo install --offline --locked --path . --features cli --root /app/rust
+
+  - name: font-fu
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node24/bin:/app/rust/bin:/run/build/font-fu/pnpm
+      env:
+        CARGO_HOME: /run/build/font-fu/cargo
+        CARGO_NET_OFFLINE: 'true'
+        CARGO_INCREMENTAL: '0'
+    # pnpm of packageManager is its native program in pnpm/ (sources/pnpm-sources.json),
+    # on the path above.
+    sources:
+      - type: git
+        url: https://github.com/goranocokoljic/font-fu.git
+        tag: v1.0.0
+      - sources/cargo-sources.json
+      - sources/node-sources.json
+      - sources/pnpm-sources.json
+    build-commands:
+      # The node packages from the store sources/node-sources.json filled.
+      - pnpm install --offline --frozen-lockfile --trust-lockfile
+      # The documented release build (docs/building.md) without the AppImage, which
+      # downloads its tools: fm-cli, the stdio shim, then the app as a .deb.
+      - cargo build --release --locked --offline -p fm-cli
+      - node scripts/release/sidecar.mjs --release --locked
+      - pnpm --filter @fm/desktop exec tauri build --ci --bundles deb -- --locked --offline
+      - mkdir deb
+      - ar -x target/release/bundle/deb/*.deb --output deb
+      - tar -xf deb/data.tar.* -C deb
+      # From here as ../app.fontfu.desktop.yml: the app and its sidecar, then `fm`.
+      - install -Dm755 -t /app/bin deb/usr/bin/*
+      - install -Dm755 target/release/fm /app/bin/fm
+      - if [ -d deb/usr/lib ]; then mkdir -p /app/lib && cp -r deb/usr/lib/. /app/lib/; fi
+      - |
+        set -e
+        desktop=$(ls deb/usr/share/applications/*.desktop)
+        sed -i 's/^Icon=.*/Icon=app.fontfu.desktop/' "$desktop"
+        install -Dm644 "$desktop" /app/share/applications/app.fontfu.desktop.desktop
+        for icon in deb/usr/share/icons/hicolor/*/apps/*.png; do
+          size=$(basename "$(dirname "$(dirname "$icon")")")
+          install -Dm644 "$icon" "/app/share/icons/hicolor/$size/apps/app.fontfu.desktop.png"
+        done
+        meta=deb/usr/share/metainfo/app.fontfu.desktop.metainfo.xml
+        sed -i 's|</component>|  <launchable type="desktop-id">app.fontfu.desktop.desktop</launchable>\n</component>|' "$meta"
+        install -Dm644 "$meta" /app/share/metainfo/app.fontfu.desktop.metainfo.xml

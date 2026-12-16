@@ -25,4 +25,9 @@
     <category>Utility</category>
   </categories>
   <content_rating type="oars-1.1" />
+  <!-- The newest first; its version is the workspace version (scripts/release/flatpak-source.test.mjs).
+       A release adds its entry with its date. -->
+  <releases>
+    <release version="1.0.0" date="2026-12-16" />
+  </releases>
 </component>

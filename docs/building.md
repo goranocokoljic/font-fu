@@ -232,6 +232,31 @@ inside the sandbox. Start the app with `flatpak run app.fontfu.desktop`; remove 
 To install a `.flatpak` file from a release: `flatpak install --user <file>`. Flatpak
 fetches the runtime from Flathub.
 
+### The Flatpak from source (Flathub)
+
+Flathub builds an app from its source inside flatpak-builder, with no network in the
+build. `packaging/flatpak/flathub/app.fontfu.desktop.yml` does that (ADR 0034): every
+crate, npm package, Rust and pnpm come from the source lists in
+`packaging/flatpak/flathub/sources/`. Build it from this checkout, lint it with Flathub's
+linter and start `fm` inside the sandbox (needs `flatpak`, `flatpak-builder` and
+`appstream`):
+
+```sh
+scripts/release/flatpak-source.sh --checkout
+```
+
+After a change to `Cargo.lock`, `pnpm-lock.yaml`, `rust-toolchain.toml` or
+`packageManager`, write the source lists again and commit them; `pnpm test:scripts` fails
+until you do. It runs the Flatpak builder tools in a Python environment under your cache
+folder and needs the network, git, and uv or Python 3.11+. Run it on Linux or macOS; on
+Windows, run it in WSL (on Windows the tools write `\` into the paths of the lists):
+
+```sh
+node scripts/release/flatpak-sources.mjs write
+```
+
+For a release, `write --tag v<version>` also points the manifest at the tag and its commit.
+
 ## The browser demo
 
 The website shows Font Fu in a browser: the app's web build on the mock API, with a

@@ -29,8 +29,8 @@ command-line tool, on the `org.gnome.Platform` runtime (GTK 3 and WebKitGTK 4.1)
 is the way of Tauri's Flatpak guide. `scripts/release/flatpak.sh` runs flatpak-builder,
 writes one `.flatpak` file, installs it, and checks inside the sandbox that `fm version`
 answers and that the app finds every library it links. The nightly and the release
-workflow attach the file. A build from source inside flatpak-builder, which Flathub asks
-for, comes with the Flathub submission (E36.4).
+workflow attach the file. Flathub asks for a build from source inside flatpak-builder;
+that is a second manifest (below, E36.7), and the release file stays this one.
 
 **What the sandbox may reach**, and why:
 
@@ -53,6 +53,43 @@ The links and the trash do not: `fm_platform::linux::paths::host_data_home` give
 it. So an activated font is seen by host apps, and a deleted file is in the trash the
 desktop shows. The Flatpak is known by `FLATPAK_ID`.
 
+**The build from source for Flathub (E36.7).** `packaging/flatpak/flathub/` is laid out
+as Flathub's repository of the app, so the submission (E36.4) sends it as it is.
+`app.fontfu.desktop.yml` there has the same app id, runtime, command and permissions as
+the release manifest; `scripts/release/flatpak-source.test.mjs` compares them. It builds
+the source of a release tag with no network in the build:
+
+- flatpak-builder downloads every source first, each with its checksum. The lists are
+  under `sources/`: the crates of `Cargo.lock` (flatpak-cargo-generator), the packages of
+  `pnpm-lock.yaml` and the pnpm store they fill (flatpak-node-generator), the Rust of
+  `rust-toolchain.toml` and the pnpm of `packageManager` as archives (pnpm as its native
+  program, `@pnpm/exe.linux-*`: the `pnpm` package downloads that program on first use), and cargo-about
+  with its crates. The SDK's Rust extension is not used: it is older than the
+  workspace's `rust-version`. Node comes from the SDK extension `node24`.
+- Build-only modules install Rust and cargo-about under `/app/rust` and are cleaned up;
+  the app module runs the release build of `docs/building.md` (fm-cli, the stdio shim,
+  `tauri build --bundles deb`, all `--offline`; cargo-about too, with
+  `CARGO_NET_OFFLINE`) and installs the `.deb` as the release manifest does. The
+  AppImage is not built: its bundler downloads tools.
+- The `flathub` workflow builds the manifest from the checkout (`flatpak-builder
+  --download-only`, then `--disable-download --sandbox`, so no build step can reach the
+  network or ask for it), runs `appstreamcli validate` and Flathub's linter
+  (`flatpak-builder-lint` on the metainfo, the manifest and the built repository), and
+  starts `fm version` inside the sandbox with every linked library found
+  (`scripts/release/flatpak-source.sh --checkout`). The exceptions the linter needs are
+  in `linter-exceptions.json`, each with its reason in the folder's README; the app id
+  ending in `.desktop` (ADR 0033) is one Flathub must grant.
+
+**A maintainer refreshes the source lists** after a change to `Cargo.lock`,
+`pnpm-lock.yaml`, `rust-toolchain.toml` or `packageManager`:
+`node scripts/release/flatpak-sources.mjs write` (Linux, macOS or WSL; the generators run
+in a Python environment under the user's cache folder, pinned to one commit of
+flatpak-builder-tools, and are no part of the app), then commit `sources/`.
+`sources/inputs.json` records what the lists were made from, and
+`pnpm test:scripts` fails while it differs from the lockfiles. The workspace's own crates
+are left out of that record, so a version bump does not need new lists. For a release,
+`write --tag vX.Y.Z` points the manifest at the tag and its commit.
+
 **Start at login and in-app updates stay hidden** in a Flatpak (ADR 0011, ADR 0012).
 
 **Size limits.** `node scripts/release/build.mjs sizes --dir <dir>` fails the nightly and
@@ -70,6 +107,10 @@ see on CI.
   Flathub as the place of its runtime, so `flatpak install <file>` fetches the runtime.
 - `--filesystem=host` is a wide permission. It is the honest one for a font manager that
   works on the user's own folders; Flathub reviews it at submission (E36.4).
+- Every change to the lockfiles needs new source lists in the same pull request, written
+  on Linux, macOS or WSL.
+- Flathub's linter rejects an app id that ends in `.desktop`; the build here passes with
+  an exception, and the submission (E36.4) must ask Flathub for it.
 - The host's `/usr` is at `/run/host/usr` inside the sandbox. A font the user adds from
   `/usr/share/fonts` through that path cannot be activated for host apps (the link
   would point at a path the host does not have). Those fonts are active already.

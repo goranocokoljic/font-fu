@@ -1,0 +1,8 @@
+{
+  "tools": "9d86d336a39b9af38b86f114b6ce5820fe260f91",
+  "cargoLock": "e3c90ca0db432286dce7025a7a8416357b768151ab7b40c8f47727164faf3e00",
+  "pnpmLock": "705f776f89136a8029b0307dd589cb366669ed8980467d294078b4c3192ec42e",
+  "rust": "1.99.0",
+  "pnpm": "12.11.2",
+  "cargoAbout": "0.9.3"
+}
