@@ -262,7 +262,8 @@ describe('release.yml signs inside the build', () => {
     const release = wf.slice(at('\n  release:\n'));
     assert.match(release, /pattern: release-\*/);
     const names = [...wf.matchAll(/^\s+name: (signing-\S+)$/gm)].map((m) => m[1]);
-    assert.deepEqual([...new Set(names)], ['signing-macos']);
+    // E64.3 adds the Windows signer's name the same way.
+    assert.deepEqual([...new Set(names)].sort(), ['signing-macos', 'signing-windows']);
     for (const n of names) assert.doesNotMatch(n, /^release-/);
     const notes = at('macos-sign.mjs notes');
     assert.ok(at('update-manifest.mjs manifest') < notes, 'after latest.json');

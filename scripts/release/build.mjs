@@ -6,7 +6,9 @@
 //
 //   node scripts/release/build.mjs installer --os <windows|macos|linux> [--updater]
 //       pnpm install --frozen-lockfile, then fm-cli and the installers with --locked;
-//       --updater (the release workflow) also writes the signed updater artifacts (E18.2)
+//       --updater (the release workflow) also writes the signed updater artifacts (E18.2);
+//       --sign-config <file> (Windows, the release workflow) adds the Tauri config that
+//       signs every program and installer inside the build (scripts/release/windows-sign.mjs)
 //   node scripts/release/build.mjs cli
 //       fm-cli only, with SOURCE_DATE_EPOCH and --remap-path-prefix; prints its SHA256
 //   node scripts/release/build.mjs same-hash --first <cli line> --second <cli line>
@@ -125,9 +127,11 @@ export const PLUGINS_CONFIG = 'src-tauri/tauri.plugins.conf.json';
  * The steps of `installer --os <os>`, as `{ env, cmd }` (cmd is an argv list).
  * `updater`: also write the signed updater artifacts (the release workflow).
  * `plugins`: also carry the Adobe plugin files (Windows and macOS).
+ * `signConfig`: the Tauri config with Windows' signCommand (E64.3), Windows only.
  */
-export function installerSteps(os, ctx, { updater = false, plugins = false } = {}) {
+export function installerSteps(os, ctx, { updater = false, plugins = false, signConfig = null } = {}) {
   if (plugins && os === 'linux') throw new Error('Linux installers carry no Adobe plugins');
+  if (signConfig && os !== 'windows') throw new Error('--sign-config is for the Windows build only');
   checkOs(os);
   const env = reproEnv(ctx);
   // macOS updates from the app bundle (.app.tar.gz), which a .dmg-only build leaves out.
@@ -155,6 +159,7 @@ export function installerSteps(os, ctx, { updater = false, plugins = false } = {
         bundles,
         ...(updater ? ['--config', UPDATER_CONFIG] : []),
         ...(plugins ? ['--config', PLUGINS_CONFIG] : []),
+        ...(signConfig ? ['--config', signConfig] : []),
         '--',
         '--locked',
       ],
@@ -404,7 +409,14 @@ function main([cmd, ...rest]) {
   const a = args(rest);
   if (cmd === 'installer') {
     checkOs(a.os);
-    run(installerSteps(a.os, runCtx(), { updater: a.updater === true, plugins: a.plugins === true }));
+    if (a['sign-config'] === true) throw new Error('--sign-config needs a file');
+    run(
+      installerSteps(a.os, runCtx(), {
+        updater: a.updater === true,
+        plugins: a.plugins === true,
+        signConfig: a['sign-config'] ?? null,
+      }),
+    );
   } else if (cmd === 'cli') {
     run(cliSteps(runCtx()));
     const os = { win32: 'windows', darwin: 'macos' }[process.platform] ?? 'linux';

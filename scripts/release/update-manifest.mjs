@@ -11,10 +11,14 @@
 //       copies the installers and the updater artifacts, each with its `.sig`, to <out>/
 //   node scripts/release/update-manifest.mjs manifest --dir release-assets --version <x.y.z>
 //       --repo <owner/name> [--notes-file <file>] [--date <RFC 3339>]
-//       writes <dir>/latest.json from the `.sig` files in <dir> and checks its shape
+//       [--pubkey <base64>]
+//       checks every `.sig` in <dir> against the file next to it (the files that are
+//       uploaded) with the updater's public key (tauri.conf.json, or --pubkey), then
+//       writes <dir>/latest.json from them and checks its shape (E64.3)
 //   node scripts/release/update-manifest.mjs check --file latest.json
 //       fails unless the file has the shape the updater reads
 
+import { createHash, createPublicKey, verify } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -164,6 +168,71 @@ export function signedAssets(dir) {
     .map((sig) => ({ name: sig.slice(0, -4), signature: readFileSync(join(dir, sig), 'utf8') }));
 }
 
+/** The updater's public key in tauri.conf.json (base64 of the minisign key file). */
+export function configPubkey(root = ROOT) {
+  const conf = JSON.parse(readFileSync(join(root, 'apps', 'desktop', 'src-tauri', 'tauri.conf.json'), 'utf8'));
+  const key = conf.plugins?.updater?.pubkey;
+  if (typeof key !== 'string' || !key) throw new Error('tauri.conf.json has no plugins.updater.pubkey');
+  return key;
+}
+
+/** The text of a base64-wrapped minisign file (Tauri writes keys and .sig files so). */
+function minisignText(base64, what) {
+  const text = Buffer.from(String(base64 ?? '').trim(), 'base64').toString('utf8');
+  if (!/^untrusted comment: /.test(text)) throw new Error(`${what} is not a minisign file`);
+  return text.replace(/\r\n/g, '\n').split('\n');
+}
+
+// An Ed25519 public key as DER SubjectPublicKeyInfo: this prefix, then the 32 key bytes.
+const ED25519_SPKI = Buffer.from('302a300506032b6570032100', 'hex');
+
+/**
+ * Throws unless `signature` (the text of a `.sig` file Tauri wrote) is a valid minisign
+ * signature of `data` by the key `pubkey` (base64, as in tauri.conf.json), the trusted
+ * comment included. This is the check the in-app updater makes before it installs, so a
+ * file that was changed after Tauri signed it (signed again by a code signing step, for
+ * example) fails here and not on the users' machines (E64.3).
+ */
+export function verifySignature(data, signature, pubkey) {
+  const [, keyLine] = minisignText(pubkey, 'the public key');
+  const key = Buffer.from(String(keyLine ?? '').trim(), 'base64');
+  if (key.length !== 42 || key.subarray(0, 2).toString() !== 'Ed') throw new Error('the public key is not an Ed25519 minisign key');
+  const [, sigLine, trusted, globalLine] = minisignText(signature, 'the signature');
+  const sig = Buffer.from(String(sigLine ?? '').trim(), 'base64');
+  const alg = sig.subarray(0, 2).toString();
+  if (sig.length !== 74 || (alg !== 'Ed' && alg !== 'ED')) throw new Error('the signature is not an Ed25519 minisign signature');
+  if (!sig.subarray(2, 10).equals(key.subarray(2, 10))) throw new Error('the signature was made with another key');
+  const publicKey = createPublicKey({ key: Buffer.concat([ED25519_SPKI, key.subarray(10)]), format: 'der', type: 'spki' });
+  // "ED" signs the BLAKE2b-512 hash of the file (what Tauri writes), "Ed" the file itself.
+  const message = alg === 'ED' ? createHash('blake2b512').update(data).digest() : data;
+  if (!verify(null, message, publicKey, sig.subarray(10))) throw new Error('the signature does not match the file');
+  const prefix = 'trusted comment: ';
+  if (!String(trusted ?? '').startsWith(prefix)) throw new Error('the signature has no trusted comment');
+  const comment = Buffer.from(trusted.slice(prefix.length), 'utf8');
+  const global = Buffer.from(String(globalLine ?? '').trim(), 'base64');
+  if (!verify(null, Buffer.concat([sig.subarray(10), comment]), publicKey, global)) {
+    throw new Error('the trusted comment of the signature was changed');
+  }
+}
+
+/**
+ * Throws, naming each file, unless every signed asset of `dir` (signedAssets) matches its
+ * `.sig` under `pubkey`. Returns the names that were checked.
+ */
+export function verifySignedAssets(dir, pubkey) {
+  const assets = signedAssets(dir);
+  const bad = [];
+  for (const { name, signature } of assets) {
+    try {
+      verifySignature(readFileSync(join(dir, name)), signature, pubkey);
+    } catch (e) {
+      bad.push(`${name}: ${e.message}`);
+    }
+  }
+  if (bad.length) throw new Error(`the updater would refuse these files: ${bad.join('; ')}`);
+  return assets.map((a) => a.name);
+}
+
 /** `--name value` pairs. */
 function args(argv) {
   const out = {};
@@ -196,6 +265,9 @@ function main([cmd, ...rest]) {
     }
   } else if (cmd === 'manifest') {
     need(a, 'dir', 'version', 'repo');
+    for (const name of verifySignedAssets(a.dir, a.pubkey ?? configPubkey())) {
+      console.log(`${name}: its .sig verifies against the updater key`);
+    }
     const notes = a['notes-file'] ? readFileSync(a['notes-file'], 'utf8').trim() : '';
     const manifest = buildManifest({
       version: a.version,

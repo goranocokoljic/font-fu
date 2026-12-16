@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -15,9 +15,12 @@ import {
   artifactOf,
   buildManifest,
   checkManifest,
+  configPubkey,
   findReleaseFiles,
   signedAssets,
   tagVersion,
+  verifySignature,
+  verifySignedAssets,
 } from './update-manifest.mjs';
 import { BUNDLES } from './dev-build.mjs';
 import { UPDATER_CONFIG, installerSteps } from './build.mjs';
@@ -30,6 +33,10 @@ const SIG = readFileSync(
   join(ROOT, 'apps/desktop/src-tauri/tests/fixtures/updater/package.bin.sig'),
   'utf8',
 ).trim();
+// The file that signature was made over, and the throwaway public key that made it.
+const FIXTURE = join(ROOT, 'apps/desktop/src-tauri/tests/fixtures/updater');
+const PACKAGE = readFileSync(join(FIXTURE, 'package.bin'));
+const TEST_KEY = readFileSync(join(FIXTURE, 'test-key.pub'), 'utf8').trim();
 const BASE = 'https://github.com/goranocokoljic/font-manager/releases/download/v0.2.0';
 const V = '0.2.0';
 
@@ -185,6 +192,42 @@ describe('findReleaseFiles', () => {
   });
 });
 
+describe('verifySignature', () => {
+  test('accepts the file the .sig was made over', () => {
+    verifySignature(PACKAGE, SIG, TEST_KEY);
+  });
+
+  test('refuses a file that changed by one byte', () => {
+    const changed = Buffer.from(PACKAGE);
+    changed[0] ^= 1;
+    assert.throws(() => verifySignature(changed, SIG, TEST_KEY), /does not match the file/);
+  });
+
+  test('refuses a .sig whose trusted comment (the version) was changed', () => {
+    const text = Buffer.from(SIG, 'base64').toString('utf8').replace('version:1.1.0', 'version:9.9.9');
+    const forged = Buffer.from(text).toString('base64');
+    assert.throws(() => verifySignature(PACKAGE, forged, TEST_KEY), /trusted comment/);
+  });
+
+  test('refuses the release key for a file the test key signed', () => {
+    assert.throws(() => verifySignature(PACKAGE, SIG, configPubkey()), /another key/);
+  });
+
+  test('refuses something that is not a minisign signature', () => {
+    assert.throws(() => verifySignature(PACKAGE, 'bm90IGEgc2lnbmF0dXJl', TEST_KEY), /not a minisign file/);
+  });
+
+  test('verifySignedAssets names every file that fails, and passes a folder that matches', () => {
+    const dir = tmp();
+    writeFileSync(join(dir, 'a.exe'), PACKAGE);
+    writeFileSync(join(dir, 'a.exe.sig'), SIG);
+    assert.deepEqual(verifySignedAssets(dir, TEST_KEY), ['a.exe']);
+    writeFileSync(join(dir, 'b.exe'), 'other');
+    writeFileSync(join(dir, 'b.exe.sig'), SIG);
+    assert.throws(() => verifySignedAssets(dir, TEST_KEY), /b\.exe: the signature does not match/);
+  });
+});
+
 describe('tagVersion', () => {
   test('a release tag names the Cargo manifest version', () => {
     assert.equal(tagVersion('v0.2.0', '0.2.0'), '0.2.0');
@@ -245,7 +288,7 @@ describe('the CLI', () => {
   test('manifest writes latest.json from the signed assets of a folder, and check accepts it', () => {
     const dir = tmp();
     for (const { name } of ALL_ASSETS) {
-      writeFileSync(join(dir, name), name);
+      writeFileSync(join(dir, name), PACKAGE);
       writeFileSync(join(dir, `${name}.sig`), `${SIG}\n`);
     }
     writeFileSync(join(dir, `font-fu_${V}_macos_arm64.dmg`), 'dmg');
@@ -257,7 +300,7 @@ describe('the CLI', () => {
     assert.equal(signedAssets(dir).length, ALL_ASSETS.length);
     execFileSync(process.execPath, [
       SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-manager',
-      '--notes-file', notes, '--date', '2026-11-01T10:00:00Z',
+      '--notes-file', notes, '--date', '2026-11-01T10:00:00Z', '--pubkey', TEST_KEY,
     ]);
     assert.ok(readdirSync(dir).includes(MANIFEST));
     const written = JSON.parse(readFileSync(join(dir, MANIFEST), 'utf8'));
@@ -266,6 +309,38 @@ describe('the CLI', () => {
       encoding: 'utf8',
     });
     assert.match(out, /has the shape the updater reads/);
+  });
+
+  // E64.3: the Windows installer is signed with Authenticode inside the build; if it were
+  // changed after Tauri wrote its .sig, every user's updater would refuse it.
+  test('manifest fails, and writes no latest.json, when a .sig does not verify against the file', () => {
+    const dir = tmp();
+    for (const { name } of ALL_ASSETS) {
+      writeFileSync(join(dir, name), PACKAGE);
+      writeFileSync(join(dir, `${name}.sig`), `${SIG}\n`);
+    }
+    const changed = `font-fu_${V}_windows_x64.exe`;
+    writeFileSync(join(dir, changed), Buffer.concat([PACKAGE, Buffer.from('signed again')]));
+    const r = spawnSync(process.execPath, [
+      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-manager',
+      '--date', '2026-11-01T10:00:00Z', '--pubkey', TEST_KEY,
+    ], { encoding: 'utf8' });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, new RegExp(`${changed.replace(/\./g, '\\.')}: the signature does not match the file`));
+    assert.ok(!readdirSync(dir).includes(MANIFEST));
+  });
+
+  test('manifest checks against the key of tauri.conf.json when no --pubkey is given', () => {
+    const dir = tmp();
+    const [asset] = ALL_ASSETS;
+    writeFileSync(join(dir, asset.name), PACKAGE);
+    writeFileSync(join(dir, `${asset.name}.sig`), `${SIG}\n`);
+    // The fixture was signed by a throwaway key, not the release key, so it must fail.
+    const r = spawnSync(process.execPath, [
+      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-manager',
+    ], { encoding: 'utf8' });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /made with another key/);
   });
 
   test('check fails on a manifest without signatures', () => {

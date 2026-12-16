@@ -134,7 +134,9 @@ jobs:
           path: apps/desktop/src-tauri/plugins
 
       # The documented release build (docs/building.md); it builds ${{ matrix.bundles }}.
-      # No signing identity is configured: the installers are unsigned on purpose.
+      # Unsigned on purpose: no signing identity is configured here. Signing needs a code
+      # from the owner's phone for every build (E64.3, ADR 0035), so only releases from a
+      # tag are signed (release.yml); a nightly says "Unsigned dev build" in its notes.
       - name: Release build (${{ matrix.bundles }})
         shell: bash
         run: |
