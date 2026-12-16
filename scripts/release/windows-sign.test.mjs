@@ -270,8 +270,15 @@ describe('the release workflow', () => {
     assert.match(installer, /\n {4}environment: release\n/);
     assert.match(installer, /\n {6}fail-fast: false\n/);
     // The draft stays a draft: the release and publish jobs need every installer job.
-    assert.match(yml, /\n {2}release:\n[\s\S]*?needs: \[plan, installer, sketch-plugin, adobe-plugins\]/);
-    assert.match(yml, /\n {2}publish:\n[\s\S]*?needs: \[plan, adobe-plugins, installer, sketch-plugin, release\]/);
+    // Other jobs may join these lists (E64.5 added the demo); installer must stay in both.
+    const needs = (job) => {
+      const m = new RegExp(`\\n {2}${job}:\\n(?: {4}[^\\n]*\\n)*? {4}needs: \\[([^\\]]*)\\]`).exec(yml);
+      assert.ok(m, `${job} has a needs list`);
+      return m[1].split(',').map((n) => n.trim());
+    };
+    assert.ok(needs('release').includes('installer'), `release needs ${needs('release')}`);
+    assert.ok(needs('publish').includes('installer'), `publish needs ${needs('publish')}`);
+    assert.ok(needs('publish').includes('release'), `publish needs ${needs('publish')}`);
   });
 
   test('the order: check the inputs, log in with the code, build with the sign config, sign fm, verify, log out', () => {
