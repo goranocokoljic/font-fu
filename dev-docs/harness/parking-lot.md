@@ -743,3 +743,7 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E64.5 #846] apps/desktop/src/views/FamilyView.vue:145 — "Browse catalogs" in the empty-pairings state still opens the catalog browser in the browser demo (StudioView.vue:300 too), a second way into catalog installs beside the hidden sidebar.
 - [E64.5 #846] apps/desktop/src/api/mockInterfaceSize.test.ts:6 — test-only memoryStorage() copies (also mock.test.ts:75, settings.test.ts:105) could use the exported memoryStorage from src/demo.ts.
 - [E64.4 #845] .github/workflows/release.yml:323 — a re-run that finds an existing draft only runs `gh release upload --clobber`, so the draft keeps the notes of the first attempt (an edited release-notes.md, such as the macOS "not signed" note, is not applied).
+
+## 2026-12-16
+
+- [E64.6 #847] scripts/docs/markdown.mjs:45 — a link whose target does not fit `[a-z0-9-]+.md` (such as `Install.md` or `../building.md`) silently becomes plain text, so neither docs build reports it as a broken link.

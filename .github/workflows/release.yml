@@ -3,7 +3,8 @@
 # publishes one GitHub release with every installer (the Flatpak of ADR 0034 among
 # them), every updater artifact and its .sig, the Sketch plugin zip, the Adobe plugin files (.ccx, .zxp; E30.3, also inside the
 # Windows and macOS installers), the browser demo for the website (fontfu-demo.zip, E64.5),
-# SHA256SUMS, and the update manifest latest.json that the
+# the docs for the website (fontfu-docs.zip) and one list of the libraries of all three
+# builds with their licences (fontfu-licenses.json; both E64.6), SHA256SUMS, and the update manifest latest.json that the
 # in-app updater reads from https://github.com/<repo>/releases/latest/download/latest.json
 # (ADR 0012). The three home-page installers are there a second time under names without
 # a version (scripts/release/fixed-names.mjs, E64.2), so that
@@ -11,6 +12,8 @@
 #
 # The release is made as a draft, and the publish job, which waits for every other job,
 # makes it public and latest: no visitor and no updater sees a release with a file missing.
+# Then it tells the site repository (E64.7, scripts/release/tell-site.mjs): a failure
+# there is a warning in the job summary, never a failed release.
 #
 # Secrets (repository settings → Secrets → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           the updater private key (`tauri signer generate`);
@@ -20,6 +23,10 @@
 #   ZXP_CERT_P12_BASE64, ZXP_CERT_PASSWORD  the Illustrator extension's certificate
 #                                       (.github/workflows/adobe-plugins.yml)
 # Without them the build fails: a release without a signed update is not published.
+#   SITE_DISPATCH_TOKEN                 a fine-grained token for <owner>/font-fu-site only,
+#                                       Contents: read and write (what GitHub asks for a
+#                                       repository_dispatch); without it the site is not
+#                                       told and the job summary says so
 #
 # macOS signing and notarisation (E64.4, scripts/release/macos-sign.mjs) are on when all
 # of these exist, and off when none does (docs/building.md, "Signing the macOS build"):
@@ -300,6 +307,15 @@ jobs:
           cp apps/desktop/src-tauri/gen/licenses/licenses.txt             "release-assets/font-fu_${{ needs.plan.outputs.version }}_${{ matrix.name }}_licenses.txt"
           ls -l release-assets
 
+      # This OS's list of libraries; the release job merges the three into
+      # fontfu-licenses.json (E64.6). Not a release-* artifact: only the merged list ships.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licenses-${{ matrix.name }}
+          path: apps/desktop/src-tauri/gen/licenses/licenses.json
+          if-no-files-found: error
+          retention-days: 7
+
       # The Flatpak (ADR 0034): the .deb of the same build, unpacked into the GNOME
       # runtime by flatpak-builder; the script also starts `fm` inside the sandbox.
       # Flatpak installs its updates, so it has no updater artifact and no .sig.
@@ -386,9 +402,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The docs for the website (E64.6): every page of docs/user as an HTML fragment with
+  # docs.json and the pictures (scripts/docs/build-site.mjs --web), under a fixed name.
+  # The build stops on a link to a page that does not exist.
+  docs:
+    name: docs
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Build the docs for the website and pack them as fontfu-docs.zip
+        run: |
+          node scripts/docs/build-site.mjs --web docs-web
+          mkdir -p release-assets
+          (cd docs-web && zip -q -r -X ../release-assets/fontfu-docs.zip .)
+          ls -l release-assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-docs
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     name: release
-    needs: [plan, installer, sketch-plugin, adobe-plugins, demo]
+    needs: [plan, installer, sketch-plugin, adobe-plugins, demo, docs]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -443,6 +487,15 @@ jobs:
       - name: The home-page installers a second time under their fixed names
         run: node scripts/release/fixed-names.mjs copy --dir release-assets --version "${{ needs.plan.outputs.version }}"
 
+      # E64.6: one list of the libraries of the three builds, each library once.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: licenses-*
+          path: licenses
+
+      - name: The libraries of every build and their licences as fontfu-licenses.json
+        run: node scripts/licenses/licenses.mjs merge --out release-assets/fontfu-licenses.json licenses/*/licenses.json
+
       - name: SHA256SUMS for every file (docs/building.md, "Verify a download")
         run: node scripts/release/build.mjs sums --dir release-assets
 
@@ -471,14 +524,35 @@ jobs:
   # fixed-names.test.mjs checks that it needs every job of this workflow.
   publish:
     name: publish
-    needs: [plan, adobe-plugins, installer, sketch-plugin, demo, release]
+    needs: [plan, adobe-plugins, installer, sketch-plugin, demo, docs, release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      # Before the publish step: if one of these fails, the release is still a draft and
+      # a re-run of this job is safe. After it, nothing may fail the release.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/release
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
       - name: Publish the draft release and make it latest
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: gh release edit "$TAG" --draft=false --latest
+
+      # E64.7: the last step tells the site repository, which rebuilds itself from the
+      # latest release (scripts/release/tell-site.mjs). It never fails the release: on a
+      # failure the job summary says the site was not told and how to run its workflow
+      # by hand. The token is in this step only. A nightly is not built here (nightly.yml)
+      # and the script tells nobody for a tag that is not vX.Y.Z.
+      - name: Tell the site repository that the release is published
+        continue-on-error: true
+        env:
+          SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: node scripts/release/tell-site.mjs --tag "${{ github.ref_name }}" --site "${{ github.repository_owner }}/font-fu-site"

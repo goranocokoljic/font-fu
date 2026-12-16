@@ -16,6 +16,9 @@
 //       app embeds it, apps/desktop/src-tauri/build.rs) and licenses.txt (the release file)
 //   node scripts/licenses/licenses.mjs check
 //       fails unless licenses.json is there, complete, and lists tauri and vue
+//   node scripts/licenses/licenses.mjs merge --out <file> <licenses.json>...
+//       one list from the lists of the Windows, macOS and Linux builds, each library once:
+//       the release file `fontfu-licenses.json` for the website (E64.6)
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -240,6 +243,21 @@ export function checkList(entries) {
     throw new Error(`the list of licences is not complete:\n  ${wrong.join('\n  ')}`);
 }
 
+/** The release file for the website (E64.6): one list, the same on every release. */
+export const RELEASE_NAME = 'fontfu-licenses.json';
+
+/**
+ * One list from the lists of several builds (one per OS): each library once, in the
+ * order of `sorted`, complete (`checkList`). Each entry keeps its kind, name, version,
+ * licence (SPDX), project page (`url`) and licence text.
+ */
+export function mergeLists(lists) {
+  if (!lists.length) throw new Error('no list of licences to merge');
+  const entries = sorted(lists.flat());
+  checkList(entries);
+  return entries;
+}
+
 function main([cmd, ...rest]) {
   if (cmd === 'build') {
     if (!existsSync(NPM_FILE))
@@ -255,8 +273,17 @@ function main([cmd, ...rest]) {
   } else if (cmd === 'check') {
     checkList(JSON.parse(readFileSync(LIST_FILE, 'utf8')));
     console.log('licenses: complete');
+  } else if (cmd === 'merge') {
+    const at = rest.indexOf('--out');
+    if (at < 0 || !rest[at + 1]) throw new Error('usage: licenses.mjs merge --out <file> <licenses.json>...');
+    const out = rest[at + 1];
+    const files = rest.filter((_, i) => i !== at && i !== at + 1);
+    const entries = mergeLists(files.map((f) => JSON.parse(readFileSync(f, 'utf8'))));
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, `${JSON.stringify(entries)}\n`);
+    console.log(`licenses: ${entries.length} libraries from ${files.length} lists → ${out}`);
   } else {
-    throw new Error('usage: licenses.mjs build [--target <triple>] | check');
+    throw new Error('usage: licenses.mjs build [--target <triple>] | check | merge --out <file> <licenses.json>...');
   }
 }
 

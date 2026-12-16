@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { MENU_PAGES, PAGES, SOURCE_DIR, buildSite } from './build-site.mjs';
+import { execFileSync } from 'node:child_process';
+import { MENU_PAGES, PAGES, SOURCE_DIR, buildSite, missingPages } from './build-site.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const tmp = mkdtempSync(join(tmpdir(), 'fm-docs-'));
@@ -104,4 +105,22 @@ test('a page without a "# Title" line fails the build', () => {
   const src = mkdtempSync(join(tmp, 'untitled-'));
   writeFileSync(join(src, 'x.md'), '## no title\n');
   assert.throws(() => buildSite({ src, out: join(tmp, 'b'), pages: ['x'] }), /has no "# Title" line/);
+});
+
+test('a link to a page that the Help does not have fails the build', () => {
+  const src = mkdtempSync(join(tmp, 'broken-'));
+  writeFileSync(join(src, 'x.md'), '# X\n\nSee [the install](install.md#windows) and [X](x.md).\n');
+  assert.throws(() => buildSite({ src, out: join(tmp, 'c'), pages: ['x'] }), /links to install\.md, which the Help does not have/);
+  assert.deepEqual(missingPages('<a href="x.html">x</a><a href="y.html#a">y</a>', ['x']), ['y']);
+});
+
+test('--web writes the website output and leaves the Help alone', () => {
+  const web = join(tmp, 'cli-web');
+  const help = join(ROOT, 'apps', 'desktop', 'public', 'help');
+  const before = existsSync(help) ? readFileSync(join(help, 'index.html'), 'utf8') : null;
+  execFileSync(process.execPath, [join(ROOT, 'scripts', 'docs', 'build-site.mjs'), '--web', web]);
+  const index = JSON.parse(readFileSync(join(web, 'docs.json'), 'utf8'));
+  assert.ok(index.pages.length >= PAGES.length);
+  assert.ok(!existsSync(join(web, 'style.css')) && !existsSync(join(web, 'index.html')), 'no styles and no shell');
+  assert.equal(existsSync(help) ? readFileSync(join(help, 'index.html'), 'utf8') : null, before);
 });
