@@ -95,6 +95,28 @@ fn expected_changes_of(
     out
 }
 
+/// Copies the new font to `path` and returns the changes to `source` that
+/// follow. Copies it again every 3 s until a change arrives, for 30 s at
+/// most: FSEvents (macOS) restarts its stream when a folder is added or
+/// resumed, and on a loaded runner the new stream can go live later than any
+/// fixed wait, so the first copy's event is lost. A copy over the same file
+/// is a new event and adds the face once all the same.
+fn copied_until_seen(rx: &Receiver<Event>, source: SourceId, path: &Path) -> Vec<Event> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        std::fs::copy(fixtures().join(NEW_FONT), path).expect("copy");
+        let events = expected_changes_of(
+            rx,
+            source,
+            Duration::from_secs(3),
+            Duration::from_millis(1500),
+        );
+        if !events.is_empty() || Instant::now() >= deadline {
+            return events;
+        }
+    }
+}
+
 fn changes_of(rx: &Receiver<Event>, source: SourceId, quiet: Duration) -> Vec<Event> {
     let mut out = Vec::new();
     while let Ok(event) = rx.recv_timeout(quiet) {
@@ -225,9 +247,7 @@ fn sources_added_paused_resumed_and_removed_change_what_is_watched() {
     // add a folder and drops what changes before the new stream runs. The
     // add's own scan covers that moment; this test is about later changes.
     let _ = changes_of(&rx, second.id, Duration::from_millis(1000));
-    let path = other.join("a.ttf");
-    std::fs::copy(fixtures().join(NEW_FONT), &path).expect("copy");
-    let events = expected_changes_of(&rx, second.id, EXPECTED, Duration::from_millis(1500));
+    let events = copied_until_seen(&rx, second.id, &other.join("a.ttf"));
     assert_eq!(gained(&events), 1, "{events:?}");
 
     // Paused: not watched.
@@ -254,6 +274,10 @@ fn sources_added_paused_resumed_and_removed_change_what_is_watched() {
     let events = expected_changes_of(&rx, second.id, EXPECTED, Duration::from_millis(1500));
     // The resume's own event brings back the first face; the rescan adds b.
     assert_eq!(gained(&events), 2, "{events:?}");
+    // The resume restarted the stream too: a delete cannot be done twice, so
+    // a copy proves the watch is live before it.
+    let events = copied_until_seen(&rx, second.id, &other.join("live.ttf"));
+    assert_eq!(gained(&events), 1, "{events:?}");
     std::fs::remove_file(&later).expect("delete");
     let events = expected_changes_of(&rx, second.id, EXPECTED, Duration::from_millis(1500));
     assert_eq!(lost(&events), 1, "{events:?}");
