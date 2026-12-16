@@ -197,6 +197,16 @@ export function programsInside(dir, what) {
   });
 }
 
+/**
+ * Every file the verify step checks: filesToVerify, then the programs inside each
+ * installer. `unpack(installer)` returns the folder it unpacked the installer into.
+ */
+export function allFilesToVerify(root, unpack) {
+  const files = filesToVerify(root);
+  const installers = files.filter((f) => f.endsWith('-setup.exe') || f.endsWith('.msi'));
+  return [...files, ...installers.flatMap((installer) => programsInside(unpack(installer), installer))];
+}
+
 /** The commands that unpack an installer into `dir`, as argv lists. */
 export function unpackArgs(installer, dir) {
   return installer.endsWith('.msi')
@@ -282,11 +292,7 @@ function unpack(file) {
 function verifyAll(signerOut) {
   const thumbprint = thumbprintOf(process.env);
   const signtool = findSigntool();
-  const files = filesToVerify();
-  for (const installer of files.filter((f) => f.endsWith('-setup.exe') || f.endsWith('.msi'))) {
-    files.push(...programsInside(unpack(installer), installer));
-  }
-  const results = files.map((file) => {
+  const results = allFilesToVerify(ROOT, unpack).map((file) => {
     const v = run(signtool, verifyArgs(file));
     console.log(`${v.status === 0 ? 'ok  ' : 'FAIL'} ${file}`);
     if (v.status !== 0) console.log(v.out.trim());

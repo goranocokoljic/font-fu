@@ -14,6 +14,7 @@ import {
   SIGNING_INPUTS,
   TIMESTAMP_URL,
   checkResults,
+  allFilesToVerify,
   filesToVerify,
   findSigntool,
   programsInside,
@@ -173,6 +174,35 @@ describe('the check of every signed file', () => {
     const flat = tmp();
     writeFileSync(join(flat, 'fm-app.exe'), '');
     assert.throws(() => programsInside(flat, 'setup.exe'), /expected one fm-mcp-stdio\.exe in the unpacked setup\.exe, found 0/);
+  });
+
+  test('the verify step checks the programs inside both installers, as well as the files on disk', () => {
+    const root = tmp();
+    const onDisk = [
+      'target/release/fm.exe',
+      'apps/desktop/src-tauri/binaries/fm-mcp-stdio-x86_64-pc-windows-msvc.exe',
+      'target/release/bundle/nsis/Font Fu_0.2.0_x64-setup.exe',
+      'target/release/bundle/msi/Font Fu_0.2.0_x64_en-US.msi',
+    ];
+    for (const f of onDisk) {
+      mkdirSync(join(root, dirname(f)), { recursive: true });
+      writeFileSync(join(root, f), '');
+    }
+    const unpacked = [];
+    const unpack = (installer) => {
+      const dir = tmp();
+      mkdirSync(join(dir, 'app'), { recursive: true });
+      writeFileSync(join(dir, 'app', 'fm-app.exe'), '');
+      writeFileSync(join(dir, 'app', 'fm-mcp-stdio.exe'), '');
+      unpacked.push({ installer, dir });
+      return dir;
+    };
+    const files = allFilesToVerify(root, unpack);
+    assert.deepEqual(unpacked.map((u) => u.installer), [join(root, onDisk[2]), join(root, onDisk[3])]);
+    const inside = unpacked.flatMap(({ dir }) => [join(dir, 'app', 'fm-app.exe'), join(dir, 'app', 'fm-mcp-stdio.exe')]);
+    assert.deepEqual(files, [...onDisk.map((f) => join(root, f)), ...inside]);
+    // An installer without the app inside fails the check, it is not skipped.
+    assert.throws(() => allFilesToVerify(root, () => tmp()), /expected one fm-app\.exe in the unpacked/);
   });
 
   test('an .msi is unpacked by msiexec /a, the NSIS installer by 7-Zip', () => {
