@@ -2,9 +2,9 @@
 
 A free, open-source, cross-platform font manager for Windows, macOS and Linux. Website:
 [fontfu.app](https://fontfu.app). Download the newest version for
-[Windows](https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-windows-x64.exe),
-[macOS](https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-macos.dmg) or
-[Linux](https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-linux-x86_64.AppImage)
+[Windows](https://github.com/goranocokoljic/font-fu/releases/latest/download/FontFu-windows-x64.exe),
+[macOS](https://github.com/goranocokoljic/font-fu/releases/latest/download/FontFu-macos.dmg) or
+[Linux](https://github.com/goranocokoljic/font-fu/releases/latest/download/FontFu-linux-x86_64.AppImage)
 (AppImage).
 
 A Rust core with a Tauri 2 + Vue 3 desktop shell, and a CLI and an MCP server over one

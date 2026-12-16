@@ -72,7 +72,7 @@ After a fresh checkout, `node scripts/release/sidecar.mjs` once is enough for a 
 Check out the tag, then run the script for your OS:
 
 ```sh
-git clone https://github.com/goranocokoljic/font-manager.git
+git clone https://github.com/goranocokoljic/font-fu.git
 cd font-manager
 git checkout v1.0.0            # the release tag
 node scripts/release/build.mjs installer --os linux   # or windows, macos
@@ -292,10 +292,10 @@ names are in `scripts/release/fixed-names.mjs`. GitHub answers these addresses w
 file of the newest release, so a link to them never has to change:
 
 - Windows (the .exe installer):
-  `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-windows-x64.exe`
-- macOS: `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-macos.dmg`
+  `https://github.com/goranocokoljic/font-fu/releases/latest/download/FontFu-windows-x64.exe`
+- macOS: `https://github.com/goranocokoljic/font-fu/releases/latest/download/FontFu-macos.dmg`
 - Linux (AppImage):
-  `https://github.com/goranocokoljic/font-manager/releases/latest/download/FontFu-linux-x86_64.AppImage`
+  `https://github.com/goranocokoljic/font-fu/releases/latest/download/FontFu-linux-x86_64.AppImage`
 
 Each copy is the same file as the installer with the version in its name, and
 `SHA256SUMS` lists both. The updater does not use these names: it reads `latest.json`

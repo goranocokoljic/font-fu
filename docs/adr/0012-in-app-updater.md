@@ -133,7 +133,7 @@ it. Flatpak and package managers already install updates for their copies.
   (`scripts/release/update-manifest.mjs`: `<os>-<arch>-<installer>` and
   `<os>-<arch>` entries with URL and signature), published next to the
   installers. The app reads
-  `https://github.com/goranocokoljic/font-manager/releases/latest/download/latest.json`;
+  `https://github.com/goranocokoljic/font-fu/releases/latest/download/latest.json`;
   nightly pre-releases are never "latest".
 - **The release address is GitHub releases for now** (Goran,
   18 Nov 2026); it may move to the project's website later, or stay.

@@ -89,11 +89,11 @@ test('the privacy line says no data is collected; its link opens the policy', as
   const link = privacy.getByRole('link', { name: 'Read the privacy policy' });
   await expect(link).toHaveAttribute(
     'href',
-    'https://github.com/goranocokoljic/font-manager/blob/main/PRIVACY.md',
+    'https://github.com/goranocokoljic/font-fu/blob/main/PRIVACY.md',
   );
   await link.focus();
   const [policy] = await Promise.all([context.waitForEvent('page'), page.keyboard.press('Enter')]);
-  expect(new URL(policy.url()).pathname).toBe('/goranocokoljic/font-manager/blob/main/PRIVACY.md');
+  expect(new URL(policy.url()).pathname).toBe('/goranocokoljic/font-fu/blob/main/PRIVACY.md');
   await expect(page, 'the app stays where it was').toHaveURL(/#\/settings/);
 });
 
@@ -140,7 +140,7 @@ test('six tiles in three columns; the links open their address on a click only',
   });
   await page.goto('/#/settings?section=about');
   const tiles = page.getByRole('navigation', { name: 'Font Fu on the web' });
-  const repo = 'https://github.com/goranocokoljic/font-manager';
+  const repo = 'https://github.com/goranocokoljic/font-fu';
   const links = [
     ['Website', 'https://fontfu.app'],
     ['Source code', repo],

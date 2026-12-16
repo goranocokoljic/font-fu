@@ -308,9 +308,7 @@ mod tests {
         let shipped = endpoints();
         assert_eq!(
             shipped.first().map(String::as_str),
-            Some(
-                "https://github.com/goranocokoljic/font-manager/releases/latest/download/latest.json"
-            )
+            Some("https://github.com/goranocokoljic/font-fu/releases/latest/download/latest.json")
         );
         assert_eq!(support().release_host.as_deref(), Some("github.com"));
     }

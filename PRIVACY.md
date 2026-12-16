@@ -82,9 +82,9 @@ changes, this policy changes first, and you will have to turn it on yourself.
 ## Questions and changes
 
 Ask a question in the issue tracker:
-<https://github.com/goranocokoljic/font-manager/issues>. There is no e-mail
+<https://github.com/goranocokoljic/font-fu/issues>. There is no e-mail
 address.
 
 When this policy changes, the change is in the history of this file
-(<https://github.com/goranocokoljic/font-manager/commits/main/PRIVACY.md>) and
+(<https://github.com/goranocokoljic/font-fu/commits/main/PRIVACY.md>) and
 in the release notes of the version that brings it.
