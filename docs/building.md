@@ -253,6 +253,33 @@ and latest, after every other job has finished. So these addresses never answer 
 release that is still missing a file. A nightly is a pre-release, is never latest and
 has no files with these names.
 
+## The site follows every release
+
+The website is built in its own repository, `font-fu-site`, from the files of the latest
+release. When the release workflow has made a release public, its last step sends the
+signal `release` with the tag to that repository (`scripts/release/tell-site.mjs`). The
+site's workflow then builds the site again and deploys it. A nightly tells nobody.
+
+The token is the secret `SITE_DISPATCH_TOKEN` of this repository. Make it on GitHub
+under Settings → Developer settings → Fine-grained tokens:
+
+- Repository access: only `font-fu-site`.
+- Permissions: Contents, read and write. GitHub asks for this permission to send the
+  signal; there is no smaller one. Give the token no other permission.
+- An expiry date. Make a new token before that date.
+
+Telling the site never fails the release. When the signal cannot be sent (no token, an
+expired token, no network), the publish job shows a warning, and its summary says that
+the site was not told. Then run the site's workflow by hand. It builds from the latest
+release, so the result is the same:
+
+```sh
+gh workflow run deploy.yml --repo goranocokoljic/font-fu-site --ref main
+```
+
+Or open `https://github.com/goranocokoljic/font-fu-site/actions/workflows/deploy.yml`
+and click **Run workflow**.
+
 ## What is reproducible, and what is not
 
 **`fm-cli` on Linux is bit-for-bit reproducible.** Two builds of the same commit give the
