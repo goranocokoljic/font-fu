@@ -199,7 +199,7 @@ describe('release.yml', () => {
     const conf = JSON.parse(read('apps', 'desktop', 'src-tauri', 'tauri.conf.json'));
     assert.equal(
       conf.plugins.updater.endpoints[0],
-      `https://github.com/goranocokoljic/font-manager/releases/latest/download/${MANIFEST}`,
+      `https://github.com/goranocokoljic/font-fu/releases/latest/download/${MANIFEST}`,
     );
   });
 });

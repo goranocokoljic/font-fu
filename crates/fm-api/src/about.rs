@@ -343,7 +343,7 @@ mod tests {
         assert_eq!(AUTHOR, "Goran Ocokoljic");
         assert_eq!(LICENSE, "MIT OR Apache-2.0");
         assert_eq!(WEBSITE, "https://fontfu.app");
-        assert_eq!(REPOSITORY, "https://github.com/goranocokoljic/font-manager");
+        assert_eq!(REPOSITORY, "https://github.com/goranocokoljic/font-fu");
     }
 
     #[test]
@@ -362,17 +362,17 @@ mod tests {
         assert_eq!(info.website.as_deref(), Some("https://fontfu.app"));
         assert_eq!(
             info.repository.as_deref(),
-            Some("https://github.com/goranocokoljic/font-manager")
+            Some("https://github.com/goranocokoljic/font-fu")
         );
         assert_eq!(
             info.translations_url.as_deref(),
             Some(
-                "https://github.com/goranocokoljic/font-manager/blob/main/apps/desktop/src/locales/README.md"
+                "https://github.com/goranocokoljic/font-fu/blob/main/apps/desktop/src/locales/README.md"
             )
         );
         assert_eq!(
             info.release_notes_url.as_deref(),
-            Some("https://github.com/goranocokoljic/font-manager/releases/tag/v1.0.0")
+            Some("https://github.com/goranocokoljic/font-fu/releases/tag/v1.0.0")
         );
         assert_eq!(info.commit.as_deref(), Some("1a2b3c4"));
         assert_eq!(info.build_date.as_deref(), Some("2027-03-01T10:00:00Z"));
@@ -404,7 +404,7 @@ mod tests {
         };
         assert_eq!(
             report_problem_url("1.0.0", api, Platform::Macos),
-            "https://github.com/goranocokoljic/font-manager/issues/new?template=bug_report.yml\
+            "https://github.com/goranocokoljic/font-fu/issues/new?template=bug_report.yml\
              &os=macOS&app-version=1.0.0&api-version=1.0.0"
         );
         assert!(report_problem_url("1.0.0 beta", api, Platform::Windows).contains("1.0.0%20beta"));

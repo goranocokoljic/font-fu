@@ -37,7 +37,7 @@ const SIG = readFileSync(
 const FIXTURE = join(ROOT, 'apps/desktop/src-tauri/tests/fixtures/updater');
 const PACKAGE = readFileSync(join(FIXTURE, 'package.bin'));
 const TEST_KEY = readFileSync(join(FIXTURE, 'test-key.pub'), 'utf8').trim();
-const BASE = 'https://github.com/goranocokoljic/font-manager/releases/download/v0.2.0';
+const BASE = 'https://github.com/goranocokoljic/font-fu/releases/download/v0.2.0';
 const V = '0.2.0';
 
 function tmp() {
@@ -299,7 +299,7 @@ describe('the CLI', () => {
     writeFileSync(notes, '- Faster scans.\n');
     assert.equal(signedAssets(dir).length, ALL_ASSETS.length);
     execFileSync(process.execPath, [
-      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-manager',
+      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-fu',
       '--notes-file', notes, '--date', '2026-11-01T10:00:00Z', '--pubkey', TEST_KEY,
     ]);
     assert.ok(readdirSync(dir).includes(MANIFEST));
@@ -322,7 +322,7 @@ describe('the CLI', () => {
     const changed = `font-fu_${V}_windows_x64.exe`;
     writeFileSync(join(dir, changed), Buffer.concat([PACKAGE, Buffer.from('signed again')]));
     const r = spawnSync(process.execPath, [
-      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-manager',
+      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-fu',
       '--date', '2026-11-01T10:00:00Z', '--pubkey', TEST_KEY,
     ], { encoding: 'utf8' });
     assert.notEqual(r.status, 0);
@@ -337,7 +337,7 @@ describe('the CLI', () => {
     writeFileSync(join(dir, `${asset.name}.sig`), `${SIG}\n`);
     // The fixture was signed by a throwaway key, not the release key, so it must fail.
     const r = spawnSync(process.execPath, [
-      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-manager',
+      SCRIPT, 'manifest', '--dir', dir, '--version', V, '--repo', 'goranocokoljic/font-fu',
     ], { encoding: 'utf8' });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /made with another key/);

@@ -29,7 +29,7 @@ import UiSettingRow from '../ui/UiSettingRow.vue';
 import SettingsSection from './SettingsSection.vue';
 
 /** The privacy policy (`PRIVACY.md`, E36.2); only a click opens it, in the browser. */
-const PRIVACY_URL = 'https://github.com/goranocokoljic/font-manager/blob/main/PRIVACY.md';
+const PRIVACY_URL = 'https://github.com/goranocokoljic/font-fu/blob/main/PRIVACY.md';
 
 const store = useSettingsStore();
 const app = useAppStore();
