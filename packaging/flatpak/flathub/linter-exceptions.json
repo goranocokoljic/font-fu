@@ -1,6 +1,7 @@
 {
   "app.fontfu.desktop": [
     "appid-ends-with-lowercase-desktop",
+    "appid-url-not-reachable",
     "appstream-missing-screenshots",
     "metainfo-missing-screenshots"
   ]

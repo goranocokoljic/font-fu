@@ -29,6 +29,9 @@ and a check with the network (`flatpak-builder-lint appstream`) warns about it.
 - `appid-ends-with-lowercase-desktop` — the app id `app.fontfu.desktop` is fixed by
   ADR 0033: settings, the activation records and the single-instance name are under it.
   Flathub must grant this exception at submission (E36.4), or the id changes there.
+- `appid-url-not-reachable` — the linter checks that https://fontfu.app, the domain of
+  the app id, answers. The domain does not resolve yet. Remove this exception once the
+  site is online; the submission (E36.4) needs the site, and Flathub verifies the domain.
 - `appstream-missing-screenshots`, `metainfo-missing-screenshots` — the metainfo names no
   screenshots yet: they need a stable public address, which the Flathub submission
   (E36.4) adds with the screenshots of the website.
