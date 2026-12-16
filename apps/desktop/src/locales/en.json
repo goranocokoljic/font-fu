@@ -3770,5 +3770,8 @@
     "rated": "Rated {rating} of 5",
     "rate": "Rate {stars}",
     "clear": "Clear the rating"
+  },
+  "demo": {
+    "unavailable": "The browser demo cannot do this. Download Font Fu to use it."
   }
 }

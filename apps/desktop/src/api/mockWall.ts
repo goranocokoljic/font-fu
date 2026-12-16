@@ -17,7 +17,7 @@ import type {
   LanguagePreset,
   LicenseInfo,
   Problem,
-} from './types';
+} from './types.ts';
 
 /** The group a family is counted in; the six `variable` families are sans or serif. */
 export type WallBucket = 'serif' | 'sans' | 'slab' | 'script' | 'mono' | 'display' | 'variable';
@@ -39,25 +39,29 @@ export interface WallFamily {
   license: 'ofl' | 'apache' | 'ufl';
   /** The fixture every face of the family renders from, under fixtures/fonts/. */
   file: string;
+  /** A fixture of its own for some styles (the demo library, E64.5): style → file. */
+  files?: Partial<Record<string, string>>;
   /** Style names; a variable family has one face per entry (its upright or italic). */
   styles: string[];
   reach: Reach;
   cyrl?: boolean;
   grek?: boolean;
+  /** Letters of its reach and scripts the family's file does not map (the demo, E64.5). */
+  lacks?: string;
   viet?: boolean;
   /** The fixture's real `fvar` axes (variable families only). */
   axes?: Axis[];
 }
 
-const ax = (tag: string, name: string, min: number, def: number, max: number): Axis => ({
+export const ax = (tag: string, name: string, min: number, def: number, max: number): Axis => ({
   tag,
   name,
   min,
   default: def,
   max,
 });
-const WGHT = (min: number, def: number, max: number) => ax('wght', 'Weight', min, def, max);
-const WDTH = (min: number, def: number, max: number) => ax('wdth', 'Width', min, def, max);
+export const WGHT = (min: number, def: number, max: number) => ax('wght', 'Weight', min, def, max);
+export const WDTH = (min: number, def: number, max: number) => ax('wdth', 'Width', min, def, max);
 
 const SIX = ['Light', 'Regular', 'Italic', 'Medium', 'Bold', 'Bold Italic'];
 const FOUR = ['Regular', 'Italic', 'Bold', 'Bold Italic'];
@@ -917,14 +921,14 @@ const GREEK = range(0x391, 0x3a2) + range(0x3a3, 0x3aa) + range(0x3ac, 0x3cf) + 
 const VIETNAMESE = 'ƠơƯư' + range(0x1ea0, 0x1efa);
 
 /** The characters a wall family maps. */
-function charsOf(f: WallFamily): string {
+export function charsOf(f: WallFamily): string {
   let s = ASCII;
   if (f.reach !== 'ascii') s += LATIN_1;
   if (f.reach === 'european') s += LATIN_EXT_A;
   if (f.viet) s += VIETNAMESE;
   if (f.cyrl) s += CYRILLIC;
   if (f.grek) s += GREEK;
-  return s;
+  return f.lacks ? [...s].filter((c) => !f.lacks!.includes(c)).join('') : s;
 }
 
 const LICENSES: Record<WallFamily['license'], LicenseInfo> = {
@@ -1002,11 +1006,14 @@ export interface WallLibrary {
 /**
  * Builds the wall's faces; `features` names the feature tags as the mock does. Face ids
  * run from 1 (skipping the opt-in faces' 8 and 9) in table order, styles sorted by
- * weight then slant.
+ * weight then slant. `table` and `familyBase` build another library the same way (the
+ * demo library, E64.5).
  */
 export function wallLibrary(
   features: (...tags: string[]) => FeatureInfo[] = (...tags) =>
     tags.map((tag) => ({ tag, name: null, automatic: false, defaultOn: false })),
+  table: WallFamily[] = WALL_FAMILIES,
+  familyBase: FamilyId = WALL_FAMILY_BASE,
 ): WallLibrary {
   const faces: FaceDetail[] = [];
   const fixtures = new Map<FaceId, string>();
@@ -1017,12 +1024,11 @@ export function wallLibrary(
     while (RESERVED_FACE_IDS.has(next)) next++;
     return next++;
   };
-  WALL_FAMILIES.forEach((f, i) => {
-    const family = WALL_FAMILY_BASE + i;
+  table.forEach((f, i) => {
+    const family = familyBase + i;
     const set = charsOf(f);
     chars.set(family, new Set(set));
     classes.set(family, f.class);
-    const ext = f.file.split('.').pop()!;
     const variable = !!f.axes?.length;
     const scripts = ['latn', ...(f.cyrl ? ['cyrl'] : []), ...(f.grek ? ['grek'] : [])];
     const rank = (s: string) => {
@@ -1033,6 +1039,8 @@ export function wallLibrary(
       .sort((a, b) => rank(a) - rank(b))
       .forEach((style, k) => {
         const id = nextId();
+        const file = f.files?.[style] ?? f.file;
+        const ext = file.split('.').pop()!;
         const { weight, slant, width } = styleOf(style);
         const ps = `${compact(f.name)}-${compact(style)}`;
         const wght = f.axes?.find((a) => a.tag === 'wght');
@@ -1040,7 +1048,7 @@ export function wallLibrary(
         const fileName = variable
           ? `${compact(f.name)}${slant === 'italic' ? '-Italic' : ''}${axisNote}.${ext}`
           : `${ps}.${ext}`;
-        fixtures.set(id, f.file);
+        fixtures.set(id, file);
         faces.push({
           face: {
             id,

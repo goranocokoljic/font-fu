@@ -28,6 +28,8 @@ import { useSourcesStore } from '../stores/sources';
 import { useThemesStore } from '../stores/themes';
 import { useUpdatesStore } from '../stores/updates';
 import ErrorText from '../components/ErrorText.vue';
+import SettingsSection from '../components/settings/SettingsSection.vue';
+import { isDemo } from '../demo';
 
 const store = useSettingsStore();
 const catalogs = useCatalogsStore();
@@ -52,6 +54,14 @@ const sections = [
   { id: 'about', icon: 'info', component: AboutSettings },
 ] as const;
 type SectionId = (typeof sections)[number]['id'];
+
+/**
+ * The sections a browser cannot use (E64.5): online catalogs install fonts, the Local API
+ * and MCP serve other apps, the Adobe plugins go into Adobe's apps. The demo shows their
+ * heading and one line instead.
+ */
+const DEMO_UNAVAILABLE: ReadonlySet<SectionId> = new Set(['catalogs', 'localApi', 'mcp', 'adobe']);
+const unavailable = computed(() => isDemo && DEMO_UNAVAILABLE.has(current.value));
 
 const current = computed<SectionId>(
   () => sections.find((s) => s.id === route.query.section)?.id ?? 'sources',
@@ -199,7 +209,14 @@ const sectionTitle = (id: SectionId) => t(`settings.sections.${id}` as MessageKe
         :class="{ wide: current === 'sources' }"
       >
         <p v-if="error" role="alert" class="error"><ErrorText :error="error" /></p>
-        <component :is="section.component" />
+        <SettingsSection
+          v-if="unavailable"
+          :id="current"
+          :heading="sectionTitle(current)"
+          :lead="t('demo.unavailable')"
+          data-testid="demo-unavailable"
+        />
+        <component :is="section.component" v-else />
       </div>
     </div>
   </div>

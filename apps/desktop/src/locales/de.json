@@ -3770,5 +3770,8 @@
     "rated": "Bewertet mit {rating} von 5",
     "rate": "Bewerten: {stars}",
     "clear": "Bewertung löschen"
+  },
+  "demo": {
+    "unavailable": "Das kann die Browser-Demo nicht. Lade Font Fu herunter, um es zu nutzen."
   }
 }

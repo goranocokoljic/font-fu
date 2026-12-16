@@ -2,7 +2,8 @@
 # (scripts/release/build.mjs, docs/building.md) plus the signed updater artifacts, then
 # publishes one GitHub release with every installer (the Flatpak of ADR 0034 among
 # them), every updater artifact and its .sig, the Sketch plugin zip, the Adobe plugin files (.ccx, .zxp; E30.3, also inside the
-# Windows and macOS installers), SHA256SUMS, and the update manifest latest.json that the
+# Windows and macOS installers), the browser demo for the website (fontfu-demo.zip, E64.5),
+# SHA256SUMS, and the update manifest latest.json that the
 # in-app updater reads from https://github.com/<repo>/releases/latest/download/latest.json
 # (ADR 0012). The three home-page installers are there a second time under names without
 # a version (scripts/release/fixed-names.mjs, E64.2), so that
@@ -257,9 +258,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The browser demo for the website (E64.5): the app's web build on the demo library,
+  # under a fixed name. Built once, on Linux; package.mjs fails above 40 MB or with a file
+  # over 20 MB.
+  demo:
+    name: demo
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the demo and pack it as fontfu-demo.zip
+        run: |
+          pnpm --filter @fm/desktop build:demo
+          mkdir -p release-assets
+          node scripts/demo/package.mjs apps/desktop/dist-demo release-assets/fontfu-demo.zip
+          ls -l release-assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-demo
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     name: release
-    needs: [plan, installer, sketch-plugin, adobe-plugins]
+    needs: [plan, installer, sketch-plugin, adobe-plugins, demo]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -330,7 +364,7 @@ jobs:
   # fixed-names.test.mjs checks that it needs every job of this workflow.
   publish:
     name: publish
-    needs: [plan, adobe-plugins, installer, sketch-plugin, release]
+    needs: [plan, adobe-plugins, installer, sketch-plugin, demo, release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
