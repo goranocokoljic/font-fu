@@ -155,5 +155,6 @@ test('the linted metainfo gets the launchable both manifests add', () => {
   for (const m of [MANIFEST, BUNDLE_MANIFEST]) assert.ok(read(m).includes(launchable), m);
   const script = read(join(ROOT, 'scripts', 'release', 'flatpak-source.sh'));
   assert.ok(script.includes('<launchable type=\\"desktop-id\\">$id.desktop</launchable>'));
-  assert.match(script, /lint appstream "\$shipped"/);
+  assert.match(script, /org\.flatpak\.Builder \\\n\s+validate --no-net --explain "\$shipped"/);
+  assert.match(script, /^lint repo /m);
 });

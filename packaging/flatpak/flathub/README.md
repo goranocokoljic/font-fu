@@ -17,7 +17,10 @@ sends it as it is. Nothing here is sent to Flathub by a build or a workflow.
 the .rpm and the AppImage. Flathub's linter needs a `<release>` for the version: each
 release adds its entry with its date (a script test checks the version). The launchable
 names the desktop file under the app id, which only the Flatpak has, so the manifests
-add it; `flatpak-source.sh` lints the metainfo as the Flatpak ships it.
+add it; `flatpak-source.sh` lints the metainfo as the Flatpak ships it, without the
+network as Flathub's build does. Before the submission (E36.4) the site
+https://fontfu.app must answer: the homepage URL of the metainfo does not resolve yet,
+and a check with the network (`flatpak-builder-lint appstream`) warns about it.
 
 ## Linter exceptions
 
