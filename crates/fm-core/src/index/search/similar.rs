@@ -62,7 +62,7 @@ impl Index {
         let me = self.face_summary(req.face)?;
         let mine = family_key(&me.family_name);
         // A cut of the same typeface under a family name of its own (an old
-        // library: "Frutiger 45 Light", "Frutiger 55 Roman") is not a find.
+        // library: "Velmar 45 Light", "Velmar 55 Roman") is not a find.
         let root = family_root(&me.family_name);
         let mut measured = false;
         let faces = self.rank(req.limit, similar::MIN_SCORE, |profiles| {
