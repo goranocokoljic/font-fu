@@ -33,6 +33,9 @@
     "category": "GraphicsAndDesign",
     "shortDescription": "A free, open-source font manager",
     "longDescription": "Font Fu indexes the fonts in the folders you choose, where they are, and lets you search, compare, preview and activate them. It runs on Windows, macOS and Linux, works offline and collects no data.",
+    "macOS": {
+      "signingIdentity": "-"
+    },
     "linux": {
       "deb": {
         "files": {
