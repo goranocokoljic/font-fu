@@ -4,6 +4,9 @@
 //! - The rules rank the copies outside the system font folders. A copy that
 //!   wins a rule wins the set; a tie goes to the next rule; the last rule is
 //!   always the path A to Z, so the answer never depends on chance.
+//! - The newest version decides only between two readable versions (E65.2): a
+//!   copy with none, or with a string that is not a version, is never older
+//!   or newer than another, and the tie goes to the next rule.
 //! - The **language guard** is not a rule, and the order cannot turn it off:
 //!   after the rules chose the keeper, the copies that cover one of my
 //!   languages in full that the kept copies do not are kept too, until every
@@ -27,7 +30,7 @@ use fm_api::common::FontFormat;
 use fm_api::library::{
     CopyFacts, DuplicateGroup, DuplicateSet, KeeperOutcome, KeeperPolicy, KeeperPolicyPreview,
     KeeperReason, KeeperRecommendation, KeeperRule, KeptBecause, KeptCopy, RemovedCopy, VersionKey,
-    format_from_extension,
+    format_from_extension, rank_copies, readable_version,
 };
 use fm_api::settings::MyLanguagesStatus;
 use fm_platform::paths::{Os, is_within};
@@ -165,11 +168,8 @@ impl Ctx<'_> {
             KeeperRule::MyLanguages => self.full(b).len().cmp(&self.full(a).len()),
             KeeperRule::MyLanguagesLocl => self.locl(b).len().cmp(&self.locl(a).len()),
             KeeperRule::NewestVersion => {
-                let key = |c: &Candidate| {
-                    let v = VersionKey::of(c.version.as_deref());
-                    (v.is_none(), std::cmp::Reverse(v))
-                };
-                key(a).cmp(&key(b))
+                let key = |c: &Candidate| VersionKey::of(c.version.as_deref());
+                VersionKey::newer_first(key(a).as_ref(), key(b).as_ref())
             }
             KeeperRule::Format => self
                 .policy
@@ -191,7 +191,8 @@ impl Ctx<'_> {
         }
     }
 
-    /// `a` against `b` by every rule in order.
+    /// `a` against `b` by every rule in order. No order by itself when only
+    /// some copies have a readable version: see [`rank_copies`].
     fn rank(&self, a: &Candidate, b: &Candidate) -> Ordering {
         self.policy
             .rules
@@ -234,22 +235,10 @@ impl Ctx<'_> {
                 (k, o, sentence)
             }
             KeeperRule::NewestVersion => {
-                let v = |c: &Candidate| {
-                    c.version
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|v| !v.is_empty())
-                        .map(str::to_owned)
-                };
-                let (k, o) = (v(kept), v(other));
-                let theirs = o
-                    .as_deref()
-                    .map_or("no version".to_owned(), |o| format!("version {o}"));
-                let sentence = format!(
-                    "Kept: version {}, the other copy has {theirs}.",
-                    k.as_deref().unwrap_or_default()
-                );
-                (k.into_iter().collect(), o.into_iter().collect(), sentence)
+                // The rule decides only between two readable versions.
+                let (k, o) = (version(kept), version(other));
+                let sentence = format!("Kept: version {k}, the other copy has version {o}.");
+                (vec![k], vec![o], sentence)
             }
             KeeperRule::Format => {
                 let (k, o) = (format_name(kept.format), format_name(other.format));
@@ -327,6 +316,45 @@ impl Ctx<'_> {
             sentence,
         }
     }
+
+    /// Why `lost` is not the keeper `winner`. A copy that an even newer copy
+    /// beat may still win against a keeper without a readable version by the
+    /// later rules: its reason is then its version against the newest one
+    /// among `ranked`.
+    fn removal_reason(
+        &self,
+        winner: &Candidate,
+        lost: &Candidate,
+        ranked: &[&Candidate],
+    ) -> KeeperReason {
+        if self.rank(winner, lost).is_lt() {
+            return self.reason(winner, lost);
+        }
+        let newer = ranked
+            .iter()
+            .find(|c| self.compare(KeeperRule::NewestVersion, c, lost).is_lt());
+        let Some(newer) = newer else {
+            return self.reason(winner, lost);
+        };
+        let (k, o) = (version(newer), version(lost));
+        KeeperReason {
+            rule: KeeperRule::NewestVersion,
+            sentence: format!(
+                "Not kept: version {o}, the copy at {} has version {k}.",
+                newer.path
+            ),
+            kept: vec![k],
+            other: vec![o],
+            other_path: lost.path.clone(),
+        }
+    }
+}
+
+/// The readable version of `c`, trimmed; empty when it has none.
+fn version(c: &Candidate) -> String {
+    readable_version(c.version.as_deref())
+        .unwrap_or_default()
+        .to_owned()
 }
 
 fn variable(c: &Candidate) -> bool {
@@ -398,8 +426,11 @@ pub fn recommend(
         languages: applied.outcome.unwrap_or_default(),
         names,
     };
-    let mut ranked: Vec<usize> = (0..copies.len()).filter(|&i| !copies[i].system).collect();
-    ranked.sort_by(|&a, &b| ctx.rank(&copies[a], &copies[b]));
+    let ranked: Vec<usize> = rank_copies(
+        (0..copies.len()).filter(|&i| !copies[i].system).collect(),
+        |&i| readable_version(copies[i].version.as_deref()).is_some(),
+        |&a, &b| ctx.rank(&copies[a], &copies[b]),
+    );
     let system_kept = || {
         copies
             .iter()
@@ -539,13 +570,14 @@ pub fn recommend(
             }
         })
         .collect();
+    let order: Vec<&Candidate> = ranked.iter().map(|&i| &copies[i]).collect();
     let remove = ranked
         .iter()
         .copied()
         .filter(|i| !kept.iter().any(|&(k, _)| k == *i))
         .map(|i| RemovedCopy {
             path: copies[i].path.clone(),
-            reason: ctx.reason(&copies[winner], &copies[i]),
+            reason: ctx.removal_reason(&copies[winner], &copies[i], &order),
         })
         .collect();
     KeeperRecommendation {

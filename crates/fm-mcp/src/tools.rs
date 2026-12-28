@@ -862,7 +862,7 @@ pub fn list() -> Vec<Tool> {
         ),
         tool::<ListDuplicateSetsInput>(
             LIST_DUPLICATE_SETS,
-            "Duplicate fonts in the library, in sets: `identical` (the same file at different paths), `sameVersion` (one font and version in files that differ) and `otherVersion` (one font in other versions). Each set lists its copies with their face ids and facts, and the keeper policy's recommendation: the copies to keep and to remove, each with the reason in one sentence. Changes nothing.",
+            "Duplicate fonts in the library, in sets: `identical` (the same file at different paths), `sameVersion` (one font and version in files that differ) and `otherVersion` (one font in other versions). Each set lists its copies with their face ids and facts, and the keeper policy's recommendation: the copies to keep and to remove, each with the reason in one sentence. A copy's `version` starts with `no readable version:` when its version string is not a version (a converter's note); such a string decides nothing. Changes nothing.",
         ),
         tool::<ListFolderPairsInput>(
             LIST_FOLDER_PAIRS,
@@ -1359,7 +1359,7 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
         }
         LIST_DUPLICATE_SETS => {
             let a: ListDuplicateSetsInput = args(name, value)?;
-            to_json(&api.list_duplicate_sets(ListDuplicateSetsRequest {
+            let mut page = api.list_duplicate_sets(ListDuplicateSetsRequest {
                 scope: duplicate_scope(a.source_id, a.folder)?,
                 page: Page {
                     offset: a.offset,
@@ -1370,7 +1370,12 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
                     ..DuplicateSetFilter::default()
                 },
                 ..ListDuplicateSetsRequest::default()
-            })?)
+            })?;
+            // A string that is not a version says so before it is quoted.
+            for copy in page.items.iter_mut().flat_map(|s| &mut s.copies) {
+                copy.version = copy.version_text();
+            }
+            to_json(&page)
         }
         LIST_FOLDER_PAIRS => {
             let a: ListFolderPairsInput = args(name, value)?;

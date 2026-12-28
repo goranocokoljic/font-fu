@@ -1768,6 +1768,12 @@ export type DuplicateSetCopy = {
 	face: FaceId | null,
 	/**  Version string (name ID 5) of that face. */
 	version: string | null,
+	/**
+	 *  Whether [`Self::version`] is a version ([`readable_version`], E65.2):
+	 *  `false` for a string that is not one (a converter's note), which is
+	 *  compared as no version; `None` for a copy without a version string.
+	 */
+	versionReadable?: boolean | null,
 	/**  The file format, when the file is a font. */
 	format: FontFormat | null,
 	/**  The source the file was found in. */
@@ -3497,7 +3503,10 @@ export type KeeperRule =
 "myLanguages" | 
 /**  Has `locl` forms for more of my languages. */
 "myLanguagesLocl" | 
-/**  The newest version (digit runs as numbers; no version last). */
+/**
+ *  The newest version (digit runs as numbers). It says nothing between
+ *  two copies when one has no readable version ([`readable_version`]).
+ */
 "newestVersion" | 
 /**  The format that stands first in [`KeeperPolicy::format_order`]. */
 "format" | 
@@ -4800,7 +4809,12 @@ export type RemoveAs =
 export type RemovedCopy = {
 	/**  Absolute file path. */
 	path: string,
-	/**  The rule that put the keeper before it. */
+	/**
+	 *  The rule that put the keeper before it. Next to a keeper without a
+	 *  readable version this can be [`KeeperRule::NewestVersion`] against
+	 *  another copy, a newer one: `kept` then holds that copy's version, and
+	 *  the sentence names its path.
+	 */
 	reason: KeeperReason,
 };
 

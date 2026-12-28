@@ -139,6 +139,51 @@ fn an_empty_library_and_a_single_file_have_no_sets() {
 }
 
 #[test]
+fn every_version_case_is_read_as_the_case_file_says() {
+    #[derive(Deserialize)]
+    struct VersionCase {
+        version: String,
+        readable: bool,
+    }
+    let cases: Vec<VersionCase> = serde_json::from_str(include_str!(
+        "../../../../fixtures/duplicates/version-cases.json"
+    ))
+    .expect("version-cases.json");
+    assert!(cases.len() >= 11);
+    let file = |path: &str, version: Option<&str>| SetFile {
+        path: path.into(),
+        size: 1,
+        hash: path.into(),
+        format: Some(FontFormat::Ttf),
+        source: SourceId(1),
+        in_library_folder: false,
+        system: false,
+        faces: vec![SetFace {
+            face: FaceId(1),
+            name: "A".into(),
+            version: version.map(Into::into),
+        }],
+    };
+    for case in &cases {
+        let v = case.version.as_str();
+        assert_eq!(version_key(Some(v)).is_some(), case.readable, "{v:?}");
+        // Beside a copy without a version: the same value when it is none.
+        let files = [file("/a.ttf", Some(v)), file("/b.ttf", None)];
+        let set = &sets(&files, &DuplicateScope::Library)[0];
+        let level = if case.readable {
+            DuplicateLevel::OtherVersion
+        } else {
+            DuplicateLevel::SameVersion
+        };
+        assert_eq!(set.level, level, "{v:?}");
+        assert_eq!(set.copies[0].version.as_deref(), Some(v), "unchanged");
+        let stated = (!v.trim().is_empty()).then_some(case.readable);
+        assert_eq!(set.copies[0].version_readable, stated, "{v:?}");
+        assert_eq!(set.copies[1].version_readable, None);
+    }
+}
+
+#[test]
 fn versions_compare_by_digit_runs_and_no_version_is_its_own_value() {
     let key = |v: Option<&str>| version_key(v);
     assert_eq!(key(Some("Version 1.000")), key(Some(" version 1.0")));
@@ -176,4 +221,51 @@ fn digit_runs_past_u64_are_one_value_and_a_page_holds_at_most_500_sets() {
         },
     );
     assert_eq!((page.total, page.items.len()), (501, MAX_PAGE as usize));
+}
+
+/// The version strings of the reference library that are not versions, with
+/// their count, so the rule is checked against real fonts (E65.2). Prints
+/// the first 40 distinct forms: run it with `--no-capture`.
+#[test]
+fn the_reference_library_shows_which_version_strings_are_not_readable() {
+    let Some(library) = std::env::var_os("FM_REFERENCE_LIBRARY") else {
+        eprintln!("skipped: FM_REFERENCE_LIBRARY is not set");
+        return;
+    };
+    let mut folders = vec![PathBuf::from(library)];
+    let (mut faces, mut without, mut readable) = (0u32, 0u32, 0u32);
+    let mut unreadable: BTreeMap<String, u32> = BTreeMap::new();
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).expect("folder") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            if fm_api::library::format_from_extension(&path.to_string_lossy()).is_none() {
+                continue;
+            }
+            for face in crate::parser::parse_file(&path).expect("font file").faces {
+                faces += 1;
+                match version_is_readable(face.version.as_deref()) {
+                    None => without += 1,
+                    Some(true) => readable += 1,
+                    Some(false) => {
+                        *unreadable
+                            .entry(face.version.unwrap_or_default())
+                            .or_default() += 1;
+                    }
+                }
+            }
+        }
+    }
+    let count: u32 = unreadable.values().sum();
+    println!(
+        "{faces} faces: {readable} readable, {count} not readable in {} forms, {without} without a version string",
+        unreadable.len()
+    );
+    for (form, n) in unreadable.iter().take(40) {
+        println!("{n:>6}  {form:?}");
+    }
+    assert!(readable > 0, "the library holds fonts with a version");
 }

@@ -795,6 +795,32 @@ async fn search_fonts_takes_glyph_traits_as_text_or_objects() {
     client.close().await;
 }
 
+/// E65.2: `list_duplicate_sets` says that a version string is no version,
+/// and gives the string after it; a real version stays as it is.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_converters_note_is_no_readable_version_in_the_duplicate_sets() {
+    let api = Arc::new(MockApi::new());
+    let note = "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE";
+    api.add_file_of(FaceId(1), "/x/Inter.ttf", "beef", Some(note))
+        .expect("copy");
+    let dyn_api: Arc<dyn Api> = api.clone();
+    let client = connect(McpServer::with_gate(dyn_api, Arc::new(AllowAll))).await;
+    let sets = client.ok("list_duplicate_sets", json!({})).await;
+    let copies = sets["items"][0]["copies"].as_array().expect("copies");
+    let of = |readable: bool| {
+        copies
+            .iter()
+            .find(|c| c["versionReadable"] == readable)
+            .map(|c| c["version"].clone())
+    };
+    assert_eq!(
+        of(false),
+        Some(json!(format!("no readable version: {note}")))
+    );
+    assert_eq!(of(true), Some(json!("Version 1.000")));
+    client.close().await;
+}
+
 /// E56.9 criterion 4: the duplicates tools answer the API's JSON over a
 /// library with one copied file; `plan_cleanup` plans, says where the user
 /// applies it, and changes nothing; no tool applies a cleanup.

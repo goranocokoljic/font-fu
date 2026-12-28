@@ -274,5 +274,49 @@
         ]
       }
     ]
+  },
+  {
+    "name": "six copies with a converter's note and one with a version: the version does not decide",
+    "files": [
+      { "path": "/fonts/1/Sample.ttf", "hash": "n1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 1, "name": "Sample", "version": "Converted from c:\\sample.tf1 by ALLTYPE" }] },
+      { "path": "/fonts/2/Sample.ttf", "hash": "n2", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 2, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE" }] },
+      { "path": "/fonts/3/Sample.ttf", "hash": "n3", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 3, "name": "Sample", "version": "Converted from c:\\sample.tf1 by ALLTYPE" }] },
+      { "path": "/lib/Sample.ttf", "hash": "n4", "format": "ttf", "source": 3, "kind": "libraryFolder", "faces": [{ "face": 4, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE" }] },
+      { "path": "/fonts/5/Sample.ttf", "hash": "n5", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 5, "name": "Sample", "version": "Converted from c:\\sample.tf1 by ALLTYPE" }] },
+      { "path": "/fonts/6/Sample.ttf", "hash": "n6", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 6, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE" }] },
+      { "path": "/fonts/7/Sample.ttf", "hash": "n7", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 7, "name": "Sample", "version": "Version 1.001" }] }
+    ],
+    "keeper": "/lib/Sample.ttf",
+    "decidedBy": "libraryFolder",
+    "sets": [
+      {
+        "id": "name:Sample", "level": "otherVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "copies": [
+          { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Converted from c:\\sample.tf1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/3/Sample.ttf", "face": 3, "version": "Converted from c:\\sample.tf1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/5/Sample.ttf", "face": 5, "version": "Converted from c:\\sample.tf1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/6/Sample.ttf", "face": 6, "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/7/Sample.ttf", "face": 7, "version": "Version 1.001", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/lib/Sample.ttf", "face": 4, "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "two converter's notes that differ are one value, no version",
+    "files": [
+      { "path": "/fonts/1/Sample.ttf", "hash": "n1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 1, "name": "Sample", "version": "Converted from c:\\sample.tf1 by ALLTYPE" }] },
+      { "path": "/fonts/2/Sample.ttf", "hash": "n2", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 2, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE" }] }
+    ],
+    "sets": [
+      {
+        "id": "name:Sample", "level": "sameVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "copies": [
+          { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Converted from c:\\sample.tf1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
+        ]
+      }
+    ]
   }
 ]
