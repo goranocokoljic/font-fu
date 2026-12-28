@@ -3493,6 +3493,10 @@
       "keepAllKey": "B",
       "addKey": "Enter"
     },
+    "specimen": {
+      "drawn": "Nacrtala je aplikacija Font Fu: sustav za prikaz teksta na ovom računalu nije učitao datoteku.",
+      "cannotDraw": "Ova se datoteka ne može nacrtati."
+    },
     "compare": {
       "title": "Usporedi {a} s {b}",
       "close": "Zatvori usporedbu",

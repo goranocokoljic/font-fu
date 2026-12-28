@@ -17,7 +17,7 @@ use fm_api::catalog::{
     InstallFamilyResponse, ListCatalogFamiliesRequest, SetCatalogEnabledRequest,
     UpdateCatalogFamilyRequest, UpdateCatalogFamilyResponse,
 };
-use fm_api::common::{Page, Paged};
+use fm_api::common::{FontFormat, Page, Paged};
 use fm_api::comparison::{
     Comparison, ComparisonEntry, ComparisonRef, RenameComparisonRequest, SaveComparisonRequest,
 };
@@ -432,10 +432,7 @@ pub fn font_response(api: &dyn PreviewService, uri_path: &str) -> Response<Vec<u
     else {
         return error_response(StatusCode::BAD_REQUEST, "The font address is not valid.");
     };
-    let file = api.font_source(face).and_then(|source| {
-        fm_core::font_file::read_font_file(Path::new(&source.path)).map_err(ApiError::from)
-    });
-    match file {
+    match face_file(api, face) {
         Ok(file) => font_ok(file.mime, file.bytes),
         Err(e) => {
             tracing::debug!(face = face.0, code = ?e.code, detail = ?e.detail, "font not served");
@@ -448,6 +445,48 @@ pub fn font_response(api: &dyn PreviewService, uri_path: &str) -> Response<Vec<u
             error_response(status, &e.message)
         }
     }
+}
+
+/// The longest webview report [`log_font_load_failure`] writes, in characters.
+const MAX_REPORTED_CHARS: usize = 300;
+
+/// Writes one log line for a face the webview did not load (E65.5). The
+/// webview gives the same error for a file the app did not serve and for one
+/// its text engine refused, so this asks the serving side again and says which
+/// of the two it was. `format` is the index's; the line names the media type
+/// and the tables the file has too, never its path, so a case can be told
+/// apart without the file.
+pub fn log_font_load_failure(
+    api: &dyn PreviewService,
+    face: FaceId,
+    format: Option<FontFormat>,
+    reported: &str,
+) {
+    let reported: String = reported.chars().take(MAX_REPORTED_CHARS).collect();
+    match face_file(api, face) {
+        Ok(file) => tracing::warn!(
+            face = face.0,
+            ?format,
+            media_type = file.mime,
+            tables = file.table_tags().join(" "),
+            ?reported,
+            "the webview refused a font file the app served"
+        ),
+        Err(e) => tracing::warn!(
+            face = face.0,
+            ?format,
+            code = ?e.code,
+            reason = %e.message,
+            ?reported,
+            "the app did not serve a font file to the webview"
+        ),
+    }
+}
+
+/// Reads the font file behind `face`, as [`font_response`] serves it.
+fn face_file(api: &dyn PreviewService, face: FaceId) -> ApiResult<fm_core::font_file::FontFile> {
+    let source = api.font_source(face)?;
+    fm_core::font_file::read_font_file(Path::new(&source.path)).map_err(ApiError::from)
 }
 
 /// The URI path of a catalog family's preview on [`FONT_SCHEME`]:
@@ -685,6 +724,22 @@ async fn render_preview(
     call(&state, move |api| {
         api.render_preview(req)
             .map(|image| tauri::ipc::Response::new(preview_bytes(&image)))
+    })
+    .await
+}
+
+/// The page could not load a face's file (E65.5): writes why to the log, see
+/// [`log_font_load_failure`]. `reported` is the webview's own error.
+#[tauri::command]
+async fn report_font_load_failure(
+    state: State<'_, AppState>,
+    face: FaceId,
+    reported: String,
+) -> ApiResult<()> {
+    call(&state, move |api| {
+        let format = api.get_face(face).ok().map(|detail| detail.face.format);
+        log_font_load_failure(api, face, format, &reported);
+        Ok(())
     })
     .await
 }
@@ -2088,6 +2143,7 @@ where
             check_updates,
             update_catalog_family,
             render_preview,
+            report_font_load_failure,
             activate,
             deactivate,
             list_active,

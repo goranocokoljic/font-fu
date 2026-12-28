@@ -3493,6 +3493,10 @@
       "keepAllKey": "B",
       "addKey": "Enter"
     },
+    "specimen": {
+      "drawn": "Disegnato da Font Fu: il motore di testo di questo sistema non ha caricato il file.",
+      "cannotDraw": "Questo file non può essere disegnato."
+    },
     "compare": {
       "title": "Confronta {a} con {b}",
       "close": "Chiudi il confronto",

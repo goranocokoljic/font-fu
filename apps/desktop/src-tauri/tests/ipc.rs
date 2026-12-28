@@ -511,6 +511,47 @@ fn render_preview_answers_raw_bytes_with_a_size_header() {
 }
 
 #[test]
+fn a_font_load_failure_is_taken_for_any_face() {
+    // The page reports it and goes on: an unknown face is a log line too, not an error.
+    for face in [1, 999] {
+        let answer = invoke_with(
+            "report_font_load_failure",
+            serde_json::json!({ "face": face, "reported": "NetworkError: x" }),
+        )
+        .unwrap();
+        assert!(answer.is_ok(), "{answer:?}");
+    }
+}
+
+#[test]
+fn a_reported_font_load_failure_is_in_the_apps_log() {
+    let dir = std::env::temp_dir().join(format!("fm-app-ipc-log-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    // The command runs on the blocking pool, so only a process-wide logger, as
+    // the app installs, hears it.
+    let guard = fm_core::logging::init(&dir, fm_core::config::LogLevel::Info).unwrap();
+    let reported = "NetworkError: reported over IPC";
+    invoke_with(
+        "report_font_load_failure",
+        serde_json::json!({ "face": 1, "reported": reported }),
+    )
+    .unwrap()
+    .unwrap();
+    drop(guard);
+    let log: String = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+        .collect();
+    let _ = std::fs::remove_dir_all(&dir);
+    let line = log.lines().find(|l| l.contains(reported)).expect(&log);
+    // The format is the index's, which only the command looks up; the mock's
+    // file is not on disk, so the app did not serve it.
+    for part in ["face=1", "format=Some(Ttf)", "did not serve"] {
+        assert!(line.contains(part), "{part}: {line}");
+    }
+}
+
+#[test]
 fn preview_bytes_puts_width_and_height_before_the_png() {
     let image = PreviewImage {
         width: 0x0102_0304,

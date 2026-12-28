@@ -3385,6 +3385,10 @@
       "keepAllKey": "B",
       "addKey": "Enter"
     },
+    "specimen": {
+      "drawn": "Drawn by Font Fu: this system's text engine did not load the file.",
+      "cannotDraw": "This file cannot be drawn."
+    },
     "compare": {
       "title": "Compare {a} with {b}",
       "close": "Close the comparison",

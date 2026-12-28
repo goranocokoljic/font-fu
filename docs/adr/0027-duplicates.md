@@ -1,6 +1,6 @@
 # 0027 — Duplicates
 
-Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13)
+Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-28, E65.5)
 
 ## Context
 
@@ -375,6 +375,15 @@ the library and leaves its file where it is. *These are not duplicates* and
   reads both back. The license block keeps its own format (4).
 - The mocks keep both lists in memory and answer the same way; the case
   file has cases with answered sets.
+
+**A specimen is the copy's own drawing, or says it is not (E65.5).** The user
+decides on the specimens, so the module never draws one in the interface's
+typeface. A face the webview does not load is drawn by the core
+(`render_preview`), with a note; a face the core cannot draw either says so.
+Webviews sanitize fonts and refuse what the core reads: a TrueType file
+without an `OS/2` table, for example (`fixtures/webview/README.md`). They give
+one error for that and for a file the app did not serve, so the shell writes
+which of the two it was to the log, without the file's path.
 
 **Out of scope.** Fonts that only look alike (another name, another foundry,
 the same design): that is similarity (E23, ADR 0023), not duplication. Files

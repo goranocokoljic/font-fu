@@ -3385,6 +3385,10 @@
       "keepAllKey": "B",
       "addKey": "Eingabe"
     },
+    "specimen": {
+      "drawn": "Von Font Fu gezeichnet: Die Textdarstellung dieses Systems hat die Datei nicht geladen.",
+      "cannotDraw": "Diese Datei kann nicht gezeichnet werden."
+    },
     "compare": {
       "title": "{a} mit {b} vergleichen",
       "close": "Vergleich schließen",
