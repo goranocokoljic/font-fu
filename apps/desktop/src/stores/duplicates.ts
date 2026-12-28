@@ -133,7 +133,9 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   const choices = ref<Record<string, CopyChoice>>({});
   const comparison = ref<CopyComparison | null>(null);
   /** Bumped on every queue reload, so a late page or plan of an older queue is dropped. */
-  let generation = 0;
+  const generation = ref(0);
+  /** Queue pages on their way; a second asker waits for the same answer. */
+  const pending = new Map<number, Promise<void>>();
 
   // The Folders view (E56.12).
   /** Loaded pages of folder pairs by page number. */
@@ -141,18 +143,45 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   /** The pair that is open, and its files by list. */
   const openPair = ref<FolderPair | null>(null);
   const pairFiles = ref<Partial<Record<PairGroup, { items: FolderPairFile[]; total: number }>>>({});
-  let pairGeneration = 0;
+  /** Bumped when the pairs are read again; a late page of the older list is dropped. */
+  const pairGeneration = ref(0);
+  const pairPending = new Map<number, Promise<void>>();
+  /** Bumped when a pair opens or closes; late files of the one before are dropped. */
+  let filesGeneration = 0;
+  const filesPending = new Map<PairGroup, Promise<void>>();
 
   const client = () => useClient();
 
-  async function guard<T>(run: () => Promise<T>): Promise<T | undefined> {
+  /** Runs `run` and keeps its error, unless the answer is no longer `wanted`. */
+  async function guard<T>(
+    run: () => Promise<T>,
+    wanted: () => boolean = () => true,
+  ): Promise<T | undefined> {
     try {
       error.value = null;
       return await run();
     } catch (e) {
-      error.value = e;
+      if (wanted()) error.value = e;
       return undefined;
     }
+  }
+
+  /**
+   * The request for `key` that is on its way, else a new one. It leaves `waiting` when it
+   * ends, also when it failed, so `key` can be asked for again.
+   */
+  function once<K>(
+    waiting: Map<K, Promise<void>>,
+    key: K,
+    run: () => Promise<void>,
+  ): Promise<void> {
+    const before = waiting.get(key);
+    if (before) return before;
+    const asked = run().finally(() => {
+      if (waiting.get(key) === asked) waiting.delete(key);
+    });
+    waiting.set(key, asked);
+    return asked;
   }
 
   /** The overview, the draft, the top folder pairs, the history count and the presets. */
@@ -191,17 +220,21 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     };
   }
 
-  /** The page holding position `index`, loaded when it is not yet. */
-  async function ensure(index: number): Promise<void> {
-    const n = Math.floor(index / QUEUE_PAGE);
-    if (pages.value.has(n)) return;
-    const asked = generation;
-    const page = await guard(() => client().listDuplicateSets(request(n * QUEUE_PAGE)));
-    if (!page || asked !== generation) return;
+  async function loadPage(n: number): Promise<void> {
+    const asked = generation.value;
+    const live = () => asked === generation.value;
+    const page = await guard(() => client().listDuplicateSets(request(n * QUEUE_PAGE)), live);
+    if (!page || !live()) return;
     total.value = page.total;
     const next = new Map(pages.value);
     next.set(n, page.items);
     pages.value = next;
+  }
+
+  /** The page holding position `index`, asked for once when it is not loaded yet. */
+  async function ensure(index: number): Promise<void> {
+    const n = Math.floor(index / QUEUE_PAGE);
+    if (!pages.value.has(n)) await once(pending, n, () => loadPage(n));
   }
 
   /** The set at `index` when its page is loaded. */
@@ -211,7 +244,8 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
 
   /** Loads the queue again from the API and shows the set at `index` (clamped). */
   async function reload(index = cursor.value): Promise<void> {
-    generation += 1;
+    generation.value += 1;
+    pending.clear();
     pages.value = new Map();
     await ensure(Math.max(0, index));
     const last = (total.value ?? 0) - 1;
@@ -238,11 +272,11 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     if (!set) return;
     current.value = set;
     comparison.value = null;
-    const asked = generation;
+    const asked = generation.value;
     const plan = await guard(() =>
       client().planCleanup({ scope: { kind: 'sets', ids: [set.id] } }),
     );
-    if (asked !== generation || current.value?.id !== set.id) return;
+    if (asked !== generation.value || current.value?.id !== set.id) return;
     planFiles.value = plan?.files.filter((f) => f.set === set.id) ?? [];
     const next: Record<string, CopyChoice> = {};
     for (const copy of set.copies) {
@@ -400,19 +434,24 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
       (draft.value.pairs?.length ?? 0),
   );
 
-  /** The page of pairs holding position `index`, loaded when it is not yet. */
-  async function ensurePair(index: number): Promise<void> {
-    const n = Math.floor(index / PAIR_PAGE);
-    if (pairPages.value.has(n)) return;
-    const asked = pairGeneration;
-    const page = await guard(() =>
-      client().listFolderPairs({ page: { offset: n * PAIR_PAGE, limit: PAIR_PAGE } }),
+  async function loadPairPage(n: number): Promise<void> {
+    const asked = pairGeneration.value;
+    const live = () => asked === pairGeneration.value;
+    const page = await guard(
+      () => client().listFolderPairs({ page: { offset: n * PAIR_PAGE, limit: PAIR_PAGE } }),
+      live,
     );
-    if (!page || asked !== pairGeneration) return;
+    if (!page || !live()) return;
     pairTotal.value = page.total;
     const next = new Map(pairPages.value);
     next.set(n, page.items);
     pairPages.value = next;
+  }
+
+  /** The page of pairs holding position `index`, asked for once when it is not loaded yet. */
+  async function ensurePair(index: number): Promise<void> {
+    const n = Math.floor(index / PAIR_PAGE);
+    if (!pairPages.value.has(n)) await once(pairPending, n, () => loadPairPage(n));
   }
 
   /** The pair at `index` when its page is loaded. */
@@ -422,7 +461,8 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
 
   /** Loads the pairs again from the API, the first page first. */
   async function reloadPairs(): Promise<void> {
-    pairGeneration += 1;
+    pairGeneration.value += 1;
+    pairPending.clear();
     pairPages.value = new Map();
     await ensurePair(0);
   }
@@ -430,15 +470,19 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   async function loadPairFiles(group: PairGroup, offset: number): Promise<void> {
     const pair = openPair.value;
     if (!pair) return;
-    const page = await guard(() =>
-      client().listFolderPairFiles({
-        a: pair.a.path,
-        b: pair.b.path,
-        ...GROUP_REQUEST[group],
-        page: { offset, limit: PAIR_FILES_PAGE },
-      }),
+    const asked = filesGeneration;
+    const live = () => asked === filesGeneration;
+    const page = await guard(
+      () =>
+        client().listFolderPairFiles({
+          a: pair.a.path,
+          b: pair.b.path,
+          ...GROUP_REQUEST[group],
+          page: { offset, limit: PAIR_FILES_PAGE },
+        }),
+      live,
     );
-    if (!page || openPair.value !== pair) return;
+    if (!page || !live()) return;
     const before = offset > 0 ? (pairFiles.value[group]?.items ?? []) : [];
     pairFiles.value = {
       ...pairFiles.value,
@@ -448,14 +492,18 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
 
   /** Opens `pair` (or closes the open one): its files, list by list. */
   async function showPair(pair: FolderPair | null): Promise<void> {
+    filesGeneration += 1;
+    filesPending.clear();
     openPair.value = pair;
     pairFiles.value = {};
-    if (pair) await Promise.all(PAIR_GROUPS.map((g) => loadPairFiles(g, 0)));
+    if (pair) await Promise.all(PAIR_GROUPS.map(morePairFiles));
   }
 
-  /** The next page of one list of the open pair. */
+  /** The next page of one list of the open pair, asked for once however often it is called. */
   async function morePairFiles(group: PairGroup): Promise<void> {
-    await loadPairFiles(group, pairFiles.value[group]?.items.length ?? 0);
+    await once(filesPending, group, () =>
+      loadPairFiles(group, pairFiles.value[group]?.items.length ?? 0),
+    );
   }
 
   /** The draft's decision about `pair`, when it has one. */
@@ -497,6 +545,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     sort,
     total,
     pages,
+    generation,
     cursor,
     current,
     planFiles,
@@ -506,6 +555,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     reason,
     planned,
     pairPages,
+    pairGeneration,
     openPair,
     pairFiles,
     ensurePair,
