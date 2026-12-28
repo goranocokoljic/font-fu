@@ -16,10 +16,10 @@ use fm_api::cleanup::{
 };
 use fm_api::cleanup_draft::{DuplicateSummary, DuplicateSummaryRequest, PlanDraftRequest};
 use fm_api::event::Event;
-use fm_api::library::DuplicateScope;
+use fm_api::library::{DuplicateScope, DuplicateSet};
 use fm_api::{ActivationService, ApiError, ApiResult, ErrorCode, ErrorKey, FaceId, JobId};
 
-use super::{CoreApi, folder_roots, lock};
+use super::{CoreApi, check_scope, folder_roots, lock};
 use crate::activation::ActivationManager;
 use crate::index::{MergeField, MergeValue};
 
@@ -85,29 +85,34 @@ impl CoreApi {
     pub(super) fn cleanup_plan(&self, req: PlanCleanupRequest) -> ApiResult<CleanupPlan> {
         let settings = self.settings.read()?;
         let langs = &settings.my_languages;
-        let index = self.lock();
-        if let CleanupScope::Source { source } = req.scope
-            && !index.sources()?.iter().any(|s| s.id == source)
-        {
-            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
-        }
-        let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-        let roots = folder_roots(&index)?;
+        let names = crate::keeper_policy::LanguageNames::load(langs)?;
+        // The index is held to read, and free while the plan is made.
+        let (reads, roots, active, decided) = {
+            let index = self.lock();
+            if let CleanupScope::Source { source } = req.scope
+                && !index.sources()?.iter().any(|s| s.id == source)
+            {
+                return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
+            }
+            (
+                index.set_reads()?,
+                folder_roots(&index)?,
+                index.active_files()?,
+                index.decided_answers()?,
+            )
+        };
+        let library = self.duplicate_sets.library(reads);
+        let files = &library.files;
         let facts = if crate::keeper_policy::needs_facts(&settings.keeper_policy, langs) {
-            let faces: Vec<FaceId> = files
-                .iter()
-                .flat_map(|f| f.faces.iter().map(|x| x.face))
-                .collect();
-            index.copy_facts(&faces)?
+            let faces = crate::cleanup::faces_weighed(files, &library.sets, &req);
+            self.lock().copy_facts(&faces)?
         } else {
             HashMap::new()
         };
-        let active = index.active_files()?;
-        let decided = index.decided_answers()?;
-        let names = crate::keeper_policy::LanguageNames::load(langs)?;
         let exists = |p: &str| std::fs::symlink_metadata(p).is_ok();
         let ctx = crate::cleanup::PlanContext {
-            files: &files,
+            files,
+            sets: &library.sets,
             roots: &roots,
             facts: &facts,
             active: &active,
@@ -134,6 +139,7 @@ impl CoreApi {
             }
         }
         let mut conflicts = Vec::new();
+        let index = self.lock();
         for set in sets {
             let group: Vec<_> = planned
                 .files
@@ -187,13 +193,11 @@ impl CoreApi {
 
     /// Plans the stored draft as one plan (E56.15).
     pub(super) fn cleanup_plan_draft(&self, req: &PlanDraftRequest) -> ApiResult<CleanupPlan> {
-        let (draft, sets) = {
+        let (draft, reads) = {
             let index = self.lock();
-            let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-            let decided = index.decided_keys()?;
-            let sets = crate::duplicate_sets::sets_with(&files, &DuplicateScope::Library, &decided);
-            (index.cleanup_draft()?, sets)
+            (index.cleanup_draft()?, index.set_reads()?)
         };
+        let sets = self.duplicate_sets.library(reads).sets;
         fm_api::cleanup_draft::plan_draft(&draft, &sets, req, |r| self.cleanup_plan(r))
     }
 
@@ -202,30 +206,31 @@ impl CoreApi {
         &self,
         req: &DuplicateSummaryRequest,
     ) -> ApiResult<DuplicateSummary> {
-        let index = self.lock();
-        if let DuplicateScope::Source { source } = req.scope
-            && !index.sources()?.iter().any(|s| s.id == source)
-        {
-            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
-        }
-        let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-        let decided = index.decided_keys()?;
-        let sets = crate::duplicate_sets::sets_with(&files, &req.scope, &decided);
+        let reads = {
+            let index = self.lock();
+            check_scope(&index, &req.scope)?;
+            index.set_reads()?
+        };
+        let library = self.duplicate_sets.library(reads);
+        let mut sets: Vec<DuplicateSet> =
+            crate::duplicate_sets::of_scope(&library.sets, &req.scope)
+                .into_iter()
+                .cloned()
+                .collect();
+        crate::duplicate_sets::mark_scope(&mut sets, &req.scope);
         let faces: Vec<FaceId> = sets
             .iter()
             .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
             .collect();
-        let families = index.families_of(&faces)?;
-        drop(index);
-        let by_path: HashMap<&str, &crate::duplicate_sets::SetFile> =
-            files.iter().map(|f| (f.path.as_str(), f)).collect();
+        let families = self.lock().families_of(&faces)?;
+        let in_scope: std::collections::HashSet<&str> = sets
+            .iter()
+            .flat_map(|s| s.copies.iter().filter(|c| c.in_scope))
+            .map(|c| c.path.as_str())
+            .collect();
         Ok(DuplicateSummary::from_sets(
             &sets,
-            |p| {
-                by_path
-                    .get(p)
-                    .is_some_and(|f| crate::duplicate_sets::in_scope(f, &req.scope))
-            },
+            |p| in_scope.contains(p),
             |f| families.get(&f).copied(),
         ))
     }
@@ -308,17 +313,16 @@ impl CoreApi {
     }
 
     pub(super) fn decision_make(&self, req: DecideSetRequest) -> ApiResult<DuplicateDecision> {
-        let mut index = self.lock();
-        let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-        let decided = index.decided_keys()?;
-        let sets = crate::duplicate_sets::sets_with(&files, &DuplicateScope::Library, &decided);
-        let set = sets
+        let library = self.library_sets()?;
+        let set = library
+            .sets
             .iter()
             .find(|s| s.id == req.set)
             .ok_or_else(|| ApiError::coded(ErrorKey::DuplicateSetNotFound, [("id", &req.set)]))?;
         // One hash per copy: a new identical copy changes the answer's key.
         let mut hashes: Vec<String> = set.copies.iter().map(|c| c.hash.clone()).collect();
         hashes.sort();
+        let mut index = self.lock();
         let id = index.decide_set(&set.id, &hashes, req.answer)?;
         let made = index
             .duplicate_decisions()?

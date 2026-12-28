@@ -128,8 +128,12 @@ impl World {
         };
         let names = LanguageNames::default();
         let exists = |p: &str| !self.gone.iter().any(|g| g == p);
+        let decided = self.decided.keys().cloned().collect();
+        let sets =
+            crate::duplicate_sets::sets_with(&self.files, &DuplicateScope::Library, &decided);
         let ctx = PlanContext {
             files: &self.files,
+            sets: &sets,
             roots: &[],
             facts: &self.facts,
             active: &self.active,

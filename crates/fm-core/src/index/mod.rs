@@ -69,6 +69,7 @@ use crate::error::{FmError, FmResult};
 use fm_api::ErrorKey;
 
 pub(crate) use activation::{ActiveRow, FaceRow, platform_mode};
+pub(crate) use derived::FactsState;
 pub use face_carry::FaceNames;
 pub use faces::{FaceLocation, WebExportFace};
 pub use family_license::{DeclaredLicense, LicenseTarget};

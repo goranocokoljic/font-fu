@@ -14,6 +14,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use fm_api::library::{CopyFacts, DuplicateCopy, DuplicateGroup, DuplicateKind};
 use fm_api::{FaceId, SourceId};
@@ -175,7 +176,7 @@ impl Index {
     /// is in one of `system` ([`crate::duplicate_sets::system_folders`]).
     ///
     /// Read once per database state ([`Index::kept_set_files`]).
-    pub fn duplicate_set_files(&self, system: &[PathBuf]) -> FmResult<Vec<SetFile>> {
+    pub fn duplicate_set_files(&self, system: &[PathBuf]) -> FmResult<Arc<Vec<SetFile>>> {
         self.kept_set_files(system, || self.read_set_files(system))
     }
 

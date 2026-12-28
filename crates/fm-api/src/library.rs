@@ -1190,15 +1190,22 @@ impl DuplicateSetSort {
     }
 
     /// Sorts `sets` in this order; stable, so equal sets keep their order.
-    pub fn sort(self, sets: &mut [DuplicateSet]) {
+    /// `sets` are the sets or references to them.
+    pub fn sort<S: std::borrow::Borrow<DuplicateSet>>(self, sets: &mut [S]) {
         let name = |s: &DuplicateSet| (s.postscript_name.clone().unwrap_or_default(), s.id.clone());
         match self {
             Self::Name => {}
             Self::Frees => {
-                sets.sort_by_cached_key(|s| (std::cmp::Reverse(s.frees()), name(s)));
+                sets.sort_by_cached_key(|s| {
+                    let s = s.borrow();
+                    (std::cmp::Reverse(s.frees()), name(s))
+                });
             }
             Self::Copies => {
-                sets.sort_by_cached_key(|s| (std::cmp::Reverse(s.copies.len()), name(s)));
+                sets.sort_by_cached_key(|s| {
+                    let s = s.borrow();
+                    (std::cmp::Reverse(s.copies.len()), name(s))
+                });
             }
         }
     }
@@ -1241,14 +1248,15 @@ impl DuplicateSet {
     /// asks for, with the total that passed the filter. `decided` holds the
     /// ids of the sets the cleanup draft has a decision for. Every
     /// implementation of [`LibraryService::list_duplicate_sets`] uses this,
-    /// so the rule is one.
-    pub fn page(
-        mut sets: Vec<DuplicateSet>,
+    /// so the rule is one. `sets` are the sets or references to them; only
+    /// the sets of the page are copied.
+    pub fn page<S: std::borrow::Borrow<DuplicateSet>>(
+        mut sets: Vec<S>,
         req: &ListDuplicateSetsRequest,
         decided: &std::collections::HashSet<String>,
         max_page: u32,
     ) -> Paged<DuplicateSet> {
-        sets.retain(|s| req.filter.matches(s, decided));
+        sets.retain(|s| req.filter.matches(s.borrow(), decided));
         req.sort.sort(&mut sets);
         let total = u32::try_from(sets.len()).unwrap_or(u32::MAX);
         Paged {
@@ -1256,6 +1264,7 @@ impl DuplicateSet {
                 .into_iter()
                 .skip(req.page.offset as usize)
                 .take(req.page.limit.min(max_page) as usize)
+                .map(|s| s.borrow().clone())
                 .collect(),
             total,
         }
