@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // One card of the family page's Pairings section (E42.7): a mini layout, the headline face at
 // 30 px over the body face at 14 px, then the candidate's name and why it pairs. Never a
-// fallback font: each part shows once its face has loaded. The whole card is one button.
+// fallback font: each part shows once its face has loaded, or as the core's image with its note. The whole card is one button.
 import { computed, toRef } from 'vue';
 import type { PairingCard } from '../stores/familyPairings';
-import { useHeldFace } from '../preview/useHeldFace';
+import { useFaceNote } from '../preview/useFaceNote';
+import { useHeldFaceState } from '../preview/useHeldFace';
+import FaceNote from './FaceNote.vue';
+import UnloadedSample from './UnloadedSample.vue';
 
 const props = defineProps<{
   card: PairingCard;
@@ -15,9 +18,14 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [card: PairingCard] }>();
 
-const headlineFamily = useHeldFace(toRef(() => props.card.headline));
-const bodyFamily = useHeldFace(toRef(() => props.card.body));
+const { family: headlineFamily, state: headlineState } = useHeldFaceState(
+  toRef(() => props.card.headline),
+);
+const { family: bodyFamily, state: bodyState } = useHeldFaceState(toRef(() => props.card.body));
 const name = computed(() => props.card.suggestion.face.familyName);
+const noteOf = useFaceNote();
+/** The face the note is about: the first of the two that did not load. */
+const noted = computed(() => (noteOf(props.card.headline) ? props.card.headline : props.card.body));
 const reasons = computed(() => props.card.suggestion.reasons.join(' · '));
 </script>
 
@@ -30,18 +38,35 @@ const reasons = computed(() => props.card.suggestion.reasons.join(' · '));
     :data-body="card.body"
     @click="emit('open', card)"
   >
+    <UnloadedSample
+      v-if="headlineState === 'failed'"
+      :face="card.headline"
+      :text="headlineText"
+      :size-px="30"
+      :line-height="1.15"
+    />
     <span
+      v-else
       class="headline fm-true-size"
       :class="{ loading: !headlineFamily }"
       :style="{ fontFamily: headlineFamily ? `'${headlineFamily}'` : undefined }"
       >{{ headlineText }}</span
     >
+    <UnloadedSample
+      v-if="bodyState === 'failed'"
+      :face="card.body"
+      :text="bodyText"
+      :size-px="14"
+      :line-height="1.45"
+    />
     <span
+      v-else
       class="body fm-true-size"
       :class="{ loading: !bodyFamily }"
       :style="{ fontFamily: bodyFamily ? `'${bodyFamily}'` : undefined }"
       >{{ bodyText }}</span
     >
+    <FaceNote as="span" :face="noted" />
     <span class="caption">
       <bdi class="name">{{ name }}</bdi>
       <span v-if="reasons" class="reasons">{{ reasons }}</span>

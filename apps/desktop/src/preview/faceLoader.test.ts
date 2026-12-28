@@ -1,5 +1,6 @@
 import { clearMocks, mockConvertFileSrc, mockIPC } from '@tauri-apps/api/mocks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { watch } from 'vue';
 import { setClient, tauriClient } from '../api/client';
 import {
   FaceLoader,
@@ -55,6 +56,28 @@ function setup(maxIdle = 3, failing: number[] = []) {
 }
 
 describe('FaceLoader', () => {
+  it('says where the load of a face stands, and follows it (E65.7)', async () => {
+    const { loader } = setup(0, [2]);
+    const seen: unknown[] = [];
+    const stop = watch(
+      () => [loader.stateOf(1), loader.stateOf(2)],
+      (now) => seen.push(now),
+      {
+        immediate: true,
+        flush: 'sync',
+      },
+    );
+    await Promise.allSettled([loader.acquire(1), loader.acquire(2)]);
+    expect(seen[0]).toEqual([null, null]);
+    expect(seen).toContainEqual(['loading', 'loading']);
+    expect(seen.at(-1)).toEqual(['loaded', 'failed']);
+    // An unloaded face is asked again, so it has no state any more.
+    loader.release(1);
+    loader.release(2);
+    expect(seen.at(-1)).toEqual([null, null]);
+    stop();
+  });
+
   it('tells of a failed load once per face, and of a loaded one never', async () => {
     const told: [number, string][] = [];
     const loader = new FaceLoader<FakeFace>({

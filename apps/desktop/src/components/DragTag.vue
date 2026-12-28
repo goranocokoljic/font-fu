@@ -22,6 +22,7 @@ import type { FaceId } from '../api/types';
 import { useFontDragStore } from '../stores/fontDrag';
 import { useLayoutStore } from '../stores/layout';
 import UiIcon from './ui/UiIcon.vue';
+import UnloadedSample from './UnloadedSample.vue';
 
 /** The sample: two letters of the font, the same in every language (board 22), not a string. */
 const SAMPLE = 'Aa';
@@ -52,11 +53,18 @@ const more = computed(() => drag.count - 1);
 const edges = computed(() => Math.min(Math.max(drag.count - 1, 0), 2));
 
 function sampleFont(face: FaceId | null): Record<string, string> {
-  // Until the face is loaded the UI font draws 'Aa'; the name is the same either way.
-  return face === null
-    ? {}
-    : { fontFamily: `"${faceFamily(face)}", var(--fm-preview-fallback, system-ui), sans-serif` };
+  // Until the face is loaded nothing is drawn; the name is the same either way. A family
+  // without a face yet has the UI font's 'Aa', as a sign.
+  if (face === null) return {};
+  const visibility = loader.stateOf(face) === 'loaded' ? 'visible' : 'hidden';
+  return {
+    visibility,
+    fontFamily: `"${faceFamily(face)}", var(--fm-preview-fallback, system-ui), sans-serif`,
+  };
 }
+/** The face when the webview did not load it: the core draws the 'Aa' (E65.7). */
+const unloaded = (face: FaceId | null) =>
+  face !== null && loader.stateOf(face) === 'failed' ? face : null;
 
 /** The face the tag holds loaded while it is shown (the row may scroll out of the pool). */
 let held: FaceId | null = null;
@@ -258,7 +266,16 @@ onBeforeUnmount(() => {
         <span v-if="edges > 0" class="edge edge-1" data-testid="drag-tag-edge" />
         <span class="body">
           <span class="face" :class="{ joined: action }">
+            <UnloadedSample
+              v-if="unloaded(drag.source.face) !== null"
+              :face="unloaded(drag.source.face)!"
+              :text="SAMPLE"
+              :size-px="19"
+              :line-height="1"
+              inline
+            />
             <span
+              v-else
               class="sample fm-true-size"
               data-testid="drag-tag-sample"
               :style="sampleFont(drag.source.face)"
@@ -314,7 +331,15 @@ onBeforeUnmount(() => {
         <span v-if="flightEdges > 1" class="edge edge-2" />
         <span v-if="flightEdges > 0" class="edge edge-1" />
         <span class="face">
-          <span class="sample fm-true-size" :style="sampleFont(drag.flight.source.face)">{{
+          <UnloadedSample
+            v-if="unloaded(drag.flight.source.face) !== null"
+            :face="unloaded(drag.flight.source.face)!"
+            :text="SAMPLE"
+            :size-px="19"
+            :line-height="1"
+            inline
+          />
+          <span v-else class="sample fm-true-size" :style="sampleFont(drag.flight.source.face)">{{
             SAMPLE
           }}</span>
           <bdi class="name">{{ drag.flight.source.name }}</bdi>

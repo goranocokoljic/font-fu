@@ -661,7 +661,6 @@
     "actionWidthFixed": "Širina preloma: fiksna",
     "region": "Prelom",
     "regionNamed": "Prelom „{name}“",
-    "loadFailed": "Ovaj font nije moguće učitati.",
     "lockWidth": "Zaključaj širinu",
     "tips": {
       "label": "Saveti",

@@ -111,11 +111,15 @@ describe('DuplicateSpecimen', () => {
     await flushPromises();
     expect(asked).toHaveLength(2);
     expect(asked[1]!.foreground).toBe('#ececec');
-    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+    // The image of the light theme is kept, for the way back (E65.7).
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    // The interface size is the webview's zoom, which is part of its pixel ratio.
+    vi.stubGlobal('devicePixelRatio', 1.25);
     root.style.setProperty('--fm-interface-factor', '1.25');
     await flushPromises();
     await flushPromises();
     expect(asked).toHaveLength(3);
+    expect(asked[2]!.sizePx).toBe(40);
   });
 
   it('says the file cannot be drawn, with the core’s reason, when the core fails too', async () => {
@@ -181,6 +185,7 @@ describe('DuplicateGlyph', () => {
     await flushPromises();
     expect(w.get('img').attributes('alt')).toBe('ж (U+0436)');
     w.unmount();
+    setActivePinia(createPinia());
     client({ undrawable: [1] });
     const named = glyph({ state: 'failed' });
     await flushPromises();

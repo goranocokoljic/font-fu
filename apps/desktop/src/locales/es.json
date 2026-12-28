@@ -661,7 +661,6 @@
     "actionWidthFixed": "Anchura de la composición: fija",
     "region": "Composición",
     "regionNamed": "Composición {name}",
-    "loadFailed": "No se pudo cargar esta fuente.",
     "lockWidth": "Bloquear anchura",
     "tips": {
       "label": "Consejos",

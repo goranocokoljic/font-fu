@@ -18,6 +18,7 @@ import { MAX_PINS, useCompareStore } from '../stores/compare';
 import { groupByReason, useCompareSimilarStore } from '../stores/compareSimilar';
 import CompareToggle from './CompareToggle.vue';
 import ErrorText from './ErrorText.vue';
+import UnloadedSample from './UnloadedSample.vue';
 
 const props = defineProps<{
   /** The compare size in px; the rows show the text at half of it. */
@@ -116,7 +117,15 @@ function onToggle(face: FaceSummary): void {
             data-testid="similar-row"
           >
             <div class="text">
+              <UnloadedSample
+                v-if="!fontOf(r.face)"
+                :face="r.face.id"
+                :text="textOf(r.face)"
+                :size-px="rowSize"
+                :line-height="lineHeight"
+              />
               <p
+                v-else
                 class="row-sample fm-true-size"
                 dir="auto"
                 :style="{

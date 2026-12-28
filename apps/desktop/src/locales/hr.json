@@ -661,7 +661,6 @@
     "actionWidthFixed": "Širina prijeloma: fiksna",
     "region": "Prijelom",
     "regionNamed": "Prijelom {name}",
-    "loadFailed": "Ovaj font nije se mogao učitati.",
     "lockWidth": "Zaključaj širinu",
     "tips": {
       "label": "Savjeti",

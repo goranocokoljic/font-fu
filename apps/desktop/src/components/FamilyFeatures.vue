@@ -7,11 +7,12 @@ import { computed, ref, useId } from 'vue';
 import type { FaceDetail, FeatureInfo } from '../api/types';
 import { t } from '../i18n';
 import { featureRows, featureSample } from '../preview/featureRows';
-import { useHeldFace } from '../preview/useHeldFace';
+import { useHeldFaceState } from '../preview/useHeldFace';
 import { useFeaturesStore } from '../stores/features';
 import UiButton from './ui/UiButton.vue';
 import UiChevron from './ui/UiChevron.vue';
 import UiSwitch from './ui/UiSwitch.vue';
+import UnloadedSample from './UnloadedSample.vue';
 import { useCopy } from './useCopy';
 
 const props = defineProps<{
@@ -24,7 +25,12 @@ const props = defineProps<{
 const features = useFeaturesStore();
 const uid = useId();
 const faceId = computed(() => props.detail?.face.id ?? null);
-const family = useHeldFace(faceId);
+const { family, state } = useHeldFaceState(faceId);
+/** The two samples of a row: without the feature, muted, and with it. */
+const SIDES = [
+  { value: 0, name: 'off', color: '--fm-muted' },
+  { value: 1, name: 'on', color: '--fm-fg' },
+] as const;
 const rows = computed(() => featureRows(props.detail?.features ?? []));
 const moreOpen = ref(false);
 
@@ -79,18 +85,24 @@ function reset(): void {
             {{ f.name ?? f.tag }}
             <span v-if="f.name" class="tag">{{ f.tag }}</span>
           </span>
-          <span
-            class="sample off fm-true-size"
-            :class="{ loading: !family }"
-            :style="sampleStyle(f, 0)"
-            >{{ sample(f) }}</span
-          >
-          <span
-            class="sample on fm-true-size"
-            :class="{ loading: !family }"
-            :style="sampleStyle(f, 1)"
-            >{{ sample(f) }}</span
-          >
+          <template v-for="side in SIDES" :key="side.value">
+            <UnloadedSample
+              v-if="state === 'failed' && faceId !== null"
+              :face="faceId"
+              :text="sample(f)"
+              :size-px="24"
+              :line-height="1.3"
+              :features="sampleStyle(f, side.value).fontFeatureSettings"
+              :color="side.color"
+            />
+            <span
+              v-else
+              class="sample fm-true-size"
+              :class="[side.name, { loading: !family }]"
+              :style="sampleStyle(f, side.value)"
+              >{{ sample(f) }}</span
+            >
+          </template>
           <UiSwitch :checked="on(f)" :aria-label="label(f)" :data-tag="f.tag" @click="toggle(f)" />
         </li>
       </ul>
@@ -112,18 +124,24 @@ function reset(): void {
               <span v-if="f.name" class="tag">{{ f.tag }}</span>
             </span>
             <template v-if="!f.automatic">
-              <span
-                class="sample off fm-true-size"
-                :class="{ loading: !family }"
-                :style="sampleStyle(f, 0)"
-                >{{ sample(f) }}</span
-              >
-              <span
-                class="sample on fm-true-size"
-                :class="{ loading: !family }"
-                :style="sampleStyle(f, 1)"
-                >{{ sample(f) }}</span
-              >
+              <template v-for="side in SIDES" :key="side.value">
+                <UnloadedSample
+                  v-if="state === 'failed' && faceId !== null"
+                  :face="faceId"
+                  :text="sample(f)"
+                  :size-px="24"
+                  :line-height="1.3"
+                  :features="sampleStyle(f, side.value).fontFeatureSettings"
+                  :color="side.color"
+                />
+                <span
+                  v-else
+                  class="sample fm-true-size"
+                  :class="[side.name, { loading: !family }]"
+                  :style="sampleStyle(f, side.value)"
+                  >{{ sample(f) }}</span
+                >
+              </template>
               <UiSwitch
                 :checked="on(f)"
                 :aria-label="label(f)"

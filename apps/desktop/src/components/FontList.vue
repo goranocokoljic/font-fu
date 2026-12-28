@@ -57,6 +57,10 @@ import UiChevron from './ui/UiChevron.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 import UiRating from './ui/UiRating.vue';
 import { useRatingsStore } from '../stores/ratings';
+import { useFaceNote } from '../preview/useFaceNote';
+
+/** A face the webview did not load: the row's tooltip and accessible description (E65.7). */
+const noteOf = useFaceNote();
 
 const props = withDefaults(
   defineProps<{
@@ -333,6 +337,7 @@ function onToggle(row: ListRow): void {
         :aria-label="
           rowLabel(item.row) + (quick.holds(item.row) ? t('list.inQuickCollection') : '')
         "
+        :title="noteOf(item.face?.id)"
         :style="{ height: `${rowPx}px`, transform: `translateY(${item.index * rowPx}px)` }"
         draggable="true"
         @click="onRowClick(item.row, $event)"

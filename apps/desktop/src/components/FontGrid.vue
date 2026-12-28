@@ -94,6 +94,7 @@ import {
 } from '../stores/preview';
 import { sampleTextFor } from '../preview/sampleText';
 import { useInterfaceFactor } from '../preview/trueSize';
+import { useFaceNote } from '../preview/useFaceNote';
 import { deviceScale, useThumbnailsStore, type Thumbnail } from '../stores/thumbnails';
 import { t } from '../i18n';
 import { weightRangeText } from '../list/columns';
@@ -103,6 +104,9 @@ import CompareToggle from './CompareToggle.vue';
 import MissingGlyphs from './MissingGlyphs.vue';
 import FmFlipGroup from '../motion/FmFlipGroup.vue';
 import { useReducedMotion } from '../motion/useReducedMotion';
+
+/** A face the webview did not load: the row's tooltip and accessible description (E65.7). */
+const noteOf = useFaceNote();
 
 const props = withDefaults(
   defineProps<{
@@ -740,6 +744,7 @@ function onToggle(row: ListRow): void {
           :aria-posinset="item.index + 1"
           :aria-selected="list.isSelected(item.row.key)"
           :aria-label="cardLabel(item.row, item.face)"
+          :title="item.live ? noteOf(item.face?.id) : undefined"
           :style="cardStyle(item.index)"
           draggable="true"
           @click="onCardClick(item.row, $event)"

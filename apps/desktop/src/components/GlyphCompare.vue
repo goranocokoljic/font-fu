@@ -19,6 +19,8 @@ import { useGlyphCompareStore } from '../stores/glyphCompare';
 import UiIconButton from './ui/UiIconButton.vue';
 import UiSelect from './ui/UiSelect.vue';
 import ErrorText from './ErrorText.vue';
+import FaceNote from './FaceNote.vue';
+import UnloadedSample from './UnloadedSample.vue';
 
 const compare = useGlyphCompareStore();
 const loader = useFaceLoader();
@@ -328,6 +330,18 @@ function onKeyDown(e: KeyboardEvent): void {
           </template>
         </svg>
       </div>
+      <!-- A face the webview did not load has no baseline to share: it stands below (E65.7). -->
+      <template v-for="d in drawn" :key="d.slot">
+        <template v-if="char && loader.stateOf(d.face.face.id) === 'failed'">
+          <UnloadedSample
+            :face="d.face.face.id"
+            :text="char"
+            :size-px="compare.size"
+            :line-height="1.4"
+          />
+          <FaceNote :face="d.face.face.id" />
+        </template>
+      </template>
       <ul class="legend" :aria-label="t('glyphCompare.legend')">
         <li v-if="compare.base">
           <span class="swatch font-0" aria-hidden="true"></span>

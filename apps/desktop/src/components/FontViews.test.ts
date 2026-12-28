@@ -388,7 +388,9 @@ describe('FontGrid', () => {
     const card = () => grid.findAll('[role="option"]')[0]!;
 
     await grid.setProps({ preview: preview('Ham') });
-    // In the same tick: the old text is gone, the new one is on the card.
+    // Before any render: the old text is gone, the new one is on the card once its face is in.
+    expect(card().find('[data-testid="thumbnail"]').exists()).toBe(false);
+    await flushPromises();
     expect(card().get('[data-testid="card-live-text"]').text()).toBe('Ham');
     await grid.setProps({ preview: preview('Hamb') });
     await flushPromises();

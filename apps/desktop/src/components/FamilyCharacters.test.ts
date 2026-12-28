@@ -5,7 +5,8 @@ import { setClient } from '../api/client';
 import { applyInterfaceSize } from '../api/interfaceSize';
 import { createMockClient } from '../api/mock';
 import type { FaceDetail } from '../api/types';
-import { setFaceLoader, type FaceLoader } from '../preview/faceLoader';
+import { setFaceLoader } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 import { useAxesStore } from '../stores/axes';
 import { useFamilyPageStore } from '../stores/familyPage';
 import { STYLE_COUNT_DELAY, useGlyphsStore } from '../stores/glyphs';
@@ -709,10 +710,7 @@ describe('metrics only while comparing (E50.9)', () => {
   });
 
   it("while comparing: this face's and the compared face's metrics per 1000 em, and the ghost", async () => {
-    setFaceLoader({
-      acquire: async (id: number) => `fm-face-${id}`,
-      release: () => undefined,
-    } as unknown as FaceLoader);
+    setFaceLoader(testFaceLoader());
     const w = await mountWith(1);
     await compareWithMono();
     await w.get('[data-code-point="97"]').trigger('click');
@@ -744,10 +742,7 @@ describe('metrics only while comparing (E50.9)', () => {
   });
 
   it('a compared face that lacks the character shows dashes and no ghost', async () => {
-    setFaceLoader({
-      acquire: async (id: number) => `fm-face-${id}`,
-      release: () => undefined,
-    } as unknown as FaceLoader);
+    setFaceLoader(testFaceLoader());
     const w = await mountWith(1);
     await compareWithMono();
     // Inter (face 1) maps CJK in this mock; JetBrains Mono does not.

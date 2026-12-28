@@ -24,6 +24,9 @@ import { useFamilySizesStore } from '../stores/familySizes';
 import UiButton from './ui/UiButton.vue';
 import UiNumberField from './ui/UiNumberField.vue';
 import UiSegmentedControl from './ui/UiSegmentedControl.vue';
+import { useFaceLoader } from '../preview/faceLoader';
+import { useFeaturesStore } from '../stores/features';
+import UnloadedSample from './UnloadedSample.vue';
 
 const props = defineProps<{
   /** The detail of the hero's face, once it has loaded. */
@@ -51,6 +54,14 @@ function textStyle(px: number) {
     fontVariationSettings: readingVariation(props.detail?.axes ?? [], moved.value, px),
   };
 }
+
+const loader = useFaceLoader();
+const features = useFeaturesStore();
+/** The face when the webview did not load it: the core draws the passage's line (E65.7). */
+const unloaded = computed(() => {
+  const id = page.face?.id;
+  return id !== undefined && loader.stateOf(id) === 'failed' ? id : null;
+});
 
 /** The three columns in their fixed order, each with its role, its bounds and the user's size. */
 const columns = computed(() =>
@@ -203,7 +214,17 @@ watch(() => [page.textMeasure, ...sizes.text], measureRow, { flush: 'post' });
           <span class="role">{{ t(`family.textRoles.${column.role}`) }}</span>
         </div>
         <div class="measure fm-true-size" :style="measureStyle">
+          <UnloadedSample
+            v-if="unloaded !== null"
+            :face="unloaded"
+            :text="passage"
+            :size-px="column.px"
+            :line-height="page.textLeading"
+            :variation="textStyle(column.px).fontVariationSettings"
+            :features="features.settings(unloaded)"
+          />
           <p
+            v-else
             class="passage fm-true-size"
             dir="auto"
             data-testid="family-text-passage"
@@ -219,7 +240,18 @@ watch(() => [page.textMeasure, ...sizes.text], measureRow, { flush: 'post' });
     </div>
     <div class="ink" data-testid="family-text-ink">
       <p class="ink-label">{{ t('family.textInverted', { size: formatNumber(inkPx) }) }}</p>
+      <UnloadedSample
+        v-if="unloaded !== null"
+        :face="unloaded"
+        :text="passage"
+        :size-px="inkPx"
+        :line-height="page.textLeading"
+        :variation="textStyle(inkPx).fontVariationSettings"
+        :features="features.settings(unloaded)"
+        color="--fm-bg"
+      />
       <p
+        v-else
         class="passage fm-true-size"
         dir="auto"
         data-testid="family-text-ink-passage"
@@ -237,6 +269,8 @@ watch(() => [page.textMeasure, ...sizes.text], measureRow, { flush: 'post' });
    switch above. */
 .family-text {
   display: grid;
+  /* No wider than its place: the core's image of a passage is one long line (E65.7). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--fm-space-4);
   margin-inline: calc(var(--fm-space-3) * -1);
   padding: var(--fm-space-3);

@@ -1,11 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setClient, type FmClient } from '../api/client';
 import { createMockClient, mockLanguages } from '../api/mock';
 import type { Collection, FaceDetail, FaceLanguageCoverage, Family } from '../api/types';
 import { useFamilyRailStore } from '../stores/familyRail';
 import FamilyRail from './FamilyRail.vue';
+import { setFaceLoader } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }));
 
@@ -77,6 +79,9 @@ const chips = (w: W) => w.findAll('[data-testid="rail-language"]');
 const chip = (w: W, code: string) => w.get(`[data-testid="rail-language"][data-code="${code}"]`);
 const text = (w: W, id: string) => w.get(`[data-testid="${id}"]`).text();
 
+// The webview loads every face, unless a test says otherwise.
+beforeEach(() => setFaceLoader(testFaceLoader()));
+afterEach(() => setFaceLoader(undefined));
 afterEach(() => {
   setClient(undefined);
   document.body.innerHTML = '';
