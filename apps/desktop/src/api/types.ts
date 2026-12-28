@@ -1746,6 +1746,19 @@ export type DuplicateSet = {
 	/**  The copies, two or more, by path. */
 	copies: DuplicateSetCopy[],
 	/**
+	 *  The copies by how they draw (E65.3): the paths of each group of
+	 *  copies that draw alike, the largest group first, then by path. Every
+	 *  copy is in exactly one group; more than one group means one name on
+	 *  several fonts. Empty from a service that does not compare drawings.
+	 */
+	groups?: string[][],
+	/**
+	 *  Files that differ stand in one group although their drawing was not
+	 *  compared: they have no Latin letters to compare, or were indexed
+	 *  before drawings were taken (E65.3).
+	 */
+	drawingNotCompared?: boolean,
+	/**
 	 *  What the saved keeper policy and the language guard recommend for
 	 *  this set (E56.4); `None` from a service without an index to read the
 	 *  copies' facts from (the mocks).

@@ -24,6 +24,7 @@ fn file(path: &str, hash: &str, faces: &[(u32, &str, &str)], system: bool) -> Se
                 face: FaceId(id),
                 name: name.to_owned(),
                 version: Some(version.to_owned()),
+                drawing: None,
             })
             .collect(),
     }

@@ -469,6 +469,7 @@ fn file(path: &str, names: &[&str]) -> SetFile {
                 face: FaceId(u32::try_from(i).unwrap_or_default()),
                 name: (*n).to_owned(),
                 version: None,
+                drawing: None,
             })
             .collect(),
     }
@@ -721,6 +722,8 @@ fn set_of(copies: &[Candidate]) -> DuplicateSet {
                 facts: c.facts.clone(),
             })
             .collect(),
+        groups: Vec::new(),
+        drawing_not_compared: false,
         recommendation: None,
     }
 }

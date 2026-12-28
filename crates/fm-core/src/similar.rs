@@ -302,12 +302,17 @@ fn ink(a: &[f32], b: &[f32]) -> f32 {
 /// (64 cells of letters and white) has about 1.0.
 const MIN_VARIATION: f32 = 1e-6;
 
-/// [`closeness`] of two drawings by the correlation of their cells (E54.13):
-/// where the ink is, not how much of it. A bold and a light face of one
-/// design correlate highly; a mean difference of the cells called them
-/// unlike. Drawings of different lengths (other parameters) do not compare;
-/// a drawing with no variation correlates only with an equal one.
+/// [`closeness`] of two drawings by their [`correlation`] (E54.13).
 fn shapes(a: &[f32], b: &[f32]) -> f32 {
+    closeness(1.0 - correlation(a, b), 0.0, TOL_SHAPES)
+}
+
+/// The correlation of the cells of two drawings, `-1.0..=1.0`: where the
+/// ink is, not how much of it. A bold and a light face of one design
+/// correlate highly; a mean difference of the cells called them unlike.
+/// Drawings of different lengths (other parameters) do not compare (0.0); a
+/// drawing with no variation correlates only with an equal one.
+pub fn correlation(a: &[f32], b: &[f32]) -> f32 {
     if a.len() != b.len() || a.is_empty() {
         return 0.0;
     }
@@ -321,14 +326,13 @@ fn shapes(a: &[f32], b: &[f32]) -> f32 {
         aa += x * x;
         bb += y * y;
     }
-    let r = if aa > MIN_VARIATION && bb > MIN_VARIATION {
+    if aa > MIN_VARIATION && bb > MIN_VARIATION {
         ab / (aa * bb).sqrt()
     } else if a == b {
         1.0
     } else {
         0.0
-    };
-    closeness(1.0 - r, 0.0, TOL_SHAPES)
+    }
 }
 
 #[cfg(test)]

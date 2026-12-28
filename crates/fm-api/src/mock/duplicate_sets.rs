@@ -9,8 +9,8 @@ use std::path::Path;
 use crate::common::FontFormat;
 use crate::common::Paged;
 use crate::library::{
-    DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy, ListDuplicateSetsRequest,
-    readable_version, version_is_readable,
+    DrawnCopy, DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy,
+    ListDuplicateSetsRequest, drawing_groups, readable_version, version_is_readable,
 };
 use crate::{FaceId, SourceId};
 
@@ -44,6 +44,9 @@ pub(super) struct SetFace {
     pub(super) name: String,
     /// Version string (name ID 5).
     pub(super) version: Option<String>,
+    /// What it draws, as a hint: two faces draw alike when their hints are
+    /// equal; `None` for a face without a fingerprint (E65.3).
+    pub(super) drawing: Option<String>,
 }
 
 /// A piece of a version key: a run of digits by value, or other text.
@@ -292,12 +295,25 @@ fn build(
         })
         .collect();
     let formats: HashSet<Option<FontFormat>> = copies.iter().map(|c| c.format).collect();
+    let drawn: Vec<DrawnCopy<'_, &str>> = members
+        .iter()
+        .map(|&(fi, k)| DrawnCopy {
+            path: &files[fi].path,
+            hash: &files[fi].hash,
+            drawing: k
+                .and_then(|k| files[fi].faces.get(k))
+                .and_then(|f| f.drawing.as_deref()),
+        })
+        .collect();
+    let (groups, drawing_not_compared) = drawing_groups(&drawn, |a, b| a == b);
     DuplicateSet {
         id: draft.id.clone(),
         level: draft.level,
         postscript_name: draft.name.clone(),
         formats_differ: formats.len() > 1,
         copies,
+        groups,
+        drawing_not_compared,
         recommendation: None,
     }
 }
@@ -337,6 +353,9 @@ mod tests {
         face: u32,
         name: String,
         version: Option<String>,
+        /// The drawing hint (E65.3).
+        #[serde(default)]
+        drawing: Option<String>,
     }
 
     #[test]
@@ -358,6 +377,7 @@ mod tests {
                 face: FaceId(1),
                 name: "A".to_owned(),
                 version: version.map(str::to_owned),
+                drawing: None,
             }],
         };
         for case in &cases {
@@ -406,6 +426,7 @@ mod tests {
                             face: FaceId(x.face),
                             name: x.name.clone(),
                             version: x.version.clone(),
+                            drawing: x.drawing.clone(),
                         })
                         .collect(),
                 })
@@ -423,6 +444,8 @@ mod tests {
                         "level": s.level,
                         "postscriptName": s.postscript_name,
                         "formatsDiffer": s.formats_differ,
+                        "groups": s.groups,
+                        "drawingNotCompared": s.drawing_not_compared,
                         "copies": s.copies.iter().map(|c| json!({
                             "path": c.path,
                             "face": c.face,
