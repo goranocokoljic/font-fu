@@ -22,8 +22,22 @@ export interface SetFile {
   source: SourceId;
   inLibraryFolder: boolean;
   system: boolean;
-  faces: { face: FaceId; name: string; version: string | null }[];
+  faces: {
+    face: FaceId;
+    name: string;
+    version: string | null;
+    /**
+     * What the face draws, as a hint (E65.3): two faces draw alike when their hints are
+     * equal; without one the face has no fingerprint.
+     */
+    drawing?: string | null;
+    /** The characters it maps (E65.4); left out, none is known. */
+    characters?: string;
+  }[];
 }
+
+/** Whether the copies draw as several fonts under one name, as `DuplicateSet::several_fonts`. */
+export const severalFonts = (set: DuplicateSet): boolean => (set.groups?.length ?? 0) > 1;
 
 /** The most sets one page holds, as fm-core. */
 const MAX_PAGE = 500;
@@ -36,12 +50,25 @@ const number = (run: string) => {
 };
 
 /**
+ * `version`, trimmed, when it is a version, else `null`: the rule of
+ * `fm_api::library::readable_version` (E65.2). `fixtures/duplicates/version-cases.json`
+ * runs against both.
+ */
+export const readableVersion = (version: string | null | undefined): string | null => {
+  const v = version?.trim();
+  if (!v) return null;
+  const date = /^\d+(?:\/\d|-\d+-\d)/;
+  const word = /^(?:version|ver|v|otf)[ \t]*[.:]?[ \t]*(?:release[ \t]*[.:]?[ \t]*)?\d/i;
+  return (/^\d/.test(v) ? !date.test(v) : word.test(v)) ? v : null;
+};
+
+/**
  * The value two versions are compared by: trimmed, digit runs as numbers, other
- * text lower-cased; `null` for no version (its own value). As a string, so equal
- * keys are equal strings.
+ * text lower-cased; `null` for no readable version (its own value). As a string, so
+ * equal keys are equal strings.
  */
 export const versionKey = (version: string | null): string | null => {
-  const v = version?.trim();
+  const v = readableVersion(version);
   if (!v) return null;
   return (v.match(/\d+|\D+/g) ?? [])
     .map((run) => (/^\d/.test(run) ? `#${number(run)}` : `t${run.toLowerCase()}`))
@@ -66,6 +93,35 @@ interface Draft {
 }
 
 const byString = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** One copy of a set, as `drawingGroups` looks at it. */
+interface DrawnCopy {
+  path: string;
+  hash: string;
+  drawing: string | null;
+}
+
+/**
+ * The copies of one set that draw alike, as groups, and whether files that differ were put
+ * together without a comparison: the rule of `fm_api::library::drawing_groups` (E65.3).
+ */
+export const drawingGroups = (copies: DrawnCopy[]): { groups: string[][]; blank: boolean } => {
+  const files = new Map<string, { paths: string[]; drawing: string | null }>();
+  for (const c of copies.slice().sort((a, b) => byString(a.path, b.path))) {
+    const file = files.get(c.hash);
+    if (file) {
+      file.paths.push(c.path);
+      file.drawing ??= c.drawing;
+    } else files.set(c.hash, { paths: [c.path], drawing: c.drawing });
+  }
+  // Equal hints draw alike, so a group is a hint; the copies without one stay together.
+  const byDrawing = new Map<string | null, string[]>();
+  for (const f of files.values())
+    byDrawing.set(f.drawing, [...(byDrawing.get(f.drawing) ?? []), ...f.paths]);
+  const groups = [...byDrawing.values()].map((g) => g.sort(byString));
+  groups.sort((a, b) => b.length - a.length || byString(a[0]!, b[0]!));
+  return { groups, blank: [...files.values()].filter((f) => f.drawing == null).length > 1 };
+};
 
 /**
  * Every duplicate set among `files` with a copy in `scope`, sets by PostScript name
@@ -156,6 +212,7 @@ export const duplicateSets = (
           hash: file.hash,
           face: face?.face ?? null,
           version: face?.version ?? null,
+          versionReadable: face?.version?.trim() ? readableVersion(face.version) != null : null,
           format: file.format,
           source: file.source,
           inLibraryFolder: file.inLibraryFolder,
@@ -169,12 +226,21 @@ export const duplicateSets = (
           facts: null,
         };
       });
+      const { groups, blank } = drawingGroups(
+        members.map((m) => ({
+          path: files[m.file]!.path,
+          hash: files[m.file]!.hash,
+          drawing: (m.face == null ? null : files[m.file]!.faces[m.face]!.drawing) ?? null,
+        })),
+      );
       return {
         id: d.id,
         level: d.level,
         postscriptName: d.name,
         formatsDiffer: new Set(copies.map((c) => c.format)).size > 1,
         copies,
+        groups,
+        drawingNotCompared: blank,
         // The keeper policy needs the facts of fm-core's index (E56.4).
         recommendation: null,
       };
@@ -223,10 +289,12 @@ const matches = (
     (!f.levels?.length || f.levels.includes(set.level)) &&
     (f.format == null || set.copies.some((c) => c.format === f.format)) &&
     (f.recommendation == null ||
-      (r != null &&
-        (f.recommendation === 'keepBoth'
-          ? r.outcome === 'keepBoth'
-          : r.outcome === 'keeper' && r.remove.length > 0))) &&
+      (f.recommendation === 'severalFonts'
+        ? severalFonts(set)
+        : r != null &&
+          (f.recommendation === 'keepBoth'
+            ? r.outcome === 'keepBoth'
+            : r.outcome !== 'keepBoth' && r.outcome !== 'allSystem' && r.remove.length > 0))) &&
     !(f.undecided && drafted.has(set.id)) &&
     (!f.ids?.length || f.ids.includes(set.id))
   );

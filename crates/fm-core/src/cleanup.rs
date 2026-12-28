@@ -6,6 +6,10 @@
 //!   picked its keeper; then the guard still keeps the only copy of one of
 //!   my languages, and a file that holds a font no file outside the removed
 //!   copies holds is kept too.
+//! - **Several fonts under one name (E65.4).** The policy, the guards and
+//!   the user's pick work inside each group of copies that draw alike; no
+//!   copy leaves for a copy of another group. The character guard stands
+//!   beside the language guard, also next to a pick.
 //! - **What it never does** (each a [`StayReason`]): a copy the app
 //!   activated (rule 3), the only copy of one of my languages, a set
 //!   answered "keep both", a system copy (rule 4), a file another set keeps
@@ -25,17 +29,23 @@ use fm_api::cleanup::{
     ActivationMove, CleanupAction, CleanupFile, CleanupScope, DuplicateAnswer, PlanCleanupRequest,
     RemoveAs, StayReason,
 };
+use fm_api::cleanup_draft::SetRows;
 use fm_api::library::{
     CopyFacts, DuplicateLevel, DuplicateScope, DuplicateSet, KeeperOutcome, KeeperPolicy,
-    KeeperRecommendation, KeptBecause, PairSide,
+    KeptBecause, PairSide,
 };
 use fm_api::settings::MyLanguagesStatus;
 use fm_api::{ApiError, ApiResult, FaceId};
 
+use crate::coverage::CodePointSet;
 use crate::duplicate_sets::{SetFile, in_scope, set_key, sets};
 use crate::folder_pairs::Root;
 use crate::folder_pairs::plan::{PairPlanRequest, PairStay, PolicyInput, removals};
-use crate::keeper_policy::{Candidate, HeldFont, LanguageNames, holdings_of, recommend};
+use crate::keeper_policy::characters::{ALLOWANCE, only_in};
+use crate::keeper_policy::{
+    Candidate, Characters, HeldFont, LanguageNames, Weighed, characters_sentence, holdings_of,
+    members_of, set_candidates, weigh,
+};
 
 /// What a plan reads.
 pub struct PlanContext<'a> {
@@ -48,6 +58,8 @@ pub struct PlanContext<'a> {
     pub roots: &'a [Root],
     /// The facts of the faces, by id.
     pub facts: &'a HashMap<FaceId, CopyFacts>,
+    /// The characters of the [`faces_compared`], by id.
+    pub characters: &'a Characters,
     /// The files the app activated, by path, with the mode.
     pub active: &'a HashMap<String, ActivationMode>,
     /// The saved keeper policy.
@@ -75,17 +87,38 @@ impl std::fmt::Debug for PlanContext<'_> {
 pub struct PlannedFiles {
     /// The sets planned.
     pub sets: u32,
+    /// Those sets, each with its row of the overview (E65.4).
+    pub rows: SetRows,
     /// Every file of them, by set, then path.
     pub files: Vec<CleanupFile>,
     /// Whether my languages were set.
     pub my_languages: MyLanguagesStatus,
 }
 
+/// The faces whose characters a folder pair over `files` weighs (E65.4): those of
+/// the fonts that files that differ hold.
+pub(crate) fn faces_to_weigh(files: &[SetFile]) -> Vec<FaceId> {
+    let mut hashes: HashMap<&str, HashSet<&str>> = HashMap::new();
+    for file in files {
+        for face in file.faces.iter().filter(|f| !f.name.is_empty()) {
+            hashes.entry(&face.name).or_default().insert(&file.hash);
+        }
+    }
+    files
+        .iter()
+        .flat_map(|f| &f.faces)
+        .filter(|f| hashes.get(f.name.as_str()).is_some_and(|h| h.len() > 1))
+        .map(|f| f.face)
+        .collect()
+}
+
 /// What one set keeps and removes.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 struct Decision {
-    keeper: Option<String>,
-    keep_both: bool,
+    /// The keeper of each copy's group, by path.
+    keepers: HashMap<String, String>,
+    /// The set is answered "keep both": why, in one sentence.
+    keep_both: Option<&'static str>,
     /// Kept copies with why.
     keep: HashMap<String, (StayReason, String)>,
     /// Copies to remove with the sentence of why.
@@ -93,37 +126,57 @@ struct Decision {
 }
 
 impl Decision {
-    fn from_recommendation(rec: &KeeperRecommendation) -> Self {
-        let keep_both = rec.outcome == KeeperOutcome::KeepBoth;
+    /// The copy that stays for `path`.
+    fn keeper(&self, path: &str) -> Option<&String> {
+        self.keepers.get(path)
+    }
+
+    fn from_weighed(weighed: Weighed) -> Self {
+        let rec = weighed.recommendation;
+        let for_languages = rec.keep.iter().any(|k| k.because == KeptBecause::Languages);
+        let keep_both = (rec.outcome == KeeperOutcome::KeepBoth).then_some(if for_languages {
+            KEEP_BOTH_LANGUAGES
+        } else {
+            KEEP_BOTH_CHARACTERS
+        });
         let keep = rec
             .keep
-            .iter()
+            .into_iter()
             .map(|k| {
                 let reason = match k.because {
-                    KeptBecause::Policy | KeptBecause::Languages if keep_both => {
+                    KeptBecause::Policy | KeptBecause::Languages | KeptBecause::Drawing
+                        if keep_both.is_some() =>
+                    {
                         StayReason::KeepBoth
                     }
                     KeptBecause::Policy => StayReason::Keeper,
                     KeptBecause::Languages => StayReason::MyLanguages,
                     KeptBecause::System => StayReason::System,
-                    KeptBecause::LastCopy => StayReason::LastCopy,
+                    KeptBecause::LastCopy | KeptBecause::Drawing => StayReason::LastCopy,
                 };
-                (k.path.clone(), (reason, k.sentence.clone()))
+                (k.path, (reason, k.sentence))
             })
             .collect();
         let remove = rec
             .remove
-            .iter()
-            .map(|r| (r.path.clone(), r.reason.sentence.clone()))
+            .into_iter()
+            .map(|r| (r.path, r.reason.sentence))
             .collect();
         Self {
-            keeper: rec.keeper.clone(),
+            keepers: weighed.keepers,
             keep_both,
             keep,
             remove,
         }
     }
 }
+
+/// Why a set answered "keep both" keeps every copy: the language guard.
+const KEEP_BOTH_LANGUAGES: &str =
+    "Stays: no copy covers every one of your languages the others cover, so both are kept.";
+/// The same for the character guard (E65.4).
+const KEEP_BOTH_CHARACTERS: &str =
+    "Stays: no copy has every character the others have, so both are kept.";
 
 fn languages_of(c: &Candidate, mine: &[String]) -> BTreeSet<String> {
     c.facts
@@ -138,30 +191,79 @@ fn languages_of(c: &Candidate, mine: &[String]) -> BTreeSet<String> {
         .unwrap_or_default()
 }
 
-/// The decision when the user picked `keep`: the guard and the last-copy
-/// rule still apply.
+/// The decision when the user picked `keeps`: in the group of each, the
+/// guards and the last-copy rule still apply; a group without a pick
+/// follows `policy`, the decision by the saved policy.
 fn picked(
     copies: &[Candidate],
-    keep: &str,
+    groups: &[Vec<String>],
+    keeps: &[&str],
+    policy: Decision,
     my_languages: &[String],
     names: &LanguageNames,
 ) -> Decision {
     let mut out = Decision {
-        keeper: Some(keep.to_owned()),
-        keep_both: false,
-        keep: HashMap::new(),
-        remove: HashMap::new(),
+        keep_both: None,
+        ..policy
     };
+    for members in members_of(copies, groups) {
+        let group: Vec<&Candidate> = members.iter().map(|&i| &copies[i]).collect();
+        let Some(keep) = keeps
+            .iter()
+            .find(|keep| group.iter().any(|c| c.path == **keep))
+        else {
+            continue;
+        };
+        for c in &group {
+            out.keep.remove(&c.path);
+            out.remove.remove(&c.path);
+            out.keepers.insert(c.path.clone(), (*keep).to_owned());
+        }
+        pick_in_group(&mut out, &group, keep, my_languages, names);
+    }
+    // The last copy of a font: while the copies to remove hold a font no
+    // other file holds, the first of them by path stays.
+    let mut by_path: Vec<&Candidate> = copies.iter().collect();
+    by_path.sort_by(|a, b| a.path.cmp(&b.path));
+    loop {
+        let removed: HashSet<&str> = out.remove.keys().map(String::as_str).collect();
+        let last = by_path.iter().find(|c| {
+            removed.contains(c.path.as_str())
+                && c.holds
+                    .iter()
+                    .any(|h: &HeldFont| h.holders.iter().all(|p| removed.contains(p.as_str())))
+        });
+        let Some(c) = last else { break };
+        out.remove.remove(&c.path);
+        out.keep.insert(
+            c.path.clone(),
+            (
+                StayReason::LastCopy,
+                "Kept: this file holds a font no other file holds.".to_owned(),
+            ),
+        );
+    }
+    out
+}
+
+/// What the pick `keep` does to the copies of its group.
+fn pick_in_group(
+    out: &mut Decision,
+    group: &[&Candidate],
+    keep: &str,
+    my_languages: &[String],
+    names: &LanguageNames,
+) {
     out.keep.insert(
         keep.to_owned(),
         (StayReason::Keeper, "Kept: you chose this copy.".to_owned()),
     );
-    let mut covered: BTreeSet<String> = copies
+    let mut covered: BTreeSet<String> = group
         .iter()
         .filter(|c| c.path == keep)
         .flat_map(|c| languages_of(c, my_languages))
         .collect();
-    let mut others: Vec<&Candidate> = copies.iter().filter(|c| c.path != keep).collect();
+    let mut others: Vec<&Candidate> = group.iter().copied().filter(|c| c.path != keep).collect();
     others.sort_by(|a, b| a.path.cmp(&b.path));
     for c in &others {
         if c.system {
@@ -195,53 +297,39 @@ fn picked(
             );
         }
     }
-    // The last copy of a font: while the copies to remove hold a font no
-    // other file holds, the first of them by path stays.
+    // The character guard (E65.4), as the policy has it.
+    let mut held = CodePointSet::default();
+    for c in group.iter().filter(|c| out.keep.contains_key(&c.path)) {
+        held.add(c.characters.as_deref().unwrap_or(&CodePointSet::default()));
+    }
     loop {
-        let removed: HashSet<&str> = out.remove.keys().map(String::as_str).collect();
-        let last = others.iter().find(|c| {
-            removed.contains(c.path.as_str())
-                && c.holds
-                    .iter()
-                    .any(|h: &HeldFont| h.holders.iter().all(|p| removed.contains(p.as_str())))
-        });
-        let Some(c) = last else { break };
+        let mut richest: Option<(&Candidate, usize)> = None;
+        for c in others.iter().filter(|c| out.remove.contains_key(&c.path)) {
+            let n = c
+                .characters
+                .as_deref()
+                .map_or(0, |own| only_in(own, &held).len());
+            if n > ALLOWANCE && richest.is_none_or(|(_, most)| n > most) {
+                richest = Some((c, n));
+            }
+        }
+        let Some((c, n)) = richest else { break };
+        held.add(c.characters.as_deref().unwrap_or(&CodePointSet::default()));
         out.remove.remove(&c.path);
         out.keep.insert(
             c.path.clone(),
             (
                 StayReason::LastCopy,
-                "Kept: this file holds a font no other file holds.".to_owned(),
+                characters_sentence(u32::try_from(n).unwrap_or(u32::MAX)),
             ),
         );
     }
-    out
 }
 
 fn file_name(path: &str) -> String {
     Path::new(path)
         .file_name()
         .map_or_else(|| path.to_owned(), |n| n.to_string_lossy().into_owned())
-}
-
-/// The candidates of a set, with the facts and holdings of its copies.
-fn candidates(
-    set: &DuplicateSet,
-    held: &HashMap<&str, Vec<HeldFont>>,
-    facts: &HashMap<FaceId, CopyFacts>,
-) -> Vec<Candidate> {
-    set.copies
-        .iter()
-        .map(|c| Candidate {
-            path: c.path.clone(),
-            version: c.version.clone(),
-            format: fm_api::library::format_from_extension(&c.path),
-            in_library_folder: c.in_library_folder,
-            system: c.system,
-            facts: c.face.and_then(|f| facts.get(&f).cloned()),
-            holds: held.get(c.path.as_str()).cloned().unwrap_or_default(),
-        })
-        .collect()
 }
 
 fn stay_sentence(reason: StayReason, identical: bool) -> String {
@@ -252,12 +340,16 @@ fn stay_sentence(reason: StayReason, identical: bool) -> String {
         StayReason::NotThere => "Stays: the file is not there any more.".to_owned(),
         StayReason::OutsideScope => "Stays: it is outside the folder or source you clean up.".to_owned(),
         StayReason::System => "Stays: in a system font folder. Font Fu never moves system fonts.".to_owned(),
-        StayReason::KeepBoth => "Stays: no copy covers every one of your languages the others cover, so both are kept.".to_owned(),
+        StayReason::KeepBoth => KEEP_BOTH_LANGUAGES.to_owned(),
         StayReason::Keeper | StayReason::MyLanguages | StayReason::LastCopy => "Stays.".to_owned(),
         StayReason::OnlyHere => "Stays: it has no copy in the folder that is kept.".to_owned(),
         StayReason::OtherLevel => "Stays: its copy in the folder that is kept is another version or file; include other versions to plan it.".to_owned(),
     }
 }
+
+/// Why a file of a folder pair stays when its copy on the kept side is
+/// another font under the same name (E65.4).
+const ANOTHER_FONT: &str = "Stays: the copy of this name in the folder that is kept draws differently, so it is another font.";
 
 /// Why a copy of a set the user answered stays (E56.8).
 fn answered_sentence(answer: DuplicateAnswer) -> String {
@@ -277,15 +369,35 @@ pub fn faces_weighed(
     sets: &[DuplicateSet],
     req: &PlanCleanupRequest,
 ) -> Vec<FaceId> {
-    let faces = |sets: &mut dyn Iterator<Item = &DuplicateSet>| -> Vec<FaceId> {
-        sets.flat_map(|s| s.copies.iter().filter_map(|c| c.face))
-            .collect()
-    };
-    match &req.scope {
-        CleanupScope::FolderPair { .. } => files
+    if let CleanupScope::FolderPair { .. } = req.scope {
+        return files
             .iter()
             .flat_map(|f| f.faces.iter().map(|x| x.face))
-            .collect(),
+            .collect();
+    }
+    sets_decided(sets, req)
+        .iter()
+        .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
+        .collect()
+}
+
+/// The faces whose characters [`plan`] weighs for `req` (E65.4): of the
+/// [`faces_weighed`], those of files that differ.
+pub(crate) fn faces_compared(
+    files: &[SetFile],
+    sets: &[DuplicateSet],
+    req: &PlanCleanupRequest,
+) -> Vec<FaceId> {
+    if let CleanupScope::FolderPair { .. } = req.scope {
+        return faces_to_weigh(files);
+    }
+    crate::keeper_policy::faces_to_weigh(sets_decided(sets, req))
+}
+
+/// The sets [`plan`] decides for `req`, which is no folder pair: those asked
+/// for, and those their files are a copy in too.
+fn sets_decided<'a>(sets: &'a [DuplicateSet], req: &PlanCleanupRequest) -> Vec<&'a DuplicateSet> {
+    match &req.scope {
         CleanupScope::Sets { ids } => {
             let mut wanted: HashSet<&str> = ids.iter().map(String::as_str).collect();
             for set in sets.iter().filter(|s| ids.contains(&s.id)) {
@@ -293,9 +405,11 @@ pub fn faces_weighed(
                     wanted.extend(c.other_sets.iter().map(String::as_str));
                 }
             }
-            faces(&mut sets.iter().filter(|s| wanted.contains(s.id.as_str())))
+            sets.iter()
+                .filter(|s| wanted.contains(s.id.as_str()))
+                .collect()
         }
-        _ => faces(&mut sets.iter()),
+        _ => sets.iter().collect(),
     }
 }
 
@@ -313,6 +427,7 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
         return plan_pair(ctx, req, keep, remove, *other_levels).map(|(sets, files)| {
             PlannedFiles {
                 sets,
+                rows: SetRows::new(),
                 files,
                 my_languages: status,
             }
@@ -387,15 +502,35 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
     let mut decisions: HashMap<usize, Decision> = HashMap::new();
     for &i in &needed {
         let set = &all[i];
-        let cands = candidates(set, &held, ctx.facts);
-        let d = match req.keepers.iter().find(|k| k.set == set.id) {
-            Some(k) => picked(&cands, &k.keep, ctx.my_languages, ctx.names),
-            None => Decision::from_recommendation(&recommend(
+        let mut cands = set_candidates(set, &held, ctx.characters);
+        // The sets of the context carry no facts (E65.10).
+        for (cand, copy) in cands.iter_mut().zip(&set.copies) {
+            cand.facts = copy.face.and_then(|f| ctx.facts.get(&f).cloned());
+        }
+        let by_policy = Decision::from_weighed(weigh(
+            &cands,
+            &set.groups,
+            ctx.policy,
+            ctx.my_languages,
+            ctx.names,
+        ));
+        let keeps: Vec<&str> = req
+            .keepers
+            .iter()
+            .filter(|k| k.set == set.id)
+            .map(|k| k.keep.as_str())
+            .collect();
+        let d = if keeps.is_empty() {
+            by_policy
+        } else {
+            picked(
                 &cands,
-                ctx.policy,
+                &set.groups,
+                &keeps,
+                by_policy,
                 ctx.my_languages,
                 ctx.names,
-            )),
+            )
         };
         decisions.insert(i, d);
     }
@@ -423,8 +558,8 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
                 .collect();
             let also_kept: Vec<String> = others
                 .iter()
-                .filter_map(|(_, d)| d.keeper.clone())
-                .filter(|k| *k != copy.path && d.keeper.as_ref() != Some(k))
+                .filter_map(|(_, d)| d.keeper(&copy.path).cloned())
+                .filter(|k| *k != copy.path && d.keeper(&copy.path) != Some(k))
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();
@@ -437,7 +572,7 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
                 level: set.level,
                 action: CleanupAction::Stays,
                 reason: None,
-                kept: d.keeper.clone(),
+                kept: d.keeper(&copy.path).cloned(),
                 also_kept,
                 sentence: String::new(),
                 activation: None,
@@ -448,28 +583,28 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
                 row.sentence = sentence.unwrap_or_else(|| stay_sentence(reason, identical));
             };
             if let Some((reason, sentence)) = d.keep.get(&copy.path) {
-                let sentence = if *reason == StayReason::KeepBoth {
-                    stay_sentence(StayReason::KeepBoth, identical)
-                } else {
-                    sentence.clone()
+                let sentence = match d.keep_both {
+                    Some(both) if *reason == StayReason::KeepBoth => both.to_owned(),
+                    _ => sentence.clone(),
                 };
                 stay(&mut row, *reason, Some(sentence));
-            } else if d.keep_both {
-                stay(&mut row, StayReason::KeepBoth, None);
+            } else if let Some(both) = d.keep_both {
+                stay(&mut row, StayReason::KeepBoth, Some(both.to_owned()));
             } else if copy.system {
                 stay(&mut row, StayReason::System, None);
             } else if !scope_of(&copy.path) {
                 stay(&mut row, StayReason::OutsideScope, None);
             } else if others
                 .iter()
-                .any(|(_, o)| o.keep.contains_key(&copy.path) || o.keep_both)
+                .any(|(_, o)| o.keep.contains_key(&copy.path) || o.keep_both.is_some())
             {
                 stay(&mut row, StayReason::KeptByOtherSet, None);
             } else if !(ctx.exists)(&copy.path) {
                 stay(&mut row, StayReason::NotThere, None);
             } else {
                 let why = d.remove.get(&copy.path).cloned().unwrap_or_default();
-                let kept = d.keeper.as_deref().map(file_name).unwrap_or_default();
+                let keeper = d.keeper(&copy.path);
+                let kept = keeper.map(|k| file_name(k)).unwrap_or_default();
                 let leave = |row: &mut CleanupFile| {
                     row.action = match req.remove_as {
                         RemoveAs::Trash => CleanupAction::Trash,
@@ -482,10 +617,10 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
                     row.sentence = format!("{verb}; {kept} stays. {why}").trim_end().to_owned();
                 };
                 match ctx.active.get(&copy.path) {
-                    Some(&mode) if identical && d.keeper.is_some() => {
+                    Some(&mode) if identical && keeper.is_some() => {
                         let planned = req.move_activations;
                         row.activation = Some(ActivationMove {
-                            to: d.keeper.clone().unwrap_or_default(),
+                            to: keeper.cloned().unwrap_or_default(),
                             mode,
                             planned,
                         });
@@ -506,6 +641,10 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
     }
     Ok(PlannedFiles {
         sets: u32::try_from(selected.len()).unwrap_or(u32::MAX),
+        rows: selected
+            .iter()
+            .map(|&i| (all[i].id.clone(), all[i].overview_row()))
+            .collect(),
         files,
         my_languages: status,
     })
@@ -531,6 +670,7 @@ fn plan_pair(
         my_languages: ctx.my_languages,
         names: ctx.names,
         facts: ctx.facts,
+        characters: ctx.characters,
     };
     let answer = removals(ctx.files, ctx.roots, &pair, &policy)?;
     // With an answered set in the pair's files, every set is needed: the
@@ -630,17 +770,20 @@ fn plan_pair(
     for s in &answer.stays {
         let (reason, kept) = match &s.why {
             PairStay::OnlyHere => (StayReason::OnlyHere, None),
+            PairStay::AnotherFont => (StayReason::OnlyHere, None),
             PairStay::OtherLevel(_) => (StayReason::OtherLevel, None),
             PairStay::PolicyKeeps(k) => (StayReason::Keeper, k.clone()),
+            PairStay::Characters { keeper, .. } => (StayReason::LastCopy, keeper.clone()),
             PairStay::System => (StayReason::System, None),
         };
         let (set, level) = set_of(&s.path, kept.as_deref());
         let mut row = base(&s.path, set, level, kept);
         row.reason = Some(reason);
-        row.sentence = if reason == StayReason::Keeper {
-            "Stays: the keeper policy keeps this copy.".to_owned()
-        } else {
-            stay_sentence(reason, level == DuplicateLevel::Identical)
+        row.sentence = match &s.why {
+            PairStay::PolicyKeeps(_) => "Stays: the keeper policy keeps this copy.".to_owned(),
+            PairStay::Characters { sentence, .. } => sentence.clone(),
+            PairStay::AnotherFont => ANOTHER_FONT.to_owned(),
+            _ => stay_sentence(reason, level == DuplicateLevel::Identical),
         };
         files.push(row);
     }

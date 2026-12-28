@@ -146,6 +146,37 @@ impl CodePointSet {
         out
     }
 
+    /// The code points of this set that `other` does not hold.
+    pub fn minus(&self, other: &Self) -> Self {
+        let blocks = self
+            .blocks
+            .iter()
+            .filter_map(|&(page, mut bits)| {
+                if let Ok(i) = other.blocks.binary_search_by_key(&page, |(p, _)| *p) {
+                    for (word, taken) in bits.iter_mut().zip(other.blocks[i].1) {
+                        *word &= !taken;
+                    }
+                }
+                (bits != [0; 4]).then_some((page, bits))
+            })
+            .collect();
+        Self { blocks }
+    }
+
+    /// Adds the code points of `other`.
+    pub fn add(&mut self, other: &Self) {
+        for &(page, bits) in &other.blocks {
+            match self.blocks.binary_search_by_key(&page, |(p, _)| *p) {
+                Ok(i) => {
+                    for (word, more) in self.blocks[i].1.iter_mut().zip(bits) {
+                        *word |= more;
+                    }
+                }
+                Err(i) => self.blocks.insert(i, (page, bits)),
+            }
+        }
+    }
+
     /// The stored form: [`BLOCK_BYTES`] per block, in page order.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.blocks.len() * BLOCK_BYTES);
@@ -533,17 +564,7 @@ impl<'a> Need<'a> {
 /// Characters a font needs no glyph for: whitespace, controls, the soft
 /// hyphen, zero-width and joiner characters, the BOM and variation selectors.
 pub(crate) fn is_ignorable(c: char) -> bool {
-    c.is_whitespace()
-        || c.is_control()
-        || matches!(
-            c,
-            '\u{AD}'
-                | '\u{200B}'..='\u{200F}'
-                | '\u{2060}'..='\u{2064}'
-                | '\u{FE00}'..='\u{FE0F}'
-                | '\u{FEFF}'
-                | '\u{E0100}'..='\u{E01EF}'
-        )
+    fm_api::library::needs_no_drawing(c)
 }
 
 /// The coverage check of one face (`check_coverage`): which characters of

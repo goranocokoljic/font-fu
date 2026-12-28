@@ -1242,11 +1242,20 @@ impl LibraryService for CoreApi {
         crate::duplicate_sets::mark_scope(&mut page.items, &req.scope);
         // The facts of the copies on this page (E56.2): the listing budget
         // (ADR 0027) is spent on the sets, not on every copy.
-        fill_copy_facts(&self.lock(), &mut page.items)?;
+        let characters = {
+            let index = self.lock();
+            fill_copy_facts(&index, &mut page.items)?;
+            if whole {
+                HashMap::new()
+            } else {
+                index.face_characters(&crate::keeper_policy::faces_to_weigh(&page.items))?
+            }
+        };
         if !whole {
             crate::keeper_policy::apply_to_sets(
                 &mut page.items,
                 &library.files,
+                &characters,
                 policy,
                 langs,
                 &names,
@@ -1275,14 +1284,19 @@ impl LibraryService for CoreApi {
                 .into_iter()
                 .cloned()
                 .collect();
-        if crate::keeper_policy::needs_facts(tried, langs)
-            || crate::keeper_policy::needs_facts(saved, langs)
-        {
-            fill_copy_facts(&self.lock(), &mut sets)?;
-        }
+        let characters = {
+            let index = self.lock();
+            if crate::keeper_policy::needs_facts(tried, langs)
+                || crate::keeper_policy::needs_facts(saved, langs)
+            {
+                fill_copy_facts(&index, &mut sets)?;
+            }
+            index.face_characters(&crate::keeper_policy::faces_to_weigh(&sets))?
+        };
         Ok(crate::keeper_policy::preview(
             &sets,
             &library.files,
+            &characters,
             tried,
             saved,
             langs,
@@ -1365,11 +1379,13 @@ impl LibraryService for CoreApi {
         &self,
         req: fm_api::cleanup_draft::DuplicatesOverviewRequest,
     ) -> ApiResult<fm_api::cleanup_draft::DuplicatesOverview> {
-        let plan = self.cleanup_plan(fm_api::cleanup::PlanCleanupRequest {
+        let (plan, rows) = self.cleanup_plan_with_rows(fm_api::cleanup::PlanCleanupRequest {
             scope: req.scope.into(),
             ..Default::default()
         })?;
-        Ok(fm_api::cleanup_draft::DuplicatesOverview::from_plan(&plan))
+        Ok(fm_api::cleanup_draft::DuplicatesOverview::from_plan(
+            &plan, &rows,
+        ))
     }
 
     fn plan_cleanup_draft(
@@ -2766,7 +2782,8 @@ impl CoreApi {
     }
 
     /// Every set of `library` with its recommendation: the kept ones, or
-    /// weighed now, with the index held only to read the facts.
+    /// weighed now, with the index held only to read the facts and the
+    /// characters.
     fn recommended_sets(
         &self,
         library: &LibrarySets,
@@ -2777,13 +2794,15 @@ impl CoreApi {
         if let Some(sets) = self.duplicate_sets.recommended(library, &weighing) {
             return Ok(sets);
         }
+        let index = self.lock();
+        let characters =
+            index.face_characters(&crate::keeper_policy::faces_to_weigh(library.sets.iter()))?;
         let (weighing, facts) = if weighing.needs_facts() {
             let faces: Vec<FaceId> = library
                 .sets
                 .iter()
                 .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
                 .collect();
-            let index = self.lock();
             // The state the facts are read in, which may be newer.
             let state = index.facts_state()?;
             (
@@ -2793,9 +2812,10 @@ impl CoreApi {
         } else {
             (weighing, HashMap::new())
         };
+        drop(index);
         Ok(self
             .duplicate_sets
-            .recommend(library, weighing, &facts, names))
+            .recommend(library, weighing, &facts, &characters, names))
     }
 
     /// The bytes the kept duplicate sets hold now, their files included; 0
@@ -2875,8 +2895,24 @@ fn build_policy_groups(index: &Index, settings: &Settings) -> ApiResult<Vec<Dupl
     } else {
         std::collections::HashMap::new()
     };
+    // Only the files of a near group differ, so only they have characters
+    // another copy may lack.
+    let near: Vec<FaceId> = groups
+        .iter()
+        .filter(|g| g.kind == fm_api::library::DuplicateKind::Near)
+        .flat_map(|g| g.copies.iter().filter_map(|c| c.face))
+        .collect();
+    let characters = index.face_characters(&near)?;
     let names = crate::keeper_policy::LanguageNames::load(langs)?;
-    crate::keeper_policy::apply_to_groups(&mut groups, &files, &facts, policy, langs, &names);
+    crate::keeper_policy::apply_to_groups(
+        &mut groups,
+        &files,
+        &facts,
+        &characters,
+        policy,
+        langs,
+        &names,
+    );
     Ok(groups)
 }
 

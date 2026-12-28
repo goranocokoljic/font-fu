@@ -14,6 +14,9 @@ import { classify, packTtc, sfntTables, sniffFormat, ttcFaces } from './sfnt.mjs
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'fixtures', 'fonts');
 const MAX_BYTES = 30_000_000;
+/** The other halves of the pairs in fixtures/duplicates/design-cases.json (E65.3). */
+const PAIRS = join(ROOT, '..', 'duplicates', 'fonts');
+const MAX_PAIR_BYTES = 2_500_000;
 
 function walk(dir, out = []) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -166,5 +169,31 @@ describe('fixtures/fonts', () => {
   test(`stays under ${MAX_BYTES / 1e6} MB`, () => {
     const total = rows.reduce((s, r) => s + r.size, 0);
     assert.ok(total < MAX_BYTES, `${total} bytes`);
+  });
+});
+
+describe('fixtures/duplicates/fonts', () => {
+  const rows = parseFixtures(readFileSync(join(PAIRS, 'manifest.tsv'), 'utf8'));
+
+  test('holds what its manifest lists, with an open licence beside every font', () => {
+    const onDisk = walk(PAIRS).filter((f) => isFontFile(f)).map((f) => relPath(PAIRS, f)).sort();
+    assert.deepEqual(onDisk, rows.map((r) => r.path).sort());
+    for (const r of rows) {
+      const file = join(PAIRS, ...r.path.split('/'));
+      const buf = readFileSync(file);
+      assert.equal(buf.length, r.size, r.path);
+      assert.equal(createHash('sha256').update(buf).digest('hex'), r.sha256, r.path);
+      assert.equal(classify(buf), r.kind, r.path);
+      assert.ok(ALLOWED_LICENSES.has(r.license), `${r.path}: ${r.license}`);
+      assert.ok(existsSync(join(dirname(file), 'OFL.txt')), `${r.path}: no licence file`);
+    }
+    assert.ok(rows.reduce((s, r) => s + r.size, 0) < MAX_PAIR_BYTES);
+  });
+
+  test('every font of it is in a labelled pair, and every pair names two files', () => {
+    const { pairs } = JSON.parse(readFileSync(join(PAIRS, '..', 'design-cases.json'), 'utf8'));
+    const used = new Set(pairs.flatMap((p) => [p.a, p.b]));
+    for (const r of rows) assert.ok(used.has(`duplicates/fonts/${r.path}`), r.path);
+    for (const f of used) assert.ok(existsSync(join(ROOT, '..', ...f.split('/'))), f);
   });
 });

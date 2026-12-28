@@ -19,14 +19,16 @@ use std::sync::Arc;
 use fm_api::library::{CopyFacts, DuplicateCopy, DuplicateGroup, DuplicateKind};
 use fm_api::{FaceId, SourceId};
 use fm_platform::paths::{FolderSet, Os};
-use rusqlite::Row;
 use rusqlite::types::{Value, ValueRef};
+use rusqlite::{OptionalExtension, Row};
 use serde::Deserialize;
 
-use super::files::{format_from_sql, path_from_sql};
+use super::files::{fingerprint_from_row, format_from_sql, path_from_sql};
 use super::{Index, db_error};
+use crate::coverage::CodePointSet;
 use crate::duplicate_sets::{SetFace, SetFile};
 use crate::error::{FmError, FmResult};
+use crate::keeper_policy::Characters;
 use crate::scanner::FileHash;
 
 /// The files the library shows that have been read, as `visible`, and their
@@ -68,14 +70,18 @@ WHERE (name, coalesce(version, '')) IN (
 ORDER BY name, coalesce(version, ''), id, collection_index";
 
 /// The files the library shows that have been read, each with its faces in
-/// collection order (a file without faces once, with NULL face columns), for
+/// collection order (a file without faces once, with NULL face columns) and
+/// the fingerprint of each face (E65.3), for
 /// [`Index::duplicate_set_files`].
 const SET_FILES: &str = "
 SELECT font_file.id, font_file.path, font_file.size, font_file.hash, font_file.format,
-       font_file.source_id, source.kind, face.id, face.postscript_name, face.parsed
+       font_file.source_id, source.kind, face.id, face.postscript_name, face.parsed,
+       fp.vector, fp.x_height_ratio, fp.contrast, fp.stroke_width, fp.width_class,
+       fp.advance_ratio
 FROM font_file
 JOIN source ON source.id = font_file.source_id
 LEFT JOIN face ON face.file_id = font_file.id
+LEFT JOIN face_fingerprint AS fp ON fp.face_id = face.id
 WHERE font_file.gone = 0 AND source.paused = 0 AND font_file.hash IS NOT NULL
 ORDER BY font_file.id, face.collection_index";
 
@@ -190,6 +196,30 @@ impl Index {
         Ok(out)
     }
 
+    /// The characters of each of `faces`, from the coverage stored with it
+    /// (E65.4). A face indexed before coverage was stored, or whose coverage
+    /// is damaged, is left out: the character guard has nothing to weigh.
+    pub fn face_characters(&self, faces: &[FaceId]) -> FmResult<Characters> {
+        let mut out = HashMap::with_capacity(faces.len());
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT cmap FROM face WHERE id = ?1")
+            .map_err(|e| db_error(&e))?;
+        for &face in faces {
+            if out.contains_key(&face) {
+                continue;
+            }
+            let blob: Option<Option<Vec<u8>>> = stmt
+                .query_row([face.0], |row| row.get(0))
+                .optional()
+                .map_err(|e| db_error(&e))?;
+            if let Some(set) = blob.flatten().and_then(|b| CodePointSet::from_bytes(&b)) {
+                out.insert(face, Arc::new(set));
+            }
+        }
+        Ok(out)
+    }
+
     /// The files the library shows (not gone, source not paused, read), with
     /// their faces, as [`crate::duplicate_sets::sets`] takes them (E56.1). A
     /// file is a system copy when its source is the system fonts or its path
@@ -238,6 +268,7 @@ impl Index {
                         .map_err(get_err)?
                         .unwrap_or_default(),
                     version: version_from_sql(row.get_ref(9).map_err(get_err)?),
+                    drawing: fingerprint_from_row(row, 10)?.map(Arc::new),
                 });
             }
         }

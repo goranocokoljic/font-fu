@@ -83,6 +83,14 @@ fn move_activation(
 
 impl CoreApi {
     pub(super) fn cleanup_plan(&self, req: PlanCleanupRequest) -> ApiResult<CleanupPlan> {
+        self.cleanup_plan_with_rows(req).map(|(plan, _)| plan)
+    }
+
+    /// The plan, and its sets by their row of the overview (E65.4).
+    pub(super) fn cleanup_plan_with_rows(
+        &self,
+        req: PlanCleanupRequest,
+    ) -> ApiResult<(CleanupPlan, fm_api::cleanup_draft::SetRows)> {
         let settings = self.settings.read()?;
         let langs = &settings.my_languages;
         let names = crate::keeper_policy::LanguageNames::load(langs)?;
@@ -103,11 +111,16 @@ impl CoreApi {
         };
         let library = self.duplicate_sets.library(reads);
         let files = &library.files;
-        let facts = if crate::keeper_policy::needs_facts(&settings.keeper_policy, langs) {
-            let faces = crate::cleanup::faces_weighed(files, &library.sets, &req);
-            self.lock().copy_facts(&faces)?
-        } else {
-            HashMap::new()
+        let faces = crate::cleanup::faces_weighed(files, &library.sets, &req);
+        let compared = crate::cleanup::faces_compared(files, &library.sets, &req);
+        let (facts, characters) = {
+            let index = self.lock();
+            let facts = if crate::keeper_policy::needs_facts(&settings.keeper_policy, langs) {
+                index.copy_facts(&faces)?
+            } else {
+                HashMap::new()
+            };
+            (facts, index.face_characters(&compared)?)
         };
         let exists = |p: &str| std::fs::symlink_metadata(p).is_ok();
         let ctx = crate::cleanup::PlanContext {
@@ -115,6 +128,7 @@ impl CoreApi {
             sets: &library.sets,
             roots: &roots,
             facts: &facts,
+            characters: &characters,
             active: &active,
             policy: &settings.keeper_policy,
             my_languages: langs,
@@ -177,7 +191,7 @@ impl CoreApi {
             .iter()
             .filter(|f| f.action == CleanupAction::Trash)
             .fold(0u32, |sum, f| sum.saturating_add(f.size));
-        Ok(CleanupPlan {
+        let plan = CleanupPlan {
             version: CLEANUP_PLAN_VERSION,
             planned_at,
             request: req,
@@ -188,7 +202,8 @@ impl CoreApi {
             my_languages: planned.my_languages,
             answers: Vec::new(),
             draft: None,
-        })
+        };
+        Ok((plan, planned.rows))
     }
 
     /// Plans the stored draft as one plan (E56.15).

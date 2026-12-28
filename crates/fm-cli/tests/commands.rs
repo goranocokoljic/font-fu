@@ -1490,6 +1490,32 @@ fn duplicates_apply_has_no_flag_that_deletes_for_good() {
     assert_eq!(flags, ["name", "yes"]);
 }
 
+/// E65.2: a version string that is not a version is printed as one that
+/// cannot be read, with the string after it; the JSON keeps the string.
+#[test]
+fn duplicates_list_says_a_converters_note_is_no_readable_version() {
+    const NOTE: &str = "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE";
+    let api = MockApi::new();
+    api.add_file_of(FaceId(1), "/x/Inter.ttf", "beef", Some(NOTE))
+        .unwrap();
+    let (_, out, _) = fm_on(&api, &["duplicates", "list"]);
+    assert!(
+        out.contains(&format!("  no readable version: {NOTE}  /x/Inter.ttf")),
+        "{out}"
+    );
+    assert!(out.contains("  Version 1.000  "), "{out}");
+    let (_, out, _) = fm_on(&api, &["--json", "duplicates", "list"]);
+    let copies = json(&out)[0]["copies"].clone();
+    let copy = copies
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["path"] == "/x/Inter.ttf")
+        .unwrap();
+    assert_eq!(copy["version"], NOTE);
+    assert_eq!(copy["versionReadable"], false);
+}
+
 /// E56.9 criteria 1 and 3 on the mock: `--json` is the API's answer, the
 /// level filter reaches it, and `doctor` names `fm duplicates` only when a
 /// set exists.

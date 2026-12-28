@@ -36,6 +36,7 @@ import {
   duplicateSets,
   inScope,
   listDuplicateSets,
+  severalFonts,
   setKey,
   type SetFile,
 } from './mockDuplicates';
@@ -928,6 +929,9 @@ export interface MockCopyHint {
 /** The hint of each copied face, set when the mock copies it. */
 const COPY_HINTS = new WeakMap<FaceDetail, MockCopyHint>();
 
+/** What a copied face draws, where its copy says so (E65.3, `MockOptions.copies`). */
+const COPY_DRAWINGS = new WeakMap<FaceDetail, string | null>();
+
 function mockChars(f: FaceDetail): Set<string> {
   const lacks = COPY_HINTS.get(f)?.lacks;
   if (lacks) {
@@ -1616,6 +1620,8 @@ export interface MockOptions {
    * session keeps the file as `failed` with a message, so History shows it cannot come back.
    */
   undoFails?: string[];
+  /** Faces `renderPreview` cannot draw, as the core refuses a malformed file (E65.5). */
+  undrawable?: FaceId[];
   /** Ratings of sample faces from the start (none by default), e.g. for a metadata conflict. */
   ratings?: Partial<Record<FaceId, number>>;
   /** Sources after the sample ones (`mockMoreSources`: a cloud and a missing folder). */
@@ -1644,6 +1650,12 @@ export interface MockOptions {
     path: string;
     hash: string | null;
     version: string | null;
+    /**
+     * What the copy draws, as a hint (E65.3): copies with equal hints draw alike; `null`
+     * is a copy without a fingerprint. Left out, it draws what the sample face draws (its
+     * PostScript name).
+     */
+    drawing?: string | null;
     /** Another format than the sample face's (E56.13). */
     format?: FontFormat;
     /** What the copy's file holds unlike the sample face (E56.13). */
@@ -3822,6 +3834,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     if (c.version != null) copy.version = c.version;
     if (c.format) copy.face.format = c.format;
     if (c.compare) COPY_HINTS.set(copy, c.compare);
+    if (c.drawing !== undefined) COPY_DRAWINGS.set(copy, c.drawing);
     if (c.rating != null) copy.rating = c.rating;
     faces.push(copy);
   }
@@ -3855,6 +3868,9 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         face: f.face.id,
         name: f.face.postscriptName,
         version: f.version?.trim() || null,
+        // A face draws its own PostScript name, as in the Rust mock (E65.3).
+        drawing: COPY_DRAWINGS.has(f) ? COPY_DRAWINGS.get(f) : f.face.postscriptName,
+        characters: [...mockChars(f)].join(''),
       };
       const file = out.find((x) => x.path === f.path);
       if (file) file.faces.push(face);
@@ -5286,8 +5302,11 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const sizePx = req.sizePx ?? NaN;
       if (!(sizePx >= 8 && sizePx <= 300)) throw coded('preview.sizeOutOfRange');
       if (!find(req.face)) throw notFound(req.face);
+      if (options.undrawable?.includes(req.face)) throw coded('face.malformed');
       return mockPreviewImage(req);
     },
+    // The mock has no log.
+    reportFontLoadFailure: async () => undefined,
     activate: async (req) => {
       const activated: FaceId[] = [];
       const out = ids(req.target).map((id): ActivationOutcome => {
@@ -5575,7 +5594,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       return structuredClone(page);
     },
     // As the Rust mock: without the facts of an index, every set with a copy
-    // outside the system folders gets a keeper and nothing changes (E56.4).
+    // outside the system folders gets a keeper, or is a set of several fonts (E65.4), and
+    // nothing changes (E56.4).
     previewKeeperPolicy: async (req) => {
       const scope = req.scope ?? { kind: 'library' as const };
       if (scope.kind === 'source' && !sources.some((s) => s.id === scope.source))
@@ -5584,7 +5604,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const sets = duplicateSets(setFiles(), scope, decided());
       return {
         sets: sets.length,
-        withKeeper: sets.filter((s) => s.copies.some((c) => !c.system)).length,
+        withKeeper: sets.filter((s) => !severalFonts(s) && s.copies.some((c) => !c.system)).length,
+        severalFonts: sets.filter(severalFonts).length,
         keepBoth: 0,
         changed: 0,
         myLanguages: settings.myLanguages.length ? 'set' : 'notSet',
@@ -5647,7 +5668,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
           : scope.kind === 'folder'
             ? path === scope.path || path.startsWith(`${scope.path.replace(/[\\/]+$/, '')}/`)
             : true;
-      const planned = mockPlanCleanup(all, req, activeFiles, inScope);
+      const planned = mockPlanCleanup(all, files, req, activeFiles, inScope);
       if ('code' in planned) throw planned;
       return {
         version: 1,
@@ -5812,8 +5833,11 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       running.cancelled = true;
     },
     // As the Rust mock (E56.11): the overview counts the mock's plan of the scope.
-    duplicatesOverview: async (req) =>
-      overviewFromPlan(await client.planCleanup({ scope: req.scope ?? { kind: 'library' } })),
+    duplicatesOverview: async (req) => {
+      const scope = req.scope ?? { kind: 'library' as const };
+      const plan = await client.planCleanup({ scope });
+      return overviewFromPlan(plan, duplicateSets(setFiles(), scope, decided()));
+    },
     // As fm-core (E56.15): the draft is planned by `plan_draft`'s rule over the mock's plan.
     planCleanupDraft: async (req) =>
       planDraft(cleanupDraft, duplicateSets(setFiles(), { kind: 'library' }, decided()), req, (r) =>
@@ -6474,6 +6498,8 @@ const browserOptions: MockOptions = {
   // `?mockUndoFail=Older` makes the undo of every file whose path holds "Older" fail, as
   // when the trash was emptied, so History shows a file that cannot come back (E56.15).
   undoFails: textFromUrl('mockUndoFail'),
+  // `?mockUndrawable=7` makes the core unable to draw face 7 (E65.5).
+  undrawable: [countFromUrl('mockUndrawable', 9)].filter((id) => id > 0),
   // `?mockFolderPairs=1` adds three folders that hold the same sample fonts (E56.12): a
   // contained pair, a partial pair and a system font folder that can only be kept.
   // `=2` adds 20 archive folders with Sample 1–5, for a few hundred pairs.

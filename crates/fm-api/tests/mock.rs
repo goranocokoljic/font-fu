@@ -4551,6 +4551,8 @@ struct MockLibraryCopy {
     path: String,
     hash: Option<String>,
     version: Option<String>,
+    /// What the copy draws, as a hint (E65.3).
+    drawing: Option<String>,
 }
 
 const MOCK_LIBRARY: &str = concat!(
@@ -4564,12 +4566,13 @@ fn with_duplicate_files() -> (MockApi, MockDuplicateLibrary) {
         serde_json::from_str(&std::fs::read_to_string(MOCK_LIBRARY).unwrap()).unwrap();
     let mock = MockApi::new();
     for c in &lib.copies {
-        match &c.hash {
+        let id = match &c.hash {
             None => mock.add_copy(FaceId(c.face), &c.path).unwrap(),
             Some(hash) => mock
                 .add_file_of(FaceId(c.face), &c.path, hash, c.version.as_deref())
                 .unwrap(),
         };
+        mock.set_drawing(id, c.drawing.as_deref()).unwrap();
     }
     (mock, lib)
 }
@@ -4667,7 +4670,20 @@ fn the_mock_filters_sorts_and_leaves_decided_sets_out_of_the_queue() {
         .unwrap();
     assert_eq!(overview.fonts, 2);
     assert_eq!(overview.identical.sets, 1);
-    assert_eq!(overview.other_version.files, 2);
+    // Inter's third copy draws another font (E65.4): it stays, and the set
+    // is counted on its own row.
+    assert_eq!(overview.other_version.sets, 0);
+    assert_eq!(overview.several_fonts.sets, 1);
+    assert_eq!(overview.several_fonts.files, 1);
+    let several = list(
+        DuplicateSetFilter {
+            recommendation: Some(fm_api::library::RecommendationFilter::SeveralFonts),
+            ..Default::default()
+        },
+        DuplicateSetSort::Name,
+    );
+    assert_eq!(several.total, 1);
+    assert_eq!(several.items[0].id, "name:Inter-Regular");
 }
 
 #[test]
@@ -4856,8 +4872,13 @@ fn the_mock_previews_a_keeper_policy_without_saving_it() {
     assert_ne!(default.policy, preview.policy);
     assert_eq!(preview.sets, 2);
     assert_eq!(
-        (preview.with_keeper, preview.keep_both, preview.changed),
-        (2, 0, 0)
+        (
+            preview.with_keeper,
+            preview.keep_both,
+            preview.several_fonts,
+            preview.changed
+        ),
+        (1, 0, 1, 0)
     );
     assert_eq!(preview.my_languages, MyLanguagesStatus::NotSet);
     assert_eq!(

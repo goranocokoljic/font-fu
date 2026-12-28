@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import cases from '../../../../fixtures/duplicates/set-cases.json';
 import library from '../../../../fixtures/duplicates/mock-library.json';
+import versions from '../../../../fixtures/duplicates/version-cases.json';
 import { createMockClient, mockCopyCompareCopies, mockDuplicateCopies } from './mock';
-import { duplicateSets, listDuplicateSets, versionKey, type SetFile } from './mockDuplicates';
+import { mockKeeper } from './mockCleanup';
+import {
+  duplicateSets,
+  listDuplicateSets,
+  readableVersion,
+  versionKey,
+  type SetFile,
+} from './mockDuplicates';
 import type { DuplicateScope, DuplicateSet, FontFormat, Paged } from './types';
 
 /** The fields of a set the case file states. */
@@ -12,6 +20,8 @@ const summary = (sets: DuplicateSet[]) =>
     level: s.level,
     postscriptName: s.postscriptName,
     formatsDiffer: s.formatsDiffer,
+    groups: s.groups,
+    drawingNotCompared: s.drawingNotCompared,
     copies: s.copies.map((c) => ({
       path: c.path,
       face: c.face,
@@ -41,8 +51,55 @@ describe('MockApi duplicate sets (E56.1)', () => {
         kind: 'library',
       }) as DuplicateScope;
       const decided = new Set((c as { decided?: string[] }).decided ?? []);
-      expect(summary(duplicateSets(files, scope, decided)), c.name).toEqual(c.sets);
+      const sets = duplicateSets(files, scope, decided);
+      expect(summary(sets), c.name).toEqual(c.sets);
+      const keeper = (c as { keeper?: string }).keeper;
+      if (keeper) expect(mockKeeper(sets[0]!), c.name).toBe(keeper);
     }
+    expect(cases.some((c) => 'keeper' in c)).toBe(true);
+  });
+
+  it('reads every version case as the core does (E65.2)', () => {
+    expect(versions.length).toBeGreaterThanOrEqual(11);
+    const file = (path: string, version: string | null): SetFile => ({
+      path,
+      size: 1,
+      hash: path,
+      format: 'ttf',
+      source: 1,
+      inLibraryFolder: false,
+      system: false,
+      faces: [{ face: 1, name: 'A', version }],
+    });
+    for (const { version, readable } of versions) {
+      expect(readableVersion(version) != null, version).toBe(readable);
+      const files = [file('/a.ttf', version), file('/b.ttf', null)];
+      const set = duplicateSets(files, { kind: 'library' })[0]!;
+      expect(set.level, version).toBe(readable ? 'otherVersion' : 'sameVersion');
+      expect(set.copies.map((c) => c.version)).toEqual([version, null]);
+      const stated = version.trim() ? readable : null;
+      expect(set.copies.map((c) => c.versionReadable)).toEqual([stated, null]);
+    }
+  });
+
+  it('never keeps the older of two versions beside a copy without one (E65.2)', () => {
+    const copy = (path: string, version: string | null): SetFile => ({
+      path,
+      size: 1,
+      hash: path,
+      format: 'ttf',
+      source: 1,
+      inLibraryFolder: false,
+      system: false,
+      faces: [{ face: 1, name: 'A', version }],
+    });
+    const keeper = (...files: SetFile[]) =>
+      mockKeeper(duplicateSets(files, { kind: 'library' })[0]!);
+    const [old, note, newer] = [copy('/a', '1.0'), copy('/b', 'by a tool'), copy('/c', '2.0')];
+    expect(keeper(old, note, newer)).toBe('/b');
+    expect(keeper(newer, note, old)).toBe('/b');
+    expect(keeper(old, newer)).toBe('/c');
+    expect(keeper(old, copy('/z', null), newer)).toBe('/c');
   });
 
   it('compares versions by digit runs; no version is its own value', () => {
@@ -222,6 +279,26 @@ describe('MockApi keeper policy (E56.4)', () => {
     await expect(
       client.updateSettings({ keeperPolicy: { preferredFolders: ['fonts'] } }),
     ).rejects.toMatchObject({ code: 'invalidRequest' });
+  });
+
+  it('lists and counts a set of several fonts on its own (E65.4)', async () => {
+    const client = createMockClient({ copies: library.copies });
+    const all = await client.listDuplicateSets({});
+    const several = await client.listDuplicateSets({
+      filter: { recommendation: 'severalFonts' },
+    });
+    expect(several.items.length).toBeGreaterThan(0);
+    expect(several.items.map((s) => s.id)).toEqual(
+      all.items.filter((s) => s.groups!.length > 1).map((s) => s.id),
+    );
+    const preview = await client.previewKeeperPolicy({ policy: {} });
+    expect(preview.severalFonts).toBe(several.total);
+    expect(preview.withKeeper + preview.keepBoth + preview.severalFonts!).toBe(preview.sets);
+    const o = await client.duplicatesOverview({});
+    expect(o.severalFonts!.sets).toBe(several.total);
+    expect(o.identical.sets + o.sameVersion.sets + o.otherVersion.sets + o.severalFonts!.sets).toBe(
+      o.fonts,
+    );
   });
 
   it('previews a policy over a scope and refuses an unknown source', async () => {

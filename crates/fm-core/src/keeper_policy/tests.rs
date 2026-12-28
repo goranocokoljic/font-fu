@@ -5,6 +5,8 @@ use fm_api::library::{DuplicateCopy, DuplicateKind, DuplicateLevel, DuplicateSet
 use super::*;
 use crate::duplicate_sets::SetFace;
 
+mod groups;
+
 fn facts() -> CopyFacts {
     CopyFacts {
         modified: None,
@@ -57,7 +59,7 @@ fn langs(ids: &[&str]) -> Vec<String> {
 fn run(copies: &[Candidate], policy: &KeeperPolicy, my: &[&str]) -> KeeperRecommendation {
     let my = langs(my);
     let names = LanguageNames::load(&my).expect("names");
-    recommend(copies, policy, &my, &names)
+    recommend(copies, &[], policy, &my, &names)
 }
 
 fn kept(rec: &KeeperRecommendation) -> Vec<(&str, KeptBecause)> {
@@ -469,6 +471,7 @@ fn file(path: &str, names: &[&str]) -> SetFile {
                 face: FaceId(u32::try_from(i).unwrap_or_default()),
                 name: (*n).to_owned(),
                 version: None,
+                drawing: None,
             })
             .collect(),
     }
@@ -551,6 +554,7 @@ fn when_every_holder_of_a_font_would_go_the_first_ranked_one_is_kept() {
         &mut groups,
         &files,
         &HashMap::new(),
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -619,6 +623,7 @@ fn a_group_ranks_the_format_by_extension_as_choose_keeper_does() {
         &mut groups,
         &files,
         &HashMap::new(),
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -630,6 +635,7 @@ fn a_group_ranks_the_format_by_extension_as_choose_keeper_does() {
     apply_to_sets(
         &mut sets,
         &files,
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -676,6 +682,7 @@ fn a_group_is_ordered_keeper_first_and_protected_copies_are_no_problem() {
         &mut groups,
         &files,
         &facts,
+        &Characters::new(),
         &policy(&[KeeperRule::Path]),
         &my,
         &names,
@@ -711,6 +718,7 @@ fn a_system_copy_in_a_group_is_kept_and_never_the_keeper() {
         &mut groups,
         &files,
         &HashMap::new(),
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -734,6 +742,7 @@ fn set_of(copies: &[Candidate]) -> DuplicateSet {
                 hash: c.path.clone(),
                 face: None,
                 version: c.version.clone(),
+                version_readable: fm_api::library::version_is_readable(c.version.as_deref()),
                 format: c.format,
                 source: SourceId(1),
                 in_library_folder: c.in_library_folder,
@@ -744,6 +753,8 @@ fn set_of(copies: &[Candidate]) -> DuplicateSet {
                 facts: c.facts.clone(),
             })
             .collect(),
+        groups: Vec::new(),
+        drawing_not_compared: false,
         recommendation: None,
     }
 }
@@ -768,6 +779,7 @@ fn a_preview_counts_keepers_keep_both_and_changes_against_the_saved_policy() {
     let got = preview(
         &sets,
         &[],
+        &Characters::new(),
         &policy(&[KeeperRule::Path]),
         &KeeperPolicy::default(),
         &my,
@@ -781,6 +793,7 @@ fn a_preview_counts_keepers_keep_both_and_changes_against_the_saved_policy() {
     let same = preview(
         &sets,
         &[],
+        &Characters::new(),
         &KeeperPolicy::default(),
         &KeeperPolicy::default(),
         &my,
@@ -795,6 +808,7 @@ fn apply_to_sets_fills_every_recommendation() {
     apply_to_sets(
         &mut sets,
         &[],
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -823,4 +837,201 @@ fn an_active_copy_wins_the_active_rule_over_a_requested_one_only_by_the_path() {
         (keeper.as_str(), rule),
         ("/z.ttf", KeeperRule::ActiveOrRequested)
     );
+}
+
+const NOTE: &str = "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE";
+
+fn versioned(path: &str, version: Option<&str>) -> Candidate {
+    Candidate {
+        version: version.map(str::to_owned),
+        ..copy(path)
+    }
+}
+
+/// The sets of the shared case file, each with the case it is from.
+fn case_sets() -> Vec<(serde_json::Value, DuplicateSet)> {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../../../fixtures/duplicates/set-cases.json"
+    ))
+    .expect("set-cases.json");
+    let mut out = Vec::new();
+    for case in cases {
+        for set in case["sets"].as_array().expect("sets") {
+            let copies: Vec<Candidate> = set["copies"]
+                .as_array()
+                .expect("copies")
+                .iter()
+                .map(|c| {
+                    let path = c["path"].as_str().expect("path");
+                    Candidate {
+                        in_library_folder: path.starts_with("/lib/"),
+                        system: c["system"].as_bool().expect("system"),
+                        ..versioned(path, c["version"].as_str())
+                    }
+                })
+                .collect();
+            let mut built = set_of(&copies);
+            built.id = set["id"].as_str().expect("id").to_owned();
+            built.level = serde_json::from_value(set["level"].clone()).expect("level");
+            out.push((case.clone(), built));
+        }
+    }
+    out
+}
+
+/// The sets of the mock library.
+fn mock_library_sets() -> Vec<DuplicateSet> {
+    let library: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../fixtures/duplicates/mock-library.json"
+    ))
+    .expect("mock-library.json");
+    serde_json::from_value(library["sets"]["items"].clone()).expect("sets")
+}
+
+fn recommended(set: &DuplicateSet) -> KeeperRecommendation {
+    let mut sets = [set.clone()];
+    apply_to_sets(
+        &mut sets,
+        &[],
+        &Characters::new(),
+        &KeeperPolicy::default(),
+        &[],
+        &LanguageNames::default(),
+    );
+    let [set] = sets;
+    set.recommendation.expect("recommendation")
+}
+
+/// E65.2 criterion 3: the level and the keeper as they were before the rule
+/// of the readable version (every string a version, no version last).
+#[test]
+fn no_set_of_readable_versions_changes_its_level_or_its_keeper() {
+    // A version key as it was: digit runs as numbers, other text lower-cased.
+    let old_key = |v: Option<&str>| -> Option<Vec<(bool, u64, String)>> {
+        let v = v.map(str::trim).filter(|v| !v.is_empty())?;
+        let mut runs: Vec<(bool, String)> = Vec::new();
+        for c in v.to_lowercase().chars() {
+            match runs.last_mut() {
+                Some((digit, run)) if *digit == c.is_ascii_digit() => run.push(c),
+                _ => runs.push((c.is_ascii_digit(), c.to_string())),
+            }
+        }
+        let part = |(digit, run): (bool, String)| match digit {
+            true => (false, run.parse().unwrap_or(u64::MAX), String::new()),
+            false => (true, 0, run),
+        };
+        Some(runs.into_iter().map(part).collect())
+    };
+    let policy = KeeperPolicy::default();
+    let sets = case_sets().into_iter().map(|(_, set)| set);
+    let mut checked = 0;
+    for set in sets.chain(mock_library_sets()) {
+        if set
+            .copies
+            .iter()
+            .any(|c| VersionKey::of(c.version.as_deref()).is_none())
+        {
+            continue;
+        }
+        let versions: BTreeSet<_> = set
+            .copies
+            .iter()
+            .map(|c| old_key(c.version.as_deref()))
+            .collect();
+        if set.level != DuplicateLevel::Identical {
+            let level = if versions.len() == 1 {
+                DuplicateLevel::SameVersion
+            } else {
+                DuplicateLevel::OtherVersion
+            };
+            assert_eq!(set.level, level, "{}", set.id);
+        }
+        let mut before: Vec<&DuplicateSetCopy> = set.copies.iter().filter(|c| !c.system).collect();
+        before.sort_by_key(|c| {
+            (
+                std::cmp::Reverse(old_key(c.version.as_deref())),
+                policy.format_rank(format_from_extension(&c.path)),
+                !c.in_library_folder,
+                c.path.clone(),
+            )
+        });
+        assert_eq!(
+            recommended(&set).keeper.as_deref(),
+            before.first().map(|c| c.path.as_str()),
+            "{}",
+            set.id
+        );
+        checked += 1;
+    }
+    assert!(
+        checked >= 12,
+        "the case file and the mock library: {checked}"
+    );
+}
+
+/// E65.2 criterion 6: six converter's notes and one version. The version
+/// does not decide: the library folder does, and no sentence quotes a note.
+#[test]
+fn a_converters_note_is_never_older_and_the_next_rule_decides() {
+    let (case, set) = case_sets()
+        .into_iter()
+        .find(|(case, _)| case.get("keeper").is_some())
+        .expect("the case of six notes");
+    assert_eq!(set.copies.len(), 7);
+    let rec = recommended(&set);
+    assert_eq!(rec.keeper.as_deref(), case["keeper"].as_str());
+    assert_eq!(case["decidedBy"], "libraryFolder");
+    assert_eq!(rec.remove.len(), 6);
+    for r in &rec.remove {
+        assert_eq!(r.reason.rule, KeeperRule::LibraryFolder, "{r:?}");
+    }
+    let said = serde_json::to_string(&rec).expect("json");
+    assert!(!said.contains("Converted from"), "{said}");
+    // The version first in the paths: the path decides, still not the version.
+    let rec = run(
+        &[
+            versioned("/a.ttf", Some("1.0")),
+            versioned("/b.ttf", Some(NOTE)),
+        ],
+        &KeeperPolicy::default(),
+        &[],
+    );
+    assert_eq!(rec.reason.expect("reason").rule, KeeperRule::Path);
+    // A copy without a version string is weighed the same.
+    let (keeper, rule) = decide(
+        KeeperRule::NewestVersion,
+        versioned("/a.ttf", None),
+        versioned("/b.ttf", Some("1.0")),
+    );
+    assert_eq!((keeper.as_str(), rule), ("/a.ttf", KeeperRule::Path));
+}
+
+/// 1.0 comes before the note by the path and the note before 2.0, but 2.0
+/// is newer than 1.0. Any order of the copies gives one answer, and the
+/// older version names the newer one it lost to, not the path.
+#[test]
+fn an_older_version_beside_a_kept_note_says_which_copy_is_newer() {
+    let mut copies = vec![
+        versioned("/a.ttf", Some("1.0")),
+        versioned("/b.ttf", Some(NOTE)),
+        versioned("/c.ttf", Some("2.0")),
+    ];
+    for _ in 0..copies.len() {
+        copies.rotate_left(1);
+        let rec = run(&copies, &KeeperPolicy::default(), &[]);
+        assert_eq!(rec.keeper.as_deref(), Some("/b.ttf"));
+        assert_eq!(removed(&rec), ["/c.ttf", "/a.ttf"]);
+        assert_eq!(rec.remove[0].reason.rule, KeeperRule::Path);
+        let older = &rec.remove[1].reason;
+        assert_eq!(older.rule, KeeperRule::NewestVersion);
+        assert_eq!(
+            (&older.kept[..], &older.other[..]),
+            (&["2.0".to_owned()][..], &["1.0".to_owned()][..])
+        );
+        assert_eq!(older.other_path, "/a.ttf");
+        assert_eq!(
+            older.sentence,
+            "Not kept: version 1.0, the copy at /c.ttf has version 2.0."
+        );
+    }
 }

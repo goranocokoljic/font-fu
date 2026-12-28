@@ -729,5 +729,58 @@
       ],
       "total": 1
     }
+  },
+  {
+    "name": "a version string that is no version is the same as none, and another version than a real one",
+    "roots": [{"path": "/lib", "kind": "sourceRoot"}],
+    "request": {"minShared": 3},
+    "files": [
+      {"path": "/lib/p/Na.ttf", "hash": "nap", "format": "ttf", "source": 1, "kind": "watched", "faces": [{"face": 1, "name": "Na", "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE"}]},
+      {"path": "/lib/q/Na.ttf", "hash": "naq", "format": "ttf", "source": 1, "kind": "watched", "faces": [{"face": 2, "name": "Na", "version": "Altsys Metamorphosis:4/28/93"}]},
+      {"path": "/lib/p/Nb.ttf", "hash": "nbp", "format": "ttf", "source": 1, "kind": "watched", "faces": [{"face": 3, "name": "Nb", "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE"}]},
+      {"path": "/lib/q/Nb.ttf", "hash": "nbq", "format": "ttf", "source": 1, "kind": "watched", "faces": [{"face": 4, "name": "Nb", "version": "Version 1.0"}]},
+      {"path": "/lib/p/Nc.ttf", "hash": "ncp", "format": "ttf", "source": 1, "kind": "watched", "faces": [{"face": 5, "name": "Nc", "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE"}]},
+      {"path": "/lib/q/Nc.ttf", "hash": "ncq", "format": "ttf", "source": 1, "kind": "watched", "faces": [{"face": 6, "name": "Nc", "version": null}]}
+    ],
+    "pairs": {
+      "items": [
+        {
+          "a": {
+            "contained": false,
+            "fontFiles": 3,
+            "identicalSize": 0,
+            "onlyHere": 0,
+            "otherFiles": 0,
+            "path": "/lib/p",
+            "protected": null,
+            "shared": {
+              "identical": 0,
+              "otherVersion": 1,
+              "sameVersion": 2
+            },
+            "sharedSize": 3000,
+            "size": 3000
+          },
+          "b": {
+            "contained": false,
+            "fontFiles": 3,
+            "identicalSize": 0,
+            "onlyHere": 0,
+            "otherFiles": 0,
+            "path": "/lib/q",
+            "protected": null,
+            "shared": {
+              "identical": 0,
+              "otherVersion": 1,
+              "sameVersion": 2
+            },
+            "sharedSize": 3000,
+            "size": 3000
+          },
+          "frees": 0
+        }
+      ],
+      "total": 1
+    }
   }
 ]

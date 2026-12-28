@@ -780,8 +780,9 @@ export type CleanupFile = {
 	/**  Why it stays; `None` when it leaves. */
 	reason: StayReason | null,
 	/**
-	 *  The copy that stays for it: its set's keeper; `None` when its set has
-	 *  none (every copy a system copy).
+	 *  The copy that stays for it: its set's keeper, in a set of several
+	 *  fonts the keeper of its group (E65.4); `None` when there is none
+	 *  (every copy a system copy).
 	 */
 	kept: string | null,
 	/**
@@ -1746,6 +1747,19 @@ export type DuplicateSet = {
 	/**  The copies, two or more, by path. */
 	copies: DuplicateSetCopy[],
 	/**
+	 *  The copies by how they draw (E65.3): the paths of each group of
+	 *  copies that draw alike, the largest group first, then by path. Every
+	 *  copy is in exactly one group; more than one group means one name on
+	 *  several fonts. Empty from a service that does not compare drawings.
+	 */
+	groups?: string[][],
+	/**
+	 *  Files that differ stand in one group although their drawing was not
+	 *  compared: they have no Latin letters to compare, or were indexed
+	 *  before drawings were taken (E65.3).
+	 */
+	drawingNotCompared?: boolean,
+	/**
 	 *  What the saved keeper policy and the language guard recommend for
 	 *  this set (E56.4); `None` from a service without an index to read the
 	 *  copies' facts from (the mocks).
@@ -1768,6 +1782,12 @@ export type DuplicateSetCopy = {
 	face: FaceId | null,
 	/**  Version string (name ID 5) of that face. */
 	version: string | null,
+	/**
+	 *  Whether [`Self::version`] is a version ([`readable_version`], E65.2):
+	 *  `false` for a string that is not one (a converter's note), which is
+	 *  compared as no version; `None` for a copy without a version string.
+	 */
+	versionReadable?: boolean | null,
 	/**  The file format, when the file is a font. */
 	format: FontFormat | null,
 	/**  The source the file was found in. */
@@ -1875,6 +1895,12 @@ export type DuplicatesOverview = {
 	sameVersion: LevelSummary,
 	/**  Other versions of one font. */
 	otherVersion: LevelSummary,
+	/**
+	 *  One name on several fonts (E65.4): the sets whose copies draw
+	 *  differently. Such a set is counted here and not under its level, so
+	 *  the four rows add up to `fonts`.
+	 */
+	severalFonts?: LevelSummary,
 	/**  The sets the policy answered "keep both": nothing is removed. */
 	keepBoth: number,
 	/**
@@ -3389,12 +3415,19 @@ export type KeeperOutcome =
  */
 "keeper" | 
 /**
- *  No copy covers every one of my languages the others cover: keep the
- *  copies that together cover them, each with the languages it alone has.
+ *  No copy covers every one of my languages the others cover, or none
+ *  has every character the others have (E65.4): keep the copies that
+ *  together have them.
  */
 "keepBoth" | 
 /**  Every copy is in a system font folder: the policy does not apply. */
-"allSystem";
+"allSystem" | 
+/**
+ *  The copies draw as several fonts ([`DuplicateSet::groups`], E65.4):
+ *  the policy ran inside each group, and no copy is removed for a copy
+ *  of another group.
+ */
+"severalFonts";
 
 /**
  *  The keeper policy (E56.4, ADR 0027): an ordered list of rules, stored in
@@ -3427,6 +3460,11 @@ export type KeeperPolicyPreview = {
 	withKeeper: number,
 	/**  Sets answered "keep both" ([`KeeperOutcome::KeepBoth`]). */
 	keepBoth: number,
+	/**
+	 *  Sets whose copies draw as several fonts
+	 *  ([`KeeperOutcome::SeveralFonts`], E65.4); in neither count above.
+	 */
+	severalFonts?: number,
 	/**
 	 *  Sets whose recommendation (the keeper, or the copies kept) differs
 	 *  from the saved policy's.
@@ -3468,16 +3506,23 @@ export type KeeperReason = {
  *  (E56.4). Every copy of the set is in exactly one of `keep` and `remove`.
  */
 export type KeeperRecommendation = {
-	/**  Keeper, keep both, or every copy a system copy. */
+	/**  Keeper, keep both, several fonts, or every copy a system copy. */
 	outcome: KeeperOutcome,
-	/**  The copy the rules put first; `None` when every copy is a system copy. */
+	/**
+	 *  The copy the rules put first; `None` when every copy is a system copy.
+	 *  In a set of several fonts, the keeper of the first group that has one.
+	 */
 	keeper: string | null,
 	/**
 	 *  Why the keeper stands before the next copy the rules rank; `None`
 	 *  when no other copy is ranked.
 	 */
 	reason: KeeperReason | null,
-	/**  The copies kept, the keeper first. */
+	/**
+	 *  The copies kept, the keeper first. In a set of several fonts, the
+	 *  keeper of each group in the order of [`DuplicateSet::groups`], then
+	 *  the other kept copies.
+	 */
 	keep: KeptCopy[],
 	/**  The copies recommended for removal. */
 	remove: RemovedCopy[],
@@ -3497,7 +3542,10 @@ export type KeeperRule =
 "myLanguages" | 
 /**  Has `locl` forms for more of my languages. */
 "myLanguagesLocl" | 
-/**  The newest version (digit runs as numbers; no version last). */
+/**
+ *  The newest version (digit runs as numbers). It says nothing between
+ *  two copies when one has no readable version ([`readable_version`]).
+ */
 "newestVersion" | 
 /**  The format that stands first in [`KeeperPolicy::format_order`]. */
 "format" | 
@@ -3534,7 +3582,13 @@ export type KeptBecause =
 /**  It is in a system font folder; the policy never applies to it. */
 "system" | 
 /**  Its file holds a font no other file holds (a collection file). */
-"lastCopy";
+"lastCopy" | 
+/**
+ *  It draws what no other kept copy of the name draws (E65.4): another
+ *  font altogether, the only copy of its group, or characters its
+ *  group's kept copy does not have ([`KeptCopy::characters_only_here`]).
+ */
+"drawing";
 
 /**  One copy the recommendation keeps. */
 export type KeptCopy = {
@@ -3544,7 +3598,7 @@ export type KeptCopy = {
 	because: KeptBecause,
 	/**
 	 *  My languages (preset ids) it covers in full that no other kept copy
-	 *  covers.
+	 *  of its group ([`DuplicateSet::groups`]) covers.
 	 */
 	languagesOnlyHere: string[],
 	/**
@@ -3552,6 +3606,13 @@ export type KeptCopy = {
 	 *  file holds.
 	 */
 	fontsOnlyHere: string[],
+	/**
+	 *  For a copy the character guard keeps ([`KeptBecause::Drawing`],
+	 *  E65.4): the characters it has that the copies of its group kept
+	 *  before it do not, how many and the first of them. The count is 0 for
+	 *  every other copy.
+	 */
+	charactersOnlyHere?: GlyphChange,
 	/**  Why, in one sentence. */
 	sentence: string,
 };
@@ -4544,7 +4605,8 @@ export type PlanCleanupRequest = {
 	scope?: CleanupScope,
 	/**
 	 *  The keepers the user picked; every other set follows the saved keeper
-	 *  policy and the language guard.
+	 *  policy and the guards. In a set of several fonts a pick decides its
+	 *  own group only, so there can be one per group (E65.4).
 	 */
 	keepers?: CleanupKeeper[],
 	/**  How the copies leave. */
@@ -4784,7 +4846,13 @@ export type RecommendationFilter =
 /**  The policy recommends removing at least one copy. */
 "hasRecommendation" | 
 /**  The policy answered the set "keep both" ([`KeeperOutcome::KeepBoth`]). */
-"keepBoth";
+"keepBoth" | 
+/**
+ *  The copies draw as several fonts ([`KeeperOutcome::SeveralFonts`],
+ *  E65.4). Read from [`DuplicateSet::groups`], so it needs no
+ *  recommendation.
+ */
+"severalFonts";
 
 /**  How a copy leaves the library. */
 export type RemoveAs = 
@@ -4800,7 +4868,12 @@ export type RemoveAs =
 export type RemovedCopy = {
 	/**  Absolute file path. */
 	path: string,
-	/**  The rule that put the keeper before it. */
+	/**
+	 *  The rule that put the keeper before it. Next to a keeper without a
+	 *  readable version this can be [`KeeperRule::NewestVersion`] against
+	 *  another copy, a newer one: `kept` then holds that copy's version, and
+	 *  the sentence names its path.
+	 */
 	reason: KeeperReason,
 };
 
@@ -5693,7 +5766,11 @@ export type StayReason =
 "system" | 
 /**  It takes part in another set that keeps it (a collection file). */
 "keptByOtherSet" | 
-/**  It holds a font no file outside the removed copies holds. */
+/**
+ *  It holds what no copy that stays for it has: a font no file outside
+ *  the removed copies holds, a drawing of its own under the set's name,
+ *  or characters (E65.4). The sentence says which.
+ */
 "lastCopy" | 
 /**  The file is not there any more. */
 "notThere" | 

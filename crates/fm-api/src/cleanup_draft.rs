@@ -21,7 +21,7 @@ use crate::cleanup::{
 };
 use crate::common::Timestamp;
 use crate::library::ProtectedFolder;
-use crate::library::{DuplicateLevel, DuplicateScope, DuplicateSet, FolderPair};
+use crate::library::{DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy, FolderPair};
 use crate::settings::MyLanguagesStatus;
 use crate::{ApiError, ApiResult, ErrorKey};
 
@@ -67,6 +67,11 @@ pub struct DuplicatesOverview {
     pub same_version: LevelSummary,
     /// Other versions of one font.
     pub other_version: LevelSummary,
+    /// One name on several fonts (E65.4): the sets whose copies draw
+    /// differently. Such a set is counted here and not under its level, so
+    /// the four rows add up to `fonts`.
+    #[serde(default)]
+    pub several_fonts: LevelSummary,
     /// The sets the policy answered "keep both": nothing is removed.
     pub keep_both: u32,
     /// Whether my languages are set; `NotSet` means the guard did nothing,
@@ -74,21 +79,38 @@ pub struct DuplicatesOverview {
     pub my_languages: MyLanguagesStatus,
 }
 
-/// One level's sets, files leaving, bytes freed and folders, while counting.
-type LevelTally<'a> = (HashSet<&'a str>, u32, u32, BTreeSet<&'a Path>);
+/// The sets of a plan by id, each with the row of the overview it counts in:
+/// its level, or `None` for a set of several fonts (E65.4).
+pub type SetRows = HashMap<String, Option<DuplicateLevel>>;
+
+/// One row's sets, files leaving, bytes freed and folders, while counting.
+type LevelTally<'a> = (u32, u32, u32, BTreeSet<&'a Path>);
+
+impl DuplicateSet {
+    /// The row of the overview this set counts in ([`SetRows`]).
+    pub fn overview_row(&self) -> Option<DuplicateLevel> {
+        (!self.several_fonts()).then_some(self.level)
+    }
+}
 
 impl DuplicatesOverview {
-    /// Counts what `plan` does. Every implementation of
+    /// Counts what `plan` does; `rows` holds every set it covers. The sets
+    /// are counted from there, because a set whose files all belong to
+    /// other sets too (collection files) has no file of its own in the plan.
+    /// Every implementation of
     /// [`crate::LibraryService::duplicates_overview`] uses this, so the
     /// counting rule is one.
-    pub fn from_plan(plan: &CleanupPlan) -> Self {
-        let mut levels: HashMap<DuplicateLevel, LevelTally<'_>> = HashMap::new();
+    pub fn from_plan(plan: &CleanupPlan, rows: &SetRows) -> Self {
+        let mut levels: HashMap<Option<DuplicateLevel>, LevelTally<'_>> = HashMap::new();
+        for row in rows.values() {
+            levels.entry(*row).or_default().0 += 1;
+        }
         let mut keep_both: HashSet<&str> = HashSet::new();
         let mut folders: BTreeSet<&Path> = BTreeSet::new();
         let mut extra = 0u32;
         for f in &plan.files {
-            let entry = levels.entry(f.level).or_default();
-            entry.0.insert(f.set.as_str());
+            let row = rows.get(&f.set).copied().unwrap_or(Some(f.level));
+            let entry = levels.entry(row).or_default();
             if f.reason == Some(StayReason::KeepBoth) {
                 keep_both.insert(f.set.as_str());
             }
@@ -106,11 +128,11 @@ impl DuplicatesOverview {
             }
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-        let level = |l: DuplicateLevel| {
+        let level = |l: Option<DuplicateLevel>| {
             levels
                 .get(&l)
                 .map(|(sets, files, frees, dirs)| LevelSummary {
-                    sets: count(sets.len()),
+                    sets: *sets,
                     files: *files,
                     frees: *frees,
                     folders: count(dirs.len()),
@@ -122,9 +144,10 @@ impl DuplicatesOverview {
             extra_files: extra,
             folders: count(folders.len()),
             frees: plan.frees,
-            identical: level(DuplicateLevel::Identical),
-            same_version: level(DuplicateLevel::SameVersion),
-            other_version: level(DuplicateLevel::OtherVersion),
+            identical: level(Some(DuplicateLevel::Identical)),
+            same_version: level(Some(DuplicateLevel::SameVersion)),
+            other_version: level(Some(DuplicateLevel::OtherVersion)),
+            several_fonts: level(None),
             keep_both: count(keep_both.len()),
             my_languages: plan.my_languages,
         }
@@ -467,17 +490,29 @@ pub fn plan_draft(
                         .find(|c| c.path == path)
                         .map_or(CopyChoice::Keep, |c| c.choice)
                 };
-                let Some(keep) = set
-                    .copies
-                    .iter()
-                    .find(|c| choice(&c.path) == CopyChoice::Keep)
-                else {
+                let kept = |c: &&DuplicateSetCopy| choice(&c.path) == CopyChoice::Keep;
+                if !set.copies.iter().any(|c| kept(&c)) {
                     continue;
+                }
+                // The first copy the user kept is the keeper; in a set of
+                // several fonts, of each group (E65.4). A group the user
+                // kept nothing of keeps the policy's copy: no copy leaves
+                // for a copy of another font.
+                let mut keep = |within: &dyn Fn(&str) -> bool| {
+                    if let Some(c) = set.copies.iter().filter(kept).find(|c| within(&c.path)) {
+                        keepers.push(CleanupKeeper {
+                            set: set.id.clone(),
+                            keep: c.path.clone(),
+                        });
+                    }
                 };
-                keepers.push(CleanupKeeper {
-                    set: set.id.clone(),
-                    keep: keep.path.clone(),
-                });
+                if set.several_fonts() {
+                    for group in &set.groups {
+                        keep(&|path| group.iter().any(|p| p == path));
+                    }
+                } else {
+                    keep(&|_| true);
+                }
                 for c in &set.copies {
                     chosen.insert((set.id.clone(), c.path.clone()), choice(&c.path));
                 }
@@ -744,6 +779,7 @@ mod tests {
             hash: "h".to_owned(),
             face: None,
             version: None,
+            version_readable: None,
             format: None,
             source: SourceId(1),
             in_library_folder: false,
@@ -766,6 +802,8 @@ mod tests {
                 copy("/b/A.otf", false),
                 copy("/sys/A.otf", true),
             ],
+            groups: Vec::new(),
+            drawing_not_compared: false,
             recommendation: None,
         }
     }
@@ -1074,7 +1112,31 @@ mod tests {
             answers: Vec::new(),
             draft: None,
         };
-        let o = DuplicatesOverview::from_plan(&plan);
+        let rows = |several: Option<DuplicateLevel>| -> SetRows {
+            [
+                ("identical:1", Some(Identical)),
+                ("name:Y", several),
+                ("name:Z", Some(OtherVersion)),
+                ("name:W", Some(SameVersion)),
+            ]
+            .map(|(id, row)| (id.to_owned(), row))
+            .into()
+        };
+        // `Y` is one name on several fonts: it leaves the row of its level
+        // (E65.4).
+        let o = DuplicatesOverview::from_plan(&plan, &rows(None));
+        assert_eq!(
+            o.several_fonts,
+            LevelSummary {
+                sets: 1,
+                files: 1,
+                frees: 0,
+                folders: 1
+            }
+        );
+        assert_eq!((o.other_version.sets, o.other_version.files), (1, 0));
+        let o = DuplicatesOverview::from_plan(&plan, &rows(Some(OtherVersion)));
+        assert_eq!(o.several_fonts, LevelSummary::default());
         assert_eq!(o.fonts, 4);
         assert_eq!(o.extra_files, 3);
         assert_eq!(o.folders, 2, "/b and /c");
@@ -1108,6 +1170,86 @@ mod tests {
         );
         assert_eq!(o.keep_both, 1);
         assert_eq!(o.my_languages, MyLanguagesStatus::NotSet);
+    }
+
+    /// A set whose files all count under another set (collection files) has
+    /// a row too: the rows add up to `fonts` (E65.4).
+    #[test]
+    fn the_rows_of_the_overview_add_up_to_the_fonts() {
+        let mut plan =
+            fake_plan(vec![named("name:A", &["/a/x.ttc", "/b/x.ttc"])])(PlanCleanupRequest {
+                scope: CleanupScope::Sets {
+                    ids: vec!["name:A".to_owned()],
+                },
+                ..Default::default()
+            })
+            .unwrap();
+        plan.sets = 3;
+        let rows: SetRows = [
+            ("name:A".to_owned(), Some(DuplicateLevel::OtherVersion)),
+            ("name:B".to_owned(), Some(DuplicateLevel::SameVersion)),
+            ("name:C".to_owned(), None),
+        ]
+        .into();
+        let o = DuplicatesOverview::from_plan(&plan, &rows);
+        assert_eq!(
+            o.identical.sets + o.same_version.sets + o.other_version.sets + o.several_fonts.sets,
+            o.fonts
+        );
+        assert_eq!((o.same_version.files, o.several_fonts.files), (0, 0));
+    }
+
+    #[test]
+    fn the_several_fonts_filter_reads_the_groups_and_needs_no_recommendation() {
+        use crate::library::{DuplicateSetFilter, RecommendationFilter};
+        let filter = DuplicateSetFilter {
+            recommendation: Some(RecommendationFilter::SeveralFonts),
+            ..Default::default()
+        };
+        assert!(!filter.needs_recommendation());
+        let mut s = set();
+        assert!(!filter.matches(&s, &HashSet::new()));
+        assert_eq!(s.overview_row(), Some(DuplicateLevel::OtherVersion));
+        s.groups = vec![vec!["/a/A.otf".into()], vec!["/b/A.otf".into()]];
+        assert!(filter.matches(&s, &HashSet::new()));
+        assert_eq!(s.overview_row(), None, "its own row, not its level's");
+    }
+
+    #[test]
+    fn the_draft_names_a_keeper_of_each_font_of_a_set() {
+        let mut a = named("name:A", &["/a/A.otf", "/b/A.otf", "/c/A.otf", "/d/A.otf"]);
+        a.groups = vec![
+            vec!["/a/A.otf".into(), "/b/A.otf".into()],
+            vec!["/c/A.otf".into(), "/d/A.otf".into()],
+        ];
+        let draft = |leave: &[&str]| CleanupDraft {
+            identical: false,
+            decisions: vec![decision(
+                "name:A",
+                SetDecision::Copies {
+                    copies: leave.iter().map(|p| choose(p, CopyChoice::Trash)).collect(),
+                },
+            )],
+            pairs: Vec::new(),
+        };
+        let keepers = |leave: &[&str]| -> Vec<String> {
+            let sets = vec![a.clone()];
+            plan_draft(
+                &draft(leave),
+                &sets,
+                &PlanDraftRequest::default(),
+                fake_plan(sets.clone()),
+            )
+            .unwrap()
+            .request
+            .keepers
+            .into_iter()
+            .map(|k| k.keep)
+            .collect()
+        };
+        assert_eq!(keepers(&["/a/A.otf", "/d/A.otf"]), ["/b/A.otf", "/c/A.otf"]);
+        // Nothing kept of the second font: the policy keeps one of it.
+        assert_eq!(keepers(&["/c/A.otf", "/d/A.otf"]), ["/a/A.otf"]);
     }
 
     #[test]

@@ -67,6 +67,8 @@ fn the_pair_rule_gives_the_core_answer_for_every_shared_case() {
                         face: FaceId(x.face),
                         name: x.name.clone(),
                         version: x.version.clone(),
+                        drawing: None,
+                        characters: std::collections::BTreeSet::new(),
                     })
                     .collect(),
             })

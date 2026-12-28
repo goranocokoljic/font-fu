@@ -12,6 +12,7 @@ use std::path::Path;
 use fm_api::ErrorKey;
 
 use crate::error::NO_VALUES;
+use crate::preview::sfnt_data;
 use crate::{FmError, FmResult};
 
 /// A font file, ready to be sent to the webview.
@@ -22,6 +23,27 @@ pub struct FontFile {
     /// Media type (`font/ttf`, `font/otf`, `font/woff`, `font/woff2`,
     /// `font/collection`).
     pub mime: &'static str,
+}
+
+impl FontFile {
+    /// The tags of the tables the file holds (the first face's in a
+    /// collection), in file order; empty when they cannot be read. A webview
+    /// refuses a font without some tables the core can do without (`OS/2`,
+    /// `name`, `post`), so the log names them.
+    pub fn table_tags(&self) -> Vec<String> {
+        let Ok(sfnt) = sfnt_data(&self.bytes) else {
+            return Vec::new();
+        };
+        read_fonts::FontRef::from_index(&sfnt, 0)
+            .map(|font| {
+                font.table_directory()
+                    .table_records()
+                    .iter()
+                    .map(|record| record.tag().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
 }
 
 /// The media type of a font file from its first four bytes, or `None` when
@@ -83,6 +105,57 @@ mod tests {
         let file = read_font_file(&path).unwrap();
         assert_eq!(file.mime, "font/ttf");
         assert_eq!(file.bytes, fs::read(&path).unwrap());
+    }
+
+    #[test]
+    fn the_fixture_the_webview_refuses_is_served_and_drawn_by_the_core() {
+        // Chromium and Firefox refuse it: "OS/2: missing required table"
+        // (fixtures/webview/README.md).
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/webview/agdasima/agdasima-no-os2.ttf");
+        let file = read_font_file(&path).unwrap();
+        assert_eq!(file.mime, "font/ttf");
+        let tags = file.table_tags();
+        assert!(tags.iter().any(|t| t == "glyf"), "{tags:?}");
+        assert!(!tags.iter().any(|t| t == "OS/2"), "{tags:?}");
+        let req = fm_api::preview::PreviewRequest {
+            face: fm_api::FaceId(1),
+            text: "Hamburg".into(),
+            size_px: 64.0,
+            variations: Vec::new(),
+            features: Vec::new(),
+            foreground: Some("#ececec".into()),
+            background: None,
+        };
+        let raster = crate::preview::rasterize(&file.bytes, 0, &req).unwrap();
+        // The text in the colour asked for, on a transparent ground.
+        assert_eq!(raster.pixel(0, 0).unwrap()[3], 0);
+        assert!(
+            raster
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .contains(&[0xec, 0xec, 0xec, 0xff])
+        );
+    }
+
+    #[test]
+    fn table_tags_of_web_fonts_collections_and_junk() {
+        let tags = |bytes: Vec<u8>| {
+            FontFile {
+                bytes,
+                mime: "font/ttf",
+            }
+            .table_tags()
+        };
+        let fonts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/fonts");
+        let ttc = fs::read(fonts.join("derived/agdasima/agdasima.ttc")).unwrap();
+        assert!(tags(ttc).iter().any(|t| t == "OS/2"));
+        let cut = fs::read(fonts.join("derived/agdasima/agdasima-truncated.ttf")).unwrap();
+        // The directory of a cut-off file still reads; its tables do not matter here.
+        assert!(tags(cut).iter().any(|t| t == "OS/2"));
+        assert!(tags(b"wOF2 not really".to_vec()).is_empty());
+        assert!(tags(b"hello world".to_vec()).is_empty());
     }
 
     #[test]

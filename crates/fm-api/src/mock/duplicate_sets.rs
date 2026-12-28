@@ -9,7 +9,8 @@ use std::path::Path;
 use crate::common::FontFormat;
 use crate::common::Paged;
 use crate::library::{
-    DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy, ListDuplicateSetsRequest,
+    DrawnCopy, DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy,
+    ListDuplicateSetsRequest, drawing_groups, readable_version, version_is_readable,
 };
 use crate::{FaceId, SourceId};
 
@@ -43,6 +44,11 @@ pub(super) struct SetFace {
     pub(super) name: String,
     /// Version string (name ID 5).
     pub(super) version: Option<String>,
+    /// What it draws, as a hint: two faces draw alike when their hints are
+    /// equal; `None` for a face without a fingerprint (E65.3).
+    pub(super) drawing: Option<String>,
+    /// The characters it maps, for the character guard (E65.4).
+    pub(super) characters: BTreeSet<char>,
 }
 
 /// A piece of a version key: a run of digits by value, or other text.
@@ -53,9 +59,10 @@ pub(super) enum Part {
 }
 
 /// The value two versions are compared by: trimmed, digit runs as numbers,
-/// other text lower-cased; `None` for no version (its own value).
+/// other text lower-cased; `None` for no readable version (its own value,
+/// [`readable_version`]).
 pub(super) fn version_key(version: Option<&str>) -> Option<Vec<Part>> {
-    let v = version.map(str::trim).filter(|v| !v.is_empty())?;
+    let v = readable_version(version)?;
     let mut parts = Vec::new();
     let mut rest = v;
     while let Some(c) = rest.chars().next() {
@@ -273,6 +280,7 @@ fn build(
                 hash: file.hash.clone(),
                 face: face.map(|f| f.face),
                 version: face.and_then(|f| f.version.clone()),
+                version_readable: version_is_readable(face.and_then(|f| f.version.as_deref())),
                 format: file.format,
                 source: file.source,
                 in_library_folder: file.in_library_folder,
@@ -289,12 +297,25 @@ fn build(
         })
         .collect();
     let formats: HashSet<Option<FontFormat>> = copies.iter().map(|c| c.format).collect();
+    let drawn: Vec<DrawnCopy<'_, &str>> = members
+        .iter()
+        .map(|&(fi, k)| DrawnCopy {
+            path: &files[fi].path,
+            hash: &files[fi].hash,
+            drawing: k
+                .and_then(|k| files[fi].faces.get(k))
+                .and_then(|f| f.drawing.as_deref()),
+        })
+        .collect();
+    let (groups, drawing_not_compared) = drawing_groups(&drawn, |a, b| a == b);
     DuplicateSet {
         id: draft.id.clone(),
         level: draft.level,
         postscript_name: draft.name.clone(),
         formats_differ: formats.len() > 1,
         copies,
+        groups,
+        drawing_not_compared,
         recommendation: None,
     }
 }
@@ -313,6 +334,11 @@ mod tests {
         #[serde(default)]
         decided: HashSet<String>,
         files: Vec<CaseFile>,
+        /// The keeper of the first set, where the case states one (E65.2).
+        #[serde(default)]
+        keeper: Option<String>,
+        #[serde(default)]
+        answer: Option<CaseAnswer>,
         sets: Value,
     }
 
@@ -331,6 +357,68 @@ mod tests {
         face: u32,
         name: String,
         version: Option<String>,
+        /// The drawing hint (E65.3).
+        #[serde(default)]
+        drawing: Option<String>,
+        /// The characters it maps (E65.4).
+        #[serde(default)]
+        characters: String,
+    }
+
+    /// What the policy answers for the first set of a case (E65.4).
+    #[derive(serde::Deserialize)]
+    struct CaseAnswer {
+        kept: Vec<CaseKept>,
+        removed: Vec<String>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct CaseKept {
+        path: String,
+        /// The sentence, for a copy kept for its drawing or its characters.
+        #[serde(default)]
+        sentence: Option<String>,
+    }
+
+    #[test]
+    fn every_version_case_is_read_as_the_case_file_says() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../../fixtures/duplicates/version-cases.json"
+        ))
+        .expect("version cases");
+        assert!(cases.len() >= 11, "the table is there");
+        let file = |path: &str, version: Option<&str>| SetFile {
+            path: path.to_owned(),
+            size: 1,
+            hash: path.to_owned(),
+            format: Some(FontFormat::Ttf),
+            source: SourceId(1),
+            in_library_folder: false,
+            system: false,
+            faces: vec![SetFace {
+                face: FaceId(1),
+                name: "A".to_owned(),
+                version: version.map(str::to_owned),
+                drawing: None,
+                characters: BTreeSet::new(),
+            }],
+        };
+        for case in &cases {
+            let v = case["version"].as_str().expect("version");
+            let readable = case["readable"].as_bool().expect("readable");
+            let files = [file("/a.ttf", Some(v)), file("/b.ttf", None)];
+            let set = &sets(&files, &DuplicateScope::Library)[0];
+            let level = if readable {
+                DuplicateLevel::OtherVersion
+            } else {
+                DuplicateLevel::SameVersion
+            };
+            assert_eq!(set.level, level, "{v:?}");
+            assert_eq!(set.copies[0].version.as_deref(), Some(v), "unchanged");
+            let stated = (!v.trim().is_empty()).then_some(readable);
+            assert_eq!(set.copies[0].version_readable, stated, "{v:?}");
+            assert_eq!(set.copies[1].version_readable, None);
+        }
     }
 
     /// The same table `fm_core::duplicate_sets` and the TypeScript mock run.
@@ -341,6 +429,8 @@ mod tests {
         ))
         .expect("set cases");
         assert!(cases.len() >= 10, "the table is there");
+        assert!(cases.iter().any(|c| c.keeper.is_some()));
+        assert_eq!(cases.iter().filter(|c| c.answer.is_some()).count(), 3);
         for case in cases {
             let files: Vec<SetFile> = case
                 .files
@@ -360,11 +450,43 @@ mod tests {
                             face: FaceId(x.face),
                             name: x.name.clone(),
                             version: x.version.clone(),
+                            drawing: x.drawing.clone(),
+                            characters: x.characters.chars().collect(),
                         })
                         .collect(),
                 })
                 .collect();
-            let got: Value = sets_with(&files, &case.scope, &case.decided)
+            let sets = sets_with(&files, &case.scope, &case.decided);
+            if case.keeper.is_some() {
+                let keeper = crate::mock::cleanup::ranked(&sets[0].copies)
+                    .into_iter()
+                    .next();
+                assert_eq!(keeper, case.keeper, "{}", case.name);
+            }
+            if let Some(answer) = &case.answer {
+                let (_, rows) = crate::mock::cleanup::plan(
+                    &sets,
+                    &files,
+                    &crate::cleanup::PlanCleanupRequest::default(),
+                    &std::collections::HashMap::new(),
+                    &|_| true,
+                )
+                .expect("plan");
+                let leaving: Vec<&String> = rows
+                    .iter()
+                    .filter(|r| r.action != crate::cleanup::CleanupAction::Stays)
+                    .map(|r| &r.path)
+                    .collect();
+                assert_eq!(leaving, answer.removed.iter().collect::<Vec<_>>());
+                assert_eq!(rows.len(), answer.kept.len() + answer.removed.len());
+                for kept in &answer.kept {
+                    let row = rows.iter().find(|r| r.path == kept.path).expect("row");
+                    if let Some(sentence) = &kept.sentence {
+                        assert_eq!(&row.sentence, sentence, "{}", case.name);
+                    }
+                }
+            }
+            let got: Value = sets
                 .iter()
                 .map(|s| {
                     json!({
@@ -372,6 +494,8 @@ mod tests {
                         "level": s.level,
                         "postscriptName": s.postscript_name,
                         "formatsDiffer": s.formats_differ,
+                        "groups": s.groups,
+                        "drawingNotCompared": s.drawing_not_compared,
                         "copies": s.copies.iter().map(|c| json!({
                             "path": c.path,
                             "face": c.face,

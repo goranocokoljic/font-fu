@@ -745,3 +745,75 @@ fn the_version_of_a_stored_face_is_trimmed_and_none_when_it_is_not_there() {
     }
     assert_eq!(super::version_from_sql(super::ValueRef::Null), None);
 }
+
+// --- E65.3: the copies of a set by their drawing ---------------------------
+
+/// A name on a regular and its italic, read from real files: the groups come
+/// from the fingerprints in the index, and no font file is opened, because
+/// the files are gone from the disk when the sets are listed.
+#[test]
+fn one_name_on_two_fonts_is_two_groups_without_opening_a_font_file() {
+    use crate::scanner::{FileIndex, discover};
+    use crate::test_support::TempDir;
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/duplicates/fonts/fontshare/merriweather-sans");
+    let dir = TempDir::new("duplicates-drawing");
+    let folder = dir.path().join("fonts");
+    std::fs::create_dir(&folder).expect("folder");
+    for (from, to) in [
+        ("MerriweatherSans-Variable.woff", "a.woff"),
+        ("MerriweatherSans-VariableItalic.woff", "b.woff"),
+        ("MerriweatherSans-Variable.woff", "c.woff"),
+    ] {
+        std::fs::copy(fixtures.join(from), folder.join(to)).expect("copy");
+    }
+    let mut index = index();
+    let source = index
+        .add_source(&folder.to_string_lossy(), SourceKind::Watched)
+        .expect("source")
+        .id;
+    let mut scanned = FileIndex::new();
+    scanned.rescan(&folder, &discover(&folder).expect("discover"));
+    index
+        .persist_files(source, scanned.files())
+        .expect("persist");
+    std::fs::remove_dir_all(&folder).expect("remove");
+
+    let groups = |index: &Index| {
+        let files = index.duplicate_set_files(&[]).expect("set files");
+        let sets = crate::duplicate_sets::sets(&files, &DuplicateScope::Library);
+        assert_eq!(sets.len(), 1, "one name, one set");
+        assert_eq!(sets[0].id, "name:MerriweatherSansVariable-Regular");
+        let groups: Vec<Vec<String>> = sets[0]
+            .groups
+            .iter()
+            .map(|g| {
+                g.iter()
+                    .map(|p| p[p.len() - "a.woff".len()..].to_owned())
+                    .collect()
+            })
+            .collect();
+        (groups, sets[0].drawing_not_compared)
+    };
+    let list = |groups: &[&[&str]]| -> Vec<Vec<String>> {
+        groups
+            .iter()
+            .map(|g| g.iter().map(|p| (*p).to_owned()).collect())
+            .collect()
+    };
+    assert_eq!(
+        groups(&index),
+        (list(&[&["a.woff", "c.woff"], &["b.woff"]]), false)
+    );
+
+    // Indexed before fingerprints were taken: by name, as before, and said.
+    index
+        .conn
+        .execute("DELETE FROM face_fingerprint", [])
+        .expect("delete");
+    index.forget_derived();
+    assert_eq!(
+        groups(&index),
+        (list(&[&["a.woff", "b.woff", "c.woff"]]), true)
+    );
+}

@@ -4,12 +4,22 @@
 //! - The rules rank the copies outside the system font folders. A copy that
 //!   wins a rule wins the set; a tie goes to the next rule; the last rule is
 //!   always the path A to Z, so the answer never depends on chance.
+//! - The newest version decides only between two readable versions (E65.2): a
+//!   copy with none, or with a string that is not a version, is never older
+//!   or newer than another, and the tie goes to the next rule.
 //! - The **language guard** is not a rule, and the order cannot turn it off:
 //!   after the rules chose the keeper, the copies that cover one of my
 //!   languages in full that the kept copies do not are kept too, until every
 //!   language some copy covers is kept. A set in which no copy covers all of
 //!   them is answered "keep both", each kept copy with the languages it alone
 //!   has.
+//! - The **character guard** (E65.4) stands beside it and is no rule either:
+//!   a copy with characters no kept copy has is kept, apart from the few a
+//!   converter adds ([`characters::ALLOWANCE`]). The language guard goes
+//!   first, and a copy it keeps is not named twice.
+//! - One name is no proof of one font: the rules and the guards run inside
+//!   each group of copies that draw alike ([`DuplicateSet::groups`]), and no
+//!   copy is removed for a copy of another group (E65.4).
 //! - A copy in a system font folder is outside the policy and always kept
 //!   (rule 4). A copy whose file alone holds another font (a collection
 //!   file) is kept, so the last copy of a font is never recommended for
@@ -21,21 +31,28 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use fm_api::FaceId;
 use fm_api::common::FontFormat;
 use fm_api::library::{
-    CopyFacts, DuplicateGroup, DuplicateSet, KeeperOutcome, KeeperPolicy, KeeperPolicyPreview,
-    KeeperReason, KeeperRecommendation, KeeperRule, KeptBecause, KeptCopy, RemovedCopy, VersionKey,
-    format_from_extension,
+    CopyFacts, DuplicateGroup, DuplicateKind, DuplicateLevel, DuplicateSet, GlyphChange,
+    KeeperOutcome, KeeperPolicy, KeeperPolicyPreview, KeeperReason, KeeperRecommendation,
+    KeeperRule, KeptBecause, KeptCopy, RemovedCopy, VersionKey, format_from_extension, rank_copies,
+    readable_version,
 };
 use fm_api::settings::MyLanguagesStatus;
 use fm_platform::paths::{Os, is_within};
 
 use crate::charsets;
-use crate::duplicate_sets::SetFile;
+use crate::coverage::CodePointSet;
+use crate::duplicate_sets::{SetFile, name_groups};
 use crate::error::FmResult;
 use crate::my_languages;
+
+pub mod characters;
+
+use characters::{ALLOWANCE, only_in};
 
 /// One copy as the policy weighs it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -58,7 +75,14 @@ pub struct Candidate {
     /// The fonts (PostScript names) this file holds, each with every file
     /// of the library that holds it, this one included.
     pub holds: Vec<HeldFont>,
+    /// The characters of the face, from the coverage in the index
+    /// ([`Characters`]); `None` when the index does not hold it.
+    pub characters: Option<Arc<CodePointSet>>,
 }
+
+/// The characters of the faces, by id
+/// ([`crate::index::Index::face_characters`]).
+pub type Characters = HashMap<FaceId, Arc<CodePointSet>>;
 
 /// One font a file holds, with the files that hold it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -165,11 +189,8 @@ impl Ctx<'_> {
             KeeperRule::MyLanguages => self.full(b).len().cmp(&self.full(a).len()),
             KeeperRule::MyLanguagesLocl => self.locl(b).len().cmp(&self.locl(a).len()),
             KeeperRule::NewestVersion => {
-                let key = |c: &Candidate| {
-                    let v = VersionKey::of(c.version.as_deref());
-                    (v.is_none(), std::cmp::Reverse(v))
-                };
-                key(a).cmp(&key(b))
+                let key = |c: &Candidate| VersionKey::of(c.version.as_deref());
+                VersionKey::newer_first(key(a).as_ref(), key(b).as_ref())
             }
             KeeperRule::Format => self
                 .policy
@@ -191,7 +212,8 @@ impl Ctx<'_> {
         }
     }
 
-    /// `a` against `b` by every rule in order.
+    /// `a` against `b` by every rule in order. No order by itself when only
+    /// some copies have a readable version: see [`rank_copies`].
     fn rank(&self, a: &Candidate, b: &Candidate) -> Ordering {
         self.policy
             .rules
@@ -234,22 +256,10 @@ impl Ctx<'_> {
                 (k, o, sentence)
             }
             KeeperRule::NewestVersion => {
-                let v = |c: &Candidate| {
-                    c.version
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|v| !v.is_empty())
-                        .map(str::to_owned)
-                };
-                let (k, o) = (v(kept), v(other));
-                let theirs = o
-                    .as_deref()
-                    .map_or("no version".to_owned(), |o| format!("version {o}"));
-                let sentence = format!(
-                    "Kept: version {}, the other copy has {theirs}.",
-                    k.as_deref().unwrap_or_default()
-                );
-                (k.into_iter().collect(), o.into_iter().collect(), sentence)
+                // The rule decides only between two readable versions.
+                let (k, o) = (version(kept), version(other));
+                let sentence = format!("Kept: version {k}, the other copy has version {o}.");
+                (vec![k], vec![o], sentence)
             }
             KeeperRule::Format => {
                 let (k, o) = (format_name(kept.format), format_name(other.format));
@@ -327,6 +337,45 @@ impl Ctx<'_> {
             sentence,
         }
     }
+
+    /// Why `lost` is not the keeper `winner`. A copy that an even newer copy
+    /// beat may still win against a keeper without a readable version by the
+    /// later rules: its reason is then its version against the newest one
+    /// among `ranked`.
+    fn removal_reason(
+        &self,
+        winner: &Candidate,
+        lost: &Candidate,
+        ranked: &[&Candidate],
+    ) -> KeeperReason {
+        if self.rank(winner, lost).is_lt() {
+            return self.reason(winner, lost);
+        }
+        let newer = ranked
+            .iter()
+            .find(|c| self.compare(KeeperRule::NewestVersion, c, lost).is_lt());
+        let Some(newer) = newer else {
+            return self.reason(winner, lost);
+        };
+        let (k, o) = (version(newer), version(lost));
+        KeeperReason {
+            rule: KeeperRule::NewestVersion,
+            sentence: format!(
+                "Not kept: version {o}, the copy at {} has version {k}.",
+                newer.path
+            ),
+            kept: vec![k],
+            other: vec![o],
+            other_path: lost.path.clone(),
+        }
+    }
+}
+
+/// The readable version of `c`, trimmed; empty when it has none.
+fn version(c: &Candidate) -> String {
+    readable_version(c.version.as_deref())
+        .unwrap_or_default()
+        .to_owned()
 }
 
 fn variable(c: &Candidate) -> bool {
@@ -384,178 +433,353 @@ fn format_name(format: Option<FontFormat>) -> &'static str {
     }
 }
 
-/// What `policy` and the language guard recommend for the copies of one
-/// set. Every copy ends in exactly one of `keep` and `remove`.
+/// One copy a group keeps, with why.
+struct Kept {
+    /// Its place among the copies of the set.
+    copy: usize,
+    because: KeptBecause,
+    /// What the character guard keeps it for.
+    characters: GlyphChange,
+}
+
+impl Kept {
+    fn new(copy: usize, because: KeptBecause) -> Self {
+        Self {
+            copy,
+            because,
+            characters: GlyphChange::default(),
+        }
+    }
+}
+
+/// The answer for the copies of one group: copies that draw alike.
+struct Group {
+    /// The copies outside the system folders, best first.
+    ranked: Vec<usize>,
+    /// The kept copies: the keeper, the system copies, the language guard's,
+    /// the character guard's.
+    kept: Vec<Kept>,
+    /// A guard kept a copy, and no one copy has all the others have.
+    keep_both: bool,
+}
+
+impl Group {
+    fn keeps(&self, copy: usize) -> bool {
+        self.kept.iter().any(|k| k.copy == copy)
+    }
+
+    /// The copies to remove, in the order of the rules.
+    fn removed(&self) -> impl Iterator<Item = usize> + '_ {
+        self.ranked.iter().copied().filter(|&i| !self.keeps(i))
+    }
+
+    /// The copies to remove by what each has that is missing: the one with
+    /// the most, on a tie the one the rules rank first; `None` when none
+    /// has more than `allowance`.
+    fn richest(&self, allowance: usize, missing: impl Fn(usize) -> usize) -> Option<usize> {
+        self.removed()
+            .map(|i| (i, missing(i)))
+            .filter(|&(_, n)| n > allowance)
+            .fold(None::<(usize, usize)>, |best, (i, n)| match best {
+                Some((_, m)) if m >= n => best,
+                _ => Some((i, n)),
+            })
+            .map(|(i, _)| i)
+    }
+
+    /// Runs the rules and both guards over `members`, copies that draw alike.
+    fn new(ctx: &Ctx<'_>, copies: &[Candidate], members: &[usize]) -> Self {
+        let ranked: Vec<usize> = rank_copies(
+            members
+                .iter()
+                .copied()
+                .filter(|&i| !copies[i].system)
+                .collect(),
+            |&i| readable_version(copies[i].version.as_deref()).is_some(),
+            |&a, &b| ctx.rank(&copies[a], &copies[b]),
+        );
+        let system = members.iter().copied().filter(|&i| copies[i].system);
+        let kept = ranked
+            .first()
+            .map(|&winner| Kept::new(winner, KeptBecause::Policy))
+            .into_iter()
+            .chain(system.map(|i| Kept::new(i, KeptBecause::System)))
+            .collect();
+        let mut group = Self {
+            ranked,
+            kept,
+            keep_both: false,
+        };
+        let languages = group.guard_languages(ctx, copies, members);
+        let characters = group.guard_characters(copies, members);
+        group.keep_both = languages || characters;
+        group
+    }
+
+    /// The language guard: keeps copies until every one of my languages
+    /// some copy covers in full is kept. Whether it answers "keep both".
+    fn guard_languages(&mut self, ctx: &Ctx<'_>, copies: &[Candidate], members: &[usize]) -> bool {
+        let cover: HashMap<usize, BTreeSet<String>> = members
+            .iter()
+            .map(|&i| (i, ctx.full(&copies[i]).into_iter().collect()))
+            .collect();
+        let all: BTreeSet<&String> = cover.values().flatten().collect();
+        let mut covered: BTreeSet<&String> =
+            self.kept.iter().flat_map(|k| &cover[&k.copy]).collect();
+        let mut guarded = false;
+        while let Some(i) = self.richest(0, |i| {
+            cover[&i].iter().filter(|l| !covered.contains(l)).count()
+        }) {
+            covered.extend(&cover[&i]);
+            self.kept.push(Kept::new(i, KeptBecause::Languages));
+            guarded = true;
+        }
+        guarded && !cover.values().any(|c| all.iter().all(|l| c.contains(*l)))
+    }
+
+    /// The character guard (E65.4): keeps copies until none to remove has
+    /// more characters than the allowance that no kept copy has. Whether it
+    /// answers "keep both". A copy whose coverage the index does not hold
+    /// has none to lose.
+    fn guard_characters(&mut self, copies: &[Candidate], members: &[usize]) -> bool {
+        let none = CodePointSet::default();
+        let of = |i: usize| copies[i].characters.as_deref().unwrap_or(&none);
+        let mut held = CodePointSet::default();
+        for k in &self.kept {
+            held.add(of(k.copy));
+        }
+        let mut guarded = false;
+        while let Some(i) = self.richest(ALLOWANCE, |i| only_in(of(i), &held).len()) {
+            self.kept.push(Kept {
+                characters: characters::change(&only_in(of(i), &held)),
+                ..Kept::new(i, KeptBecause::Drawing)
+            });
+            held.add(of(i));
+            guarded = true;
+        }
+        guarded
+            && !members.iter().any(|&one| {
+                members
+                    .iter()
+                    .all(|&other| only_in(of(other), of(one)).len() <= ALLOWANCE)
+            })
+    }
+}
+
+/// The places in `copies` of each group of `groups` (paths), in their
+/// order; one group of every copy when there are none. A copy no group
+/// names is with the others no group names: it is never removed for a copy
+/// it was not compared with.
+pub(crate) fn members_of(copies: &[Candidate], groups: &[Vec<String>]) -> Vec<Vec<usize>> {
+    let mut left: Vec<usize> = (0..copies.len()).collect();
+    let mut out: Vec<Vec<usize>> = Vec::with_capacity(groups.len() + 1);
+    for group in groups {
+        let (members, rest) = left
+            .into_iter()
+            .partition(|&i| group.contains(&copies[i].path));
+        out.push(members);
+        left = rest;
+    }
+    out.push(left);
+    out.retain(|members| !members.is_empty());
+    out
+}
+
+/// A recommendation and, for each copy, the keeper of its group.
+pub(crate) struct Weighed {
+    pub(crate) recommendation: KeeperRecommendation,
+    /// By path; a copy whose group has no keeper (system copies only) is
+    /// left out.
+    pub(crate) keepers: HashMap<String, String>,
+}
+
+/// What `policy` and the guards recommend for the copies of one set. Every
+/// copy ends in exactly one of `keep` and `remove`.
+///
+/// `groups` are the paths of the copies that draw alike
+/// ([`DuplicateSet::groups`]); none means one group. The policy and the
+/// guards run inside each group, so no copy is removed for a copy that
+/// draws another font (E65.4).
 pub fn recommend(
     copies: &[Candidate],
+    groups: &[Vec<String>],
     policy: &KeeperPolicy,
     my_languages: &[String],
     names: &LanguageNames,
 ) -> KeeperRecommendation {
+    weigh(copies, groups, policy, my_languages, names).recommendation
+}
+
+/// [`recommend`] with the keeper of each copy's group.
+pub(crate) fn weigh(
+    copies: &[Candidate],
+    groups: &[Vec<String>],
+    policy: &KeeperPolicy,
+    my_languages: &[String],
+    names: &LanguageNames,
+) -> Weighed {
     let applied = my_languages::apply(my_languages, <[String]>::to_vec);
     let ctx = Ctx {
         policy: policy.normalized(),
         languages: applied.outcome.unwrap_or_default(),
         names,
     };
-    let mut ranked: Vec<usize> = (0..copies.len()).filter(|&i| !copies[i].system).collect();
-    ranked.sort_by(|&a, &b| ctx.rank(&copies[a], &copies[b]));
-    let system_kept = || {
-        copies
-            .iter()
-            .filter(|c| c.system)
-            .map(|c| KeptCopy {
-                path: c.path.clone(),
-                because: KeptBecause::System,
-                languages_only_here: Vec::new(),
-                fonts_only_here: Vec::new(),
-                sentence: "Kept: in a system font folder; the policy never removes it.".to_owned(),
-            })
-            .collect::<Vec<_>>()
-    };
-    let Some(&winner) = ranked.first() else {
-        return KeeperRecommendation {
-            outcome: KeeperOutcome::AllSystem,
-            keeper: None,
-            reason: None,
-            keep: system_kept(),
-            remove: Vec::new(),
-            my_languages: applied.status,
-        };
-    };
-
-    // The kept copies, by index, with why: the keeper, the system copies,
-    // then the language guard, then the last copies of a font.
-    let mut kept: Vec<(usize, KeptBecause)> = vec![(winner, KeptBecause::Policy)];
-    kept.extend(
-        (0..copies.len())
-            .filter(|&i| copies[i].system)
-            .map(|i| (i, KeptBecause::System)),
-    );
-    let cover: Vec<BTreeSet<String>> = copies
+    let members = members_of(copies, groups);
+    let mut groups: Vec<Group> = members
         .iter()
-        .map(|c| ctx.full(c).into_iter().collect())
+        .map(|members| Group::new(&ctx, copies, members))
         .collect();
-    let all: BTreeSet<String> = cover.iter().flatten().cloned().collect();
-    let mut covered: BTreeSet<String> = kept.iter().flat_map(|&(i, _)| cover[i].clone()).collect();
-    let mut guarded = false;
-    loop {
-        let missing: BTreeSet<&String> = all.difference(&covered).collect();
-        if missing.is_empty() {
-            break;
-        }
-        // The copy that covers the most of what is missing; on a tie the
-        // one the rules rank first.
-        let best = ranked
-            .iter()
-            .copied()
-            .filter(|i| !kept.iter().any(|&(k, _)| k == *i))
-            .map(|i| (i, cover[i].iter().filter(|l| missing.contains(l)).count()))
-            .filter(|&(_, n)| n > 0)
-            .fold(None::<(usize, usize)>, |best, (i, n)| match best {
-                Some((_, m)) if m >= n => best,
-                _ => Some((i, n)),
-            });
-        let Some((i, _)) = best else { break };
-        covered.extend(cover[i].iter().cloned());
-        kept.push((i, KeptBecause::Languages));
-        guarded = true;
-    }
-    // The last copy of a font: while the copies to remove hold a font no
-    // file outside them holds, keep the first of them the rules rank.
+    let several = groups.len() > 1;
+    // The last copy of a font: while the copies to remove, of every group,
+    // hold a font no file outside them holds, keep the first of them.
     let mut lost_fonts: HashMap<usize, Vec<String>> = HashMap::new();
     loop {
-        let removed: Vec<usize> = ranked
+        let gone: HashSet<&str> = groups
             .iter()
-            .copied()
-            .filter(|i| !kept.iter().any(|&(k, _)| k == *i))
+            .flat_map(Group::removed)
+            .map(|i| copies[i].path.as_str())
             .collect();
-        let gone: HashSet<&str> = removed.iter().map(|&i| copies[i].path.as_str()).collect();
-        let found = removed.iter().find_map(|&i| {
-            let lost: Vec<String> = copies[i]
-                .holds
-                .iter()
-                .filter(|h| h.holders.iter().all(|p| gone.contains(p.as_str())))
-                .map(|h| h.name.clone())
-                .collect();
-            (!lost.is_empty()).then_some((i, lost))
+        let found = groups.iter().enumerate().find_map(|(g, group)| {
+            group.removed().find_map(|i| {
+                let lost: Vec<String> = copies[i]
+                    .holds
+                    .iter()
+                    .filter(|h| h.holders.iter().all(|p| gone.contains(p.as_str())))
+                    .map(|h| h.name.clone())
+                    .collect();
+                (!lost.is_empty()).then_some((g, i, lost))
+            })
         });
-        let Some((i, lost)) = found else { break };
+        let Some((g, i, lost)) = found else { break };
         lost_fonts.insert(i, lost);
-        kept.push((i, KeptBecause::LastCopy));
+        groups[g].kept.push(Kept::new(i, KeptBecause::LastCopy));
     }
-    let one_covers_all = !all.is_empty() && cover.iter().any(|c| c.is_superset(&all));
-    let outcome = if guarded && !one_covers_all {
+
+    let mut lead: Vec<KeptCopy> = Vec::new();
+    let mut others: Vec<KeptCopy> = Vec::new();
+    let mut remove: Vec<RemovedCopy> = Vec::new();
+    let mut keepers: HashMap<String, String> = HashMap::new();
+    let mut first: Option<(String, Option<KeeperReason>)> = None;
+    for (group, members) in groups.iter().zip(&members) {
+        let alone = several && members.len() == 1;
+        let reason = match group.ranked[..] {
+            [winner, second, ..] => Some(ctx.reason(&copies[winner], &copies[second])),
+            _ => None,
+        };
+        for (n, k) in group.kept.iter().enumerate() {
+            let kept = kept_copy(&ctx, copies, group, k, reason.as_ref(), &lost_fonts, alone);
+            if n == 0 {
+                lead.push(kept);
+            } else {
+                others.push(kept);
+            }
+        }
+        let Some(&winner) = group.ranked.first() else {
+            continue;
+        };
+        let order: Vec<&Candidate> = group.ranked.iter().map(|&i| &copies[i]).collect();
+        remove.extend(group.removed().map(|i| RemovedCopy {
+            path: copies[i].path.clone(),
+            reason: ctx.removal_reason(&copies[winner], &copies[i], &order),
+        }));
+        let winner = &copies[winner].path;
+        keepers.extend(
+            members
+                .iter()
+                .map(|&i| (copies[i].path.clone(), winner.clone())),
+        );
+        first.get_or_insert_with(|| (winner.clone(), reason));
+    }
+    let outcome = if several {
+        KeeperOutcome::SeveralFonts
+    } else if first.is_none() {
+        KeeperOutcome::AllSystem
+    } else if groups.iter().any(|g| g.keep_both) {
         KeeperOutcome::KeepBoth
     } else {
         KeeperOutcome::Keeper
     };
-
-    let reason = ranked
-        .get(1)
-        .map(|&second| ctx.reason(&copies[winner], &copies[second]));
-    let keep: Vec<KeptCopy> = kept
-        .iter()
-        .map(|&(i, because)| {
-            let c = &copies[i];
-            let others: HashSet<&String> = kept
-                .iter()
-                .filter(|&&(k, _)| k != i)
-                .flat_map(|&(k, _)| cover[k].iter())
-                .collect();
-            let only: Vec<String> = ctx
-                .languages
-                .iter()
-                .filter(|l| cover[i].contains(*l) && !others.contains(l))
-                .cloned()
-                .collect();
-            let sentence = match because {
-                KeptBecause::Policy => reason.as_ref().map_or_else(
-                    || "Kept: the only copy outside the system font folders.".to_owned(),
-                    |r| r.sentence.clone(),
-                ),
-                KeptBecause::System => {
-                    "Kept: in a system font folder; the policy never removes it.".to_owned()
-                }
-                KeptBecause::LastCopy => format!(
-                    "Kept: its file is the last copy of {}.",
-                    words(lost_fonts.get(&i).cloned().unwrap_or_default())
-                ),
-                KeptBecause::Languages if only.is_empty() => {
-                    "Kept: it covers languages of yours the copy the rules chose does not."
-                        .to_owned()
-                }
-                KeptBecause::Languages => format!(
-                    "Kept: covers {}, the other copies kept do not.",
-                    ctx.names.list(&only)
-                ),
-            };
-            KeptCopy {
-                path: c.path.clone(),
-                because,
-                languages_only_here: only,
-                fonts_only_here: lost_fonts.get(&i).cloned().unwrap_or_default(),
-                sentence,
-            }
-        })
-        .collect();
-    let remove = ranked
-        .iter()
-        .copied()
-        .filter(|i| !kept.iter().any(|&(k, _)| k == *i))
-        .map(|i| RemovedCopy {
-            path: copies[i].path.clone(),
-            reason: ctx.reason(&copies[winner], &copies[i]),
-        })
-        .collect();
-    KeeperRecommendation {
-        outcome,
-        keeper: Some(copies[winner].path.clone()),
-        reason,
-        keep,
-        remove,
-        my_languages: applied.status,
+    let (keeper, reason) = first.unzip();
+    lead.append(&mut others);
+    Weighed {
+        recommendation: KeeperRecommendation {
+            outcome,
+            keeper,
+            reason: reason.flatten(),
+            keep: lead,
+            remove,
+            my_languages: applied.status,
+        },
+        keepers,
     }
+}
+
+/// `k` as the answer names it. `alone`: it is the only copy of its group in
+/// a set of several fonts.
+fn kept_copy(
+    ctx: &Ctx<'_>,
+    copies: &[Candidate],
+    group: &Group,
+    k: &Kept,
+    reason: Option<&KeeperReason>,
+    lost_fonts: &HashMap<usize, Vec<String>>,
+    alone: bool,
+) -> KeptCopy {
+    let elsewhere: HashSet<String> = group
+        .kept
+        .iter()
+        .filter(|other| other.copy != k.copy)
+        .flat_map(|other| ctx.full(&copies[other.copy]))
+        .collect();
+    let only: Vec<String> = ctx
+        .full(&copies[k.copy])
+        .into_iter()
+        .filter(|l| !elsewhere.contains(l))
+        .collect();
+    let fonts = lost_fonts.get(&k.copy).cloned().unwrap_or_default();
+    // The copies of a system font folder say that they are, also when they
+    // draw differently: the policy never applies to them.
+    let because = match k.because {
+        KeptBecause::Policy if alone => KeptBecause::Drawing,
+        because => because,
+    };
+    let sentence = match because {
+        _ if alone => "Kept: it draws differently from the other copies of this name.".to_owned(),
+        KeptBecause::Policy => reason.map_or_else(
+            || "Kept: the only copy outside the system font folders.".to_owned(),
+            |r| r.sentence.clone(),
+        ),
+        KeptBecause::System => {
+            "Kept: in a system font folder; the policy never removes it.".to_owned()
+        }
+        KeptBecause::LastCopy => {
+            format!(
+                "Kept: its file is the last copy of {}.",
+                words(fonts.clone())
+            )
+        }
+        KeptBecause::Drawing => characters_sentence(k.characters.count),
+        KeptBecause::Languages if only.is_empty() => {
+            "Kept: it covers languages of yours the copy the rules chose does not.".to_owned()
+        }
+        KeptBecause::Languages => format!(
+            "Kept: covers {}, the other copies kept do not.",
+            ctx.names.list(&only)
+        ),
+    };
+    KeptCopy {
+        path: copies[k.copy].path.clone(),
+        because,
+        languages_only_here: only,
+        fonts_only_here: fonts,
+        characters_only_here: k.characters.clone(),
+        sentence,
+    }
+}
+
+/// Why the character guard keeps a copy.
+pub(crate) fn characters_sentence(count: u32) -> String {
+    format!("Kept: it has {count} characters the kept copy does not have.")
 }
 
 /// For each file path, the fonts (PostScript names) it holds, each with
@@ -624,7 +848,11 @@ fn holdings_where(
 }
 
 /// The candidates of a duplicate set, from its copies and their facts.
-fn set_candidates(set: &DuplicateSet, held: &HashMap<&str, Vec<HeldFont>>) -> Vec<Candidate> {
+pub(crate) fn set_candidates(
+    set: &DuplicateSet,
+    held: &HashMap<&str, Vec<HeldFont>>,
+    characters: &Characters,
+) -> Vec<Candidate> {
     set.copies
         .iter()
         .map(|c| Candidate {
@@ -635,40 +863,67 @@ fn set_candidates(set: &DuplicateSet, held: &HashMap<&str, Vec<HeldFont>>) -> Ve
             system: c.system,
             facts: c.facts.clone(),
             holds: held.get(c.path.as_str()).cloned().unwrap_or_default(),
+            characters: c.face.and_then(|f| characters.get(&f).cloned()),
         })
         .collect()
 }
 
+/// The faces of `sets` whose characters the guard weighs: those of files
+/// that differ. Identical files have the same characters.
+pub fn faces_to_weigh<'a>(sets: impl IntoIterator<Item = &'a DuplicateSet>) -> Vec<FaceId> {
+    sets.into_iter()
+        .filter(|s| s.level != DuplicateLevel::Identical)
+        .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
+        .collect()
+}
+
 /// Sets each set's [`DuplicateSet::recommendation`] by `policy` and the
-/// guard; the copies' `facts` must be filled when [`needs_facts`].
+/// guards; the copies' `facts` must be filled when [`needs_facts`], and
+/// `characters` holds the [`faces_to_weigh`].
 pub fn apply_to_sets(
     sets: &mut [DuplicateSet],
     files: &[SetFile],
+    characters: &Characters,
     policy: &KeeperPolicy,
     my_languages: &[String],
     names: &LanguageNames,
 ) {
     let held = holdings_of(files, sets.iter());
     for set in sets {
-        let candidates = set_candidates(set, &held);
-        set.recommendation = Some(recommend(&candidates, policy, my_languages, names));
+        let candidates = set_candidates(set, &held, characters);
+        set.recommendation = Some(recommend(
+            &candidates,
+            &set.groups,
+            policy,
+            my_languages,
+            names,
+        ));
     }
 }
 
-/// Orders each group by `policy` and the guard: the keeper first, then the
+/// Orders each group by `policy` and the guards: the keeper first, then the
 /// other kept copies, each marked `keep`, then the copies recommended for
 /// removal. A group's format and system mark come from `files` by path, the
-/// facts from `facts` by face.
+/// facts from `facts` and the characters from `characters` by face. Which
+/// copies draw alike is what the duplicate set of the name says
+/// ([`name_groups`]), so both listings give one answer (E65.4).
 pub fn apply_to_groups(
     groups: &mut [DuplicateGroup],
     files: &[SetFile],
     facts: &HashMap<FaceId, CopyFacts>,
+    characters: &Characters,
     policy: &KeeperPolicy,
     my_languages: &[String],
     names: &LanguageNames,
 ) {
     let by_path: HashMap<&str, &SetFile> = files.iter().map(|f| (f.path.as_str(), f)).collect();
     let held = holdings(files);
+    let names_of: HashSet<&str> = groups
+        .iter()
+        .filter(|g| g.kind == DuplicateKind::Near)
+        .filter_map(|g| g.postscript_name.as_deref())
+        .collect();
+    let drawn = name_groups(files, &names_of.into_iter().map(str::to_owned).collect());
     for group in groups {
         let candidates: Vec<Candidate> = group
             .copies
@@ -683,10 +938,18 @@ pub fn apply_to_groups(
                     system: file.is_some_and(|f| f.system),
                     facts: c.face.and_then(|f| facts.get(&f).cloned()),
                     holds: held.get(c.path.as_str()).cloned().unwrap_or_default(),
+                    characters: c.face.and_then(|f| characters.get(&f).cloned()),
                 }
             })
             .collect();
-        let rec = recommend(&candidates, policy, my_languages, names);
+        // The files of an exact group are one file: they draw alike.
+        let alike = group
+            .postscript_name
+            .as_ref()
+            .filter(|_| group.kind == DuplicateKind::Near)
+            .and_then(|name| drawn.get(name))
+            .map_or(&[][..], Vec::as_slice);
+        let rec = recommend(&candidates, alike, policy, my_languages, names);
         let order: Vec<&str> = rec
             .keep
             .iter()
@@ -715,6 +978,7 @@ fn decision(rec: &KeeperRecommendation) -> (Option<&str>, BTreeSet<&str>) {
 pub fn preview(
     sets: &[DuplicateSet],
     files: &[SetFile],
+    characters: &Characters,
     tried: &KeeperPolicy,
     saved: &KeeperPolicy,
     my_languages: &[String],
@@ -722,14 +986,15 @@ pub fn preview(
 ) -> KeeperPolicyPreview {
     let held = holdings_of(files, sets);
     let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-    let (mut with_keeper, mut keep_both, mut changed) = (0, 0, 0);
+    let (mut with_keeper, mut keep_both, mut several_fonts, mut changed) = (0, 0, 0, 0);
     for set in sets {
-        let candidates = set_candidates(set, &held);
-        let new = recommend(&candidates, tried, my_languages, names);
-        let old = recommend(&candidates, saved, my_languages, names);
+        let candidates = set_candidates(set, &held, characters);
+        let new = recommend(&candidates, &set.groups, tried, my_languages, names);
+        let old = recommend(&candidates, &set.groups, saved, my_languages, names);
         match new.outcome {
             KeeperOutcome::Keeper => with_keeper += 1,
             KeeperOutcome::KeepBoth => keep_both += 1,
+            KeeperOutcome::SeveralFonts => several_fonts += 1,
             KeeperOutcome::AllSystem => {}
         }
         if decision(&new) != decision(&old) {
@@ -740,6 +1005,7 @@ pub fn preview(
         sets: count(sets.len()),
         with_keeper,
         keep_both,
+        several_fonts,
         changed,
         my_languages: MyLanguagesStatus::of(my_languages),
         policy: Some(tried.normalized()),

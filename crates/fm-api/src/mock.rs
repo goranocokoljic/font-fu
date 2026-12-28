@@ -568,6 +568,9 @@ struct MockFace {
     chars: BTreeSet<char>,
     /// A system font with the same PostScript name, if any.
     system_clash: Option<&'static str>,
+    /// What the face draws, as a hint (E65.3): two faces draw alike when
+    /// their hints are equal; `None` for a face without a fingerprint.
+    drawing: Option<String>,
 }
 
 struct State {
@@ -772,9 +775,24 @@ impl MockApi {
             source: original.source,
             chars: original.chars.clone(),
             system_clash: original.system_clash,
+            drawing: original.drawing.clone(),
         };
         st.faces.push(copy);
         Ok(id)
+    }
+
+    /// Sets what `face` draws (E65.3): copies with equal hints draw alike;
+    /// `None` is a face without a fingerprint. A sample face draws its own
+    /// PostScript name, and a copy what the face it was copied from draws.
+    pub fn set_drawing(&self, face: FaceId, drawing: Option<&str>) -> ApiResult<()> {
+        let mut st = self.state();
+        let f = st
+            .faces
+            .iter_mut()
+            .find(|f| f.detail.face.id == face)
+            .ok_or_else(|| ApiError::coded(ErrorKey::FaceNotFound, [("id", face)]))?;
+        f.drawing = drawing.map(str::to_owned);
+        Ok(())
     }
 
     /// Sets the `OS/2.fsType` embedding of `face`, for tests: the sample has
@@ -941,6 +959,7 @@ fn face(
         source: SourceId(1),
         chars: char_set,
         system_clash: None,
+        drawing: Some(postscript.into()),
     }
 }
 
@@ -1806,6 +1825,8 @@ impl MockApi {
                     .map(str::trim)
                     .filter(|v| !v.is_empty())
                     .map(str::to_owned),
+                drawing: f.drawing.clone(),
+                characters: f.chars.clone(),
             };
             if let Some(file) = files.iter_mut().find(|x| x.path == f.detail.path) {
                 file.faces.push(face);
@@ -2232,8 +2253,9 @@ impl LibraryService for MockApi {
 
     /// The mock has no facts of the copies (no index), so it answers as the
     /// policy does with none: every set with a copy outside the system
-    /// folders gets a keeper, none is "keep both", and no recommendation
-    /// changes. fm-core answers from the index.
+    /// folders gets a keeper, or is a set of several fonts (E65.4), none is
+    /// "keep both", and no recommendation changes. fm-core answers from the
+    /// index.
     fn preview_keeper_policy(
         &self,
         req: PreviewKeeperPolicyRequest,
@@ -2242,13 +2264,15 @@ impl LibraryService for MockApi {
         let files = self.duplicate_set_files(&req.scope)?;
         let sets = duplicate_sets::sets_with(&files, &req.scope, &self.decided_keys());
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let (several, one): (Vec<_>, Vec<_>) = sets.iter().partition(|s| s.several_fonts());
         Ok(KeeperPolicyPreview {
             sets: count(sets.len()),
             with_keeper: count(
-                sets.iter()
+                one.iter()
                     .filter(|s| s.copies.iter().any(|c| !c.system))
                     .count(),
             ),
+            several_fonts: count(several.len()),
             keep_both: 0,
             changed: 0,
             my_languages: crate::settings::MyLanguagesStatus::of(
@@ -2674,10 +2698,20 @@ impl LibraryService for MockApi {
         req: crate::cleanup_draft::DuplicatesOverviewRequest,
     ) -> ApiResult<crate::cleanup_draft::DuplicatesOverview> {
         let plan = self.mock_plan_cleanup(crate::cleanup::PlanCleanupRequest {
-            scope: req.scope.into(),
+            scope: req.scope.clone().into(),
             ..Default::default()
         })?;
-        Ok(crate::cleanup_draft::DuplicatesOverview::from_plan(&plan))
+        let files = self.duplicate_set_files(&req.scope)?;
+        let rows = duplicate_sets::sets_with(&files, &req.scope, &self.decided_keys())
+            .into_iter()
+            .map(|s| {
+                let row = s.overview_row();
+                (s.id, row)
+            })
+            .collect();
+        Ok(crate::cleanup_draft::DuplicatesOverview::from_plan(
+            &plan, &rows,
+        ))
     }
 
     fn plan_cleanup_draft(

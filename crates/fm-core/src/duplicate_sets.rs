@@ -9,29 +9,40 @@
 //! two of them differ; its level is `sameVersion` when every copy has the
 //! same version and `otherVersion` otherwise. Versions are compared as the
 //! keeper rule compares them (trimmed, digit runs as numbers, other text
-//! without case); a copy without a version is its own value. An identical
+//! without case); a copy without a version is its own value, and a string
+//! that is not a version (a converter's note) counts as none (E65.2). An identical
 //! set whose fonts all sit in name sets that hold all its files is not
 //! listed again: the name sets show those copies as `identical_with` each
 //! other. So a file is listed
 //! once per font it duplicates.
 //!
+//! One name is no proof of one font (E65.3): each set also says which of its
+//! copies draw alike ([`drawing::draws_alike`], from the fingerprints in the
+//! index), as groups. The groups change neither the id nor the level.
+//!
 //! The rule is pure: [`crate::index::Index::duplicate_sets`] feeds it the
 //! files the library shows. `fm_api::mock` and the TypeScript mock carry
 //! copies of it; `fixtures/duplicates/set-cases.json` runs against all three.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use fm_api::common::FontFormat;
 use fm_api::common::Paged;
 use fm_api::library::{
-    DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy, ListDuplicateSetsRequest,
+    DrawnCopy, DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy,
+    ListDuplicateSetsRequest, drawing_groups, readable_version, version_is_readable,
 };
 use fm_api::{FaceId, SourceId};
 use fm_platform::paths::{Os, is_within, resolve_links, system_font_folders};
 
+use crate::fingerprint::Fingerprint;
+
+pub mod drawing;
+
 /// One file the library shows, with its faces in collection order.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SetFile {
     /// Absolute path, as shown.
     pub path: String,
@@ -52,7 +63,7 @@ pub struct SetFile {
 }
 
 /// One face of a [`SetFile`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SetFace {
     /// Id.
     pub face: FaceId,
@@ -60,6 +71,9 @@ pub struct SetFace {
     pub name: String,
     /// Version string (name ID 5).
     pub version: Option<String>,
+    /// What it draws (E23.1); `None` for a face without Latin letters, or
+    /// one indexed before fingerprints were taken.
+    pub drawing: Option<Arc<Fingerprint>>,
 }
 
 /// A piece of a version key: a run of digits by value, or other text.
@@ -70,9 +84,10 @@ pub(crate) enum Part {
 }
 
 /// The value two versions are compared by: trimmed, digit runs as numbers,
-/// other text lower-cased; `None` for no version (its own value).
+/// other text lower-cased; `None` for no readable version (its own value,
+/// [`readable_version`]).
 pub(crate) fn version_key(version: Option<&str>) -> Option<Vec<Part>> {
-    let v = version.map(str::trim).filter(|v| !v.is_empty())?;
+    let v = readable_version(version)?;
     let mut parts = Vec::new();
     let mut rest = v;
     while let Some(c) = rest.chars().next() {
@@ -309,6 +324,47 @@ pub fn sets_with(
     out
 }
 
+/// For each of `names` (PostScript names), the paths of the files that draw
+/// alike, as the [`DuplicateSet::groups`] of its name set, for the older
+/// listing (`list_duplicates`) that knows no sets.
+pub fn name_groups(
+    files: &[SetFile],
+    names: &HashSet<String>,
+) -> HashMap<String, Vec<Vec<String>>> {
+    let mut by_name: HashMap<&str, Vec<(usize, Option<usize>)>> = HashMap::new();
+    for (fi, file) in files.iter().enumerate() {
+        let mut seen = HashSet::new();
+        for (k, face) in file.faces.iter().enumerate() {
+            if names.contains(&face.name) && seen.insert(face.name.as_str()) {
+                by_name
+                    .entry(face.name.as_str())
+                    .or_default()
+                    .push((fi, Some(k)));
+            }
+        }
+    }
+    by_name
+        .into_iter()
+        .map(|(name, members)| (name.to_owned(), groups_of(files, &members).0))
+        .collect()
+}
+
+/// The groups of `members` (a file and the face the set is about) that draw
+/// alike, and whether files were put together without a comparison.
+fn groups_of(files: &[SetFile], members: &[(usize, Option<usize>)]) -> (Vec<Vec<String>>, bool) {
+    let drawn: Vec<DrawnCopy<'_, &Fingerprint>> = members
+        .iter()
+        .map(|&(fi, k)| DrawnCopy {
+            path: &files[fi].path,
+            hash: &files[fi].hash,
+            drawing: k
+                .and_then(|k| files[fi].faces.get(k))
+                .and_then(|f| f.drawing.as_deref()),
+        })
+        .collect();
+    drawing_groups(&drawn, |a, b| drawing::draws_alike(a, b))
+}
+
 /// Whether every font in the identical files `members` already has a name
 /// set that holds all of them: then the identical set says nothing new. A
 /// collection file with a second font no name set covers stays listed.
@@ -360,6 +416,7 @@ fn build(
                 hash: file.hash.clone(),
                 face: face.map(|f| f.face),
                 version: face.and_then(|f| f.version.clone()),
+                version_readable: version_is_readable(face.and_then(|f| f.version.as_deref())),
                 format: file.format,
                 source: file.source,
                 in_library_folder: file.in_library_folder,
@@ -376,12 +433,15 @@ fn build(
         })
         .collect();
     let formats: HashSet<Option<FontFormat>> = copies.iter().map(|c| c.format).collect();
+    let (groups, drawing_not_compared) = groups_of(files, &members);
     DuplicateSet {
         id: draft.id.clone(),
         level: draft.level,
         postscript_name: draft.name.clone(),
         formats_differ: formats.len() > 1,
         copies,
+        groups,
+        drawing_not_compared,
         recommendation: None,
     }
 }
@@ -396,4 +456,4 @@ thread_local! {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

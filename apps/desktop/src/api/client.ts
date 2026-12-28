@@ -303,6 +303,12 @@ export interface FmClient {
    * The PNG arrives as bytes over the IPC (E35.5), not as fm-api's number array.
    */
   renderPreview(req: PreviewRequest): Promise<PreviewBytes>;
+  /**
+   * Tells the app the webview did not load a face's file, with the webview's own error
+   * (E65.5). The app writes to its log whether it did not serve the file or the webview
+   * refused it: the webview gives one error for both.
+   */
+  reportFontLoadFailure(face: FaceId, reported: string): Promise<void>;
   /** The text each face previews for a sample: the sample, or a fallback from its coverage. */
   sampleTexts(req: SampleTextRequest): Promise<SampleText[]>;
   /** The auto size factor of each face for a basis (x-height or cap height), in order. */
@@ -633,6 +639,8 @@ export const tauriClient: FmClient = {
   saveLicenseInventory: (req, fileName) =>
     invoke<number | null>('save_license_inventory', { req, fileName }),
   fontUrl: (face) => convertFileSrc(String(face), FONT_SCHEME),
+  reportFontLoadFailure: (face, reported) =>
+    invoke<void>('report_font_load_failure', { face, reported }),
   renderPreview: async (req) =>
     decodePreview(await invoke<ArrayBuffer | number[]>('render_preview', { req })),
   sampleTexts: (req) => invoke<SampleText[]>('sample_texts', { req }),

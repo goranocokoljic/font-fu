@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One copy of a duplicate set in the Duplicates module (E56.11, board 14 "Sets"): a
-// specimen in the copy's own face (a glyph it lacks is tofu, never a fallback), then
+// specimen in the copy's own face (a glyph it lacks is tofu, never a fallback; a file the
+// webview does not load is drawn by the core and says so, E65.5), then
 // its version, format, year, glyph count, size and path, the user's languages each
 // with a check or "missing", and what the user put on it. The recommended copy has the
 // accent ring and a "Keep" badge with the API's reason; a copy that may leave has the
@@ -10,9 +11,7 @@ import { computed } from 'vue';
 import type { CleanupFile, CopyChoice, DuplicateSetCopy, LanguagePreset } from '../api/types';
 import { t } from '../i18n';
 import { fileSizeText } from '../list/columns';
-import { useHeldFace } from '../preview/useHeldFace';
-import { useSpecimen } from '../preview/useSpecimen';
-import SpecimenText from './SpecimenText';
+import DuplicateSpecimen from './DuplicateSpecimen.vue';
 import UiBadge from './ui/UiBadge.vue';
 import UiSegmentedControl from './ui/UiSegmentedControl.vue';
 
@@ -35,13 +34,6 @@ const props = defineProps<{
   trash: string;
 }>();
 const emit = defineEmits<{ choose: [choice: CopyChoice] }>();
-
-const face = computed(() => props.copy.face);
-const family = useHeldFace(face);
-const specimen = useSpecimen(
-  () => props.copy.face,
-  () => props.sample,
-);
 
 const name = computed(() => props.copy.path.split(/[\\/]/).pop() ?? props.copy.path);
 const facts = computed(() => props.copy.facts);
@@ -90,14 +82,7 @@ const line = computed(() =>
     data-testid="duplicate-copy"
   >
     <div class="head">
-      <p
-        class="specimen fm-true-size"
-        :style="family ? { fontFamily: family } : undefined"
-        :data-loaded="family ? 'true' : 'false'"
-        dir="auto"
-      >
-        <SpecimenText :text="specimen.text" :missing="specimen.tofu" />
-      </p>
+      <DuplicateSpecimen :face="copy.face" :text="sample" :size-px="32" />
       <UiBadge v-if="recommended" tone="accent" :title="t('duplicatesModule.set.recommendedTitle')">
         {{ t('duplicatesModule.set.recommended') }}
       </UiBadge>
@@ -164,19 +149,6 @@ const line = computed(() =>
   display: flex;
   align-items: flex-start;
   gap: var(--fm-space-3);
-}
-.specimen {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-size: 32px;
-  line-height: 1.25;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.specimen[data-loaded='false'] {
-  color: var(--fm-muted);
 }
 .key {
   font-family: var(--fm-font-mono);

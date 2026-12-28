@@ -28,8 +28,9 @@ use fm_api::library::{CopyFacts, DuplicateScope, DuplicateSet, KeeperPolicy, Kee
 
 use super::{SetFace, SetFile, sets_with, system_folders};
 use crate::error::FmResult;
+use crate::fingerprint::Fingerprint;
 use crate::index::{FactsState, Index};
-use crate::keeper_policy::{LanguageNames, apply_to_sets, needs_facts};
+use crate::keeper_policy::{Characters, LanguageNames, apply_to_sets, needs_facts};
 
 /// What the sets are built from, as the index holds it now.
 #[derive(Debug, Clone)]
@@ -165,12 +166,14 @@ impl KeptSets {
     /// The sets of `library`, each with its recommendation by `weighing`,
     /// kept in the place of the sets without. `facts` are those of the
     /// copies, when the weighing needs them; they are not kept, as a page
-    /// reads its own.
+    /// reads its own. `characters` are those the character guard weighs
+    /// (E65.4); they change only with a file, which drops the sets.
     pub(crate) fn recommend(
         &self,
         library: &LibrarySets,
         weighing: Weighing,
         facts: &HashMap<FaceId, CopyFacts>,
+        characters: &Characters,
         names: &LanguageNames,
     ) -> Arc<Vec<DuplicateSet>> {
         let mut kept = self.lock();
@@ -189,6 +192,7 @@ impl KeptSets {
         apply_to_sets(
             &mut sets,
             &library.files,
+            characters,
             &weighing.policy,
             &weighing.my_languages,
             names,
@@ -254,9 +258,16 @@ fn file_bytes(f: &SetFile) -> usize {
         + f.faces
             .iter()
             .map(|x| {
-                size_of::<SetFace>() + heap(&x.name) + x.version.as_deref().map_or(0, str::len)
+                size_of::<SetFace>()
+                    + heap(&x.name)
+                    + x.version.as_deref().map_or(0, str::len)
+                    + x.drawing.as_deref().map_or(0, drawing_bytes)
             })
             .sum::<usize>()
+}
+
+fn drawing_bytes(d: &Fingerprint) -> usize {
+    size_of::<Fingerprint>() + size_of_val(d.vector.as_slice())
 }
 
 fn reason_bytes(r: &KeeperReason) -> usize {
@@ -286,6 +297,8 @@ fn set_bytes(s: &DuplicateSet) -> usize {
                         + heap(&k.path)
                         + texts(&k.languages_only_here)
                         + texts(&k.fonts_only_here)
+                        + texts(&k.characters_only_here.first)
+                        + size_of_val(k.characters_only_here.code_points.as_slice())
                         + heap(&k.sentence)
                 })
                 .sum::<usize>()
@@ -298,5 +311,9 @@ fn set_bytes(s: &DuplicateSet) -> usize {
         + heap(&s.id)
         + s.postscript_name.as_deref().map_or(0, str::len)
         + copies
+        + s.groups
+            .iter()
+            .map(|g| size_of::<Vec<String>>() + texts(g))
+            .sum::<usize>()
         + recommendation
 }

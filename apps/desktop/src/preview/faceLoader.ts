@@ -31,6 +31,8 @@ export interface FaceLoaderDeps<F extends FontFaceLike = FontFaceLike> {
   url(face: FaceId): string;
   /** Released faces kept loaded before the oldest is unloaded. */
   maxIdle?: number;
+  /** Told once per face that its file did not load, with the webview's error (E65.5). */
+  failed?(face: FaceId, error: unknown): void;
 }
 
 /** Released faces kept loaded by default: about two screens of rows. */
@@ -59,6 +61,8 @@ export class FaceLoader<F extends FontFaceLike = FontFaceLike> {
   /** Released faces, oldest first (a `Map` keeps insertion order). */
   private readonly idle = new Map<string, true>();
   private readonly maxIdle: number;
+  /** Faces whose failed load was told: scrolling back asks again, the log needs it once. */
+  private readonly told = new Set<FaceId>();
 
   constructor(private readonly deps: FaceLoaderDeps<F>) {
     this.maxIdle = Math.max(0, deps.maxIdle ?? DEFAULT_MAX_IDLE);
@@ -70,7 +74,16 @@ export class FaceLoader<F extends FontFaceLike = FontFaceLike> {
    * `release`.
    */
   acquire(face: FaceId): Promise<string> {
-    return this.acquireSource(faceFamily(face), () => this.deps.url(face));
+    const known = this.entries.has(faceFamily(face));
+    const ready = this.acquireSource(faceFamily(face), () => this.deps.url(face));
+    if (!known) {
+      ready.catch((error: unknown) => {
+        if (this.told.has(face)) return;
+        this.told.add(face);
+        this.deps.failed?.(face, error);
+      });
+    }
+    return ready;
   }
 
   /** One row no longer shows `face`. */
@@ -148,6 +161,11 @@ export function useFaceLoader(): FaceLoader {
           fonts: document.fonts,
           create: (family, source) => new FontFace(family, source),
           url,
+          // Into the app's log; a log line that cannot be written stops nothing.
+          failed: (face, error) =>
+            void useClient()
+              .reportFontLoadFailure(face, String(error))
+              .catch(() => undefined),
         })
       : // No CSS Font Loading API (jsdom): rows fall back to the UI font.
         new FaceLoader({

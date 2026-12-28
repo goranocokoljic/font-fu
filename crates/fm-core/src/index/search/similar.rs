@@ -23,9 +23,9 @@ use fm_api::search::{SimilarAnswer, SimilarEmpty, SimilarFace, SimilarRequest};
 
 use super::{Index, Row, db_error, name_of};
 use crate::error::{FmError, FmResult};
-use crate::fingerprint::{self, Fingerprint};
 use crate::grouping::{family_key, family_root};
 use crate::image_match::ImageFingerprint;
+use crate::index::files::fingerprint_from_row;
 use crate::similar::{self, Profile, Similarity};
 use fm_api::ErrorKey;
 
@@ -195,20 +195,7 @@ impl Index {
                 .get::<_, Option<String>>(4)
                 .map_err(e)?
                 .and_then(|c| name_of(&c));
-            let fingerprint = match row.get::<_, Option<Vec<u8>>>(5).map_err(e)? {
-                Some(bytes) => fingerprint::vector_from_bytes(&bytes).and_then(|vector| {
-                    let measure = |i: usize| row.get::<_, Option<f64>>(i).ok().flatten();
-                    Some(Fingerprint {
-                        vector,
-                        x_height_ratio: measure(6)? as f32,
-                        contrast: measure(7)? as f32,
-                        stroke_width: measure(8)? as f32,
-                        width_class: measure(9)? as f32,
-                        advance_ratio: measure(10)? as f32,
-                    })
-                }),
-                None => None,
-            };
+            let fingerprint = fingerprint_from_row(row, 5)?;
             let weight: u16 = row.get(1).map_err(e)?;
             let width: u16 = row.get(2).map_err(e)?;
             out.insert(

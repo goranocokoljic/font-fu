@@ -24,6 +24,7 @@ fn file(path: &str, hash: &str, faces: &[(u32, &str, &str)], system: bool) -> Se
                 face: FaceId(id),
                 name: name.to_owned(),
                 version: Some(version.to_owned()),
+                drawing: None,
             })
             .collect(),
     }
@@ -64,6 +65,7 @@ fn facts(languages: &[&str]) -> CopyFacts {
 struct World {
     files: Vec<SetFile>,
     facts: HashMap<FaceId, CopyFacts>,
+    characters: Characters,
     active: HashMap<String, ActivationMode>,
     gone: Vec<String>,
     languages: Vec<String>,
@@ -111,6 +113,7 @@ impl World {
         Self {
             files,
             facts,
+            characters: Characters::new(),
             active,
             gone: vec!["/lib/z/H.ttf".to_owned()],
             languages: vec!["de".to_owned(), "sr".to_owned()],
@@ -136,6 +139,7 @@ impl World {
             sets: &sets,
             roots: &[],
             facts: &self.facts,
+            characters: &self.characters,
             active: &self.active,
             policy: &policy,
             my_languages: &self.languages,
@@ -505,6 +509,60 @@ fn the_faces_weighed_are_enough_for_the_same_plan() {
     );
 }
 
+/// The same for the characters (E65.4) of [`faces_compared`]: a plan of the
+/// `G1` set knows that the collection file alone has characters of `G2`.
+#[test]
+fn the_faces_compared_are_enough_for_the_same_plan() {
+    let mut w = World::new();
+    w.files.retain(|f| f.path != "/lib/a/G2.ttf");
+    w.files
+        .push(file("/lib/a/G2.ttf", "g2", &[(14, "G2", "3.0")], false));
+    w.facts.clear();
+    for face in 1..=18 {
+        let text = if [6, 16].contains(&face) {
+            "abcdefg"
+        } else {
+            "abc"
+        };
+        let set = CodePointSet::from_code_points(text.chars().map(u32::from));
+        w.characters.insert(FaceId(face), std::sync::Arc::new(set));
+    }
+    let all = sets(&w.files, &DuplicateScope::Library);
+    let mut scopes = vec![
+        CleanupScope::Library,
+        CleanupScope::FolderPair {
+            keep: "/lib/a".into(),
+            remove: "/lib/z".into(),
+            other_levels: true,
+        },
+    ];
+    scopes.extend(all.iter().map(|s| CleanupScope::Sets {
+        ids: vec![s.id.clone()],
+    }));
+    let every = w.characters.clone();
+    for scope in scopes {
+        let req = PlanCleanupRequest {
+            scope,
+            ..PlanCleanupRequest::default()
+        };
+        w.characters.clone_from(&every);
+        let whole = w.plan(&req).expect("plan");
+        if req.scope
+            == (CleanupScope::Sets {
+                ids: vec!["name:G1".into()],
+            })
+        {
+            assert_eq!(
+                outcome(&whole, "/lib/z/G.ttc"),
+                (CleanupAction::Stays, Some(StayReason::KeptByOtherSet))
+            );
+        }
+        let compared = faces_compared(&w.files, &all, &req);
+        w.characters.retain(|face, _| compared.contains(face));
+        assert_eq!(w.plan(&req).expect("plan"), whole, "{:?}", req.scope);
+    }
+}
+
 #[test]
 fn a_source_scope_plans_the_sets_with_a_copy_in_that_source() {
     let mut w = World::new();
@@ -528,5 +586,147 @@ fn a_source_scope_plans_the_sets_with_a_copy_in_that_source() {
         p.files.iter().all(|f| f.path.ends_with("/A.ttf")),
         "{:#?}",
         p.files
+    );
+}
+
+/// Two fonts under one name: `/lib/a/S*.ttf` draw alike, `/lib/z/S.ttf`
+/// draws differently; `T` is one font whose older copy has more characters.
+fn world_of_two_fonts() -> World {
+    use crate::duplicate_sets::tests::drawn;
+    let mut w = World::new();
+    w.files = vec![
+        file("/lib/a/S1.ttf", "s1", &[(1, "S", "1.0")], false),
+        file("/lib/a/S2.ttf", "s2", &[(2, "S", "2.0")], false),
+        file("/lib/z/S.ttf", "s3", &[(3, "S", "3.0")], false),
+        file("/lib/a/T.ttf", "t1", &[(4, "T", "2.0")], false),
+        file("/lib/z/T.ttf", "t2", &[(5, "T", "1.0")], false),
+    ];
+    for (i, f) in w.files.iter_mut().enumerate() {
+        let hint = if i == 2 { "blackletter" } else { "roman" };
+        f.faces[0].drawing = Some(drawn(hint));
+    }
+    for (face, text) in [(4, "abc"), (5, "abcdefg")] {
+        let set = CodePointSet::from_code_points(text.chars().map(u32::from));
+        w.characters.insert(FaceId(face), std::sync::Arc::new(set));
+    }
+    w
+}
+
+fn leaving(p: &PlannedFiles) -> Vec<(&str, Option<&str>)> {
+    p.files
+        .iter()
+        .filter(|f| f.action != CleanupAction::Stays)
+        .map(|f| (f.path.as_str(), f.kept.as_deref()))
+        .collect()
+}
+
+#[test]
+fn no_plan_trashes_a_copy_for_a_copy_of_another_font() {
+    let w = world_of_two_fonts();
+    let p = w.plan(&PlanCleanupRequest::default()).expect("plan");
+    // The newest copy of the name draws differently: it removes nothing.
+    assert_eq!(leaving(&p), [("/lib/a/S1.ttf", Some("/lib/a/S2.ttf"))]);
+    assert_eq!(
+        p.rows,
+        [
+            ("name:S".to_owned(), None),
+            ("name:T".to_owned(), Some(DuplicateLevel::OtherVersion)),
+        ]
+        .into()
+    );
+    let other = row(&p, "/lib/z/S.ttf");
+    assert_eq!(other.reason, Some(StayReason::LastCopy));
+    assert_eq!(other.kept.as_deref(), Some("/lib/z/S.ttf"));
+    assert_eq!(
+        other.sentence,
+        "Kept: it draws differently from the other copies of this name."
+    );
+    let more = row(&p, "/lib/z/T.ttf");
+    assert_eq!(
+        (more.reason, more.sentence.as_str()),
+        (
+            Some(StayReason::LastCopy),
+            "Kept: it has 4 characters the kept copy does not have."
+        )
+    );
+}
+
+#[test]
+fn a_pick_decides_its_own_font_only_and_keeps_the_character_guard() {
+    let w = world_of_two_fonts();
+    let pick = |picks: &[(&str, &str)]| {
+        w.plan(&PlanCleanupRequest {
+            keepers: picks
+                .iter()
+                .map(|&(set, keep)| CleanupKeeper {
+                    set: set.into(),
+                    keep: keep.into(),
+                })
+                .collect(),
+            ..PlanCleanupRequest::default()
+        })
+        .expect("plan")
+    };
+    // The copy of the other font is picked: the two others follow the policy.
+    let p = pick(&[("name:S", "/lib/z/S.ttf")]);
+    assert_eq!(leaving(&p), [("/lib/a/S1.ttf", Some("/lib/a/S2.ttf"))]);
+    assert_eq!(
+        row(&p, "/lib/z/S.ttf").sentence,
+        "Kept: you chose this copy."
+    );
+    // One pick per font.
+    let p = pick(&[
+        ("name:S", "/lib/z/S.ttf"),
+        ("name:S", "/lib/a/S1.ttf"),
+        ("name:T", "/lib/a/T.ttf"),
+    ]);
+    assert_eq!(leaving(&p), [("/lib/a/S2.ttf", Some("/lib/a/S1.ttf"))]);
+    assert_eq!(
+        row(&p, "/lib/z/T.ttf").sentence,
+        "Kept: it has 4 characters the kept copy does not have."
+    );
+    // The copy with more characters is picked: the other one can leave.
+    let p = pick(&[("name:T", "/lib/z/T.ttf")]);
+    assert!(leaving(&p).contains(&("/lib/a/T.ttf", Some("/lib/z/T.ttf"))));
+}
+
+#[test]
+fn a_set_no_copy_of_which_has_every_character_keeps_both_and_says_why() {
+    let mut w = world_of_two_fonts();
+    let set = CodePointSet::from_code_points("tuvwxyz".chars().map(u32::from));
+    w.characters.insert(FaceId(4), std::sync::Arc::new(set));
+    let p = w.plan(&PlanCleanupRequest::default()).expect("plan");
+    for path in ["/lib/a/T.ttf", "/lib/z/T.ttf"] {
+        let r = row(&p, path);
+        assert_eq!(r.reason, Some(StayReason::KeepBoth));
+        assert_eq!(
+            r.sentence,
+            "Stays: no copy has every character the others have, so both are kept."
+        );
+    }
+}
+
+#[test]
+fn a_folder_pair_leaves_another_font_where_it_is_and_counts_it() {
+    let w = world_of_two_fonts();
+    let p = w
+        .plan(&PlanCleanupRequest {
+            scope: CleanupScope::FolderPair {
+                keep: "/lib/a".into(),
+                remove: "/lib/z".into(),
+                other_levels: true,
+            },
+            ..PlanCleanupRequest::default()
+        })
+        .expect("plan");
+    assert!(leaving(&p).is_empty(), "{:#?}", p.files);
+    let other = row(&p, "/lib/z/S.ttf");
+    assert_eq!(other.reason, Some(StayReason::OnlyHere));
+    assert!(other.sentence.contains("draws differently"));
+    let more = row(&p, "/lib/z/T.ttf");
+    assert_eq!(more.reason, Some(StayReason::LastCopy));
+    assert_eq!(
+        more.sentence,
+        "Kept: it has 4 characters the kept copy does not have."
     );
 }
