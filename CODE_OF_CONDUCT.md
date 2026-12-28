@@ -61,7 +61,7 @@ representative at an online or offline event.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement through the
 repository's private reporting channel on GitHub:
-[Security → Report a vulnerability](https://github.com/goranocokoljic/font-manager/security/advisories/new).
+[Security → Report a vulnerability](https://github.com/goranocokoljic/font-fu/security/advisories/new).
 Start the title with "Code of Conduct". Only the maintainers can read the report.
 All complaints will be reviewed and investigated promptly and fairly.
 

@@ -142,7 +142,7 @@ async function recordOpenedUrls(page: Page): Promise<() => Promise<string[]>> {
 }
 
 const TRANSLATIONS =
-  /^https:\/\/github\.com\/[^/]+\/font-manager\/tree\/main\/apps\/desktop\/src\/locales$/;
+  /^https:\/\/github\.com\/[^/]+\/font-fu\/tree\/main\/apps\/desktop\/src\/locales$/;
 
 // E59.12: English first, then every catalog by its own name from A to Z; no help line in English.
 test('the Language select lists English first, then the others by their own names', async ({

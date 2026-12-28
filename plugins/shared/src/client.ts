@@ -18,7 +18,7 @@ import {
 } from './api';
 
 /** Where users get the Font Fu app: the latest release (E30.3). */
-export const GET_APP_URL = 'https://github.com/goranocokoljic/font-manager/releases/latest';
+export const GET_APP_URL = 'https://github.com/goranocokoljic/font-fu/releases/latest';
 
 /**
  * The one message a plugin shows when it cannot reach the app. It also says that the

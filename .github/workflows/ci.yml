@@ -344,6 +344,33 @@ jobs:
           if (-not $script.Trim()) { throw 'fm completions powershell printed nothing.' }
           $null = [scriptblock]::Create($script)
 
+      # E18.3: the winget manifests of a sample release pass `winget validate`
+      # (dev-docs/winget.md). winget comes from its own pinned release when the
+      # runner has none.
+      - name: winget manifests validate (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            $base = 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320'
+            $tmp = Join-Path $env:RUNNER_TEMP 'winget-cli'
+            New-Item -ItemType Directory -Force $tmp | Out-Null
+            Invoke-WebRequest "$base/DesktopAppInstaller_Dependencies.zip" -OutFile "$tmp/deps.zip"
+            Invoke-WebRequest "$base/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -OutFile "$tmp/winget.msixbundle"
+            Expand-Archive "$tmp/deps.zip" -DestinationPath "$tmp/deps" -Force
+            Get-ChildItem "$tmp/deps" -Recurse -Filter *.appx | Where-Object { $_.FullName -match 'x64' } | ForEach-Object { Add-AppxPackage $_.FullName }
+            Add-AppxPackage "$tmp/winget.msixbundle"
+            $env:PATH += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
+          }
+          winget --version
+          $out = Join-Path $env:RUNNER_TEMP 'winget'
+          $dir = node scripts/release/winget.mjs write --tag v1.2.3 --repo "${{ github.repository }}" --out $out --sums scripts/release/testdata/SHA256SUMS
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          winget validate --manifest $dir --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       # Vitest runs once, in the `frontend` job. The script tests (harness,
       # bench, release ...) run on every system; a manual run has all of it.
       - name: Script tests (and Vitest in a manual run)

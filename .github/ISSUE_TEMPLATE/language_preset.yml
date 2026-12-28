@@ -5,10 +5,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        The language presets are JSON files in [`data/charsets/`](https://github.com/goranocokoljic/font-manager/tree/main/data/charsets).
+        The language presets are JSON files in [`data/charsets/`](https://github.com/goranocokoljic/font-fu/tree/main/data/charsets).
         Each language lists the characters a font must have to support it.
-        You can also add the language yourself: [`data/charsets/README.md`](https://github.com/goranocokoljic/font-manager/blob/main/data/charsets/README.md)
-        explains the format, and [CONTRIBUTING.md](https://github.com/goranocokoljic/font-manager/blob/main/CONTRIBUTING.md) explains the pull request.
+        You can also add the language yourself: [`data/charsets/README.md`](https://github.com/goranocokoljic/font-fu/blob/main/data/charsets/README.md)
+        explains the format, and [CONTRIBUTING.md](https://github.com/goranocokoljic/font-fu/blob/main/CONTRIBUTING.md) explains the pull request.
   - type: input
     id: language
     attributes:

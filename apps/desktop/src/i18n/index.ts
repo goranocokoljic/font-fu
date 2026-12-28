@@ -85,7 +85,7 @@ export function languageChoices(): string[] {
  * in the browser (E59.12) for a reader who found a mistake. Only a click opens it.
  */
 export const TRANSLATIONS_URL =
-  'https://github.com/goranocokoljic/font-manager/tree/main/apps/desktop/src/locales';
+  'https://github.com/goranocokoljic/font-fu/tree/main/apps/desktop/src/locales';
 
 /**
  * The pseudo-locale for checking the right-to-left layout (the CLDR "bidi"

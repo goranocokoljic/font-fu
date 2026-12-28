@@ -305,7 +305,7 @@ export function wallTraitValue(family: FamilyId, trait: GlyphTraitInfo): string 
 export const MOCK_NO_FILE_DRAG = 'Dragging font files out needs the desktop app.';
 
 /** Font Fu's addresses, as `fm_api::about` sets them (E62.7). */
-const REPOSITORY = 'https://github.com/goranocokoljic/font-manager';
+const REPOSITORY = 'https://github.com/goranocokoljic/font-fu';
 
 export const mockAppInfo: AppInfo = {
   name: 'Font Fu (mock)',
@@ -6515,7 +6515,7 @@ const browserOptions: MockOptions = {
       updateNotice: {
         type: 'updated' as const,
         version: '0.1.1',
-        notesUrl: 'https://github.com/goranocokoljic/font-manager/releases/tag/v0.1.1',
+        notesUrl: 'https://github.com/goranocokoljic/font-fu/releases/tag/v0.1.1',
       },
     },
     {

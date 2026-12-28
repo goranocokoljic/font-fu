@@ -181,15 +181,15 @@ mod tests {
     #[test]
     fn the_notes_link_is_the_github_release_page_of_the_version() {
         let shipped =
-            "https://github.com/goranocokoljic/font-manager/releases/latest/download/latest.json";
+            "https://github.com/goranocokoljic/font-fu/releases/latest/download/latest.json";
         assert_eq!(
             super::release_notes_url([shipped], "1.5.0").as_deref(),
-            Some("https://github.com/goranocokoljic/font-manager/releases/tag/v1.5.0")
+            Some("https://github.com/goranocokoljic/font-fu/releases/tag/v1.5.0")
         );
         assert_eq!(
             super::release_notes_url(["https://fonts.example/latest.json", shipped], "v1.5.0")
                 .as_deref(),
-            Some("https://github.com/goranocokoljic/font-manager/releases/tag/v1.5.0")
+            Some("https://github.com/goranocokoljic/font-fu/releases/tag/v1.5.0")
         );
         assert_eq!(
             super::release_notes_url(["https://fonts.example/latest.json"], "1.5.0"),
@@ -255,7 +255,7 @@ mod tests {
     fn the_release_host_is_read_from_the_endpoint() {
         assert_eq!(
             release_host(
-                "https://github.com/goranocokoljic/font-manager/releases/latest/download/latest.json"
+                "https://github.com/goranocokoljic/font-fu/releases/latest/download/latest.json"
             )
             .as_deref(),
             Some("github.com")

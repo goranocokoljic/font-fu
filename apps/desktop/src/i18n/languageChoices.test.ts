@@ -71,7 +71,7 @@ describe('the translation help line', () => {
 
   it("opens the catalogs' folder of the repository, over https", () => {
     expect(TRANSLATIONS_URL).toMatch(
-      /^https:\/\/github\.com\/[^/]+\/font-manager\/tree\/main\/apps\/desktop\/src\/locales$/,
+      /^https:\/\/github\.com\/[^/]+\/font-fu\/tree\/main\/apps\/desktop\/src\/locales$/,
     );
   });
 });

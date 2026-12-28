@@ -14,7 +14,7 @@ the files stay on your disk.
 Font Fu collects no data about you. It has no account, sends no usage statistics
 and sends no crash reports. It uses the internet only when you ask it to: to check
 for updates, or to use an online catalog. The
-[privacy policy](https://github.com/goranocokoljic/font-manager/blob/main/PRIVACY.md)
+[privacy policy](https://github.com/goranocokoljic/font-fu/blob/main/PRIVACY.md)
 lists every case. Settings → About links to it too.
 
 ## The first start
