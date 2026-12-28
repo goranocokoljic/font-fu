@@ -1956,6 +1956,15 @@ export const mockDuplicates: DuplicateGroup[] = [
   },
 ];
 
+/** `?mockDuplicateSets=<n>` (E65.9): the first `n` extra sample families, each with an older copy. */
+export const mockDuplicateSets = (count: number): NonNullable<MockOptions['copies']> =>
+  Array.from({ length: count }, (_, i) => ({
+    face: EXTRA_ID_BASE + i,
+    path: `/Users/demo/Fonts/Old/Sample${i + 1}-Regular.ttf`,
+    hash: `old${i + 1}`,
+    version: 'Version 0.5',
+  }));
+
 /** Id of the first extra face and family; above every sample id. */
 export const EXTRA_ID_BASE = 1000;
 
@@ -5539,7 +5548,11 @@ export function createMockClient(options: MockOptions = {}): FmClient {
             })),
           ],
     listDuplicates: async () => duplicates(),
+    // The offsets asked for are kept in `window.__fmMockDuplicateSetOffsets` (and those of
+    // the folder pairs in `__fmMockFolderPairOffsets`) for the browser specs (E65.9).
     listDuplicateSets: async (req) => {
+      const w = globalThis as { __fmMockDuplicateSetOffsets?: number[] };
+      (w.__fmMockDuplicateSetOffsets ??= []).push(req.page?.offset ?? 0);
       const scope = req.scope;
       if (scope?.kind === 'source' && !sources.some((s) => s.id === scope.source))
         throw coded('source.notFound', { id: scope.source });
@@ -5549,6 +5562,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     // As the Rust mock (E56.6): the sources' folders are the roots, and
     // there are no files on disk, so no side has other files.
     listFolderPairs: async (req) => {
+      const w = globalThis as { __fmMockFolderPairOffsets?: number[] };
+      (w.__fmMockFolderPairOffsets ??= []).push(req.page?.offset ?? 0);
       const scope = req.scope;
       if (scope?.kind === 'source' && !sources.some((s) => s.id === scope.source))
         throw coded('source.notFound', { id: scope.source });
@@ -6470,10 +6485,15 @@ const browserOptions: MockOptions = {
         ],
       }
     : {}),
+  // `?mockDuplicateSets=400` lists that many sets to decide, several pages of them (E65.9).
+  ...(countFromUrl('mockDuplicateSets', 1000)
+    ? { copies: mockDuplicateSets(countFromUrl('mockDuplicateSets', 1000)) }
+    : {}),
   // `?mockComparisons=1` starts with a saved comparison that names a missing font.
   comparisons: countFromUrl('mockComparisons', 1) ? mockComparisons : [],
   extraFaces:
     countFromUrl('mockFaces', 100_000) ||
+    countFromUrl('mockDuplicateSets', 1000) ||
     (countFromUrl('mockFolderPairs', 1) ? MOCK_FOLDER_PAIR_FACES : 0),
   stylesPerFamily: countFromUrl('mockStyles', EXTRA_STYLES.length) || 1,
   // `?mockActive=1` starts with face 1 active, `=6` with face 6 (Document fonts, E32.2).

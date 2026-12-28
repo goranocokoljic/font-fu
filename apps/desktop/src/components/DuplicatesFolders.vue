@@ -11,10 +11,11 @@
 // The list is virtualized with fixed-height cards (list/virtual.ts). Keys: Tab moves
 // through a card's buttons; ↑/↓, Page Up/Down, Home and End move from card to card;
 // Esc closes an open pair.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { FolderPair, FolderPairFile, FolderPairSide, PairSide } from '../api/types';
 import { formatNumber, t } from '../i18n';
 import { fileSizeText } from '../list/columns';
+import { useRangeRest } from '../list/rangeRest';
 import { poolSize, scrollToShow, windowRange } from '../list/virtual';
 import {
   PAIR_GROUPS,
@@ -61,12 +62,16 @@ const rows = computed(() => {
     out.push({ index: i, slot: i % pool.value, pair: store.pairAt(i) });
   return out;
 });
-watch(range, (r) => {
-  if (r.end > r.start) {
+// A scroll asks for the pages it rests on, not for those it passes; a key or a click asks
+// for its page at once (`focusCard`).
+useRangeRest(
+  () => range.value,
+  () => store.pairGeneration,
+  (r) => {
     void store.ensurePair(r.start);
     void store.ensurePair(r.end - 1);
-  }
-});
+  },
+);
 
 /** "1.4 GB", "612 MB": decimal units, as the file managers show them. */
 const sizeText = (bytes: number) =>

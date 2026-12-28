@@ -23,6 +23,7 @@ import type {
   SetDecision,
 } from '../api/types';
 import { t } from '../i18n';
+import { useRangeRest } from '../list/rangeRest';
 import { poolSize, scrollToShow, windowRange } from '../list/virtual';
 import { fadeIn } from '../motion/fadeIn';
 import { useDuplicatesStore, type QueueChip } from '../stores/duplicates';
@@ -70,12 +71,16 @@ const rows = computed(() => {
     out.push({ index: i, slot: i % pool.value, set: store.at(i) });
   return out;
 });
-watch(range, (r) => {
-  if (r.end > r.start) {
+// A scroll asks for the pages it rests on, not for those it passes; a key or a click asks
+// for its page at once (`go`).
+useRangeRest(
+  () => range.value,
+  () => store.generation,
+  (r) => {
     void store.ensure(r.start);
     void store.ensure(r.end - 1);
-  }
-});
+  },
+);
 
 const levelName = (s: DuplicateSet) =>
   s.level === 'sameVersion' && s.formatsDiffer
