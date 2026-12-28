@@ -24,6 +24,8 @@
 // starts no load: it shows its name in the UI font where the sample goes, at the
 // sample's size (`data-state="deferred"`), and loads once `defer` is off. A face it
 // already holds stays.
+// The three states of a face (E65.5, E65.7): while its file loads the sample's place is an
+// empty box; a file the webview did not load is drawn by the core, its note the tooltip.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { Axis, AxisValue, FaceId, FaceSummary, Metrics, SampleFallback } from '../api/types';
 import { faceFamily, useFaceLoader } from '../preview/faceLoader';
@@ -33,6 +35,7 @@ import { usePalettesStore } from '../stores/palettes';
 import UiBadge from './ui/UiBadge.vue';
 import MissingGlyphs from './MissingGlyphs.vue';
 import SpecimenText from './SpecimenText';
+import UnloadedSample from './UnloadedSample.vue';
 import { ALL_FONTS_VIEW } from '../stores/preview';
 import { fallbackTitle as tofuFallbackTitle } from '../preview/tofu';
 import { faceAxes, variationSettings } from '../preview/variations';
@@ -254,6 +257,9 @@ const tofu = computed(() => (props.fallback ? [] : props.missing));
 
 const name = computed(() => props.label ?? `${props.face.familyName} ${props.face.style}`);
 
+/** While the face loads: a box as high as the sample. */
+const loadingStyle = computed(() => ({ height: `${props.sizePx * props.lineHeight}px` }));
+
 /** While deferred, the sample slot shows the row's name in the UI font. */
 const deferredStyle = computed(() => ({
   fontSize: `${props.sizePx}px`,
@@ -279,7 +285,6 @@ const deferredStyle = computed(() => ({
         >{{ t('list.fallback') }}</UiBadge
       >
       <MissingGlyphs v-if="tofu.length" :missing="tofu" />
-      <span v-if="state === 'failed'" class="note">{{ t('list.previewUnavailable') }}</span>
       <slot name="end" />
       <span
         v-if="scrubbing !== null"
@@ -296,6 +301,25 @@ const deferredStyle = computed(() => ({
       :style="deferredStyle"
       ><bdi>{{ name }}</bdi></span
     >
+    <span
+      v-else-if="state === 'loading'"
+      class="sample loading fm-true-size"
+      data-testid="loading-sample"
+      aria-hidden="true"
+      :style="loadingStyle"
+    />
+    <UnloadedSample
+      v-else-if="state === 'failed'"
+      class="sample"
+      :face="face.id"
+      :text="text"
+      :size-px="sizePx"
+      :line-height="lineHeight"
+      :variation="sampleStyle.fontVariationSettings"
+      :features="sampleStyle.fontFeatureSettings"
+      :align="align"
+      :data-fallback="fallback?.kind"
+    />
     <span
       v-else
       class="sample fm-true-size"
@@ -339,9 +363,6 @@ const deferredStyle = computed(() => ({
   color: var(--fm-muted);
   font-size: var(--fm-text-xs);
 }
-.note {
-  color: var(--fm-warning);
-}
 /* A long name is cut with an ellipsis before it reaches what ends the line (the stars, E60.2). */
 .name {
   min-width: 0;
@@ -375,6 +396,11 @@ const deferredStyle = computed(() => ({
   background: var(--fm-hover);
   color: var(--fm-fg);
   font-variant-numeric: tabular-nums;
+}
+.sample.loading {
+  flex: none;
+  border-radius: var(--fm-radius-md);
+  background-color: var(--fm-surface);
 }
 .sample.deferred {
   color: var(--fm-muted);

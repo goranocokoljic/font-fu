@@ -154,6 +154,8 @@ const developerOpen = ref(false);
     :text="glyphs ?? text"
     :variation="variation"
     :features="features"
+    :size-px="22"
+    :line-height="1.3"
   />
   <div v-if="rail.language !== null" class="chosen" data-testid="rail-language-chosen">
     <p class="hint">{{ t('family.railPreviewing', { language: chosenName }) }}</p>
@@ -285,8 +287,6 @@ const developerOpen = ref(false);
 /* The language's distinctive glyphs, in the face only (FamilySample hides it until loaded). */
 .glyphs {
   margin-block: var(--fm-space-2);
-  font-size: 22px;
-  line-height: 1.3;
 }
 .chosen {
   display: flex;

@@ -5,10 +5,10 @@
 // never mistakes a file the webview refused for one that is still loading.
 import { type Ref, onBeforeUnmount, ref, watch } from 'vue';
 import type { FaceId } from '../api/types';
-import { useFaceLoader } from './faceLoader';
+import { type FaceState, useFaceLoader } from './faceLoader';
 
 /** Where the load of a held face stands. */
-export type HeldFaceState = 'loading' | 'loaded' | 'failed';
+export type HeldFaceState = FaceState;
 
 export interface HeldFace {
   /** The CSS family name, once loaded; null before that and on failure. */

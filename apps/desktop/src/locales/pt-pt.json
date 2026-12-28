@@ -661,7 +661,6 @@
     "actionWidthFixed": "Largura do layout: fixa",
     "region": "Layout",
     "regionNamed": "Layout {name}",
-    "loadFailed": "Não foi possível carregar este tipo de letra.",
     "lockWidth": "Bloquear largura",
     "tips": {
       "label": "Dicas",

@@ -660,7 +660,6 @@
     "actionWidthFixed": "Layoutbreite: fest",
     "region": "Layout",
     "regionNamed": "Layout {name}",
-    "loadFailed": "Diese Schrift konnte nicht geladen werden.",
     "lockWidth": "Breite sperren",
     "tips": {
       "label": "Tipps",

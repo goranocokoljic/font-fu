@@ -1,6 +1,6 @@
 // `font-variation-settings` for a preview row, and the axes it is built from.
 import { useClient } from '../api/client';
-import type { Axis, AxisValue, FaceId } from '../api/types';
+import type { Axis, AxisValue, FaceId, FeatureSetting } from '../api/types';
 
 /**
  * The CSS `font-variation-settings` value for a face: each axis at the given
@@ -26,6 +26,21 @@ export function coordinateSettings(values: readonly AxisValue[]): string {
   );
   return parts.length ? parts.join(', ') : 'normal';
 }
+
+/** The tags and numbers of a `font-variation-settings` or `font-feature-settings` value the app wrote. */
+function settingsOf(css: string | undefined): { tag: string; value: number }[] {
+  return [...(css ?? '').matchAll(/"((?:[^"\\]|\\.){4})"\s+(-?[\d.]+(?:e-?\d+)?)/g)].map((m) => ({
+    tag: m[1]!.replace(/\\(.)/g, '$1'),
+    value: Number(m[2]),
+  }));
+}
+
+/** The coordinates of a `font-variation-settings` value, for the core (E65.7). */
+export const coordinatesOf = (css: string | undefined): AxisValue[] => settingsOf(css);
+
+/** The switches of a `font-feature-settings` value, for the core (E65.7). */
+export const switchesOf = (css: string | undefined): FeatureSetting[] =>
+  settingsOf(css).map(({ tag, value }) => ({ tag, on: value !== 0 }));
 
 /** Axes of faces already asked for; a few numbers each, bounded. */
 const axesCache = new Map<FaceId, Promise<Axis[]>>();

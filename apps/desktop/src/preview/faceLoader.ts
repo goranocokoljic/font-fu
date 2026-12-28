@@ -6,9 +6,13 @@
 // `document.fonts` once more than `maxIdle` released faces pile up, so a long
 // scroll does not leak faces. A catalog family's preview (E22.2) goes through
 // the same loader by its own family name and URL (`acquireSource`).
+import { shallowReactive } from 'vue';
 import { catalogFontPath } from '../api/catalogFont';
 import { useClient } from '../api/client';
 import type { CatalogId, FaceId } from '../api/types';
+
+/** Where the load of a face stands. */
+export type FaceState = 'loading' | 'loaded' | 'failed';
 
 /** The parts of a `FontFace` the loader uses. */
 export interface FontFaceLike {
@@ -60,6 +64,8 @@ export class FaceLoader<F extends FontFaceLike = FontFaceLike> {
   private readonly entries = new Map<string, Entry<F>>();
   /** Released faces, oldest first (a `Map` keeps insertion order). */
   private readonly idle = new Map<string, true>();
+  /** Where the load of each registered file stands, by CSS family name; reactive (E65.7). */
+  private readonly states = shallowReactive(new Map<string, FaceState>());
   private readonly maxIdle: number;
   /** Faces whose failed load was told: scrolling back asks again, the log needs it once. */
   private readonly told = new Set<FaceId>();
@@ -86,6 +92,11 @@ export class FaceLoader<F extends FontFaceLike = FontFaceLike> {
     return ready;
   }
 
+  /** Where the load of `face` stands; null while no row holds it. Reading it tracks it. */
+  stateOf(face: FaceId): FaceState | null {
+    return this.states.get(faceFamily(face)) ?? null;
+  }
+
   /** One row no longer shows `face`. */
   release(face: FaceId): void {
     this.releaseSource(faceFamily(face));
@@ -104,7 +115,15 @@ export class FaceLoader<F extends FontFaceLike = FontFaceLike> {
       entry = { font, refs: 0, ready: font.load().then(() => family) };
       // A failed load is reported to the rows that asked; keep the rejection
       // from surfacing as unhandled when none is waiting any more.
-      entry.ready.catch(() => undefined);
+      const own = entry;
+      const settle = (state: FaceState) => {
+        if (this.entries.get(family) === own) this.states.set(family, state);
+      };
+      this.states.set(family, 'loading');
+      entry.ready.then(
+        () => settle('loaded'),
+        () => settle('failed'),
+      );
       this.entries.set(family, entry);
     }
     this.idle.delete(family);
@@ -146,6 +165,7 @@ export class FaceLoader<F extends FontFaceLike = FontFaceLike> {
     if (!entry) return;
     this.deps.fonts.delete(entry.font);
     this.entries.delete(family);
+    this.states.delete(family);
   }
 }
 
@@ -167,7 +187,7 @@ export function useFaceLoader(): FaceLoader {
               .reportFontLoadFailure(face, String(error))
               .catch(() => undefined),
         })
-      : // No CSS Font Loading API (jsdom): rows fall back to the UI font.
+      : // No CSS Font Loading API (jsdom): every load fails, and the core draws the samples.
         new FaceLoader({
           fonts: { add: () => undefined, delete: () => true },
           create: () => ({ load: () => Promise.reject(new Error('FontFace is not available')) }),

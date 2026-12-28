@@ -1,10 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setClient, type FmClient } from '../api/client';
 import { createMockClient } from '../api/mock';
 import type { PairingCard } from '../stores/familyPairings';
 import FamilyPairings from './FamilyPairings.vue';
+import { setFaceLoader } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }));
 
@@ -31,6 +33,9 @@ const segment = (w: W, label: string) =>
     .findAll('button')
     .find((b) => b.text() === label) ?? w.get('nothing');
 
+// The webview loads every face, unless a test says otherwise.
+beforeEach(() => setFaceLoader(testFaceLoader()));
+afterEach(() => setFaceLoader(undefined));
 afterEach(() => setClient(undefined));
 
 describe('family page pairings section', () => {

@@ -660,7 +660,6 @@
     "actionWidthFixed": "Layout width: fixed",
     "region": "Layout",
     "regionNamed": "{name} layout",
-    "loadFailed": "This font could not be loaded.",
     "lockWidth": "Lock width",
     "tips": {
       "label": "Tips",

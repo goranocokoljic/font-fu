@@ -5,12 +5,15 @@
 // through the shared face loader while the card shows it. With `defer` (the grid
 // moves fast, E35.8) a card that does not hold its face yet starts no load and shows
 // its empty frame (`data-state="deferred"`) until `defer` is off. The characters in
-// `missing` are drawn as tofu (E43.4), never in a fallback font.
+// `missing` are drawn as tofu (E43.4), never in a fallback font. While the face loads the
+// card holds no text; a face the webview did not load is drawn by the core (E65.7), and the
+// card's image shrinks to the width as the text would.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { FaceId } from '../api/types';
 import { faceFamily, useFaceLoader } from '../preview/faceLoader';
 import { localWidth, toTruePx, useInterfaceFactor } from '../preview/trueSize';
 import SpecimenText from './SpecimenText';
+import UnloadedSample from './UnloadedSample.vue';
 
 const props = defineProps<{
   face: FaceId;
@@ -150,8 +153,16 @@ const style = computed(() => ({
     :data-state="state"
     :style="style"
   >
-    <span ref="line" class="line"
-      ><SpecimenText v-if="state !== 'deferred'" :text="text" :missing="missing ?? []"
+    <UnloadedSample
+      v-if="state === 'failed'"
+      :face="face"
+      :text="text"
+      :size-px="sizePx"
+      :line-height="lineHeight"
+      :fit-px="wrapLines === undefined ? fitPx() : undefined"
+    />
+    <span v-else ref="line" class="line"
+      ><SpecimenText v-if="state === 'ready'" :text="text" :missing="missing ?? []"
     /></span>
   </div>
 </template>

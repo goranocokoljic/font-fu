@@ -3,8 +3,9 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setClient } from '../api/client';
 import { createMockClient, mockFaces } from '../api/mock';
-import type { FaceSummary } from '../api/types';
+import type { FaceSummary, PreviewRequest } from '../api/types';
 import { FaceLoader, setFaceLoader, type FontFaceSetLike } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 import { clearFaceAxes } from '../preview/variations';
 import { useAxesStore } from '../stores/axes';
 import { useFeaturesStore } from '../stores/features';
@@ -201,12 +202,40 @@ describe('FontPreviewRow', () => {
     expect(row.get('.sample').classes()).not.toContain('scrubbable');
   });
 
-  it('says so when the face cannot load', async () => {
+  it('holds an empty box as high as the sample while the face loads (E65.7)', () => {
+    const row = mount(FontPreviewRow, { props: { face: mono, sizePx: 20, lineHeight: 1.5 } });
+    const sample = row.get<HTMLElement>('.sample');
+    expect(sample.text()).toBe('');
+    expect(sample.element.style.height).toBe('30px');
+  });
+
+  it('is the core’s image, at the row’s axes and features, when the face cannot load (E65.7)', async () => {
+    const asked: PreviewRequest[] = [];
+    const client = createMockClient();
+    const draw = client.renderPreview;
+    setClient({ ...client, renderPreview: (req) => (asked.push(req), draw(req)) });
+    setFaceLoader(testFaceLoader([inter.id]));
+    const row = mount(FontPreviewRow, {
+      props: { face: inter, text: 'Ham', sizePx: 20, variations: [{ tag: 'wght', value: 700 }] },
+    });
+    await flushPromises();
+    expect(row.get('.sample img').attributes('alt')).toBe('Ham');
+    expect(asked.at(-1)).toMatchObject({
+      face: inter.id,
+      text: 'Ham',
+      sizePx: 20,
+      variations: [{ tag: 'wght', value: 700 }],
+    });
+  });
+
+  it('says so when the core cannot draw the face either (E65.7)', async () => {
     const face: FaceSummary = { ...mono, id: 404 };
     const row = mount(FontPreviewRow, { props: { face } });
     await flushPromises();
     expect(row.attributes('data-state')).toBe('failed');
-    expect(row.text()).toContain('Preview not available');
+    const sample = row.get<HTMLElement>('.sample');
+    expect(sample.attributes('data-shows')).toBe('nothing');
+    expect(sample.attributes('title')).toMatch(/^This file cannot be drawn\. ./);
   });
 
   it('shows the label it is given instead of the face name', async () => {
@@ -229,7 +258,7 @@ describe('FontPreviewRow', () => {
     expect(loader.inUse).toBe(0);
   });
 
-  it('shows a small fallback hint when the text is a fallback', () => {
+  it('shows a small fallback hint when the text is a fallback', async () => {
     const plain = mount(FontPreviewRow, { props: { face: mono, text: 'Hello' } });
     expect(plain.find('[data-testid="fallback-hint"]').exists()).toBe(false);
     expect(plain.get('.sample').attributes('data-fallback')).toBeUndefined();
@@ -241,6 +270,7 @@ describe('FontPreviewRow', () => {
         missing: ['Ж', 'ф'],
       },
     });
+    await flushPromises();
     const hint = script.get('[data-testid="fallback-hint"]');
     expect(hint.text()).toBe('Fallback');
     expect(hint.attributes('title')).toBe('This font lacks Ж ф, so it shows its own letters.');
@@ -263,10 +293,11 @@ describe('FontPreviewRow', () => {
   describe('tofu (E43.4)', () => {
     const text = 'Ljubazni fenjerdžija čađavog';
 
-    it('draws each missing character as a box and says how many are missing', () => {
+    it('draws each missing character as a box and says how many are missing', async () => {
       const row = mount(FontPreviewRow, {
         props: { face: mono, text, missing: ['ž', 'č', 'đ'] },
       });
+      await flushPromises();
       const boxes = row.findAll('.sample [role="img"]');
       expect(boxes.map((b) => b.attributes('aria-label'))).toEqual([
         'missing glyph ž',
@@ -280,14 +311,15 @@ describe('FontPreviewRow', () => {
       expect(row.find('[data-testid="fallback-hint"]').exists()).toBe(false);
     });
 
-    it('draws no box and no count for a face that maps the text', () => {
+    it('draws no box and no count for a face that maps the text', async () => {
       const row = mount(FontPreviewRow, { props: { face: mono, text } });
+      await flushPromises();
       expect(row.find('.sample [role="img"]').exists()).toBe(false);
       expect(row.find('[data-testid="missing-glyphs"]').exists()).toBe(false);
       expect(row.get('.sample').text()).toBe(text);
     });
 
-    it('draws a fallback text whole: the face maps it', () => {
+    it('draws a fallback text whole: the face maps it', async () => {
       const row = mount(FontPreviewRow, {
         props: {
           face: mono,
@@ -296,6 +328,7 @@ describe('FontPreviewRow', () => {
           missing: ['a'],
         },
       });
+      await flushPromises();
       expect(row.find('.sample [role="img"]').exists()).toBe(false);
       expect(row.find('[data-testid="missing-glyphs"]').exists()).toBe(false);
       expect(row.get('.sample').text()).toBe('абвгд');

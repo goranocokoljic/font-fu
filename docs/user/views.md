@@ -32,6 +32,15 @@ stays at the same font.
 
 [Layouts](layouts.md) shows what you can do in the Layout view.
 
+## A font your system does not load
+
+Font Fu draws your samples with your system's own text engine. That engine refuses some
+older or damaged files. Font Fu then draws the sample itself, as a picture on one line. Hold
+the pointer over such a row to read the note: "Drawn by Font Fu: this system's text engine did
+not load the file." On the family page and in Compare the note stands under the sample. When
+Font Fu cannot draw the file either, you see "This file cannot be drawn." You never see a
+sample in another font.
+
 ## Compare fonts
 
 To compare fonts, select a font and press `C` to pin it to **Compare**; you can pin up

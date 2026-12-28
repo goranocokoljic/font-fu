@@ -6,6 +6,8 @@ import { MOCK_STUDIO_CONTEXTS, createMockClient, mockFaces } from '../api/mock';
 import type { BlockRole } from '../api/types';
 import { TRY_COUNT, useStudioStore } from '../stores/studio';
 import StudioRolesRail from './StudioRolesRail.vue';
+import { setFaceLoader } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 
 const inter = mockFaces[0]!.face;
 const magazine = MOCK_STUDIO_CONTEXTS.find((c) => c.id === 'studio-magazine')!.layout;
@@ -22,6 +24,9 @@ function setup(extraFaces = 20) {
 
 beforeEach(() => setup());
 
+// The webview loads every face, unless a test says otherwise.
+beforeEach(() => setFaceLoader(testFaceLoader()));
+afterEach(() => setFaceLoader(undefined));
 afterEach(() => {
   vi.restoreAllMocks();
   setClient(undefined);

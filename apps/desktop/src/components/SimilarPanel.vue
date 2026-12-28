@@ -16,6 +16,7 @@ import type { FaceId, FaceSummary } from '../api/types';
 import { t } from '../i18n';
 import { sampleText } from '../preview/sampleText';
 import { fallbackTitle, specimenOf } from '../preview/tofu';
+import { useFaceNote } from '../preview/useFaceNote';
 import { usePreviewStore, type PreviewSettings } from '../stores/preview';
 import { useSamplesStore } from '../stores/samples';
 import { useSimilarStore } from '../stores/similar';
@@ -25,6 +26,9 @@ import UiEmptyState from './ui/UiEmptyState.vue';
 import UiIcon from './ui/UiIcon.vue';
 import UiIconButton from './ui/UiIconButton.vue';
 import ErrorText from './ErrorText.vue';
+
+/** A face the webview did not load: the row's tooltip and accessible description (E65.7). */
+const noteOf = useFaceNote();
 
 const props = defineProps<{ preview: PreviewSettings }>();
 const emit = defineEmits<{
@@ -255,7 +259,8 @@ function onKeyDown(e: KeyboardEvent): void {
             t('similar.resultLabel', { name: item.name, score: item.score }) +
             (item.more ? `, ${item.more}` : '')
           "
-          :aria-describedby="`${item.id}-why ${item.id}-fallback`"
+          :aria-describedby="`${item.id}-why ${item.id}-fallback ${item.id}-drawn`"
+          :title="noteOf(item.r.face.id)"
           :aria-current="similar.picked === item.r.face.id ? 'true' : undefined"
           @click="select(item.r.face)"
         >
@@ -291,6 +296,7 @@ function onKeyDown(e: KeyboardEvent): void {
           <span :id="`${item.id}-fallback`" class="why" data-testid="similar-fallback">{{
             item.fallbackWords
           }}</span>
+          <span :id="`${item.id}-drawn`" class="sr-only">{{ noteOf(item.r.face.id) }}</span>
         </button>
       </li>
     </ul>

@@ -283,7 +283,7 @@ defineExpose({ focus: () => trigger.value?.focus() });
           aria-hidden="true"
           :style="o.fontFamily ? { fontFamily: o.fontFamily } : undefined"
         >
-          {{ o.label }}
+          <slot name="label" :option="o">{{ o.label }}</slot>
         </span>
       </template>
       <span
@@ -291,7 +291,8 @@ defineExpose({ focus: () => trigger.value?.focus() });
         :class="{ placeholder: !selected }"
         :style="selected?.fontFamily ? { fontFamily: selected.fontFamily } : undefined"
       >
-        {{ selected?.label ?? placeholder }}
+        <slot v-if="selected" name="label" :option="selected">{{ selected.label }}</slot>
+        <template v-else>{{ placeholder }}</template>
       </span>
     </span>
     <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
@@ -334,7 +335,7 @@ defineExpose({ focus: () => trigger.value?.focus() });
             <path d="M3 8.5l3 3 7-7" />
           </svg>
           <span class="label" :style="o.fontFamily ? { fontFamily: o.fontFamily } : undefined">
-            {{ o.label }}
+            <slot name="label" :option="o">{{ o.label }}</slot>
           </span>
         </li>
         <li v-if="!visible.length" class="empty" role="presentation">

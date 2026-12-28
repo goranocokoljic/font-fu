@@ -58,14 +58,18 @@ test('a preview row renders its sample in the face loaded by id', async ({ page 
   );
 });
 
-test('a face that cannot load falls back and says so', async ({ page }) => {
+test('a face that cannot load is drawn by the core and says so', async ({ page }) => {
   await page.route('**/fmfont/*', (route) =>
     route.fulfill({ status: 404, contentType: 'text/plain', body: 'Face was not found.' }),
   );
   await page.goto('/#/');
   const row = page.locator('[data-face="6"]');
   await expect(row).toHaveAttribute('data-state', 'failed');
-  await expect(row).toContainText('Preview not available');
+  const image = row.getByTestId('core-image');
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAccessibleDescription(
+    "Drawn by Font Fu: this system's text engine did not load the file.",
+  );
 });
 
 test('1,000 rows scrolled do not leak font faces', async ({ page }) => {

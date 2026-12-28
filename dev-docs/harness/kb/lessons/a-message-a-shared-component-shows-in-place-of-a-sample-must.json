@@ -1,0 +1,19 @@
+{
+  "id": "a-message-a-shared-component-shows-in-place-of-a-sample-must",
+  "title": "A message a shared component shows in place of a sample must reach AA contrast on every ground it is placed on",
+  "category": "accessibility",
+  "rule": "When a shared component draws a message where a specimen would be, do not fix its color to a token meant for the page background. Take the color from the text it replaces when the caller sets one, and run axe with the message visible on each ground that uses the component, inverted panels included, in both themes (4.5:1).",
+  "rationale": "E65.7 (#877): \"This file cannot be drawn.\" kept the muted color on the Text section's inverted panel and reached only 2.62:1 on light and 2.12:1 on dark.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    877
+  ],
+  "file_globs": [
+    "apps/desktop/src/components/**/*.vue",
+    "apps/desktop/src/views/**/*.vue"
+  ],
+  "first_seen": "2026-12-28T21:15:11.079Z",
+  "last_seen": "2026-12-28T21:15:11.079Z"
+}

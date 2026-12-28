@@ -557,7 +557,11 @@ typeface. A face the webview does not load is drawn by the core
 Webviews sanitize fonts and refuse what the core reads: a TrueType file
 without an `OS/2` table, for example (`fixtures/webview/README.md`). They give
 one error for that and for a file the app did not serve, so the shell writes
-which of the two it was to the log, without the file's path.
+which of the two it was to the log, without the file's path. The same three
+states hold wherever a specimen is drawn (E65.7): the lists, the wall's live
+text, the family page, Compare, the Pairing Studio and Similar. The images are
+kept by one store (`stores/coreImages.ts`) and are one line, cut to the height
+of the text they stand for.
 
 **Out of scope.** Fonts that only look alike (another name, another foundry,
 the same design): that is similarity (E23, ADR 0023), not duplication. The

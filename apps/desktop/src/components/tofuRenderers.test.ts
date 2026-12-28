@@ -80,7 +80,7 @@ describe('Quick Look tofu (E43.4)', () => {
 describe('FamilySample tofu (E43.4)', () => {
   it('draws the characters its face lacks as boxes', async () => {
     const row = mount(FamilySample, {
-      props: { face: legacy.id, text: 'Love Љубав', variation: '' },
+      props: { face: legacy.id, text: 'Love Љубав', variation: '', sizePx: 20, lineHeight: 1.3 },
     });
     await flushPromises();
     expect(labels(row.element)).toEqual(CYRILLIC);
@@ -89,7 +89,7 @@ describe('FamilySample tofu (E43.4)', () => {
 
   it('draws a face that maps the text whole', async () => {
     const row = mount(FamilySample, {
-      props: { face: inter.id, text: 'Love Љубав', variation: '' },
+      props: { face: inter.id, text: 'Love Љубав', variation: '', sizePx: 20, lineHeight: 1.3 },
     });
     await flushPromises();
     expect(labels(row.element)).toEqual([]);

@@ -9,6 +9,8 @@ import { FAMILY_WATERFALL_SIZES, WATERFALL_SIZES } from '../list/waterfall';
 import { TOFU_CLASS } from '../preview/tofu';
 import { useAxesStore } from '../stores/axes';
 import FamilyWaterfall from './FamilyWaterfall.vue';
+import { setFaceLoader } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }));
 
@@ -28,6 +30,9 @@ const lines = (w: W) => w.findAll('[data-testid="family-waterfall-line"]');
 
 beforeEach(() => setActivePinia(createPinia()));
 beforeEach(() => setClient(createMockClient()));
+// The webview loads every face, unless a test says otherwise.
+beforeEach(() => setFaceLoader(testFaceLoader()));
+afterEach(() => setFaceLoader(undefined));
 afterEach(() => setClient(undefined));
 
 describe('family page waterfall section', () => {

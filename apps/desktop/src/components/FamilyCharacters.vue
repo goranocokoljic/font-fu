@@ -19,7 +19,8 @@
 // metrics next to this one's and ghosts its glyph under this one; with no comparison no metric is
 // shown. Below the grid, the coverage list (GlyphCoverage): a block chosen there shows that block
 // in the grid and focuses it. Under the grid, the face's detected letter shapes (FamilyTraits,
-// E49.10).
+// E49.10). A face the webview did not load is drawn by the core, glyph by glyph, without the
+// rulers: the core's image does not say where its baseline is (E65.7).
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, watchEffect } from 'vue';
 import type { FaceDetail, FaceId, FeatureInfo, GlyphInfo } from '../api/types';
 import { glyphAlternates, type GlyphAlternate } from '../glyphs/alternates';
@@ -39,9 +40,11 @@ import {
 } from '../glyphs/layout';
 import { useFaceLoader } from '../preview/faceLoader';
 import { metricsSpecimen, specimenRulers } from '../preview/metricsSpecimen';
+import { coordinateSettings } from '../preview/variations';
 import { inlineKey, t } from '../i18n';
 import { windowRange } from '../list/virtual';
 import { useAxesStore } from '../stores/axes';
+import { useFeaturesStore } from '../stores/features';
 import { useCoverageStore } from '../stores/coverage';
 import { useFamilyPageStore } from '../stores/familyPage';
 import { useGlyphCompareStore } from '../stores/glyphCompare';
@@ -49,6 +52,7 @@ import { useGlyphGridStore } from '../stores/glyphGrid';
 import { useGlyphsStore } from '../stores/glyphs';
 import CopyValue from './CopyValue.vue';
 import GlyphCompare from './GlyphCompare.vue';
+import UnloadedSample from './UnloadedSample.vue';
 import FamilyTraits from './FamilyTraits.vue';
 import GlyphCoverage from './GlyphCoverage.vue';
 import UiChevron from './ui/UiChevron.vue';
@@ -93,6 +97,7 @@ const GRID_VIEW = 'family.characters';
 
 const page = useFamilyPageStore();
 const axesSet = useAxesStore();
+const featureSet = useFeaturesStore();
 const glyphs = useGlyphsStore();
 const compare = useGlyphCompareStore();
 const coverage = useCoverageStore();
@@ -168,6 +173,17 @@ const detailsOnClick = computed(() => gridSetup.settingsFor(GRID_VIEW).details);
 // is true pixels. The grid and the page around it are measured in interface pixels; the
 // rows are laid out in true ones, `factor` times as many.
 const factor = useInterfaceFactor();
+const loader = useFaceLoader();
+/** The face when the webview did not load it, and what its glyphs are drawn with. */
+const unloaded = computed(() => {
+  const id = faceId.value;
+  if (id === null || loader.stateOf(id) !== 'failed') return null;
+  return {
+    face: id,
+    variation: coordinateSettings(axesSet.values(id) ?? []),
+    features: featureSet.settings(id),
+  };
+});
 const trueWidth = computed(() => width.value * factor.value);
 const columns = computed(() => glyphColumns(trueWidth.value, cell.value));
 const rowHeight = computed(() => glyphRowHeight(trueWidth.value, columns.value));
@@ -201,7 +217,9 @@ const specimen = computed(() => {
 });
 /** A length in CSS px, to the hundredth. */
 const px = (v: number) => `${Math.round(v * 100) / 100}px`;
-const rulers = computed(() => (specimen.value ? specimenRulers(specimen.value) : []));
+const rulers = computed(() =>
+  specimen.value && !unloaded.value ? specimenRulers(specimen.value) : [],
+);
 function fitSpecimen(): void {
   const line = specimenLine.value;
   const text = specimenText.value;
@@ -648,7 +666,6 @@ const metricRow = computed(() =>
     : [],
 );
 const metricText = (v: number | null) => (v === null ? t('glyphs.metricNone') : String(v));
-const loader = useFaceLoader();
 const ghostFamily = ref<string | null>(null);
 let ghostHeld: FaceId | null = null;
 function holdGhost(id: FaceId | null): void {
@@ -795,7 +812,20 @@ const noResults = computed(
         >
           <span class="ruler-label">{{ t(`glyphs.rulers.${r.id}`) }}</span>
         </span>
-        <div ref="specimenLine" class="specimen-line" :style="{ fontSize: `${specimenPx}px` }">
+        <UnloadedSample
+          v-if="unloaded"
+          v-bind="unloaded"
+          :text="t('glyphs.specimen')"
+          :size-px="specimenPx"
+          :line-height="specimen.height / specimenPx"
+          :fit-px="trueWidth"
+        />
+        <div
+          v-else
+          ref="specimenLine"
+          class="specimen-line"
+          :style="{ fontSize: `${specimenPx}px` }"
+        >
           <span class="strut" :style="{ height: px(specimen.baseline) }" /><span
             ref="specimenText"
             class="specimen-text"
@@ -858,8 +888,16 @@ const noResults = computed(
               @click="onClick(c.index)"
               @contextmenu.prevent="openMenu(c.index, $event)"
             >
+              <UnloadedSample
+                v-if="c.glyph && unloaded"
+                v-bind="unloaded"
+                :text="charOf(c.glyph)"
+                :size-px="glyphFontSize(rowHeight)"
+                :line-height="1.6"
+                aria-hidden="true"
+              />
               <span
-                v-if="c.glyph"
+                v-else-if="c.glyph"
                 class="char"
                 :class="{ loading: !faceStyle }"
                 :style="faceStyle"
@@ -900,7 +938,16 @@ const noResults = computed(
               :style="{ fontFamily: `'${ghostFamily}'` }"
               >{{ charOf(sel) }}</span
             >
+            <UnloadedSample
+              v-if="unloaded"
+              v-bind="unloaded"
+              :text="charOf(sel)"
+              :size-px="92"
+              interface-sized
+              :line-height="1.3"
+            />
             <span
+              v-else
               class="big"
               data-testid="glyph-big"
               :class="{ loading: !faceStyle }"
@@ -910,7 +957,16 @@ const noResults = computed(
           </div>
           <div class="ident">
             <p class="ident-line">
-              <span class="ident-char" :class="{ loading: !faceStyle }" :style="faceStyle">{{
+              <UnloadedSample
+                v-if="unloaded"
+                v-bind="unloaded"
+                :text="charOf(sel)"
+                :size-px="15"
+                interface-sized
+                :line-height="1.6"
+                inline
+              />
+              <span v-else class="ident-char" :class="{ loading: !faceStyle }" :style="faceStyle">{{
                 charOf(sel)
               }}</span>
               <span class="mono" data-testid="glyph-code">{{ codePointLabel(sel.codePoint) }}</span>
@@ -1029,7 +1085,19 @@ const noResults = computed(
                   :title="alternateLabel(a)"
                   data-testid="glyph-alternate"
                 >
+                  <UnloadedSample
+                    v-if="unloaded"
+                    :face="unloaded.face"
+                    :variation="a.fontVariationSettings ?? unloaded.variation"
+                    :features="a.fontFeatureSettings ?? unloaded.features"
+                    :text="charOf(sel)"
+                    :size-px="26"
+                    interface-sized
+                    :line-height="1.4"
+                    aria-hidden="true"
+                  />
                   <span
+                    v-else
                     class="alternate-char"
                     :class="{ loading: !faceStyle }"
                     :style="alternateStyle(a)"
