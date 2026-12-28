@@ -898,9 +898,42 @@ async fn the_duplicates_tools_list_compare_and_plan_but_never_apply() {
 
     let hidden = client.ok("plan_cleanup", json!({ "hide": true })).await;
     assert_eq!(hidden["summary"]["hide"], 1, "{hidden}");
+    assert_eq!(hidden["severalFonts"], json!([]), "{hidden}");
 
     let tools = client.list_all_tools().await.expect("tools/list");
     assert!(tools.iter().all(|t| !t.name.contains("apply")));
+    client.close().await;
+}
+
+/// E65.4: the plan shows the groups of a set of several fonts and keeps a
+/// copy of each.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cleanup_plan_shows_the_fonts_one_name_holds() {
+    let api = Arc::new(MockApi::new());
+    let original = api.get_face(FaceId(3)).expect("face").path;
+    let (alike, other) = ("/Users/demo/Downloads/a.otf", "/Users/demo/Downloads/b.otf");
+    api.add_file_of(FaceId(3), alike, "hash-a", None)
+        .expect("copy");
+    let id = api
+        .add_file_of(FaceId(3), other, "hash-b", None)
+        .expect("copy");
+    api.set_drawing(id, Some("another font")).expect("drawing");
+    let dyn_api: Arc<dyn Api> = api.clone();
+    let client = connect(McpServer::with_gate(dyn_api, Arc::new(AllowAll))).await;
+
+    let planned = client.ok("plan_cleanup", json!({})).await;
+    let several = &planned["severalFonts"];
+    assert_eq!(several.as_array().map(Vec::len), Some(1), "{planned}");
+    let mut same = [original.as_str(), alike];
+    same.sort_unstable();
+    assert_eq!(several[0]["groups"], json!([same, [other]]), "{planned}");
+    assert_eq!(planned["summary"]["trash"], 1, "{planned}");
+    let row = planned["plan"]["files"]
+        .as_array()
+        .and_then(|f| f.iter().find(|f| f["path"] == other))
+        .expect("the other font");
+    assert_eq!(row["action"], "stays");
+    assert_eq!(row["set"], several[0]["set"]);
     client.close().await;
 }
 

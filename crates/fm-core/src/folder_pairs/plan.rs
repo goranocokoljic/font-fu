@@ -3,22 +3,24 @@
 //! in B, and nothing else. Copies of another level are planned only when
 //! the user asks for it, and then the keeper policy and the language guard
 //! decide each font ([`crate::keeper_policy::recommend`]), over the copies
-//! of the pair. A protected folder ([`fm_api::library::ProtectedFolder`]) can be the kept
+//! of the pair. A copy that draws differently is another font under the same
+//! name: it stays, whatever was asked for (E65.4). A protected folder ([`fm_api::library::ProtectedFolder`]) can be the kept
 //! side, never the removed side. Nothing here touches a file: the plan of
 //! E56.7 carries the answer to the user and applies it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use fm_api::ErrorKey;
 use fm_api::library::{
-    CopyFacts, DuplicateLevel, KeeperPolicy, PairSide, ProtectedFolder, format_from_extension,
+    CopyFacts, DuplicateLevel, KeeperPolicy, KeptBecause, PairSide, ProtectedFolder,
+    format_from_extension,
 };
 use fm_api::{ApiError, ApiResult, FaceId};
 
 use super::{Pairs, Root};
-use crate::duplicate_sets::SetFile;
-use crate::keeper_policy::{Candidate, LanguageNames, holdings, recommend};
+use crate::duplicate_sets::{SetFile, name_groups};
+use crate::keeper_policy::{Candidate, Characters, LanguageNames, holdings, recommend};
 
 /// What a pair plan is asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,6 +48,9 @@ pub struct PolicyInput<'a> {
     pub names: &'a LanguageNames,
     /// The facts of the faces, by id; a face without facts weighs as none.
     pub facts: &'a HashMap<FaceId, CopyFacts>,
+    /// The characters of the faces, by id; a face without them has none the
+    /// guard could keep it for.
+    pub characters: &'a Characters,
 }
 
 /// One file the plan would remove.
@@ -69,8 +74,18 @@ pub enum PairStay {
     /// Its copy on the kept side is of another level, and the user did not
     /// ask for those.
     OtherLevel(DuplicateLevel),
+    /// Its copy on the kept side draws differently: another font under the
+    /// same name (E65.4).
+    AnotherFont,
     /// The policy or the guard keeps it; the keeper the rules chose.
     PolicyKeeps(Option<String>),
+    /// The character guard keeps it (E65.4).
+    Characters {
+        /// The keeper the rules chose.
+        keeper: Option<String>,
+        /// Why, in one sentence, with how many characters.
+        sentence: String,
+    },
     /// It is in a system font folder (rule 4).
     System,
 }
@@ -130,10 +145,27 @@ pub fn removals(
             system: file.system,
             facts: face.and_then(|f| policy.facts.get(&f.face).cloned()),
             holds: held.get(file.path.as_str()).cloned().unwrap_or_default(),
+            characters: face.and_then(|f| policy.characters.get(&f.face).cloned()),
         }
     };
+    let removable = pairs.removable(removed, kept);
+    // Which files of one name draw alike, for the files whose copy differs.
+    let differing = removable
+        .iter()
+        .filter(|(_, copy)| copy.is_some_and(|(l, _)| l != DuplicateLevel::Identical))
+        .flat_map(|(file, _)| file.faces.iter().map(|f| f.name.clone()))
+        .filter(|n| !n.is_empty())
+        .collect();
+    let drawn = name_groups(files, &differing);
+    let alike = |name: &str, a: &str, b: &str| {
+        drawn.get(name).is_some_and(|groups| {
+            groups
+                .iter()
+                .any(|g| g.iter().any(|p| p == a) && g.iter().any(|p| p == b))
+        })
+    };
     let mut out = PairRemovals::default();
-    for (file, copy) in pairs.removable(removed, kept) {
+    for (file, copy) in removable {
         let stay = |why| PairKept {
             path: file.path.clone(),
             why,
@@ -155,32 +187,58 @@ pub fn removals(
             });
             continue;
         }
-        if !req.other_levels {
-            out.stays.push(stay(PairStay::OtherLevel(level)));
-            continue;
-        }
-        // Every font of the file must go through the policy against the
-        // kept side's copies of it, and lose.
-        let names: std::collections::BTreeSet<&str> = file
+        let names: BTreeSet<&str> = file
             .faces
             .iter()
             .map(|f| f.name.as_str())
             .filter(|n| !n.is_empty())
             .collect();
-        let mut keeper: Option<String> = None;
+        // Per font of the file, the kept side's copies of it that draw alike.
+        let mut copies_of: Vec<(&str, Vec<&SetFile>)> = Vec::with_capacity(names.len());
         let mut why: Option<PairStay> = None;
         for name in names {
-            let theirs = pairs.holding(kept, removed, name);
+            let mut theirs = pairs.holding(kept, removed, name);
             if theirs.is_empty() {
                 why = Some(PairStay::OnlyHere);
                 break;
             }
+            theirs.retain(|f| alike(name, &file.path, &f.path));
+            if theirs.is_empty() {
+                why = Some(PairStay::AnotherFont);
+                break;
+            }
+            copies_of.push((name, theirs));
+        }
+        if !req.other_levels && why != Some(PairStay::AnotherFont) {
+            out.stays.push(stay(PairStay::OtherLevel(level)));
+            continue;
+        }
+        // Every font of the file must go through the policy against the
+        // kept side's copies of it, and lose.
+        let mut keeper: Option<String> = None;
+        for (name, theirs) in copies_of {
+            if why.is_some() {
+                break;
+            }
             let mut copies = vec![candidate(file, name)];
             copies.extend(theirs.iter().map(|f| candidate(f, name)));
-            let rec = recommend(&copies, policy.policy, policy.my_languages, policy.names);
-            if !rec.remove.iter().any(|r| r.path == file.path) {
-                why = Some(PairStay::PolicyKeeps(rec.keeper));
-                break;
+            // These copies draw alike: one group.
+            let rec = recommend(
+                &copies,
+                &[],
+                policy.policy,
+                policy.my_languages,
+                policy.names,
+            );
+            if let Some(k) = rec.keep.iter().find(|k| k.path == file.path) {
+                why = Some(if k.because == KeptBecause::Drawing {
+                    PairStay::Characters {
+                        keeper: rec.keeper.clone(),
+                        sentence: k.sentence.clone(),
+                    }
+                } else {
+                    PairStay::PolicyKeeps(rec.keeper.clone())
+                });
             }
             keeper = keeper.or(rec.keeper);
         }

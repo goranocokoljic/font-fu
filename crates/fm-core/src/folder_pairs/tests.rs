@@ -9,6 +9,9 @@ use serde_json::Value;
 use super::plan::{PairPlanRequest, PairStay, PolicyInput, removals};
 use super::*;
 use crate::duplicate_sets::SetFace;
+use std::sync::Arc;
+
+use crate::keeper_policy::Characters;
 use crate::keeper_policy::LanguageNames;
 
 /// One row of `fixtures/duplicates/pair-cases.json`.
@@ -306,6 +309,20 @@ fn plan(
     other_levels: bool,
     policy: &KeeperPolicy,
 ) -> fm_api::ApiResult<plan::PairRemovals> {
+    let characters = Characters::new();
+    let sides = (a, b, keep);
+    plan_weighing(files, roots, sides, other_levels, policy, &characters)
+}
+
+/// [`plan`] with the characters of the faces.
+fn plan_weighing(
+    files: &[SetFile],
+    roots: &[Root],
+    (a, b, keep): (&str, &str, PairSide),
+    other_levels: bool,
+    policy: &KeeperPolicy,
+    characters: &Characters,
+) -> fm_api::ApiResult<plan::PairRemovals> {
     let (facts, names) = (no_facts(), LanguageNames::default());
     removals(
         files,
@@ -321,6 +338,7 @@ fn plan(
             my_languages: &[],
             names: &names,
             facts: &facts,
+            characters,
         },
     )
 }
@@ -546,4 +564,77 @@ fn a_side_that_holds_a_source_root_is_never_removed() {
     let policy = KeeperPolicy::default();
     let err = plan(&files, &roots, "/", "/lib", PairSide::B, false, &policy).unwrap_err();
     assert!(err.message.contains("a folder you added"), "{err:?}");
+}
+
+/// `/old` holds `A` as another font under the same name, `B` as an older
+/// version with characters the newer one lacks, and `C` as an older version
+/// with fewer characters.
+#[test]
+fn a_copy_that_draws_differently_or_alone_has_characters_stays_in_its_folder() {
+    use crate::coverage::CodePointSet;
+    use crate::duplicate_sets::SetFace;
+    use crate::duplicate_sets::tests::drawn;
+    let file = |path: &str, face: u32, name: &str, version: &str, hint: &str| SetFile {
+        path: p(path),
+        size: 1,
+        hash: path.to_owned(),
+        format: Some(fm_api::common::FontFormat::Ttf),
+        source: fm_api::SourceId(1),
+        in_library_folder: false,
+        system: false,
+        faces: vec![SetFace {
+            face: FaceId(face),
+            name: name.to_owned(),
+            version: Some(version.to_owned()),
+            drawing: Some(drawn(hint)),
+        }],
+    };
+    let files = [
+        file("/new/A.ttf", 1, "A", "2.0", "roman"),
+        file("/old/A.ttf", 2, "A", "1.0", "blackletter"),
+        file("/new/B.ttf", 3, "B", "2.0", "roman"),
+        file("/old/B.ttf", 4, "B", "1.0", "roman"),
+        file("/new/C.ttf", 5, "C", "2.0", "roman"),
+        file("/old/C.ttf", 6, "C", "1.0", "roman"),
+    ];
+    let set = |text: &str| Arc::new(CodePointSet::from_code_points(text.chars().map(u32::from)));
+    let characters: Characters = [(3, "abc"), (4, "abcdefg"), (5, "abcdefg"), (6, "abc")]
+        .map(|(face, text)| (FaceId(face), set(text)))
+        .into();
+    let run = |other_levels| {
+        plan_weighing(
+            &files,
+            &[],
+            ("/old", "/new", PairSide::B),
+            other_levels,
+            &KeeperPolicy::default(),
+            &characters,
+        )
+        .expect("plan")
+    };
+    let got = run(true);
+    let removed: Vec<&str> = got.remove.iter().map(|r| r.path.as_str()).collect();
+    assert_eq!(removed, [p("/old/C.ttf")]);
+    let why = |got: &plan::PairRemovals, path: &str| {
+        got.stays
+            .iter()
+            .find(|s| s.path == p(path))
+            .map(|s| s.why.clone())
+    };
+    assert_eq!(why(&got, "/old/A.ttf"), Some(PairStay::AnotherFont));
+    assert_eq!(
+        why(&got, "/old/B.ttf"),
+        Some(PairStay::Characters {
+            keeper: Some(p("/new/B.ttf")),
+            sentence: "Kept: it has 4 characters the kept copy does not have.".to_owned(),
+        })
+    );
+    // Without the other levels no copy of another font is offered for them.
+    let got = run(false);
+    assert!(got.remove.is_empty());
+    assert_eq!(why(&got, "/old/A.ttf"), Some(PairStay::AnotherFont));
+    assert_eq!(
+        why(&got, "/old/C.ttf"),
+        Some(PairStay::OtherLevel(DuplicateLevel::OtherVersion))
+    );
 }

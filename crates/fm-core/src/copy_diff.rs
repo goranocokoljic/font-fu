@@ -187,10 +187,7 @@ enum GlyphKey {
 impl GlyphKey {
     fn label(&self) -> String {
         match self {
-            GlyphKey::Char(cp) => match char::from_u32(*cp).filter(|c| !c.is_control()) {
-                Some(c) => format!("{c} (U+{cp:04X})"),
-                None => format!("U+{cp:04X}"),
-            },
+            GlyphKey::Char(cp) => crate::keeper_policy::characters::label(*cp),
             GlyphKey::Name(name) => name.clone(),
         }
     }

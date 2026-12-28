@@ -96,7 +96,8 @@ pub struct PlanCleanupRequest {
     #[serde(default)]
     pub scope: CleanupScope,
     /// The keepers the user picked; every other set follows the saved keeper
-    /// policy and the language guard.
+    /// policy and the guards. In a set of several fonts a pick decides its
+    /// own group only, so there can be one per group (E65.4).
     #[serde(default)]
     pub keepers: Vec<CleanupKeeper>,
     /// How the copies leave.
@@ -136,7 +137,9 @@ pub enum StayReason {
     System,
     /// It takes part in another set that keeps it (a collection file).
     KeptByOtherSet,
-    /// It holds a font no file outside the removed copies holds.
+    /// It holds what no copy that stays for it has: a font no file outside
+    /// the removed copies holds, a drawing of its own under the set's name,
+    /// or characters (E65.4). The sentence says which.
     LastCopy,
     /// The file is not there any more.
     NotThere,
@@ -185,8 +188,9 @@ pub struct CleanupFile {
     pub action: CleanupAction,
     /// Why it stays; `None` when it leaves.
     pub reason: Option<StayReason>,
-    /// The copy that stays for it: its set's keeper; `None` when its set has
-    /// none (every copy a system copy).
+    /// The copy that stays for it: its set's keeper, in a set of several
+    /// fonts the keeper of its group (E65.4); `None` when there is none
+    /// (every copy a system copy).
     pub kept: Option<String>,
     /// The copies kept for the other fonts of this file, when it takes part
     /// in other sets (a collection file): they take over its metadata too.

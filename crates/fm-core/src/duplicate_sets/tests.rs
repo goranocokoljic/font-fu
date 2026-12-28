@@ -13,6 +13,8 @@ struct Case {
     #[serde(default)]
     decided: HashSet<String>,
     files: Vec<CaseFile>,
+    #[serde(default)]
+    answer: Option<CaseAnswer>,
     sets: Value,
 }
 
@@ -34,11 +36,70 @@ struct CaseFace {
     /// The drawing hint (E65.3); equal hints draw alike.
     #[serde(default)]
     drawing: Option<String>,
+    /// The characters it maps (E65.4).
+    #[serde(default)]
+    characters: String,
+}
+
+/// What the keeper policy answers for the set of a case (E65.4).
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct CaseAnswer {
+    pub(crate) outcome: fm_api::library::KeeperOutcome,
+    /// The rule that decides between the copies that draw alike.
+    pub(crate) decided_by: fm_api::library::KeeperRule,
+    pub(crate) kept: Vec<CaseKept>,
+    pub(crate) removed: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CaseKept {
+    pub(crate) path: String,
+    pub(crate) because: fm_api::library::KeptBecause,
+    #[serde(default)]
+    pub(crate) characters: u32,
+    #[serde(default)]
+    pub(crate) sentence: Option<String>,
+}
+
+/// A case that states the policy's answer: its files, the characters of
+/// their faces and the answer.
+pub(crate) struct Answered {
+    pub(crate) name: String,
+    pub(crate) files: Vec<SetFile>,
+    pub(crate) characters: crate::keeper_policy::Characters,
+    pub(crate) answer: CaseAnswer,
+}
+
+pub(crate) fn answered_cases() -> Vec<Answered> {
+    cases()
+        .into_iter()
+        .filter_map(|mut case| {
+            let answer = case.answer.take()?;
+            let characters = case
+                .files
+                .iter()
+                .flat_map(|f| &f.faces)
+                .map(|x| {
+                    let points = x.characters.chars().map(u32::from);
+                    let set = crate::coverage::CodePointSet::from_code_points(points);
+                    (FaceId(x.face), Arc::new(set))
+                })
+                .collect();
+            Some(Answered {
+                files: files(&case),
+                name: case.name,
+                characters,
+                answer,
+            })
+        })
+        .collect()
 }
 
 /// A drawing for a hint of the case file: equal hints give equal drawings,
 /// others correlate weakly.
-fn drawn(hint: &str) -> Arc<Fingerprint> {
+pub(crate) fn drawn(hint: &str) -> Arc<Fingerprint> {
     let mut seed = hint
         .bytes()
         .fold(7u32, |n, b| n.wrapping_mul(31).wrapping_add(b.into()));

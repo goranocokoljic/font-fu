@@ -1124,6 +1124,10 @@ pub enum RecommendationFilter {
     HasRecommendation,
     /// The policy answered the set "keep both" ([`KeeperOutcome::KeepBoth`]).
     KeepBoth,
+    /// The copies draw as several fonts ([`KeeperOutcome::SeveralFonts`],
+    /// E65.4). Read from [`DuplicateSet::groups`], so it needs no
+    /// recommendation.
+    SeveralFonts,
 }
 
 /// Which duplicate sets a listing returns (E56.11): every condition that is
@@ -1156,7 +1160,10 @@ impl DuplicateSetFilter {
     /// Whether the policy's recommendation must be known before the filter
     /// can be applied.
     pub fn needs_recommendation(&self) -> bool {
-        self.recommendation.is_some()
+        matches!(
+            self.recommendation,
+            Some(RecommendationFilter::HasRecommendation | RecommendationFilter::KeepBoth)
+        )
     }
 
     /// Whether `set` passes; `decided` holds the ids of the sets the cleanup
@@ -1167,12 +1174,19 @@ impl DuplicateSetFilter {
                 .format
                 .is_none_or(|f| set.copies.iter().any(|c| c.format == Some(f)))
             && self.recommendation.is_none_or(|want| {
-                set.recommendation.as_ref().is_some_and(|r| match want {
-                    RecommendationFilter::HasRecommendation => {
-                        r.outcome == KeeperOutcome::Keeper && !r.remove.is_empty()
-                    }
-                    RecommendationFilter::KeepBoth => r.outcome == KeeperOutcome::KeepBoth,
-                })
+                let is = |f: &dyn Fn(&KeeperRecommendation) -> bool| {
+                    set.recommendation.as_ref().is_some_and(f)
+                };
+                match want {
+                    RecommendationFilter::HasRecommendation => is(&|r| {
+                        matches!(
+                            r.outcome,
+                            KeeperOutcome::Keeper | KeeperOutcome::SeveralFonts
+                        ) && !r.remove.is_empty()
+                    }),
+                    RecommendationFilter::KeepBoth => is(&|r| r.outcome == KeeperOutcome::KeepBoth),
+                    RecommendationFilter::SeveralFonts => set.several_fonts(),
+                }
             })
             && !(self.undecided && decided.contains(&set.id))
             && (self.ids.is_empty() || self.ids.contains(&set.id))
@@ -1214,6 +1228,12 @@ impl DuplicateSetSort {
 }
 
 impl DuplicateSet {
+    /// Whether the copies draw as more than one font (E65.4): one name on
+    /// several fonts.
+    pub fn several_fonts(&self) -> bool {
+        self.groups.len() > 1
+    }
+
     /// The bytes removing the recommended copies frees (saturating): the
     /// copies of [`KeeperRecommendation::remove`]. Without a recommendation
     /// (a service without an index, the mocks) every copy outside the
@@ -1824,6 +1844,38 @@ pub fn drawing_groups<D>(
     (paths, not_compared)
 }
 
+/// The most characters a copy can have alone before the character guard
+/// keeps it (E65.4, ADR 0027): the few a converter adds or leaves out are no
+/// loss. The one number of the core and the Rust mock.
+pub const CHARACTER_ALLOWANCE: usize = 3;
+
+/// Whether a font needs no drawing for `c`: whitespace, controls, the soft
+/// hyphen, zero-width and joiner characters, the BOM and variation selectors.
+pub fn needs_no_drawing(c: char) -> bool {
+    c.is_whitespace()
+        || c.is_control()
+        || matches!(
+            c,
+            '\u{AD}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{2060}'..='\u{2064}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{FEFF}'
+                | '\u{E0100}'..='\u{E01EF}'
+        )
+}
+
+/// Whether the character guard counts `c` as a character a cleanup can lose
+/// (E65.4): not one that [`needs_no_drawing`], nor one of the private use
+/// areas, where a code point does not say what is drawn.
+pub fn character_counts(c: char) -> bool {
+    !needs_no_drawing(c)
+        && !matches!(
+            c,
+            '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..='\u{FFFFF}' | '\u{100000}'..='\u{10FFFF}'
+        )
+}
+
 /// The words a version string can start with before its number.
 const VERSION_WORDS: [&str; 4] = ["version", "ver", "v", "otf"];
 
@@ -1892,11 +1944,16 @@ pub enum KeeperOutcome {
     /// One copy is the keeper; the others are recommended for removal
     /// unless something protects them ([`KeptCopy::because`]).
     Keeper,
-    /// No copy covers every one of my languages the others cover: keep the
-    /// copies that together cover them, each with the languages it alone has.
+    /// No copy covers every one of my languages the others cover, or none
+    /// has every character the others have (E65.4): keep the copies that
+    /// together have them.
     KeepBoth,
     /// Every copy is in a system font folder: the policy does not apply.
     AllSystem,
+    /// The copies draw as several fonts ([`DuplicateSet::groups`], E65.4):
+    /// the policy ran inside each group, and no copy is removed for a copy
+    /// of another group.
+    SeveralFonts,
 }
 
 /// Why a copy is kept.
@@ -1912,6 +1969,10 @@ pub enum KeptBecause {
     System,
     /// Its file holds a font no other file holds (a collection file).
     LastCopy,
+    /// It draws what no other kept copy of the name draws (E65.4): another
+    /// font altogether, the only copy of its group, or characters its
+    /// group's kept copy does not have ([`KeptCopy::characters_only_here`]).
+    Drawing,
 }
 
 /// The rule that decided between two copies and the values it compared.
@@ -1941,11 +2002,17 @@ pub struct KeptCopy {
     /// Why.
     pub because: KeptBecause,
     /// My languages (preset ids) it covers in full that no other kept copy
-    /// covers.
+    /// of its group ([`DuplicateSet::groups`]) covers.
     pub languages_only_here: Vec<String>,
     /// For [`KeptBecause::LastCopy`]: the fonts (PostScript names) only its
     /// file holds.
     pub fonts_only_here: Vec<String>,
+    /// For a copy the character guard keeps ([`KeptBecause::Drawing`],
+    /// E65.4): the characters it has that the copies of its group kept
+    /// before it do not, how many and the first of them. The count is 0 for
+    /// every other copy.
+    #[serde(default)]
+    pub characters_only_here: GlyphChange,
     /// Why, in one sentence.
     pub sentence: String,
 }
@@ -1969,14 +2036,17 @@ pub struct RemovedCopy {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct KeeperRecommendation {
-    /// Keeper, keep both, or every copy a system copy.
+    /// Keeper, keep both, several fonts, or every copy a system copy.
     pub outcome: KeeperOutcome,
     /// The copy the rules put first; `None` when every copy is a system copy.
+    /// In a set of several fonts, the keeper of the first group that has one.
     pub keeper: Option<String>,
     /// Why the keeper stands before the next copy the rules rank; `None`
     /// when no other copy is ranked.
     pub reason: Option<KeeperReason>,
-    /// The copies kept, the keeper first.
+    /// The copies kept, the keeper first. In a set of several fonts, the
+    /// keeper of each group in the order of [`DuplicateSet::groups`], then
+    /// the other kept copies.
     pub keep: Vec<KeptCopy>,
     /// The copies recommended for removal.
     pub remove: Vec<RemovedCopy>,
@@ -2007,6 +2077,10 @@ pub struct KeeperPolicyPreview {
     pub with_keeper: u32,
     /// Sets answered "keep both" ([`KeeperOutcome::KeepBoth`]).
     pub keep_both: u32,
+    /// Sets whose copies draw as several fonts
+    /// ([`KeeperOutcome::SeveralFonts`], E65.4); in neither count above.
+    #[serde(default)]
+    pub several_fonts: u32,
     /// Sets whose recommendation (the keeper, or the copies kept) differs
     /// from the saved policy's.
     pub changed: u32,

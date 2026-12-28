@@ -1,6 +1,6 @@
 # 0027 — Duplicates
 
-Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5, E65.3)
+Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5, E65.3, E65.4)
 
 ## Context
 
@@ -479,6 +479,76 @@ machine was busy in the last run. Ten runs of each version in turn: the fastest
 p95 was 140 ms before and 139 ms with it, and the fastest first call, which
 reads the files, the faces and now the fingerprints, 420 ms and 441 ms. The
 500 ms budget of a page does not change.
+
+**The keeper policy runs inside one font (E65.4).** Two copies that draw
+differently are two fonts, whatever their name says, so neither is an extra
+copy of the other. The rules, the guards and the system copies are therefore
+applied once per group of copies that draw alike, and no copy is recommended
+for removal because of a copy of another group. A set of more than one group
+is answered `SeveralFonts`: `keep` lists the keeper of each group in the order
+of the groups, then the other kept copies, and `remove` only copies whose own
+group keeps another. The only copy of its group is kept with "Kept: it draws
+differently from the other copies of this name." (`KeptBecause::Drawing`). The
+last-copy rule looks at the whole set, because a collection file can be the
+last holder of a font whatever its group is.
+
+*The character guard is not a rule.* The language guard protects only the
+languages the user set. A copy can also be the only one with a script, a
+currency sign or a ligature the user never listed, and nobody sees that loss
+until a document shows it. A rule (`mostGlyphs`) can be moved down or taken
+out, and it only orders copies: it still removes the smaller copy when that one
+has what the larger one lacks. So the guard stands beside the language guard,
+runs after it and has no setting: while a copy has more characters that no kept
+copy of its group has than the allowance, the copy with the most of them is
+kept, the rules' order breaking a tie. It says how many and names the first ten
+(`charactersOnlyHere`; "Kept: it has 64 characters the kept copy does not
+have."). A copy the language guard kept is not reported a second time, because
+its characters are then held by a kept copy. A set in which no one copy has
+everything is answered `KeepBoth`, as for languages. The characters come from
+the coverage in the index, never from the files; a face without a stored
+coverage has none to lose.
+
+*What does not count.* Controls, spaces, the soft hyphen, zero-width characters
+and variation selectors draw nothing, and in the private use areas a code point
+does not say what is drawn, so a difference there is no loss a user can see.
+
+*The allowance is 3 characters.* Without one, almost every newer version would
+be a "loss", because converters and builds add or drop a few. In
+`design-cases.json` the 31 labelled pairs of one font show two kinds of
+difference and nothing between them: conversions (OTF and TTF, a variable font
+and its static default) lose none, nine directions between versions lose 1 to 3
+characters (the ff, ffi and ffl ligature characters; the IJ and L-dot
+compatibility characters; a combining stroke), and the next losses are 15,
+48 and 134, which are letters. Three is the largest of the small ones. In the
+reference library, over the 11,392 directions of the 5,696 pairs of files with
+one name, 91 % are within it (9,582 have none); the first difference above it
+is 4 (99 times; Literata's ligatures), then 5 (20; Roboto, with the capital
+sharp s) and 6 (21; Khand, with the rupee and lira signs). A test keeps the
+fixture numbers and another reads the library when it is there. Too low an
+allowance keeps a file too many, too high a one can cost a letter, so when in
+doubt it stays low.
+
+*Every answer follows.* `list_duplicates`, `list_problems` and `fm doctor` use
+the same policy: a copy kept for its drawing or its characters is marked `keep`
+and is no Problems entry. The cleanup plan names a keeper per group, and a
+keeper the user picks decides its own group only; the draft plan names one per
+group too. In a plan such a kept copy has the reason `lastCopy`: it is the last
+copy of what it draws. A folder pair weighs a file only against the copies of
+its own font on the kept side, leaves the others and counts them with the files
+that stay. `preview_keeper_policy` counts the sets of several fonts on their
+own (`severalFonts`). The overview has a row for them (`severalFonts`), and
+such a set is counted there and not under its level, so the four rows add up to
+`fonts`; for that every planned set is counted, also one whose files all belong
+to other sets. `RecommendationFilter::SeveralFonts` lists them. All fields are
+new `serde(default)` fields; none is removed or renamed.
+
+*Cost.* A page of the listing reads the characters of its own sets only. On
+28 Dec 2026 on Windows, with the library of E65.3 (1,208 sets), three runs gave
+a p95 of 165, 169 and 220 ms; the 500 ms budget does not change.
+
+*The mocks* have the same groups, guard, allowance and sentences for their
+plans, and the cases with an `answer` in `set-cases.json` run against all
+three. They still carry no recommendation, and never answer "keep both".
 
 **A specimen is the copy's own drawing, or says it is not (E65.5).** The user
 decides on the specimens, so the module never draws one in the interface's
