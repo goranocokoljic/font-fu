@@ -14,13 +14,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use fm_api::library::{CopyFacts, DuplicateCopy, DuplicateGroup, DuplicateKind};
 use fm_api::{FaceId, SourceId};
 use rusqlite::Row;
 use rusqlite::types::{Value, ValueRef};
 
-use super::files::{format_from_sql, path_from_sql};
+use super::files::{fingerprint_from_row, format_from_sql, path_from_sql};
 use super::{Index, db_error};
 use crate::duplicate_sets::{SetFace, SetFile, in_system_folder};
 use crate::error::{FmError, FmResult};
@@ -65,16 +66,20 @@ WHERE (name, coalesce(version, '')) IN (
 ORDER BY name, coalesce(version, ''), id, collection_index";
 
 /// The files the library shows that have been read, each with its faces in
-/// collection order (a file without faces once, with NULL face columns), for
+/// collection order (a file without faces once, with NULL face columns) and
+/// the fingerprint of each face (E65.3), for
 /// [`Index::duplicate_set_files`].
 const SET_FILES: &str = "
 SELECT font_file.id, font_file.path, font_file.size, font_file.hash, font_file.format,
        font_file.source_id, source.kind, face.id, face.postscript_name,
        nullif(trim(CASE WHEN json_valid(face.parsed)
-                        THEN json_extract(face.parsed, '$.version') END), '')
+                        THEN json_extract(face.parsed, '$.version') END), ''),
+       fp.vector, fp.x_height_ratio, fp.contrast, fp.stroke_width, fp.width_class,
+       fp.advance_ratio
 FROM font_file
 JOIN source ON source.id = font_file.source_id
 LEFT JOIN face ON face.file_id = font_file.id
+LEFT JOIN face_fingerprint AS fp ON fp.face_id = face.id
 WHERE font_file.gone = 0 AND source.paused = 0 AND font_file.hash IS NOT NULL
 ORDER BY font_file.id, face.collection_index";
 
@@ -216,6 +221,7 @@ impl Index {
                         .map_err(get_err)?
                         .unwrap_or_default(),
                     version: row.get(9).map_err(get_err)?,
+                    drawing: fingerprint_from_row(row, 10)?.map(Arc::new),
                 });
             }
         }

@@ -1,0 +1,347 @@
+{
+  "about": "Pairs of fonts a person labels as one font or as two fonts (E65.3, ADR 0027). The thresholds of fm_core::duplicate_sets::drawing come from them. Paths are under fixtures/.",
+  "pairs": [
+    {
+      "a": "fonts/fontshare/beVietnam-pro/BeVietnamPro-Bold.otf",
+      "b": "duplicates/fonts/fontshare/beVietnam-pro/BeVietnamPro-Bold.woff2",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/google-repo/crimsonpro/CrimsonPro[wght].ttf",
+      "b": "duplicates/fonts/fontshare/crimson-pro/CrimsonPro-Regular.woff2",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/epilogue/Epilogue[wght].ttf",
+      "b": "duplicates/fonts/fontshare/epilogue/Epilogue-Regular.woff2",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/fontshare/jet-brains-mono/JetBrainsMono-Variable.woff2",
+      "b": "duplicates/fonts/fontshare/jet-brains-mono/JetBrainsMono-Regular.woff2",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/fontshare/karma/Karma-Light.otf",
+      "b": "duplicates/fonts/fontshare/karma/Karma-Light.woff2",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/google-static/plusjakartasans/PlusJakartaSans-Medium.ttf",
+      "b": "duplicates/fonts/fontshare/plus-jakarta-sans/PlusJakartaSans-Medium.woff2",
+      "label": "oneFont",
+      "why": "version 2.071 and version 2.006"
+    },
+    {
+      "a": "fonts/fontshare/poppins/Poppins-Medium.woff2",
+      "b": "duplicates/fonts/fontshare/poppins/Poppins-Medium.otf",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/fontshare/public-sans/PublicSans-Black.otf",
+      "b": "duplicates/fonts/fontshare/public-sans/PublicSans-Black.woff2",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/fontshare/rajdhani/Rajdhani-Bold.otf",
+      "b": "duplicates/fonts/fontshare/rajdhani/Rajdhani-Bold.woff2",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/fontshare/roundo/Roundo-SemiBold.otf",
+      "b": "duplicates/fonts/fontshare/roundo/Roundo-SemiBold.woff2",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/fontshare/teko/Teko-SemiBold.ttf",
+      "b": "duplicates/fonts/fontshare/teko/Teko-SemiBold.otf",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/google-repo/albertsans/AlbertSans-Italic[wght].ttf",
+      "b": "duplicates/fonts/google-static/albertsans/AlbertSans-Italic.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/fontshare/asap/Asap-SemiBold.otf",
+      "b": "duplicates/fonts/google-static/asap/Asap-SemiBold.ttf",
+      "label": "oneFont",
+      "why": "version 3.001 and version 3.002"
+    },
+    {
+      "a": "fonts/google-repo/cabincondensed/CabinCondensed-Medium.ttf",
+      "b": "duplicates/fonts/google-static/cabin/Cabin_Condensed-Medium.ttf",
+      "label": "oneFont",
+      "why": "version 2.200 and version 3.001"
+    },
+    {
+      "a": "fonts/google-repo/exo/Exo-Italic[wght].ttf",
+      "b": "duplicates/fonts/google-static/exo/Exo-Italic.ttf",
+      "label": "oneFont",
+      "why": "a variable font and the static font of its PostScript name; the default of the variable font is its thin weight, so the two do not draw alike"
+    },
+    {
+      "a": "fonts/fontshare/familjen-grotesk/FamiljenGrotesk-BoldItalic.woff",
+      "b": "duplicates/fonts/google-static/familjengrotesk/FamiljenGrotesk-BoldItalic.ttf",
+      "label": "oneFont",
+      "why": "version 2.000 and version 2.002"
+    },
+    {
+      "a": "fonts/google-repo/gantari/Gantari[wght].ttf",
+      "b": "duplicates/fonts/google-static/gantari/Gantari-Regular.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/hanuman/Hanuman[wght].ttf",
+      "b": "duplicates/fonts/google-static/hanuman/Hanuman-Regular.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/notosansarmenian/NotoSansArmenian[wdth,wght].ttf",
+      "b": "duplicates/fonts/google-static/notosansarmenian/NotoSansArmenian-Regular.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/notoseriftoto/NotoSerifToto[wght].ttf",
+      "b": "duplicates/fonts/google-static/notoseriftoto/NotoSerifToto-Regular.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/fontshare/outfit/Outfit-Light.woff2",
+      "b": "duplicates/fonts/google-static/outfit/Outfit-Light.ttf",
+      "label": "oneFont",
+      "why": "version 1.000 and version 1.100"
+    },
+    {
+      "a": "fonts/fontshare/plus-jakarta-sans/PlusJakartaSans-ExtraLightItalic.otf",
+      "b": "duplicates/fonts/google-static/plusjakartasans/PlusJakartaSans-ExtraLightItalic.ttf",
+      "label": "oneFont",
+      "why": "version 2.006 and version 2.071"
+    },
+    {
+      "a": "fonts/fontshare/plus-jakarta-sans/PlusJakartaSans-Light.otf",
+      "b": "duplicates/fonts/google-static/plusjakartasans/PlusJakartaSans-Light.ttf",
+      "label": "oneFont",
+      "why": "version 2.006 and version 2.071"
+    },
+    {
+      "a": "fonts/google-repo/radiocanadabig/RadioCanadaBig-Italic[wght].ttf",
+      "b": "duplicates/fonts/google-static/radiocanadabig/RadioCanadaBig-Italic.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/sairaextracondensed/SairaExtraCondensed-Black.ttf",
+      "b": "duplicates/fonts/google-static/saira/Saira_ExtraCondensed-Black.ttf",
+      "label": "oneFont",
+      "why": "version 0.072 and version 1.101"
+    },
+    {
+      "a": "fonts/google-repo/sourgummy/SourGummy-Italic[wdth,wght].ttf",
+      "b": "duplicates/fonts/google-static/sourgummy/SourGummy-BlackItalic.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/splinesansmono/SplineSansMono-Italic[wght].ttf",
+      "b": "duplicates/fonts/google-static/splinesansmono/SplineSansMono-Italic.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/urbanist/Urbanist-Italic[wght].ttf",
+      "b": "duplicates/fonts/google-static/urbanist/Urbanist-Italic.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/google-repo/winkysans/WinkySans[wght].ttf",
+      "b": "duplicates/fonts/google-static/winkysans/WinkySans-Regular.ttf",
+      "label": "oneFont",
+      "why": "a variable font and its static default"
+    },
+    {
+      "a": "fonts/fontshare/bebas-neue/BebasNeue-Regular.otf",
+      "b": "fonts/google-repo/bebasneue/BebasNeue-Regular.ttf",
+      "label": "oneFont",
+      "why": "one font as OTF (CFF outlines) and as TTF"
+    },
+    {
+      "a": "fonts/fontshare/red-hat-display/RedHatDisplay-ExtraBold.otf",
+      "b": "fonts/google-static/redhatdisplay/RedHatDisplay-ExtraBold.ttf",
+      "label": "oneFont",
+      "why": "version 1.021 and version 1.030"
+    },
+    {
+      "a": "duplicates/fonts/fontshare/merriweather-sans/MerriweatherSans-Variable.woff",
+      "b": "duplicates/fonts/fontshare/merriweather-sans/MerriweatherSans-VariableItalic.woff",
+      "label": "twoFonts",
+      "why": "a regular and its italic, both named MerriweatherSansVariable-Regular"
+    },
+    {
+      "a": "duplicates/fonts/fontshare/sora/Sora-Regular.woff2",
+      "b": "fonts/fontshare/sora/Sora-Italic.woff2",
+      "label": "twoFonts",
+      "why": "a regular and its italic"
+    },
+    {
+      "a": "fonts/fontshare/public-sans/PublicSans-Black.otf",
+      "b": "duplicates/fonts/fontshare/public-sans/PublicSans-BlackItalic.woff2",
+      "label": "twoFonts",
+      "why": "a regular and its italic"
+    },
+    {
+      "a": "duplicates/fonts/fontshare/nunito/Nunito-ExtraLight.woff2",
+      "b": "fonts/fontshare/nunito/Nunito-ExtraLightItalic.otf",
+      "label": "twoFonts",
+      "why": "a regular and its italic"
+    },
+    {
+      "a": "fonts/fontshare/poppins/Poppins-Medium.woff2",
+      "b": "duplicates/fonts/fontshare/poppins/Poppins-MediumItalic.woff2",
+      "label": "twoFonts",
+      "why": "a regular and its italic"
+    },
+    {
+      "a": "duplicates/fonts/fontshare/familjen-grotesk/FamiljenGrotesk-Bold.woff2",
+      "b": "fonts/fontshare/familjen-grotesk/FamiljenGrotesk-BoldItalic.woff",
+      "label": "twoFonts",
+      "why": "a regular and its italic"
+    },
+    {
+      "a": "fonts/fontshare/asap/Asap-SemiBold.otf",
+      "b": "fonts/google-repo/asapsharp/AsapSharp[wdth,wght].ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/merriweather-sans/MerriweatherSans-SemiBold.woff2",
+      "b": "fonts/google-repo/opensanshebrew/OpenSansHebrew-Bold.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/merriweather-sans/MerriweatherSans-SemiBold.woff2",
+      "b": "fonts/google-repo/nobile/Nobile-Medium.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/roundo/Roundo-SemiBold.otf",
+      "b": "fonts/google-static/oxanium/Oxanium-SemiBold.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/beVietnam-pro/BeVietnamPro-Thin.woff",
+      "b": "fonts/fontshare/public-sans/PublicSans-Variable.woff",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/beVietnam-pro/BeVietnamPro-Bold.otf",
+      "b": "fonts/google-static/librefranklin/LibreFranklin-ExtraBold.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/public-sans/PublicSans-Black.otf",
+      "b": "fonts/google-static/librefranklin/LibreFranklin-ExtraBold.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/google-repo/basic/Basic-Regular.ttf",
+      "b": "fonts/google-repo/overlock/Overlock-Bold.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/google-repo/prozalibre/ProzaLibre-Regular.ttf",
+      "b": "fonts/google-static/dmsans/DMSans_18pt-Medium.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/plus-jakarta-sans/PlusJakartaSans-Light.otf",
+      "b": "fonts/google-repo/urbanist/Urbanist-Italic[wght].ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/plus-jakarta-sans/PlusJakartaSans-Light.otf",
+      "b": "fonts/google-repo/albertsans/AlbertSans-Italic[wght].ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/nunito/Nunito-ExtraLightItalic.otf",
+      "b": "fonts/google-repo/mulish/Mulish[wght].ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/google-repo/barlow/Barlow-BoldItalic.ttf",
+      "b": "fonts/google-repo/tuffy/Tuffy-BoldItalic.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/google-repo/cairoplay/CairoPlay[slnt,wght].ttf",
+      "b": "fonts/google-repo/nationalpark/NationalPark[wght].ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/fontshare/red-hat-display/RedHatDisplay-ExtraBold.otf",
+      "b": "fonts/google-repo/tajawal/Tajawal-Bold.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/google-repo/gantari/Gantari[wght].ttf",
+      "b": "fonts/google-static/plusjakartasans/PlusJakartaSans-Medium.ttf",
+      "label": "twoFonts",
+      "why": "two sans families"
+    },
+    {
+      "a": "fonts/google-repo/librebaskerville/LibreBaskerville[wght].ttf",
+      "b": "fonts/google-repo/petrona/Petrona[wght].ttf",
+      "label": "twoFonts",
+      "why": "two serif families"
+    },
+    {
+      "a": "fonts/google-repo/crimsonpro/CrimsonPro[wght].ttf",
+      "b": "fonts/google-repo/hedviglettersserif/HedvigLettersSerif[opsz].ttf",
+      "label": "twoFonts",
+      "why": "two serif families"
+    },
+    {
+      "a": "fonts/google-repo/hanuman/Hanuman[wght].ttf",
+      "b": "fonts/google-static/robotoslab/RobotoSlab-ExtraBold.ttf",
+      "label": "twoFonts",
+      "why": "two serif families"
+    },
+    {
+      "a": "fonts/fontshare/jet-brains-mono/JetBrainsMono-Variable.woff2",
+      "b": "fonts/google-repo/splinesansmono/SplineSansMono-Italic[wght].ttf",
+      "label": "twoFonts",
+      "why": "two monospaced families"
+    }
+  ]
+}

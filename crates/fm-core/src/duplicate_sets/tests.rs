@@ -31,6 +31,31 @@ struct CaseFace {
     face: u32,
     name: String,
     version: Option<String>,
+    /// The drawing hint (E65.3); equal hints draw alike.
+    #[serde(default)]
+    drawing: Option<String>,
+}
+
+/// A drawing for a hint of the case file: equal hints give equal drawings,
+/// others correlate weakly.
+fn drawn(hint: &str) -> Arc<Fingerprint> {
+    let mut seed = hint
+        .bytes()
+        .fold(7u32, |n, b| n.wrapping_mul(31).wrapping_add(b.into()));
+    let vector = (0..64)
+        .map(|_| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            ((seed >> 16) % 1000) as f32 / 1000.0
+        })
+        .collect();
+    Arc::new(Fingerprint {
+        vector,
+        x_height_ratio: 0.7,
+        contrast: 0.2,
+        stroke_width: 0.2,
+        width_class: 5.0,
+        advance_ratio: 1.1,
+    })
 }
 
 /// The fields of a set the case file states.
@@ -42,6 +67,8 @@ pub(crate) fn summary(sets: &[DuplicateSet]) -> Value {
                 "level": s.level,
                 "postscriptName": s.postscript_name,
                 "formatsDiffer": s.formats_differ,
+                "groups": s.groups,
+                "drawingNotCompared": s.drawing_not_compared,
                 "copies": s.copies.iter().map(|c| json!({
                     "path": c.path,
                     "face": c.face,
@@ -81,6 +108,7 @@ fn files(case: &Case) -> Vec<SetFile> {
                     face: FaceId(x.face),
                     name: x.name.clone(),
                     version: x.version.clone(),
+                    drawing: x.drawing.as_deref().map(drawn),
                 })
                 .collect(),
         })
@@ -118,6 +146,92 @@ fn the_order_of_the_files_does_not_change_the_sets() {
     }
 }
 
+/// The groups are the same whatever the order the files come in: every case,
+/// and a library of near drawings where each is close to the next one only.
+#[test]
+fn shuffled_files_give_the_same_groups() {
+    let chain: Vec<SetFile> = (0..9u16)
+        .map(|i| {
+            // Alike when at most two steps apart (the x-height allowance).
+            let mut drawing = (*drawn("one design")).clone();
+            drawing.x_height_ratio = 0.7 + f32::from(i) * 0.004;
+            SetFile {
+                path: format!("/f/{i}.ttf"),
+                size: 1,
+                hash: format!("h{i}"),
+                format: Some(FontFormat::Ttf),
+                source: SourceId(1),
+                in_library_folder: false,
+                system: false,
+                faces: vec![SetFace {
+                    face: FaceId(i.into()),
+                    name: "A".into(),
+                    version: None,
+                    drawing: Some(Arc::new(drawing)),
+                }],
+            }
+        })
+        .collect();
+    let groups = |files: &[SetFile]| -> Vec<(String, Vec<Vec<String>>, bool)> {
+        sets(files, &DuplicateScope::Library)
+            .into_iter()
+            .map(|s| (s.id, s.groups, s.drawing_not_compared))
+            .collect()
+    };
+    let path = |i: u32| format!("/f/{i}.ttf");
+    // Every two copies of a group draw alike: the chain is cut, not joined.
+    let cut: Vec<Vec<String>> = [[0, 1, 2], [3, 4, 5], [6, 7, 8]]
+        .iter()
+        .map(|g| g.iter().map(|&i| path(i)).collect())
+        .collect();
+    assert_eq!(groups(&chain)[0].1, cut);
+    let mut libraries: Vec<Vec<SetFile>> = cases().iter().map(files).collect();
+    libraries.push(chain);
+    let mut seed = 1u64;
+    for mut library in libraries {
+        let expected = groups(&library);
+        for set in sets(&library, &DuplicateScope::Library) {
+            let mut grouped = set.groups.concat();
+            grouped.sort();
+            let copies: Vec<String> = set.copies.iter().map(|c| c.path.clone()).collect();
+            assert_eq!(grouped, copies, "each copy in exactly one group");
+        }
+        for _ in 0..20 {
+            for i in (1..library.len()).rev() {
+                seed = seed
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
+                library.swap(i, ((seed >> 33) as usize) % (i + 1));
+            }
+            assert_eq!(groups(&library), expected);
+        }
+    }
+}
+
+/// The groups say nothing about the id and the level, so an answer the user
+/// gave before (its key: the id and the hashes) still holds.
+#[test]
+fn a_different_drawing_changes_neither_the_id_nor_the_level_nor_the_key() {
+    for case in &cases() {
+        let with = files(case);
+        let mut without = with.clone();
+        for face in without.iter_mut().flat_map(|f| f.faces.iter_mut()) {
+            face.drawing = None;
+        }
+        let strip = |files: &[SetFile]| -> Vec<(String, DuplicateSet)> {
+            sets(files, &case.scope)
+                .into_iter()
+                .map(|mut s| {
+                    s.groups.clear();
+                    s.drawing_not_compared = false;
+                    (set_key(&s), s)
+                })
+                .collect()
+        };
+        assert_eq!(strip(&with), strip(&without), "{}", case.name);
+    }
+}
+
 #[test]
 fn an_empty_library_and_a_single_file_have_no_sets() {
     assert!(sets(&[], &DuplicateScope::Library).is_empty());
@@ -133,6 +247,7 @@ fn an_empty_library_and_a_single_file_have_no_sets() {
             face: FaceId(1),
             name: "A".into(),
             version: None,
+            drawing: None,
         }],
     };
     assert!(sets(&[one], &DuplicateScope::Library).is_empty());
@@ -162,6 +277,7 @@ fn every_version_case_is_read_as_the_case_file_says() {
             face: FaceId(1),
             name: "A".into(),
             version: version.map(Into::into),
+            drawing: None,
         }],
     };
     for case in &cases {

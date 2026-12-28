@@ -928,6 +928,9 @@ export interface MockCopyHint {
 /** The hint of each copied face, set when the mock copies it. */
 const COPY_HINTS = new WeakMap<FaceDetail, MockCopyHint>();
 
+/** What a copied face draws, where its copy says so (E65.3, `MockOptions.copies`). */
+const COPY_DRAWINGS = new WeakMap<FaceDetail, string | null>();
+
 function mockChars(f: FaceDetail): Set<string> {
   const lacks = COPY_HINTS.get(f)?.lacks;
   if (lacks) {
@@ -1646,6 +1649,12 @@ export interface MockOptions {
     path: string;
     hash: string | null;
     version: string | null;
+    /**
+     * What the copy draws, as a hint (E65.3): copies with equal hints draw alike; `null`
+     * is a copy without a fingerprint. Left out, it draws what the sample face draws (its
+     * PostScript name).
+     */
+    drawing?: string | null;
     /** Another format than the sample face's (E56.13). */
     format?: FontFormat;
     /** What the copy's file holds unlike the sample face (E56.13). */
@@ -3824,6 +3833,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     if (c.version != null) copy.version = c.version;
     if (c.format) copy.face.format = c.format;
     if (c.compare) COPY_HINTS.set(copy, c.compare);
+    if (c.drawing !== undefined) COPY_DRAWINGS.set(copy, c.drawing);
     if (c.rating != null) copy.rating = c.rating;
     faces.push(copy);
   }
@@ -3857,6 +3867,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         face: f.face.id,
         name: f.face.postscriptName,
         version: f.version?.trim() || null,
+        // A face draws its own PostScript name, as in the Rust mock (E65.3).
+        drawing: COPY_DRAWINGS.has(f) ? COPY_DRAWINGS.get(f) : f.face.postscriptName,
       };
       const file = out.find((x) => x.path === f.path);
       if (file) file.faces.push(face);

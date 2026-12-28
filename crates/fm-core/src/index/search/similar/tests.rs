@@ -441,7 +441,7 @@ fn ten_thousand_faces_find_20_similar_in_under_50_ms() {
     for (i, file) in files.iter_mut().enumerate() {
         let n = i as f32;
         file.parsed.faces[0].fingerprint =
-            crate::fingerprint::FaceFingerprint::Taken(Fingerprint {
+            crate::fingerprint::FaceFingerprint::Taken(crate::fingerprint::Fingerprint {
                 vector: (0..64)
                     .map(|c| ((n * 0.37 + c as f32) % 7.0) / 7.0)
                     .collect(),

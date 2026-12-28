@@ -16,24 +16,33 @@
 //! other. So a file is listed
 //! once per font it duplicates.
 //!
+//! One name is no proof of one font (E65.3): each set also says which of its
+//! copies draw alike ([`drawing::draws_alike`], from the fingerprints in the
+//! index), as groups. The groups change neither the id nor the level.
+//!
 //! The rule is pure: [`crate::index::Index::duplicate_sets`] feeds it the
 //! files the library shows. `fm_api::mock` and the TypeScript mock carry
 //! copies of it; `fixtures/duplicates/set-cases.json` runs against all three.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use fm_api::common::FontFormat;
 use fm_api::common::Paged;
 use fm_api::library::{
-    DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy, ListDuplicateSetsRequest,
-    readable_version, version_is_readable,
+    DrawnCopy, DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy,
+    ListDuplicateSetsRequest, drawing_groups, readable_version, version_is_readable,
 };
 use fm_api::{FaceId, SourceId};
 use fm_platform::paths::{Os, is_within, resolve_links, system_font_folders};
 
+use crate::fingerprint::Fingerprint;
+
+pub mod drawing;
+
 /// One file the library shows, with its faces in collection order.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SetFile {
     /// Absolute path, as shown.
     pub path: String,
@@ -54,7 +63,7 @@ pub struct SetFile {
 }
 
 /// One face of a [`SetFile`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SetFace {
     /// Id.
     pub face: FaceId,
@@ -62,6 +71,9 @@ pub struct SetFace {
     pub name: String,
     /// Version string (name ID 5).
     pub version: Option<String>,
+    /// What it draws (E23.1); `None` for a face without Latin letters, or
+    /// one indexed before fingerprints were taken.
+    pub drawing: Option<Arc<Fingerprint>>,
 }
 
 /// A piece of a version key: a run of digits by value, or other text.
@@ -353,12 +365,25 @@ fn build(
         })
         .collect();
     let formats: HashSet<Option<FontFormat>> = copies.iter().map(|c| c.format).collect();
+    let drawn: Vec<DrawnCopy<'_, &Fingerprint>> = members
+        .iter()
+        .map(|&(fi, k)| DrawnCopy {
+            path: &files[fi].path,
+            hash: &files[fi].hash,
+            drawing: k
+                .and_then(|k| files[fi].faces.get(k))
+                .and_then(|f| f.drawing.as_deref()),
+        })
+        .collect();
+    let (groups, drawing_not_compared) = drawing_groups(&drawn, |a, b| drawing::draws_alike(a, b));
     DuplicateSet {
         id: draft.id.clone(),
         level: draft.level,
         postscript_name: draft.name.clone(),
         formats_differ: formats.len() > 1,
         copies,
+        groups,
+        drawing_not_compared,
         recommendation: None,
     }
 }

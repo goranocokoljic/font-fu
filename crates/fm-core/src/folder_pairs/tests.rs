@@ -71,6 +71,7 @@ fn files_of(case: &Case) -> Vec<SetFile> {
                     face: FaceId(x.face),
                     name: x.name.clone(),
                     version: x.version.clone(),
+                    drawing: None,
                 })
                 .collect(),
         })

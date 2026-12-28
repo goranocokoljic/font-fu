@@ -37,7 +37,7 @@ use super::faces::open_license_to_sql;
 use super::{Index, db_error, languages};
 use crate::coverage::{self, CodePointSet};
 use crate::error::{FmError, FmResult};
-use crate::fingerprint::{self, FaceFingerprint};
+use crate::fingerprint::{self, FaceFingerprint, Fingerprint};
 use crate::grouping::{face_style, family_name};
 use crate::license;
 use crate::parallel::map_ordered;
@@ -623,6 +623,35 @@ pub(super) fn path_from_sql(value: ValueRef<'_>) -> FmResult<PathBuf> {
 /// The format's serde name (`ttf`), or `unknown` for data that is no font.
 fn format_to_sql(format: Option<FontFormat>) -> FmResult<String> {
     format.map_or(Ok("unknown".to_owned()), |f| text(&f))
+}
+
+/// The fingerprint in the six columns of `face_fingerprint` from column
+/// `first` on (`vector`, `x_height_ratio`, `contrast`, `stroke_width`,
+/// `width_class`, `advance_ratio`); `None` when the face has none or a
+/// column is damaged.
+pub(super) fn fingerprint_from_row(
+    row: &rusqlite::Row<'_>,
+    first: usize,
+) -> FmResult<Option<Fingerprint>> {
+    let ValueRef::Blob(bytes) = row.get_ref(first).map_err(|e| db_error(&e))? else {
+        return Ok(None);
+    };
+    let measure = |i: usize| {
+        row.get::<_, Option<f64>>(first + i)
+            .ok()
+            .flatten()
+            .map(|v| v as f32)
+    };
+    Ok(fingerprint::vector_from_bytes(bytes).and_then(|vector| {
+        Some(Fingerprint {
+            vector,
+            x_height_ratio: measure(1)?,
+            contrast: measure(2)?,
+            stroke_width: measure(3)?,
+            width_class: measure(4)?,
+            advance_ratio: measure(5)?,
+        })
+    }))
 }
 
 pub(super) fn format_from_sql(text: &str) -> Result<Option<FontFormat>, serde_json::Error> {

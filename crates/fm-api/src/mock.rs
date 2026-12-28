@@ -568,6 +568,9 @@ struct MockFace {
     chars: BTreeSet<char>,
     /// A system font with the same PostScript name, if any.
     system_clash: Option<&'static str>,
+    /// What the face draws, as a hint (E65.3): two faces draw alike when
+    /// their hints are equal; `None` for a face without a fingerprint.
+    drawing: Option<String>,
 }
 
 struct State {
@@ -772,9 +775,24 @@ impl MockApi {
             source: original.source,
             chars: original.chars.clone(),
             system_clash: original.system_clash,
+            drawing: original.drawing.clone(),
         };
         st.faces.push(copy);
         Ok(id)
+    }
+
+    /// Sets what `face` draws (E65.3): copies with equal hints draw alike;
+    /// `None` is a face without a fingerprint. A sample face draws its own
+    /// PostScript name, and a copy what the face it was copied from draws.
+    pub fn set_drawing(&self, face: FaceId, drawing: Option<&str>) -> ApiResult<()> {
+        let mut st = self.state();
+        let f = st
+            .faces
+            .iter_mut()
+            .find(|f| f.detail.face.id == face)
+            .ok_or_else(|| ApiError::coded(ErrorKey::FaceNotFound, [("id", face)]))?;
+        f.drawing = drawing.map(str::to_owned);
+        Ok(())
     }
 
     /// Sets the `OS/2.fsType` embedding of `face`, for tests: the sample has
@@ -941,6 +959,7 @@ fn face(
         source: SourceId(1),
         chars: char_set,
         system_clash: None,
+        drawing: Some(postscript.into()),
     }
 }
 
@@ -1806,6 +1825,7 @@ impl MockApi {
                     .map(str::trim)
                     .filter(|v| !v.is_empty())
                     .map(str::to_owned),
+                drawing: f.drawing.clone(),
             };
             if let Some(file) = files.iter_mut().find(|x| x.path == f.detail.path) {
                 file.faces.push(face);

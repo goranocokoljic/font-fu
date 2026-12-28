@@ -767,6 +767,8 @@ mod tests {
                 copy("/b/A.otf", false),
                 copy("/sys/A.otf", true),
             ],
+            groups: Vec::new(),
+            drawing_not_compared: false,
             recommendation: None,
         }
     }
