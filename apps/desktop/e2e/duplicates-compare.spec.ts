@@ -97,9 +97,9 @@ test('a language one copy lacks comes first, its glyphs are drawn and the sample
   await expect(removed).toContainText('30 glyphs only in Inter/Inter[wght].ttf:');
   await expect(removed.getByRole('img', { name: 'а (U+0430)' })).toHaveText('а');
   await expect(removed).toContainText('+20 more');
-  const removedList = removed.locator('ul.glyphs');
-  await expect(removedList).toHaveCSS('font-family', /fm-face-/);
-  expect(await removedList.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(
+  const glyph = removed.getByRole('img', { name: 'а (U+0430)' });
+  await expect(glyph).toHaveCSS('font-family', /fm-face-/);
+  expect(await glyph.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(
     await half(page, 'a')
       .getByTestId('compare-specimen')
       .evaluate((el) => getComputedStyle(el).fontFamily),

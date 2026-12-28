@@ -1616,6 +1616,8 @@ export interface MockOptions {
    * session keeps the file as `failed` with a message, so History shows it cannot come back.
    */
   undoFails?: string[];
+  /** Faces `renderPreview` cannot draw, as the core refuses a malformed file (E65.5). */
+  undrawable?: FaceId[];
   /** Ratings of sample faces from the start (none by default), e.g. for a metadata conflict. */
   ratings?: Partial<Record<FaceId, number>>;
   /** Sources after the sample ones (`mockMoreSources`: a cloud and a missing folder). */
@@ -5286,8 +5288,11 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const sizePx = req.sizePx ?? NaN;
       if (!(sizePx >= 8 && sizePx <= 300)) throw coded('preview.sizeOutOfRange');
       if (!find(req.face)) throw notFound(req.face);
+      if (options.undrawable?.includes(req.face)) throw coded('face.malformed');
       return mockPreviewImage(req);
     },
+    // The mock has no log.
+    reportFontLoadFailure: async () => undefined,
     activate: async (req) => {
       const activated: FaceId[] = [];
       const out = ids(req.target).map((id): ActivationOutcome => {
@@ -6474,6 +6479,8 @@ const browserOptions: MockOptions = {
   // `?mockUndoFail=Older` makes the undo of every file whose path holds "Older" fail, as
   // when the trash was emptied, so History shows a file that cannot come back (E56.15).
   undoFails: textFromUrl('mockUndoFail'),
+  // `?mockUndrawable=7` makes the core unable to draw face 7 (E65.5).
+  undrawable: [countFromUrl('mockUndrawable', 9)].filter((id) => id > 0),
   // `?mockFolderPairs=1` adds three folders that hold the same sample fonts (E56.12): a
   // contained pair, a partial pair and a system font folder that can only be kept.
   // `=2` adds 20 archive folders with Sample 1–5, for a few hundred pairs.

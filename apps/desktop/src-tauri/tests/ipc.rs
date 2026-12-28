@@ -511,6 +511,19 @@ fn render_preview_answers_raw_bytes_with_a_size_header() {
 }
 
 #[test]
+fn a_font_load_failure_is_taken_for_any_face() {
+    // The page reports it and goes on: an unknown face is a log line too, not an error.
+    for face in [1, 999] {
+        let answer = invoke_with(
+            "report_font_load_failure",
+            serde_json::json!({ "face": face, "reported": "NetworkError: x" }),
+        )
+        .unwrap();
+        assert!(answer.is_ok(), "{answer:?}");
+    }
+}
+
+#[test]
 fn preview_bytes_puts_width_and_height_before_the_png() {
     let image = PreviewImage {
         width: 0x0102_0304,

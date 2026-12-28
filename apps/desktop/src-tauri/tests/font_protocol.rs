@@ -2,13 +2,14 @@
 
 use std::path::{Path, PathBuf};
 
+use fm_api::common::FontFormat;
 use fm_api::mock::MockApi;
 use fm_api::preview::{
     ComparePreviewRequest, CssValues, CssValuesRequest, FontSource, PreviewImage, PreviewRequest,
     PreviewService, SampleText, SampleTextRequest, SizeFactor, SizeFactorRequest,
 };
 use fm_api::{ApiError, ApiResult, ErrorCode, FaceId};
-use fm_app_lib::{catalog_font_response, font_response};
+use fm_app_lib::{catalog_font_response, font_response, log_font_load_failure};
 use tauri::http::{StatusCode, header};
 
 fn fixture(rel: &str) -> PathBuf {
@@ -17,7 +18,8 @@ fn fixture(rel: &str) -> PathBuf {
         .join(rel)
 }
 
-/// Faces 1–3 point at real files: a variable TTF, an OTF and a text file.
+/// Faces 1–4 point at real files: a variable TTF, an OTF, a text file and the
+/// font webviews refuse.
 struct Files {
     junk: PathBuf,
 }
@@ -52,6 +54,7 @@ impl PreviewService for Files {
             2 => first_with_extension("otf")
                 .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "No OTF fixture."))?,
             3 => self.junk.clone(),
+            4 => fixture("../webview/agdasima/agdasima-no-os2.ttf"),
             _ => return Err(ApiError::new(ErrorCode::NotFound, "Face was not found.")),
         };
         Ok(FontSource {
@@ -158,6 +161,63 @@ fn a_malformed_address_is_a_bad_request() {
     for path in ["", "/", "/abc", "/-1", "/1/2", "/../1", "/4294967296"] {
         let res = font_response(&files, path);
         assert_eq!(res.status(), StatusCode::BAD_REQUEST, "{path:?}");
+    }
+}
+
+/// What the app's log says after one failed load (E65.5).
+fn logged(
+    name: &str,
+    face: u32,
+    format: Option<FontFormat>,
+    reported: &str,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let dir = std::env::temp_dir().join(format!("fm-app-log-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (subscriber, guard) = fm_core::logging::subscriber(&dir, fm_core::config::LogLevel::Info)
+        .map_err(|e| e.message)?;
+    let files = Files::new(name)?;
+    tracing::subscriber::with_default(subscriber, || {
+        log_font_load_failure(&files, FaceId(face), format, reported);
+    });
+    drop(guard);
+    let mut text = String::new();
+    for entry in std::fs::read_dir(&dir)? {
+        text.push_str(&std::fs::read_to_string(entry?.path())?);
+    }
+    std::fs::remove_dir_all(&dir)?;
+    Ok(text)
+}
+
+const NETWORK_ERROR: &str = "NetworkError: A network error occurred.";
+
+#[test]
+fn a_served_file_the_webview_did_not_load_is_logged_as_refused() {
+    // The app serves the fixture like any other TrueType file …
+    let files = Files::new("refused-served").unwrap();
+    let res = font_response(&files, "/4");
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(header_of(&res, header::CONTENT_TYPE).unwrap(), "font/ttf");
+    // … so the log puts the failure on the webview, with what it needs to be told apart.
+    let log = logged("refused", 4, Some(FontFormat::Ttf), NETWORK_ERROR).unwrap();
+    assert!(log.contains("the webview refused"), "{log}");
+    assert!(!log.contains("did not serve"), "{log}");
+    for part in ["face=4", "Ttf", "font/ttf", "glyf", NETWORK_ERROR] {
+        assert!(log.contains(part), "{part}: {log}");
+    }
+    assert!(!log.contains("OS/2"), "{log}");
+    // The path is the user's: it stays out of the log line.
+    assert!(!log.contains("agdasima"), "{log}");
+}
+
+#[test]
+fn a_file_the_app_did_not_serve_is_logged_as_not_served() {
+    for (name, face, code) in [("log-junk", 3, "Unsupported"), ("log-gone", 99, "NotFound")] {
+        let log = logged(name, face, None, NETWORK_ERROR).unwrap();
+        assert!(log.contains("did not serve"), "{log}");
+        assert!(!log.contains("the webview refused"), "{log}");
+        for part in [&format!("face={face}"), code, NETWORK_ERROR] {
+            assert!(log.contains(part), "{part}: {log}");
+        }
     }
 }
 

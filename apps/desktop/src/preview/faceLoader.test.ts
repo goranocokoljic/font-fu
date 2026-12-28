@@ -46,6 +46,26 @@ function setup(maxIdle = 3, failing: number[] = []) {
 }
 
 describe('FaceLoader', () => {
+  it('tells of a failed load once per face, and of a loaded one never', async () => {
+    const told: [number, string][] = [];
+    const loader = new FaceLoader<FakeFace>({
+      fonts: new FakeSet(),
+      create: (family, source) => new FakeFace(family, source, family !== faceFamily(1)),
+      url: (face) => `/${face}`,
+      maxIdle: 0,
+      failed: (face, error) => told.push([face, String(error)]),
+    });
+    for (const face of [1, 2, 2, 3]) {
+      await loader.acquire(face).catch(() => undefined);
+      // Unloaded at once, so the next one registers the file again.
+      loader.release(face);
+    }
+    expect(told).toEqual([
+      [2, 'Error: bad font'],
+      [3, 'Error: bad font'],
+    ]);
+  });
+
   it('registers a face once, from its URL, under its own family name', async () => {
     const { fonts, loader } = setup();
     await expect(loader.acquire(12)).resolves.toBe('fm-face-12');

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Two copies of a duplicate set side by side (E56.13, board 14 "Compare"). The user
 // picks both copies of the set; each half shows a specimen in the copy's own face
-// (registered with the webview through the asset protocol, a glyph it lacks is tofu),
-// or, for a copy that could not be read, the API's message. Languages come first:
+// (registered with the webview through the asset protocol, a glyph it lacks is tofu; the
+// core draws it when the webview does not load the file, E65.5), or, for a copy that could not be read, the API's message. Languages come first:
 // what each copy covers of the user's languages and where it has `locl` forms, then
 // what the second copy gains or loses; a language chip sets the specimens to that
 // language's sample, with `lang` set so `locl` forms show. Then the glyphs added and
@@ -21,9 +21,9 @@ import type {
 } from '../api/types';
 import { t } from '../i18n';
 import { sampleLanguages as languagesToSample } from '../search/languages';
-import { useHeldFace } from '../preview/useHeldFace';
-import { useSpecimen } from '../preview/useSpecimen';
-import SpecimenText from './SpecimenText';
+import { useHeldFaceState } from '../preview/useHeldFace';
+import DuplicateGlyph from './DuplicateGlyph.vue';
+import DuplicateSpecimen from './DuplicateSpecimen.vue';
 import UiBadge from './ui/UiBadge.vue';
 import UiButton from './ui/UiButton.vue';
 import UiIconButton from './ui/UiIconButton.vue';
@@ -129,20 +129,13 @@ const sideA = computed(() => props.comparison.a);
 const sideB = computed(() => props.comparison.b);
 const faceA = computed(() => (sideA.value.health.kind === 'ok' ? sideA.value.face : null));
 const faceB = computed(() => (sideB.value.health.kind === 'ok' ? sideB.value.face : null));
-const familyA = useHeldFace(faceA);
-const familyB = useHeldFace(faceB);
-const specimenA = useSpecimen(
-  () => faceA.value,
-  () => sampleText.value,
-);
-const specimenB = useSpecimen(
-  () => faceB.value,
-  () => sampleText.value,
-);
+// Held here too, for the glyph rows; the loader registers each face once.
+const { family: familyA, state: stateA } = useHeldFaceState(faceA);
+const { family: familyB, state: stateB } = useHeldFaceState(faceB);
 const halves = computed(() =>
   [
-    { key: 'a', side: sideA.value, family: familyA.value, specimen: specimenA.value },
-    { key: 'b', side: sideB.value, family: familyB.value, specimen: specimenB.value },
+    { key: 'a', side: sideA.value, face: faceA.value },
+    { key: 'b', side: sideB.value, face: faceB.value },
   ].map((h) => {
     const copy = copyOf(h.side.path);
     const format = h.side.format ?? copy?.format ?? null;
@@ -345,17 +338,17 @@ function onKey(e: KeyboardEvent): void {
           <strong>{{ t('duplicatesModule.compare.unreadable') }}</strong>
           {{ h.broken }}
         </p>
-        <p
+        <!-- Three lines at most, so the differences stay in view under both halves. -->
+        <DuplicateSpecimen
           v-else
-          class="specimen fm-true-size"
-          :style="h.family ? { fontFamily: h.family } : undefined"
-          :data-loaded="h.family ? 'true' : 'false'"
+          :face="h.face"
+          :text="sampleText"
+          :size-px="24"
+          :line-height="1.3"
+          :lines="3"
           :lang="sampleLang"
-          dir="auto"
-          data-testid="compare-specimen"
-        >
-          <SpecimenText :text="h.specimen.text" :missing="h.specimen.tofu" />
-        </p>
+          testid="compare-specimen"
+        />
         <ul v-if="languages.length && !h.broken" class="my-languages">
           <li
             v-for="l in languages"
@@ -431,12 +424,15 @@ function onKey(e: KeyboardEvent): void {
               })
             }}
           </p>
-          <ul class="glyphs" :style="familyB ? { fontFamily: familyB } : undefined">
+          <ul class="glyphs">
             <li v-for="g in added" :key="g.label" :title="g.label">
-              <span v-if="g.char" class="glyph fm-true-size" role="img" :aria-label="g.label">{{
-                g.char
-              }}</span>
-              <span v-else class="glyph-name">{{ g.label }}</span>
+              <DuplicateGlyph
+                :face="faceB"
+                :family="familyB"
+                :state="stateB"
+                :char="g.char"
+                :label="g.label"
+              />
             </li>
             <li v-if="more(d.glyphsAdded) > 0" class="more">
               {{ t('duplicatesModule.compare.more', { count: more(d.glyphsAdded) }) }}
@@ -452,12 +448,15 @@ function onKey(e: KeyboardEvent): void {
               })
             }}
           </p>
-          <ul class="glyphs" :style="familyA ? { fontFamily: familyA } : undefined">
+          <ul class="glyphs">
             <li v-for="g in removed" :key="g.label" :title="g.label">
-              <span v-if="g.char" class="glyph fm-true-size" role="img" :aria-label="g.label">{{
-                g.char
-              }}</span>
-              <span v-else class="glyph-name">{{ g.label }}</span>
+              <DuplicateGlyph
+                :face="faceA"
+                :family="familyA"
+                :state="stateA"
+                :char="g.char"
+                :label="g.label"
+              />
             </li>
             <li v-if="more(d.glyphsRemoved) > 0" class="more">
               {{ t('duplicatesModule.compare.more', { count: more(d.glyphsRemoved) }) }}
@@ -605,21 +604,6 @@ function onKey(e: KeyboardEvent): void {
 .choice {
   color: var(--fm-muted);
 }
-/* Three lines at most, so the differences stay in view under both halves. */
-.specimen {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: 24px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-.specimen[data-loaded='false'] {
-  color: var(--fm-muted);
-}
 .broken {
   margin: 0;
   padding-block: var(--fm-space-2);
@@ -703,12 +687,7 @@ function onKey(e: KeyboardEvent): void {
   border: 1px solid var(--fm-border);
   border-radius: var(--fm-radius-md);
 }
-.glyph {
-  font-size: 24px;
-}
-.glyph-name,
 .glyphs .more {
-  font-family: var(--fm-font-ui);
   font-size: var(--fm-text-xs);
   color: var(--fm-muted);
 }
