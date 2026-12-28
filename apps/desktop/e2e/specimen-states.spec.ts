@@ -126,7 +126,10 @@ for (const [mode, view] of Object.entries(VIEWS)) {
         els.map((el) => (el as HTMLElement).offsetHeight),
       ))
         heights.add(h);
+      // Until the next rows are drawn the old ones look settled: wait for another first row.
+      const before = await row.first().getAttribute('aria-label');
       await list.evaluate((el) => (el.scrollTop += 5 * el.clientHeight));
+      await expect(row.first()).not.toHaveAttribute('aria-label', before!);
     }
     expect(images).toBeGreaterThan(8);
     expect(texts).toBeGreaterThan(images);
