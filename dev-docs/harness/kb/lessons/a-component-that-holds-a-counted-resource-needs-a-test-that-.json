@@ -1,0 +1,20 @@
+{
+  "id": "a-component-that-holds-a-counted-resource-needs-a-test-that-",
+  "title": "A component that holds a counted resource needs a test that fails when it stops releasing it",
+  "category": "testing",
+  "rule": "When a component or composable holds an entry in a shared, counted store (an image, a loaded face, a subscription), add tests that fail without each release: one that unmounts the component and one that changes the key it holds. Prove it through what the store does next, such as asking for the entry again, and check that each test goes red when you remove that release.",
+  "rationale": "E65.7 (#877): the criterion said images are released when a sample scrolls away, but no test failed when the release on unmount or on a text change was removed.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    877
+  ],
+  "file_globs": [
+    "apps/desktop/src/preview/**",
+    "apps/desktop/src/stores/**",
+    "apps/desktop/src/components/**"
+  ],
+  "first_seen": "2026-12-28T21:15:11.079Z",
+  "last_seen": "2026-12-28T21:15:11.079Z"
+}
