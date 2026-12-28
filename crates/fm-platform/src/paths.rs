@@ -8,6 +8,7 @@
 //! Nothing here creates a folder. The caller creates the app-owned folders it
 //! writes to; the library folder is only a suggestion the user confirms.
 
+use std::borrow::Cow;
 use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -155,36 +156,76 @@ pub fn system_font_folders_for(os: Os, env: impl Fn(&str) -> Option<OsString>) -
 /// Windows `/` and `\` are the same and the `\\?\` prefix is dropped. `.` and
 /// `..` are resolved by text; links are not followed (see [`resolve_links`]).
 pub fn is_within(os: Os, path: &Path, dir: &Path) -> bool {
-    let parts = |p: &Path| -> Vec<String> {
-        let text = p.to_string_lossy();
-        let text = match os {
-            Os::Windows => {
-                let text = text.replace('\\', "/").to_lowercase();
-                if let Some(rest) = text.strip_prefix("//?/unc/") {
-                    format!("//{rest}")
-                } else if let Some(rest) = text.strip_prefix("//?/") {
-                    rest.to_owned()
-                } else {
-                    text
-                }
-            }
-            Os::MacOs => text.to_lowercase(),
-            Os::Linux => text.into_owned(),
-        };
-        let mut parts: Vec<String> = Vec::new();
-        for part in text.split('/') {
-            match part {
-                "" | "." => {}
-                ".." => {
-                    parts.pop();
-                }
-                part => parts.push(part.to_owned()),
+    FolderSet::new(os, [dir]).holds(path)
+}
+
+/// Folders made ready to compare many paths with: [`is_within`] for any of
+/// them, without reading the folders' names again for each path.
+#[derive(Debug, Clone)]
+pub struct FolderSet {
+    os: Os,
+    folders: Vec<Vec<String>>,
+}
+
+impl FolderSet {
+    /// `folders`, compared as `os` does. An empty path holds nothing.
+    pub fn new(os: Os, folders: impl IntoIterator<Item = impl AsRef<Path>>) -> Self {
+        let folders = folders
+            .into_iter()
+            .map(|dir| {
+                let text = comparable(os, dir.as_ref());
+                parts(&text).into_iter().map(str::to_owned).collect()
+            })
+            .filter(|dir: &Vec<String>| !dir.is_empty())
+            .collect();
+        Self { os, folders }
+    }
+
+    /// Whether `path` is one of the folders or inside one ([`is_within`]).
+    pub fn holds(&self, path: &Path) -> bool {
+        if self.folders.is_empty() {
+            return false;
+        }
+        let text = comparable(self.os, path);
+        let path = parts(&text);
+        self.folders
+            .iter()
+            .any(|dir| path.len() >= dir.len() && dir.iter().zip(&path).all(|(d, p)| d == p))
+    }
+}
+
+/// The text of `path` as `os` compares it, with `/` between its parts.
+fn comparable(os: Os, path: &Path) -> Cow<'_, str> {
+    let text = path.to_string_lossy();
+    match os {
+        Os::Windows => {
+            let text = text.replace('\\', "/").to_lowercase();
+            if let Some(rest) = text.strip_prefix("//?/unc/") {
+                format!("//{rest}").into()
+            } else if let Some(rest) = text.strip_prefix("//?/") {
+                rest.to_owned().into()
+            } else {
+                text.into()
             }
         }
-        parts
-    };
-    let (path, dir) = (parts(path), parts(dir));
-    !dir.is_empty() && path.len() >= dir.len() && path[..dir.len()] == dir[..]
+        Os::MacOs => text.to_lowercase().into(),
+        Os::Linux => text,
+    }
+}
+
+/// The parts of a [`comparable`] text, `.` and `..` resolved.
+fn parts(text: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    for part in text.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            part => parts.push(part),
+        }
+    }
+    parts
 }
 
 /// `path` with its links followed: its nearest existing ancestor as the OS
@@ -395,6 +436,16 @@ mod tests {
             Path::new(r"C:\Windows\FontsX"),
             Path::new(r"C:\Windows\Fonts"),
         ));
+    }
+
+    #[test]
+    fn a_folder_set_holds_what_is_in_any_of_its_folders() {
+        let set = FolderSet::new(Os::Windows, ["", r"C:\Windows\Fonts", r"D:\Fonts\.\Mine"]);
+        assert!(set.holds(Path::new(r"c:\windows\fonts\Lato.ttf")));
+        assert!(set.holds(Path::new(r"\\?\D:\fonts\mine\Sub\Lato.ttf")));
+        assert!(!set.holds(Path::new(r"D:\Fonts\Lato.ttf")), "a parent");
+        assert!(!set.holds(Path::new(r"E:\Fonts\Mine\Lato.ttf")));
+        assert!(!FolderSet::new(Os::Linux, [""]).holds(Path::new("/x")));
     }
 
     #[test]

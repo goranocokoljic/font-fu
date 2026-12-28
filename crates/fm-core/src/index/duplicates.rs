@@ -18,12 +18,14 @@ use std::sync::Arc;
 
 use fm_api::library::{CopyFacts, DuplicateCopy, DuplicateGroup, DuplicateKind};
 use fm_api::{FaceId, SourceId};
+use fm_platform::paths::{FolderSet, Os};
 use rusqlite::Row;
 use rusqlite::types::{Value, ValueRef};
+use serde::Deserialize;
 
 use super::files::{format_from_sql, path_from_sql};
 use super::{Index, db_error};
-use crate::duplicate_sets::{SetFace, SetFile, in_system_folder};
+use crate::duplicate_sets::{SetFace, SetFile};
 use crate::error::{FmError, FmResult};
 use crate::scanner::FileHash;
 
@@ -70,14 +72,32 @@ ORDER BY name, coalesce(version, ''), id, collection_index";
 /// [`Index::duplicate_set_files`].
 const SET_FILES: &str = "
 SELECT font_file.id, font_file.path, font_file.size, font_file.hash, font_file.format,
-       font_file.source_id, source.kind, face.id, face.postscript_name,
-       nullif(trim(CASE WHEN json_valid(face.parsed)
-                        THEN json_extract(face.parsed, '$.version') END), '')
+       font_file.source_id, source.kind, face.id, face.postscript_name, face.parsed
 FROM font_file
 JOIN source ON source.id = font_file.source_id
 LEFT JOIN face ON face.file_id = font_file.id
 WHERE font_file.gone = 0 AND source.paused = 0 AND font_file.hash IS NOT NULL
 ORDER BY font_file.id, face.collection_index";
+
+/// The part of a stored `face.parsed` the sets need.
+#[derive(Deserialize)]
+struct ParsedVersion {
+    version: Option<String>,
+}
+
+/// The version in a stored `face.parsed`, trimmed; `None` when it is empty,
+/// absent or the JSON is damaged. Read here in one pass: checking the JSON
+/// and taking the version in SQL parses each face twice.
+fn version_from_sql(parsed: ValueRef<'_>) -> Option<String> {
+    let ValueRef::Text(json) = parsed else {
+        return None;
+    };
+    let version = serde_json::from_slice::<ParsedVersion>(json)
+        .ok()?
+        .version?;
+    let trimmed = version.trim_matches(' ');
+    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
 
 /// What [`Index::copy_facts`] reads of one face, its file and its user data.
 const COPY_FACTS: &str = "
@@ -181,6 +201,7 @@ impl Index {
     }
 
     fn read_set_files(&self, system: &[PathBuf]) -> FmResult<Vec<SetFile>> {
+        let system = FolderSet::new(Os::current(), system);
         let mut stmt = self.conn.prepare(SET_FILES).map_err(|e| db_error(&e))?;
         let mut rows = stmt.query([]).map_err(|e| db_error(&e))?;
         let mut out: Vec<SetFile> = Vec::new();
@@ -198,7 +219,7 @@ impl Index {
                 let kind: String = row.get(6).map_err(get_err)?;
                 let path = path_from_sql(row.get_ref(1).map_err(get_err)?)?;
                 out.push(SetFile {
-                    system: kind == "system" || in_system_folder(&path, system),
+                    system: kind == "system" || system.holds(&path),
                     path: path.to_string_lossy().into_owned(),
                     size: u32::try_from(size).unwrap_or(u32::MAX),
                     hash: FileHash::from(hash).to_hex(),
@@ -216,7 +237,7 @@ impl Index {
                         .get::<_, Option<String>>(8)
                         .map_err(get_err)?
                         .unwrap_or_default(),
-                    version: row.get(9).map_err(get_err)?,
+                    version: version_from_sql(row.get_ref(9).map_err(get_err)?),
                 });
             }
         }

@@ -113,6 +113,13 @@ three times the measured number, for slower CI machines, and still the time
 in which a list under the hand reads as immediate. What is kept is 13 MB
 for this library with every recommendation, of the 350 MB the app may hold.
 
+The first page is slower than the number it replaces because it now reads the
+files again each time, which the old bench did once. That read was made
+cheaper in the same story: the system folders are prepared once and not for
+every file (`fm_platform::paths::FolderSet`), and a face's version is taken
+from its JSON in one parse, not two. On one busy machine, old and new in turn,
+the median first page went from 331-570 ms to 252-333 ms.
+
 **What differs between two copies (E56.2).** Each copy of a listed set
 carries the facts a decision needs (`facts`): the file's time, the glyph
 count, the axes and features, the activation and the documents that asked

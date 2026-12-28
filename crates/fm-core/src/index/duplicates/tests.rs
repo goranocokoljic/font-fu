@@ -724,3 +724,24 @@ fn a_rating_keeps_the_duplicate_reads_and_drops_the_policy_keepers() {
     groups(&index);
     assert_eq!(built.get(), 2, "the keepers are worked out again");
 }
+
+/// The version is read from the stored JSON as SQL read it before: spaces
+/// around it go, and an empty one, an absent one or damaged JSON is none.
+#[test]
+fn the_version_of_a_stored_face_is_trimmed_and_none_when_it_is_not_there() {
+    let read = |json: &str| super::version_from_sql(super::ValueRef::Text(json.as_bytes()));
+    assert_eq!(
+        read(r#"{"index":0,"version":"  Version 1.\u0030 ","tables":["GSUB"]}"#).as_deref(),
+        Some("Version 1.0")
+    );
+    for none in [
+        r#"{"version":"   "}"#,
+        r#"{"version":null}"#,
+        r#"{"index":0}"#,
+        r#"{"version":"Version 1.0""#,
+        "from another version",
+    ] {
+        assert_eq!(read(none), None, "{none}");
+    }
+    assert_eq!(super::version_from_sql(super::ValueRef::Null), None);
+}
