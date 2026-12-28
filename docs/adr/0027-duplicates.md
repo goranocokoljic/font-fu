@@ -472,7 +472,13 @@ glyphs both have (ADR 0023) is left for later.
 The mocks have no fingerprints: each sample face has a drawing hint, and equal
 hints draw alike.
 
-@@BENCH@@
+*Cost.* On 28 Dec 2026 on Windows, over the reference library with one folder
+copied beside it (17,069 files, 1,208 sets), `scripts/bench.sh` gave a p95 of
+162 and 167 ms for a page before the comparison and 182 and 352 ms with it; the
+machine was busy in the last run. Ten runs of each version in turn: the fastest
+p95 was 140 ms before and 139 ms with it, and the fastest first call, which
+reads the files, the faces and now the fingerprints, 420 ms and 441 ms. The
+500 ms budget of a page does not change.
 
 **A specimen is the copy's own drawing, or says it is not (E65.5).** The user
 decides on the specimens, so the module never draws one in the interface's
