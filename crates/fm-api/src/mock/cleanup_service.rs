@@ -102,7 +102,7 @@ impl MockApi {
                 .collect();
             (active, MyLanguagesStatus::of(&st.settings.my_languages))
         };
-        let (sets, files) = cleanup::plan(&all, &req, &active, &in_scope)?;
+        let (sets, files) = cleanup::plan(&all, &files, &req, &active, &in_scope)?;
         let frees = files
             .iter()
             .filter(|f| f.action == CleanupAction::Trash)

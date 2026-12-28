@@ -36,6 +36,7 @@ import {
   duplicateSets,
   inScope,
   listDuplicateSets,
+  severalFonts,
   setKey,
   type SetFile,
 } from './mockDuplicates';
@@ -3869,6 +3870,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
         version: f.version?.trim() || null,
         // A face draws its own PostScript name, as in the Rust mock (E65.3).
         drawing: COPY_DRAWINGS.has(f) ? COPY_DRAWINGS.get(f) : f.face.postscriptName,
+        characters: [...mockChars(f)].join(''),
       };
       const file = out.find((x) => x.path === f.path);
       if (file) file.faces.push(face);
@@ -5592,7 +5594,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       return structuredClone(page);
     },
     // As the Rust mock: without the facts of an index, every set with a copy
-    // outside the system folders gets a keeper and nothing changes (E56.4).
+    // outside the system folders gets a keeper, or is a set of several fonts (E65.4), and
+    // nothing changes (E56.4).
     previewKeeperPolicy: async (req) => {
       const scope = req.scope ?? { kind: 'library' as const };
       if (scope.kind === 'source' && !sources.some((s) => s.id === scope.source))
@@ -5601,7 +5604,8 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       const sets = duplicateSets(setFiles(), scope, decided());
       return {
         sets: sets.length,
-        withKeeper: sets.filter((s) => s.copies.some((c) => !c.system)).length,
+        withKeeper: sets.filter((s) => !severalFonts(s) && s.copies.some((c) => !c.system)).length,
+        severalFonts: sets.filter(severalFonts).length,
         keepBoth: 0,
         changed: 0,
         myLanguages: settings.myLanguages.length ? 'set' : 'notSet',
@@ -5664,7 +5668,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
           : scope.kind === 'folder'
             ? path === scope.path || path.startsWith(`${scope.path.replace(/[\\/]+$/, '')}/`)
             : true;
-      const planned = mockPlanCleanup(all, req, activeFiles, inScope);
+      const planned = mockPlanCleanup(all, files, req, activeFiles, inScope);
       if ('code' in planned) throw planned;
       return {
         version: 1,
@@ -5829,8 +5833,11 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       running.cancelled = true;
     },
     // As the Rust mock (E56.11): the overview counts the mock's plan of the scope.
-    duplicatesOverview: async (req) =>
-      overviewFromPlan(await client.planCleanup({ scope: req.scope ?? { kind: 'library' } })),
+    duplicatesOverview: async (req) => {
+      const scope = req.scope ?? { kind: 'library' as const };
+      const plan = await client.planCleanup({ scope });
+      return overviewFromPlan(plan, duplicateSets(setFiles(), scope, decided()));
+    },
     // As fm-core (E56.15): the draft is planned by `plan_draft`'s rule over the mock's plan.
     planCleanupDraft: async (req) =>
       planDraft(cleanupDraft, duplicateSets(setFiles(), { kind: 'library' }, decided()), req, (r) =>

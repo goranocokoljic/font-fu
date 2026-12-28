@@ -38,6 +38,8 @@ next rule then chooses the copy.
 Some copies always stay:
 
 - the only copy that covers one of your languages,
+- one copy of each font, when copies with the same name draw differently,
+- a copy with more than 3 characters that the kept copy does not have,
 - a copy in a system font folder,
 - a copy that the app activated,
 - a file that another set keeps (a font collection file with several fonts).

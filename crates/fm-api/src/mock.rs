@@ -1826,6 +1826,7 @@ impl MockApi {
                     .filter(|v| !v.is_empty())
                     .map(str::to_owned),
                 drawing: f.drawing.clone(),
+                characters: f.chars.clone(),
             };
             if let Some(file) = files.iter_mut().find(|x| x.path == f.detail.path) {
                 file.faces.push(face);
@@ -2252,8 +2253,9 @@ impl LibraryService for MockApi {
 
     /// The mock has no facts of the copies (no index), so it answers as the
     /// policy does with none: every set with a copy outside the system
-    /// folders gets a keeper, none is "keep both", and no recommendation
-    /// changes. fm-core answers from the index.
+    /// folders gets a keeper, or is a set of several fonts (E65.4), none is
+    /// "keep both", and no recommendation changes. fm-core answers from the
+    /// index.
     fn preview_keeper_policy(
         &self,
         req: PreviewKeeperPolicyRequest,
@@ -2262,13 +2264,15 @@ impl LibraryService for MockApi {
         let files = self.duplicate_set_files(&req.scope)?;
         let sets = duplicate_sets::sets_with(&files, &req.scope, &self.decided_keys());
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let (several, one): (Vec<_>, Vec<_>) = sets.iter().partition(|s| s.several_fonts());
         Ok(KeeperPolicyPreview {
             sets: count(sets.len()),
             with_keeper: count(
-                sets.iter()
+                one.iter()
                     .filter(|s| s.copies.iter().any(|c| !c.system))
                     .count(),
             ),
+            several_fonts: count(several.len()),
             keep_both: 0,
             changed: 0,
             my_languages: crate::settings::MyLanguagesStatus::of(
@@ -2694,10 +2698,20 @@ impl LibraryService for MockApi {
         req: crate::cleanup_draft::DuplicatesOverviewRequest,
     ) -> ApiResult<crate::cleanup_draft::DuplicatesOverview> {
         let plan = self.mock_plan_cleanup(crate::cleanup::PlanCleanupRequest {
-            scope: req.scope.into(),
+            scope: req.scope.clone().into(),
             ..Default::default()
         })?;
-        Ok(crate::cleanup_draft::DuplicatesOverview::from_plan(&plan))
+        let files = self.duplicate_set_files(&req.scope)?;
+        let rows = duplicate_sets::sets_with(&files, &req.scope, &self.decided_keys())
+            .into_iter()
+            .map(|s| {
+                let row = s.overview_row();
+                (s.id, row)
+            })
+            .collect();
+        Ok(crate::cleanup_draft::DuplicatesOverview::from_plan(
+            &plan, &rows,
+        ))
     }
 
     fn plan_cleanup_draft(

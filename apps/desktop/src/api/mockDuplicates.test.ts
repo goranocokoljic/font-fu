@@ -281,6 +281,26 @@ describe('MockApi keeper policy (E56.4)', () => {
     ).rejects.toMatchObject({ code: 'invalidRequest' });
   });
 
+  it('lists and counts a set of several fonts on its own (E65.4)', async () => {
+    const client = createMockClient({ copies: library.copies });
+    const all = await client.listDuplicateSets({});
+    const several = await client.listDuplicateSets({
+      filter: { recommendation: 'severalFonts' },
+    });
+    expect(several.items.length).toBeGreaterThan(0);
+    expect(several.items.map((s) => s.id)).toEqual(
+      all.items.filter((s) => s.groups!.length > 1).map((s) => s.id),
+    );
+    const preview = await client.previewKeeperPolicy({ policy: {} });
+    expect(preview.severalFonts).toBe(several.total);
+    expect(preview.withKeeper + preview.keepBoth + preview.severalFonts!).toBe(preview.sets);
+    const o = await client.duplicatesOverview({});
+    expect(o.severalFonts!.sets).toBe(several.total);
+    expect(o.identical.sets + o.sameVersion.sets + o.otherVersion.sets + o.severalFonts!.sets).toBe(
+      o.fonts,
+    );
+  });
+
   it('previews a policy over a scope and refuses an unknown source', async () => {
     const client = createMockClient();
     const preview = await client.previewKeeperPolicy({ policy: { rules: ['path'] } });

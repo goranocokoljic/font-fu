@@ -16,7 +16,7 @@ use fm_api::cleanup::{
 use fm_api::common::{Health, Page};
 use fm_api::library::{
     CompareCopiesRequest, CopyComparison, DuplicateLevel, DuplicateScope, DuplicateSet,
-    DuplicateSetFilter, FolderPair, FolderPairSide, ListDuplicateSetsRequest,
+    DuplicateSetCopy, DuplicateSetFilter, FolderPair, FolderPairSide, ListDuplicateSetsRequest,
     ListFolderPairsRequest, TrashMoveStatus,
 };
 use fm_api::{Api, ApiError, ErrorCode, ErrorKey, Event, ResolutionId, SourceId};
@@ -472,30 +472,47 @@ pub fn print_sets(sets: &[DuplicateSet], out: &mut dyn Write) -> io::Result<()> 
         let name = set.postscript_name.as_deref().unwrap_or("(no name)");
         writeln!(out)?;
         writeln!(out, "{} {name} ({})", json_name(&set.level), set.id)?;
-        let rec = set.recommendation.as_ref();
-        for copy in &set.copies {
-            let kept = rec.and_then(|r| r.keep.iter().find(|k| k.path == copy.path));
-            let removed = rec.and_then(|r| r.remove.iter().find(|k| k.path == copy.path));
-            let mark = match (kept, removed) {
-                (Some(_), _) => "keep  ",
-                (_, Some(_)) => "remove",
-                _ => "      ",
-            };
-            let face = copy.face.map_or_else(|| "-".to_owned(), |f| f.to_string());
-            let version = copy.version_text();
-            let version = version.as_deref().unwrap_or("no version");
-            let system = if copy.system { "  (system)" } else { "" };
-            writeln!(out, "  {mark} {face:>6}  {version}  {}{system}", copy.path)?;
-            // A removed copy's reason is the keeper's win over it; it is
-            // said once, under the keeper, when it is that same sentence.
-            let said_above = |s: &str| rec.is_some_and(|r| r.keep.iter().any(|k| k.sentence == s));
-            let sentence = kept.map(|k| k.sentence.as_str()).or(removed
-                .map(|r| r.reason.sentence.as_str())
-                .filter(|s| !said_above(s)));
-            if let Some(sentence) = sentence.filter(|s| !s.is_empty()) {
-                writeln!(out, "                 {sentence}")?;
+        if !set.several_fonts() {
+            for copy in &set.copies {
+                print_copy(set, copy, out)?;
+            }
+            continue;
+        }
+        // One name on several fonts (E65.4): the copies that draw alike
+        // together, each group with its own keeper.
+        for (i, group) in set.groups.iter().enumerate() {
+            writeln!(out, "  Font {} of {}:", i + 1, set.groups.len())?;
+            for copy in set.copies.iter().filter(|c| group.contains(&c.path)) {
+                print_copy(set, copy, out)?;
             }
         }
+    }
+    Ok(())
+}
+
+/// One copy of `set`: kept or removed, and why.
+fn print_copy(set: &DuplicateSet, copy: &DuplicateSetCopy, out: &mut dyn Write) -> io::Result<()> {
+    let rec = set.recommendation.as_ref();
+    let kept = rec.and_then(|r| r.keep.iter().find(|k| k.path == copy.path));
+    let removed = rec.and_then(|r| r.remove.iter().find(|k| k.path == copy.path));
+    let mark = match (kept, removed) {
+        (Some(_), _) => "keep  ",
+        (_, Some(_)) => "remove",
+        _ => "      ",
+    };
+    let face = copy.face.map_or_else(|| "-".to_owned(), |f| f.to_string());
+    let version = copy.version_text();
+    let version = version.as_deref().unwrap_or("no version");
+    let system = if copy.system { "  (system)" } else { "" };
+    writeln!(out, "  {mark} {face:>6}  {version}  {}{system}", copy.path)?;
+    // A removed copy's reason is the keeper's win over it; it is said once,
+    // under the keeper, when it is that same sentence.
+    let said_above = |s: &str| rec.is_some_and(|r| r.keep.iter().any(|k| k.sentence == s));
+    let sentence = kept.map(|k| k.sentence.as_str()).or(removed
+        .map(|r| r.reason.sentence.as_str())
+        .filter(|s| !said_above(s)));
+    if let Some(sentence) = sentence.filter(|s| !s.is_empty()) {
+        writeln!(out, "                 {sentence}")?;
     }
     Ok(())
 }
@@ -675,4 +692,37 @@ pub fn print_session(s: &CleanupSession, out: &mut dyn Write) -> io::Result<()> 
 /// `fm duplicates apply` answered no.
 pub fn print_declined(out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "Nothing was changed.")
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+    use fm_api::FaceId;
+    use fm_api::mock::MockApi;
+
+    /// E65.4: a set of several fonts prints each font's copies together.
+    #[test]
+    fn a_set_of_several_fonts_prints_its_groups() {
+        let api = MockApi::new();
+        api.add_copy(FaceId(3), "/Users/demo/Downloads/copy.otf")
+            .unwrap();
+        let mut sets = list(&api, &ScopeFlags::default(), &[]).unwrap();
+        assert_eq!(sets.len(), 1);
+        let print = |sets: &[DuplicateSet]| {
+            let mut out = Vec::new();
+            print_sets(sets, &mut out).unwrap();
+            String::from_utf8(out).unwrap()
+        };
+        assert!(!print(&sets).contains("Font 1 of"), "one font: no groups");
+        let paths: Vec<String> = sets[0].copies.iter().map(|c| c.path.clone()).collect();
+        // The second copy first: the groups' order, not the copies'.
+        sets[0].groups = vec![vec![paths[1].clone()], vec![paths[0].clone()]];
+        let text = print(&sets);
+        let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what}: {text}"));
+        assert!(at("Font 1 of 2:") < at(&paths[1]), "{text}");
+        assert!(at(&paths[1]) < at("Font 2 of 2:"), "{text}");
+        assert!(at("Font 2 of 2:") < at(&paths[0]), "{text}");
+    }
 }
