@@ -22,6 +22,7 @@ import { useViewsStore } from '../stores/views';
 import SortMenu from './SortMenu.vue';
 import UiSwitch from './ui/UiSwitch.vue';
 import ErrorText from './ErrorText.vue';
+import UnloadedSample from './UnloadedSample.vue';
 
 const props = defineProps<{
   view: string;
@@ -111,6 +112,7 @@ watch(
 onBeforeUnmount(() => {
   if (heldFace !== null) loader.release(heldFace);
 });
+const likeUnloaded = computed(() => like.value && loader.stateOf(like.value.face) === 'failed');
 const likeGlyphStyle = computed(() =>
   like.value ? { fontFamily: `"${faceFamily(like.value.face)}", system-ui, sans-serif` } : {},
 );
@@ -199,7 +201,17 @@ function setDescending(on: boolean): void {
           :aria-label="t('home.sort.removeLike', { name: likeText })"
           @click="removeLike"
         >
-          <b class="like-glyph" data-testid="like-glyph" :style="likeGlyphStyle">{{
+          <UnloadedSample
+            v-if="likeUnloaded"
+            data-testid="like-glyph"
+            :face="like.face"
+            :text="like.glyph"
+            :size-px="15"
+            interface-sized
+            inline
+            ><template #nothing>{{ like.glyph }}</template></UnloadedSample
+          >
+          <b v-else class="like-glyph" data-testid="like-glyph" :style="likeGlyphStyle">{{
             like.glyph
           }}</b>
           <span>{{ ' ' + t('home.sort.likeTail', { family: like.family }) }}</span>

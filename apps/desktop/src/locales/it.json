@@ -661,7 +661,6 @@
     "actionWidthFixed": "Larghezza del layout: fissa",
     "region": "Layout",
     "regionNamed": "Layout {name}",
-    "loadFailed": "Non è stato possibile caricare questo font.",
     "lockWidth": "Blocca larghezza",
     "tips": {
       "label": "Suggerimenti",

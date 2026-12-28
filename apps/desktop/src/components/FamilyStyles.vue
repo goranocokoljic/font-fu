@@ -18,6 +18,7 @@ import { useFamilySizesStore } from '../stores/familySizes';
 import { useToastStore } from '../stores/toast';
 import CompareToggle from './CompareToggle.vue';
 import CopyCss from './CopyCss.vue';
+import { useFaceNote } from '../preview/useFaceNote';
 import FamilySample from './FamilySample.vue';
 import SizeControl from './SizeControl.vue';
 import UiBadge from './ui/UiBadge.vue';
@@ -39,7 +40,6 @@ const features = useFeaturesStore();
 const toast = useToastStore();
 const sizes = useFamilySizesStore();
 /** The rows' sample size: the user's, the same for every family (E60.5). */
-const sampleStyle = computed(() => ({ fontSize: `${sizes.styles}px` }));
 
 const heroAxes = computed(() => props.detail?.axes ?? []);
 const ramps = computed(() => rampAxes(heroAxes.value));
@@ -71,6 +71,8 @@ const hint = computed(() => {
     : t('family.axisRampHint', { axis: axis.name });
 });
 
+/** A row whose face the webview did not load says so in its tooltip (E65.7). */
+const noteOf = useFaceNote();
 const heroFace = computed(() => page.face);
 const heroWeight = computed(() => {
   const face = heroFace.value;
@@ -321,6 +323,7 @@ async function deleteMenuPin(): Promise<void> {
         :class="{ ring: row.ring }"
         role="row"
         :aria-label="rowLabel(row)"
+        :title="noteOf(row.sampleFace)"
         :aria-current="row.ring ? 'true' : undefined"
         :aria-selected="row.face ? row.face.id === heroFace?.id : undefined"
         :tabindex="i === current ? 0 : -1"
@@ -344,7 +347,8 @@ async function deleteMenuPin(): Promise<void> {
             :text="text"
             :variation="row.variation"
             :features="heroFeatures"
-            :style="sampleStyle"
+            :size-px="sizes.styles"
+            :line-height="1.3"
           />
           <span v-if="!row.stop" class="hover-actions">
             <CopyCss
@@ -468,9 +472,6 @@ async function deleteMenuPin(): Promise<void> {
   grid-area: 1 / 1;
 }
 /* The size is the Size control's (E60.5); the row grows with it and never drops below 72 px. */
-.row-sample {
-  line-height: 1.3;
-}
 .styles-size {
   flex: 0 1 auto;
   margin-inline-start: auto;

@@ -32,10 +32,12 @@ import UiSegmentedControl from '../components/ui/UiSegmentedControl.vue';
 import { inlineKey, t } from '../i18n';
 import { ACTIONS, yieldsToFocus } from '../keyboard/keymap';
 import { FmFade } from '../motion';
-import { useHeldFace } from '../preview/useHeldFace';
+import { useHeldFaceState } from '../preview/useHeldFace';
 import { sampleText } from '../preview/sampleText';
 import { useSpecimen } from '../preview/useSpecimen';
 import SpecimenText from '../components/SpecimenText';
+import FaceNote from '../components/FaceNote.vue';
+import UnloadedSample from '../components/UnloadedSample.vue';
 import MissingGlyphs from '../components/MissingGlyphs.vue';
 import SizeControl from '../components/SizeControl.vue';
 import { HERO_SIZE, pinchSize, wheelSize } from '../preview/sizeControl';
@@ -156,7 +158,7 @@ const slideIn = page.takePushed() && typeof document.startViewTransition !== 'fu
 const faceId = computed(() => page.face?.id ?? null);
 const rail = useFamilyRailStore();
 watch(faceId, (id) => void rail.load(id), { immediate: true });
-const heldFamily = useHeldFace(faceId);
+const { family: heldFamily, state: heldState } = useHeldFaceState(faceId);
 const axesSet = useAxesStore();
 const features = useFeaturesStore();
 const palettes = usePalettesStore();
@@ -555,7 +557,10 @@ onBeforeUnmount(() => {
             ref="heroEl"
             class="specimen fm-true-size"
             data-testid="family-specimen"
-            :class="{ loading: !heldFamily, scrubbable: scrubAxis }"
+            :class="{
+              loading: heldState !== 'loaded' && heldState !== 'failed',
+              scrubbable: scrubAxis,
+            }"
             :style="heroStyle"
             @wheel="onHeroWheel"
             @pointerdown="scrub.onPointerDown"
@@ -563,10 +568,19 @@ onBeforeUnmount(() => {
             @pointerup="scrub.onPointerEnd"
             @pointercancel="scrub.onPointerEnd"
           >
-            <span class="specimen-text"
+            <UnloadedSample
+              v-if="heldState === 'failed' && page.face"
+              :face="page.face.id"
+              :text="specimen"
+              :size-px="sizes.hero"
+              :variation="heroVariation"
+              :features="features.settings(page.face.id)"
+            />
+            <span v-else class="specimen-text"
               ><SpecimenText :text="specimen" :missing="heroSpecimen.tofu"
             /></span>
           </p>
+          <FaceNote :face="faceId" />
           <MissingGlyphs
             v-if="heroSpecimen.tofu.length"
             class="hero-missing"

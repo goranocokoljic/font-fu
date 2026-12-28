@@ -61,6 +61,7 @@ import UiIconButton from './ui/UiIconButton.vue';
 import UiPopover from './ui/UiPopover.vue';
 import { t } from '../i18n';
 import { faceFamily, useFaceLoader } from '../preview/faceLoader';
+import { useFaceNote } from '../preview/useFaceNote';
 import { useActions } from '../stores/commands';
 import { usePalettesStore } from '../stores/palettes';
 import { ALL_FONTS_VIEW } from '../stores/preview';
@@ -187,7 +188,7 @@ function holdBlocks(ids: FaceId[]): void {
   for (const id of wanted) {
     if (blockHeld.has(id)) continue;
     blockHeld.add(id);
-    // A face that fails to load falls back like the panel's does; the block still shows.
+    // A face that does not load is drawn by the core, like the panel's.
     loader.acquire(id).catch(() => undefined);
   }
 }
@@ -546,6 +547,16 @@ function blockTofu(i: number, text: string): string[] {
   return face ? specimenOf(text, samples.get(face.id, text), true).tofu : [];
 }
 
+const noteOf = useFaceNote();
+/** The note of the first block whose face the webview did not load (E65.7). */
+const note = computed(() => {
+  for (const i of props.layout?.blocks.keys() ?? []) {
+    const said = noteOf(blockFace(i)?.id);
+    if (said) return said;
+  }
+  return undefined;
+});
+
 /** The `font-family` of block `i`: its own face, or the layout's. */
 function blockFamily(i: number): string {
   const own = props.blockFaces?.[i];
@@ -573,7 +584,7 @@ function blockFamily(i: number): string {
     <template v-if="face && layout">
       <!-- Unnamed (the Layout pane) has nothing in its head but a failure (E60.10). -->
       <header
-        v-if="state === 'failed' || !((sheet && bare) || (unnamed && !bare))"
+        v-if="note || !((sheet && bare) || (unnamed && !bare))"
         class="head"
         :class="{ bare, locked: pageStyle !== undefined, 'with-tools': hasTools }"
         :style="pageStyle"
@@ -582,8 +593,8 @@ function blockFamily(i: number): string {
           <span class="name">{{ face.familyName }}</span>
           <span class="style">{{ face.style }}</span>
         </template>
-        <span v-if="state === 'failed'" class="failed" role="status">
-          {{ t('textLayout.loadFailed') }}
+        <span v-if="note" class="failed" role="status" data-testid="layout-face-note">
+          {{ note }}
         </span>
         <span v-if="!bare" class="spacer" />
         <UiIconButton
@@ -707,6 +718,7 @@ function blockFamily(i: number): string {
             <LayoutBlock
               :block="block"
               :font-family="blockFamily(i)"
+              :face="blockFace(i)?.id"
               :missing="blockTofu(i, block.text)"
               :editable="editable"
               :label="

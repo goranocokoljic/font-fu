@@ -21,7 +21,9 @@ import { sheetReturnTarget } from '../keyboard/returnFocus';
 import { useFaceLoader } from '../preview/faceLoader';
 import { useSpecimen } from '../preview/useSpecimen';
 import SpecimenText from './SpecimenText';
+import FaceNote from './FaceNote.vue';
 import MissingGlyphs from './MissingGlyphs.vue';
+import UnloadedSample from './UnloadedSample.vue';
 import {
   LETTERS,
   LOREM,
@@ -74,7 +76,11 @@ watch(
         family.value = name;
         if (previous !== null && previous !== id) loader.release(previous);
       },
-      () => undefined,
+      () => {
+        // The core draws this one (E65.7); the face before must not stay in its place.
+        if (held === id) family.value = null;
+        if (previous !== null && previous !== id) loader.release(previous);
+      },
     );
   },
   { immediate: true },
@@ -87,6 +93,12 @@ const text = computed(() =>
 const font = computed(() =>
   family.value ? `"${family.value}", var(--fm-preview-fallback, system-ui), sans-serif` : undefined,
 );
+/** No face on screen yet, or one the webview did not load: the lines are the core's. */
+const unloaded = computed(
+  () => family.value === null || loader.stateOf(props.face.id) === 'failed',
+);
+/** The sample's size, as the style sheet's `clamp` has it. */
+const samplePx = () => Math.min(104, Math.max(48, window.innerWidth * 0.07));
 const alphabet = `${LETTERS}  ${NUMERALS} ${SYMBOLS}`;
 const faceId = () => props.face.id;
 const sampleShown = useSpecimen(faceId, () => text.value);
@@ -173,26 +185,56 @@ function onFocusIn(e: FocusEvent): void {
           />
         </header>
         <div ref="body" class="body fm-true-size" :style="{ fontFamily: font }">
-          <p class="sample" dir="auto">
+          <UnloadedSample
+            v-if="unloaded"
+            :face="face.id"
+            :text="text"
+            :size-px="samplePx()"
+            :line-height="1.1"
+          />
+          <p v-else class="sample" dir="auto">
             <SpecimenText :text="text" :missing="sampleShown.tofu" />
           </p>
+          <FaceNote :face="face.id" />
           <MissingGlyphs
             v-if="sampleShown.tofu.length"
             class="missing"
             :missing="sampleShown.tofu"
           />
-          <p class="alphabet" dir="auto">
+          <UnloadedSample
+            v-if="unloaded"
+            :face="face.id"
+            :text="alphabet"
+            :size-px="28"
+            :line-height="1.3"
+            color="--fm-muted"
+          />
+          <p v-else class="alphabet" dir="auto">
             <SpecimenText :text="alphabet" :missing="alphabetShown.tofu" />
           </p>
           <ul class="ladder">
             <li v-for="size in SIZES" :key="size" dir="auto">
               <span class="size" aria-hidden="true">{{ size }}</span>
-              <span class="line" :style="{ fontSize: size + 'px' }"
+              <UnloadedSample
+                v-if="unloaded"
+                :face="face.id"
+                :text="name"
+                :size-px="size"
+                :line-height="1.4"
+              />
+              <span v-else class="line" :style="{ fontSize: size + 'px' }"
                 ><SpecimenText :text="name" :missing="nameShown.tofu"
               /></span>
             </li>
           </ul>
-          <p class="paragraph" dir="auto">
+          <UnloadedSample
+            v-if="unloaded"
+            :face="face.id"
+            :text="LOREM"
+            :size-px="16"
+            :line-height="1.6"
+          />
+          <p v-else class="paragraph" dir="auto">
             <SpecimenText :text="LOREM" :missing="loremShown.tofu" />
           </p>
         </div>

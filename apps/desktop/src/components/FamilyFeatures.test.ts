@@ -6,6 +6,8 @@ import { createMockClient } from '../api/mock';
 import type { FaceDetail, FeatureInfo } from '../api/types';
 import { useFeaturesStore } from '../stores/features';
 import FamilyFeatures from './FamilyFeatures.vue';
+import { setFaceLoader } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 
 const copyText = vi.hoisted(() => vi.fn());
 vi.mock('../api/clipboard', () => ({ copyText }));
@@ -46,6 +48,9 @@ const feature = (tag: string, extra: Partial<FeatureInfo> = {}): FeatureInfo => 
 
 beforeEach(() => setActivePinia(createPinia()));
 beforeEach(() => setClient(createMockClient()));
+// The webview loads every face, unless a test says otherwise.
+beforeEach(() => setFaceLoader(testFaceLoader()));
+afterEach(() => setFaceLoader(undefined));
 afterEach(() => setClient(undefined));
 
 describe('family page features section', () => {

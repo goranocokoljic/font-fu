@@ -40,6 +40,8 @@ import { matches } from '../keyboard/keymap';
 import { useCompareSimilarStore } from '../stores/compareSimilar';
 import { ALL_FONTS_VIEW, usePreviewStore } from '../stores/preview';
 import CompareToggle from './CompareToggle.vue';
+import FaceNote from './FaceNote.vue';
+import UnloadedSample from './UnloadedSample.vue';
 import CompareSimilar from './CompareSimilar.vue';
 import UiBadge from './ui/UiBadge.vue';
 import UiButton from './ui/UiButton.vue';
@@ -194,7 +196,7 @@ watch(
   { immediate: true },
 );
 
-/** The face's font as a CSS `font-family`, or the UI font until it has loaded. */
+/** The face's font as a CSS `font-family`; undefined until it has loaded. */
 const fontOf = (face: FaceSummary) => {
   const name = families.get(face.id);
   return name ? `"${name}", var(--fm-preview-fallback, system-ui), sans-serif` : undefined;
@@ -254,9 +256,15 @@ function onSimilarAdded(face: FaceSummary): void {
 // Overlay: one SVG line box; both texts sit on the same baseline (one `y`).
 const overlayHeight = computed(() => Math.ceil(size.value * 1.5));
 const overlayBaseline = computed(() => Math.round(size.value * 1.1));
-const overlayDrawn = computed(() =>
+const overlayFaces = computed(() =>
   compare.overlayPair.filter((f): f is FaceSummary => f !== null),
 );
+const unloaded = (f: FaceSummary) => loader.stateOf(f.id) === 'failed';
+/**
+ * A face the webview did not load cannot lie on the shared baseline (the core's image does not
+ * say where its own is), so it is shown under the stage (E65.7).
+ */
+const overlayDrawn = computed(() => overlayFaces.value.filter((f) => !unloaded(f)));
 const overlayLabel = computed(() =>
   t('compare.overlayLabel', {
     names: new Intl.ListFormat(locale(), { type: 'conjunction' }).format(
@@ -498,25 +506,34 @@ function onFocusIn(e: FocusEvent): void {
                   :y2="overlayBaseline"
                 />
                 <text
-                  v-for="(f, slot) in overlayDrawn"
+                  v-for="f in overlayDrawn"
                   :key="f.id"
-                  :class="['overlay-text', `color-${slot}`]"
+                  :class="['overlay-text', `color-${overlayFaces.indexOf(f)}`]"
                   :data-face="f.id"
                   x="8"
                   :y="overlayBaseline"
                   :font-size="size"
                   :style="{
                     fontFamily: fontOf(f),
-                    fill: `var(--fm-compare-${slot})`,
+                    fill: `var(--fm-compare-${overlayFaces.indexOf(f)})`,
                     fillOpacity: 0.5,
                   }"
                 >
-                  {{ textOf(f) }}
+                  {{ fontOf(f) ? textOf(f) : '' }}
                 </text>
               </svg>
             </div>
+            <div
+              v-for="f in overlayFaces.filter(unloaded)"
+              :key="f.id"
+              data-testid="overlay-unloaded"
+              :data-face="f.id"
+            >
+              <UnloadedSample :face="f.id" :text="textOf(f)" :size-px="size" :line-height="1.5" />
+              <FaceNote :face="f.id" />
+            </div>
             <ul class="legend" :aria-label="t('compare.legend')">
-              <li v-for="(f, slot) in overlayDrawn" :key="f.id" :data-face="f.id">
+              <li v-for="(f, slot) in overlayFaces" :key="f.id" :data-face="f.id">
                 <span class="swatch" :class="`color-${slot}`" aria-hidden="true"></span>
                 <!-- A real space between the two, for the accessible name. -->
                 <span class="legend-family">{{ f.familyName }}</span
@@ -569,7 +586,15 @@ function onFocusIn(e: FocusEvent): void {
                   />
                 </span>
               </div>
+              <UnloadedSample
+                v-if="!fontOf(f)"
+                :face="f.id"
+                :text="textOf(f)"
+                :size-px="size"
+                :line-height="settings.lineHeight"
+              />
               <p
+                v-else
                 class="sample fm-true-size"
                 dir="auto"
                 :style="{
@@ -581,6 +606,7 @@ function onFocusIn(e: FocusEvent): void {
               >
                 {{ textOf(f) }}
               </p>
+              <FaceNote :face="f.id" />
             </li>
           </ul>
 

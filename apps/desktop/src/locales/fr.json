@@ -661,7 +661,6 @@
     "actionWidthFixed": "Largeur de la mise en page : fixe",
     "region": "Mise en page",
     "regionNamed": "Mise en page {name}",
-    "loadFailed": "Impossible de charger cette police.",
     "lockWidth": "Verrouiller la largeur",
     "tips": {
       "label": "Astuces",

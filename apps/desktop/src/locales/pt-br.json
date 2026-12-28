@@ -661,7 +661,6 @@
     "actionWidthFixed": "Largura do layout: fixa",
     "region": "Layout",
     "regionNamed": "Layout {name}",
-    "loadFailed": "Não foi possível carregar esta fonte.",
     "lockWidth": "Travar largura",
     "tips": {
       "label": "Dicas",

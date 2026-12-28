@@ -35,6 +35,8 @@ import UiIconButton from './ui/UiIconButton.vue';
 import UiSelect from './ui/UiSelect.vue';
 import type { SelectOption } from './ui/types';
 import ErrorText from './ErrorText.vue';
+import UnloadedSample from './UnloadedSample.vue';
+import { useFaceNote } from '../preview/useFaceNote';
 
 const props = defineProps<{
   /** The layout's block-font scope (`blockScope`). */
@@ -63,6 +65,21 @@ const roles = computed(() => props.layout.roles ?? []);
 const faceOf = (r: LayoutRole) => studio.roleFace(props.scope, r) ?? props.face;
 
 const familyCss = (face: FaceId) => `"${faceFamily(face)}", var(--fm-font-ui)`;
+
+/** The sizes of a name in the picker and of a candidate's, as the style sheet has them. */
+const NAME_PX = 13;
+const CANDIDATE_PX = 15;
+const noteOf = useFaceNote();
+/** The face an option of role `r`'s picker is set in. */
+function optionFace(r: LayoutRole, family: number): FaceId | undefined {
+  const own = faceOf(r);
+  return own?.family === family
+    ? own.id
+    : studio.results.find((h) => h.family.id === family)?.faces[0];
+}
+/** The face when the webview did not load it: the core draws the name set in it (E65.7). */
+const unloaded = (face: FaceId | undefined) =>
+  face !== undefined && loader.stateOf(face) === 'failed' ? face : undefined;
 
 /** The picker's options for role `r`: the last search's families, the role's own first. */
 function optionsOf(r: LayoutRole): SelectOption<number>[] {
@@ -269,7 +286,20 @@ const roleName = (role: BlockRole) => t(`studio.role.${role}`);
           :fit="false"
           @search="(q) => studio.searchRole(scope, r.role, q)"
           @update:model-value="(family) => choose(r, family)"
-        />
+        >
+          <template #label="{ option }">
+            <UnloadedSample
+              v-if="unloaded(optionFace(r, option.value)) !== undefined"
+              :face="optionFace(r, option.value)!"
+              :text="option.label"
+              :size-px="NAME_PX"
+              interface-sized
+              :line-height="1.4"
+              ><template #nothing>{{ option.label }}</template></UnloadedSample
+            >
+            <template v-else>{{ option.label }}</template>
+          </template>
+        </UiSelect>
         <p class="detail" data-testid="studio-role-detail">{{ detailOf(r) }}</p>
       </li>
     </ul>
@@ -307,6 +337,7 @@ const roleName = (role: BlockRole) => t(`studio.role.${role}`);
             type="button"
             class="candidate"
             data-testid="studio-try-candidate"
+            :title="noteOf(s.face.id)"
             :aria-label="
               t('studio.tryApply', {
                 family: s.face.familyName,
@@ -316,7 +347,16 @@ const roleName = (role: BlockRole) => t(`studio.role.${role}`);
             "
             @click="apply(s, i)"
           >
-            <span class="family" :style="{ fontFamily: familyCss(s.face.id) }">
+            <UnloadedSample
+              v-if="unloaded(s.face.id) !== undefined"
+              :face="s.face.id"
+              :text="s.face.familyName"
+              :size-px="CANDIDATE_PX"
+              interface-sized
+              :line-height="1.4"
+              ><template #nothing>{{ s.face.familyName }}</template></UnloadedSample
+            >
+            <span v-else class="family" :style="{ fontFamily: familyCss(s.face.id) }">
               {{ s.face.familyName }}
             </span>
             <span class="reasons" data-testid="studio-try-reasons">{{

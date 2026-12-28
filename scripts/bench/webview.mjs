@@ -128,6 +128,8 @@ function prepareHome(opts) {
         checkUpdatesAutomatically: false,
         keepInTray: false,
         reactivateOnLaunch: false,
+        // The first-run setup (E55.2) would stand in front of the list.
+        setupAnswers: { fontFolders: 'skipped', catalogs: 'skipped', updates: 'skipped' },
       },
       null,
       2,

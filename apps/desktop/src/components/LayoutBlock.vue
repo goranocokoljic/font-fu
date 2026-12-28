@@ -24,9 +24,11 @@
 // size the block is shown at; the parent's size chip shows it (E60.9), so the block draws no
 // badge of its own. `live` with null: the block shows its own size again.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { LayoutBounds, TextBlock } from '../api/types';
+import type { FaceId, LayoutBounds, TextBlock } from '../api/types';
 import { formatNumber, t } from '../i18n';
+import { useFaceLoader } from '../preview/faceLoader';
 import SpecimenText from './SpecimenText';
+import UnloadedSample from './UnloadedSample.vue';
 import type { BlockProps } from '../stores/textLayouts';
 import {
   DRAG_THRESHOLD_PX,
@@ -41,6 +43,8 @@ const props = defineProps<{
   block: TextBlock;
   /** The CSS `font-family` of the face the block is set in. */
   fontFamily: string;
+  /** That face: until the webview has loaded it the block draws no text in another (E65.7). */
+  face?: FaceId | null;
   /** Characters of the text the face lacks: drawn as tofu. */
   missing?: readonly string[];
   /** The block's text can be edited; the parent gets it through `edit`. */
@@ -90,6 +94,13 @@ watch(
 
 const resizable = computed(() => Boolean(props.bounds));
 const focusable = computed(() => resizable.value || Boolean(props.editable));
+
+const loader = useFaceLoader();
+const faceState = computed(() =>
+  props.face == null ? 'loaded' : (loader.stateOf(props.face) ?? 'loading'),
+);
+/** CSS px in a point. */
+const PX_PER_PT = 96 / 72;
 
 const clip = computed(() => props.block.overflow === 'clip');
 
@@ -385,10 +396,19 @@ function onFieldKey(e: KeyboardEvent): void {
           v-for="(line, i) in paragraphs"
           :key="i"
           class="paragraph"
+          :class="{ waiting: faceState === 'loading' }"
           dir="auto"
           :style="paragraphStyle"
         >
-          <SpecimenText :text="line" :missing="missing ?? []" />
+          <UnloadedSample
+            v-if="faceState === 'failed' && face != null && line.trim()"
+            :face="face"
+            :text="line"
+            :size-px="shown.sizePt * PX_PER_PT"
+            :line-height="shown.lineHeight"
+            :align="block.align"
+          />
+          <SpecimenText v-else :text="line" :missing="missing ?? []" />
         </p>
       </template>
     </div>
@@ -419,6 +439,9 @@ function onFieldKey(e: KeyboardEvent): void {
 }
 .paragraph {
   margin-top: 0;
+}
+.paragraph.waiting {
+  visibility: hidden;
 }
 .block.clip {
   overflow: hidden;

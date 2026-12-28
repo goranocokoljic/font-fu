@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setClient } from '../api/client';
 import { createMockClient } from '../api/mock';
 import { useLibraryStore } from '../stores/library';
@@ -11,6 +11,8 @@ import { ALL_FONTS_VIEW, usePreviewStore } from '../stores/preview';
 import { useViewsStore } from '../stores/views';
 import { useFontListStore } from '../stores/fontList';
 import WallCountLine from './WallCountLine.vue';
+import { setFaceLoader } from '../preview/faceLoader';
+import { testFaceLoader } from '../preview/faceLoader.testing';
 
 let wrapper: VueWrapper | undefined;
 /**
@@ -45,6 +47,9 @@ async function mountLine(total = 212) {
   return { w: wrapper, store };
 }
 
+// The webview loads every face, unless a test says otherwise.
+beforeEach(() => setFaceLoader(testFaceLoader()));
+afterEach(() => setFaceLoader(undefined));
 afterEach(() => {
   wrapper?.unmount();
   wrapper = undefined;

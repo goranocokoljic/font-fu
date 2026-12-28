@@ -142,6 +142,10 @@ test('a known-missing string is exactly as wide as its tofu: no fallback font dr
 });
 
 test('the list rows draw tofu and say how many glyphs are missing', async ({ page }) => {
+  // The row draws the text itself only in a face that loaded (E65.7).
+  await page.route('**/fmfont/*', (route) =>
+    route.fulfill({ status: 200, contentType: 'font/ttf', body: fixture }),
+  );
   await page.goto('/#/');
   await expect(page.getByRole('tree', { name: 'Font list' })).toBeVisible();
   await field(page).fill('Love Љубав');

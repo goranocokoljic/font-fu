@@ -49,6 +49,8 @@ const readingName = computed(() => {
                 :face="hit.faces[0]"
                 :text="hit.family.name"
                 variation=""
+                :size-px="40"
+                :line-height="1.2"
                 aria-hidden="true"
               />
               <span class="sr-only">{{ hit.family.name }}</span>

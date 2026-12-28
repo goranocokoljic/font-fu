@@ -87,6 +87,9 @@ const fontFamily = computed(
     `"${catalogFamily(props.catalog, props.family.name)}", var(--fm-preview-fallback, system-ui), sans-serif`,
 );
 const sampleStyle = computed(() => ({
+  // Until the file has loaded, and when it does not, no text: never the sample in another font
+  // (E65.7). The core cannot draw a font the library does not have.
+  visibility: state.value === 'ready' ? undefined : ('hidden' as const),
   fontFamily: fontFamily.value,
   fontSize: `${props.preview.sizePx}px`,
   lineHeight: String(props.preview.lineHeight),
