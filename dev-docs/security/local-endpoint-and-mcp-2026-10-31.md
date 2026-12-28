@@ -106,7 +106,7 @@ POST list_sources, wrong token                       -> 401 permissionDenied
 POST list_sources, token + Origin header             -> 403 permissionDenied "Requests from a web page are not allowed."
 POST list_sources, token, Host evil.example          -> 403 permissionDenied "The Host header must be 127.0.0.1 or localhost with this port."
 POST list_sources, token, Host 127.0.0.1 other port  -> 403 permissionDenied
-POST list_sources, token (good)                      -> 200 [{"id":1,"path":"H:\\Fonts New",...}]
+POST list_sources, token (good)                      -> 200 [{"id":1,"path":"D:\\Fonts",...}]
 POST /mcp, no token                                  -> 401 permissionDenied
 POST answer_mcp_confirmation id 999999, token        -> 404 notFound (reached the service: F1, before the fix)
 POST set_mcp_grant tag_fonts=false, token            -> 200 (changed a grant: F1, before the fix)

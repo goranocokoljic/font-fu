@@ -203,13 +203,17 @@ With the secrets, the macOS job (`scripts/release/macos-sign.mjs`):
 4. checks the app, the app inside the updater artifact and the `.dmg` with `codesign`,
    `spctl --assess` and `xcrun stapler validate`. The job fails when one check fails.
 
-Without the secrets, the macOS build is not signed, as before, and the release notes say
-so. When only some of the secrets exist, the job shows a warning that names the missing
-ones and builds without signing. Nothing in the release fails because of Apple.
+Without the secrets, the macOS build has an ad-hoc signature only
+(`bundle.macOS.signingIdentity` is `-` in `tauri.conf.json`), and the release notes say
+that it is not signed or notarised. The ad-hoc signature seals the app, so macOS on Apple
+silicon does not report a downloaded copy as damaged; Gatekeeper still blocks the first
+start, because no developer is named. When only some of the secrets exist, the job shows
+a warning that names the missing ones and builds without a certificate. Nothing in the
+release fails because of Apple.
 
-Your own build is not signed. To sign it, set the same variables and
-`APPLE_SIGNING_IDENTITY` (the certificate's name, `security find-identity -v -p codesigning`
-prints it) before `build.mjs installer --os macos`. Tauri then signs and notarises the
+Your own build has the ad-hoc signature too. To sign it with a certificate, set the same
+variables and `APPLE_SIGNING_IDENTITY` (the certificate's name,
+`security find-identity -v -p codesigning` prints it) before `build.mjs installer --os macos`. Tauri then signs and notarises the
 app; `node scripts/release/macos-sign.mjs dmg` does the same for the `.dmg`.
 
 ## The Flatpak

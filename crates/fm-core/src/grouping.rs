@@ -146,7 +146,7 @@ pub(crate) fn family_key(name: &str) -> String {
 
 /// Words of a family name that tell the style, the cut or the edition, not
 /// the typeface: an old library names each style as a family of its own
-/// ("Frutiger 45 Light", "Frutiger 55 Roman", "HelveticaNeue-BoldCond").
+/// ("Velmar 45 Light", "Velmar 55 Roman", "KadroNeue-BoldCond").
 const STYLE_WORDS: &[&str] = &[
     // Weights, and how old PostScript names shorten them.
     "hairline",
@@ -406,29 +406,23 @@ mod tests {
     #[test]
     fn a_family_root_is_the_name_without_style_words_and_numbers() {
         for (a, b) in [
-            ("Frutiger 45 Light", "Frutiger 55 Roman"),
-            ("Frutiger LT Std 45 Light", "Frutiger"),
-            ("HelveticaNeue-BoldCond", "Helvetica Neue"),
-            (
-                "Helvetica Neue LT Pro 75 Bold",
-                "HelveticaNeueLT Std Lt Ext",
-            ),
+            ("Velmar 45 Light", "Velmar 55 Roman"),
+            ("Velmar LT Std 45 Light", "Velmar"),
+            ("KadroNeue-BoldCond", "Kadro Neue"),
+            ("Kadro Neue LT Pro 75 Bold", "KadroNeueLT Std Lt Ext"),
             ("Arial Black", "Arial Narrow"),
-            ("Gill Sans MT Ext Condensed Bold", "Gill Sans"),
-            ("Univers_57_Condensed", "Univers 67 Bold Condensed"),
-            ("Futura Md BT", "Futura Bk BT"),
-            ("Frutiger CE 45 Light", "Frutiger LT Std 45 Light"),
-            ("Minion Cyr Regular", "MinionPro-BoldCn"),
+            ("Orlen Sans MT Ext Condensed Bold", "Orlen Sans"),
+            ("Tessel_57_Condensed", "Tessel 67 Bold Condensed"),
+            ("Marlow Md BT", "Marlow Bk BT"),
+            ("Velmar CE 45 Light", "Velmar LT Std 45 Light"),
+            ("Quillon Cyr Regular", "QuillonPro-BoldCn"),
         ] {
             assert_eq!(family_root(a), family_root(b), "{a} / {b}");
         }
-        assert_eq!(
-            family_root("Helvetica Neue LT Pro 75 Bold"),
-            "helvetica neue"
-        );
+        assert_eq!(family_root("Kadro Neue LT Pro 75 Bold"), "kadro neue");
         // Another typeface stays another typeface.
-        assert_ne!(family_root("Helvetica"), family_root("Helvetica Neue"));
-        assert_ne!(family_root("Gill Sans"), family_root("Gill Sans Nova"));
+        assert_ne!(family_root("Kadro"), family_root("Kadro Neue"));
+        assert_ne!(family_root("Orlen Sans"), family_root("Orlen Sans Nova"));
         assert_ne!(family_root("Noto Sans"), family_root("Noto Serif"));
         // The first word stays, whatever it is; a name is never empty.
         assert_eq!(family_root("Black Ops One"), "black ops one");
