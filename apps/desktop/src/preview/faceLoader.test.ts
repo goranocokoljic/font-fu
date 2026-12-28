@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { FaceLoader, catalogFamily, faceFamily, type FontFaceSetLike } from './faceLoader';
+import { clearMocks, mockConvertFileSrc, mockIPC } from '@tauri-apps/api/mocks';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setClient, tauriClient } from '../api/client';
+import {
+  FaceLoader,
+  catalogFamily,
+  faceFamily,
+  setFaceLoader,
+  useFaceLoader,
+  type FontFaceSetLike,
+} from './faceLoader';
 
 /** A stand-in for `FontFace`: records its family and source. */
 class FakeFace {
@@ -158,5 +167,51 @@ describe('FaceLoader', () => {
     loader.release(1);
     // One idle face is kept: the preview, released first, is unloaded.
     expect(fonts.families()).toEqual([faceFamily(1)]);
+  });
+});
+
+// The app's own loader, over the webview's `FontFace` and the Tauri client (E65.5).
+describe('useFaceLoader', () => {
+  afterEach(() => {
+    setFaceLoader(undefined);
+    setClient(undefined);
+    clearMocks();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
+  it('sends the webview’s error for a face that did not load to the app’s log command', async () => {
+    const sent: [string, unknown][] = [];
+    mockIPC((cmd, args) => {
+      sent.push([cmd, args]);
+    });
+    mockConvertFileSrc('windows');
+    setClient(tauriClient);
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        constructor(private readonly family: string) {}
+        load(): Promise<unknown> {
+          return this.family === faceFamily(7)
+            ? Promise.reject(new DOMException('A network error occurred.', 'NetworkError'))
+            : Promise.resolve(this);
+        }
+      },
+    );
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { add: () => undefined, delete: () => true },
+    });
+    setFaceLoader(undefined);
+
+    await useFaceLoader().acquire(6);
+    await expect(useFaceLoader().acquire(7)).rejects.toThrow();
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent).toEqual([
+      [
+        'report_font_load_failure',
+        { face: 7, reported: 'NetworkError: A network error occurred.' },
+      ],
+    ]);
   });
 });
