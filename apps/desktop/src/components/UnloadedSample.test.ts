@@ -7,6 +7,7 @@ import { createMockClient, type MockOptions } from '../api/mock';
 import type { PreviewRequest } from '../api/types';
 import { setFaceLoader, useFaceLoader } from '../preview/faceLoader';
 import { testFaceLoader } from '../preview/faceLoader.testing';
+import { useLibraryStore } from '../stores/library';
 import FaceNote from './FaceNote.vue';
 import UnloadedSample from './UnloadedSample.vue';
 
@@ -162,9 +163,7 @@ describe('UnloadedSample', () => {
     await flushPromises();
     expect(wrapper.text()).toBe('Inter');
   });
-});
 
-describe('FaceNote', () => {
   it('sets the message at the interface size, inside the box that takes that size back', async () => {
     document.documentElement.style.setProperty('--fm-interface-factor', '1.25');
     await flushPromises();
@@ -174,6 +173,42 @@ describe('FaceNote', () => {
     expect(w.get<HTMLElement>('.line').attributes('style')).toMatch(/var\(--fm-text-sm\).*1\.25/);
   });
 
+  it('sets the message in the colour of the text it stands for, muted by default', async () => {
+    client({ undrawable: [1] });
+    const w = await show({ color: '--fm-bg' });
+    expect(w.get('.line').attributes('style')).toContain('color: var(--fm-bg)');
+    await w.setProps({ color: undefined });
+    expect(w.get('.line').attributes('style')).not.toMatch(/(^|[ ;])color:/);
+  });
+
+  it('lets its image go when it unmounts and when its text changes', async () => {
+    let n = 0;
+    URL.createObjectURL = vi.fn(() => `blob:${++n}`);
+    const w = await show();
+    await w.setProps({ text: 'Eggs' });
+    await flushPromises();
+    expect(img(w).attributes('src')).toBe('blob:2');
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    // A library change drops the images no place holds and draws the held ones again.
+    const library = useLibraryStore();
+    library.families = [];
+    await flushPromises();
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls.flat()).toEqual(['blob:1', 'blob:2']);
+    expect(asked.map((q) => q.text)).toEqual(['Ham', 'Eggs', 'Eggs']);
+    w.unmount();
+    wrapper = undefined;
+    library.families = [];
+    await flushPromises();
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls.flat()).toEqual([
+      'blob:1',
+      'blob:2',
+      'blob:3',
+    ]);
+    expect(asked).toHaveLength(3);
+  });
+});
+
+describe('FaceNote', () => {
   it('says who drew the sample for a face that did not load, and nothing for one that did', async () => {
     const loader = useFaceLoader();
     void loader.acquire(1).catch(() => undefined);

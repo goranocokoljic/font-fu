@@ -78,8 +78,12 @@ const imageStyle = computed(() => {
   const fit = props.fitPx ? Math.min(1, props.fitPx / width) : 1;
   return { width: `${width * fit}px`, height: `${Math.min(height * fit, boxPx.value)}px` };
 });
-/** The message is the interface's: it takes the size back that the true-size box took. */
+/**
+ * The message is the interface's: it takes the size back that the true-size box took. It is
+ * muted, except where the text has a colour of its own: the ground there may be another one.
+ */
 const messageStyle = computed(() => ({
+  color: props.color === '--fm-fg' ? undefined : `var(${props.color})`,
   fontSize: `calc(var(--fm-text-sm) * ${toTruePx(1, factor.value)})`,
 }));
 const note = computed(() => (shows.value === 'loading' ? undefined : noteOf(props.face)));

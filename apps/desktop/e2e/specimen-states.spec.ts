@@ -232,6 +232,20 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('the family page: the message for a face nothing can draw is readable on Paper and on Ink', async ({
+      page,
+    }) => {
+      await serve(page);
+      await page.goto(`/?mockUndrawable=1${faceHash(1)}`);
+      const panel = await showSection(page, 'Text');
+      const message = panel.getByTestId('family-text-ink').getByText('This file cannot be drawn.');
+      for (const ground of ['Paper', 'Ink']) {
+        await panel.getByRole('button', { name: ground, exact: true }).click();
+        await expect(message).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+      }
+    });
+
     test('Compare: the image and its note stand in the set and under the overlay', async ({
       page,
     }) => {
