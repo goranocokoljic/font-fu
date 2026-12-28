@@ -150,19 +150,22 @@ export function pointAtTag(manifest, tag, commit) {
 }
 
 /** What a build of this checkout leaves out of the copy: build output and installed packages. */
-export const CHECKOUT_SKIP = ['.git', 'target', 'node_modules', 'apps/desktop/node_modules', 'apps/desktop/dist', '.flatpak-builder'];
+/**
+ * The folder, beside the manifest, that holds the checkout's files for a build of the
+ * checkout. flatpak-builder --sandbox refuses a source outside the manifest's folder, so
+ * flatpak-source.sh copies the commit there (`git archive`).
+ */
+export const CHECKOUT_DIR = '.checkout-src';
 
 /**
- * `manifest` with the app's git source replaced by the checkout the manifest is in
- * (`../../..` from packaging/flatpak/flathub): CI builds a pull request with it.
+ * `manifest` with the app's git source replaced by the copy of the checkout in
+ * CHECKOUT_DIR: CI builds a pull request with it.
  */
 export function checkoutManifest(manifest) {
   const re = /( +)- type: git\n +url: https:\/\/github\.com\/\S+\.git\n +tag: \S+\n(?: +commit: \S+\n)?/;
   const m = re.exec(manifest);
   if (!m) throw new Error('the manifest has no git source of the app');
-  const pad = `${m[1]}  `;
-  const skip = CHECKOUT_SKIP.map((p) => `${pad}  - ${p}\n`).join('');
-  return manifest.replace(re, `${m[1]}- type: dir\n${pad}path: ../../..\n${pad}skip:\n${skip}`);
+  return manifest.replace(re, `${m[1]}- type: dir\n${m[1]}  path: ${CHECKOUT_DIR}\n`);
 }
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;

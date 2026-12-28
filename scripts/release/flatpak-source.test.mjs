@@ -156,7 +156,8 @@ test('checkoutManifest builds this checkout and changes nothing else', () => {
   const yaml = read(MANIFEST);
   const out = checkoutManifest(yaml);
   assert.doesNotMatch(out, /type: git/);
-  assert.match(out, /- type: dir\n {8}path: \.\.\/\.\.\/\.\.\n {8}skip:\n {10}- \.git\n/);
+  // Inside the manifest's folder: flatpak-builder --sandbox refuses a source outside it.
+  assert.match(out, /- type: dir\n {8}path: \.checkout-src\n {6}- sources\//);
   assert.deepEqual(topLevel(out), topLevel(yaml));
 });
 

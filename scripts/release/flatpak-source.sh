@@ -4,8 +4,8 @@
 #
 #   scripts/release/flatpak-source.sh [--checkout]
 #
-# --checkout builds this checkout instead of the release tag the manifest names (CI on a
-# pull request). Needs the `flatpak`, `flatpak-builder` and `appstream` packages. The
+# --checkout builds the commit of this checkout instead of the release tag the manifest
+# names (CI on a pull request). Needs the `flatpak`, `flatpak-builder` and `appstream` packages. The
 # sources are downloaded first (`--download-only`); the build then runs with
 # `--disable-download` and `--sandbox`, so no build step can reach the network or ask
 # for it. Then: `appstreamcli validate` and flatpak-builder-lint on the metainfo, the
@@ -29,10 +29,16 @@ node "$root/scripts/release/flatpak-sources.mjs" check
 work=$(mktemp -d)
 build_manifest="$manifest"
 if [ "${1:-}" = "--checkout" ]; then
-  # The same manifest with the app's git source replaced by this checkout; it stays in
-  # the manifest's folder so that sources/ resolves.
+  # The same manifest with the app's git source replaced by the commit of this checkout.
+  # Both stay in the manifest's folder: sources/ resolves from there, and flatpak-builder
+  # --sandbox refuses a source folder outside it. Changes that are not committed are not
+  # in the build.
   build_manifest="$dir/.checkout.app.fontfu.desktop.yml"
-  trap 'rm -f "$build_manifest"' EXIT
+  checkout_src="$dir/.checkout-src"
+  trap 'rm -rf "$build_manifest" "$checkout_src"' EXIT
+  rm -rf "$checkout_src"
+  mkdir "$checkout_src"
+  git -C "$root" archive HEAD | tar -x -C "$checkout_src"
   node "$root/scripts/release/flatpak-sources.mjs" checkout-manifest "$build_manifest"
 fi
 

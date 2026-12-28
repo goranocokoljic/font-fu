@@ -59,3 +59,4 @@ packaging/flatpak/fm
 
 # The manifest scripts/release/flatpak-source.sh --checkout writes for a build of this checkout.
 packaging/flatpak/flathub/.checkout.*.yml
+packaging/flatpak/flathub/.checkout-src/
