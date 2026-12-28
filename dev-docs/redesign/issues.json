@@ -29,6 +29,10 @@
     {
       "title": "Launch",
       "description": "Everything that must be right before the first public release of Font Fu. E54 is part one; more pre-launch epics will follow."
+    },
+    {
+      "title": "After launch",
+      "description": "What the owner and the first users hit in the released Font Fu. Each epic says what was seen, where and on which date, and what the app does after it."
     }
   ],
   "labels": [
@@ -3471,6 +3475,223 @@
             "the test carried over from E55.9 (#648) through #129: with 'install updates when I quit' on, an update from one signed build to the next is recorded on each system, as an integration test or as a manual run written into this story's issue (what was installed, what was found, that it installed after the normal quit and started as the new version). Windows and Linux are recorded with the first two signed releases. macOS is recorded with the first two signed and notarised macOS builds: if those come later than the launch, this story closes without it and an issue of its own carries the macOS run, named here",
             "a second release a day later changes the site with no hand work but the tag and the code",
             "the owner checks the shared link in a chat app and a social network: the title, the description and the image appear"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E65",
+      "title": "Duplicates you can trust: a copy the app cannot draw says so, one name on two fonts is not one font, a version that is no version decides nothing, and the list of sets answers at once",
+      "phase": 3,
+      "track": "core",
+      "milestone": "After launch",
+      "depends": [
+        "E56",
+        "E59"
+      ],
+      "labels": [],
+      "summary": "What the owner hit on his own collection (27 Dec 2026), in one set of 'Another version' with seven copies under one PostScript name. Six are TrueType files from the early 1990s with 399 glyphs each, whose version string (name ID 5) is the note of a converter ('Converted from <a path> by <a tool>'). The seventh is an OpenType CFF file of 2004 with 152 glyphs and a real version string. The module recommends keeping the seventh and sending the six to the Recycle Bin, and its reason compares the seventh's version with the converter's note as if both were versions. On the cards the seventh is a blackletter and the six are drawn in the interface's own typeface. That set is only where the faults showed. Nothing in this epic is about that font: every rule is general, every rule is proved on the fixtures, and no font of a user's collection is named in a story or a test or added to the repository. Three things are wrong, and each of them alone can lose a font. (1) The six specimens are not the fonts. `useHeldFace` gives no family both while a face loads and when the webview refuses it, and `DuplicateCopyCard.vue` then draws the sample in the interface's typeface in the muted colour. A file the webview does not load looks like a plain sans serif, and the user decides on a drawing that is not the font's. Why the webview does not load such a file is not known yet (the core reads it: it gives the glyph count); E65.5 finds out on a fixture. (2) A set is every file with one PostScript name (ADR 0027). That is right for the OS, which can have only one of them active, but one name is no proof of one font: old conversions and free fonts reuse names. The index holds a drawing of every face with Latin letters (`face_fingerprint`, E23.1), and the set never looks at it. (3) 'Newest version' compares any text (`version_key`: digit runs as numbers, other text without case), so a converter's note is a version, and the two notes are ordered by their letters. The default policy then keeps a file with 152 glyphs over files with 399 and does not say what goes with them. This epic makes the module refuse to recommend where it does not know. (a) A version string that is not a version counts as no version: it is shown, and it never decides. (b) The copies of a name set are compared by their drawing, from the index. A set whose copies draw differently is listed as 'Same name, another font'; the keeper policy runs inside each group of copies that draw alike and never recommends removing a copy for a copy of another group. (c) A character guard stands beside the language guard: a copy that alone has characters is not recommended for removal. (d) A copy the webview does not load is drawn by the core's rasterizer and says so; a copy nobody can draw says that. The aim is not that the module always knows whether two files are one font. It is that it never recommends a removal when it does not know. Not in this epic: when neither copy has a fingerprint (symbol and non-Latin faces, which have no 'Hamburgefonstiv') the copies are compared by name as today and the set says that their drawing was not compared; comparing them by the glyphs both copies have (the per-glyph descriptors of ADR 0023) is written down for later. Fonts that look alike under different names stay similarity (E23), as ADR 0027 says. (e) Speed, seen the next day on the same collection (28 Dec 2026): after a fast scroll over some 300 rows of the list of sets, the rows stay at 'Loading…' and the fonts of the cards are not drawn for a long time. Three things add up. `ensure` in `stores/duplicates.ts` only knows the pages that have arrived, not the ones asked for, and `DuplicatesQueue.vue` calls it twice at every change of the range in view (every 64 px), so one scroll sends hundreds of requests for the same few pages. `list_duplicate_sets` builds the sets of the whole library at every call (ADR 0027: 'computed on each call'), and so do the overview, the plan of one set and the folder pairs: `duplicate_set_files` and `sets_with` are called in a dozen places. And every one of these holds the one lock of the index for all of its work, so the requests run one after the other, and the font files (`font_source`) and the sample texts wait behind them. E65.9 makes the frontend ask once and only for what is in view; E65.10 keeps what was built until something changes and holds the lock only while it reads. Not in this epic: serving font files without the index's lock at all (a second, reading connection) is a larger change and waits for the numbers of E65.10. The core decides everything (rule 1). The changes to fm-api are new `serde(default)` fields and new values of existing enums, which E65.1 puts to the owner (rule 6).",
+      "stories": [
+        {
+          "id": "E65.1",
+          "title": "What the owner settles before the work starts",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [],
+          "criteria": [
+            "the owner confirms the rule for a readable version as E65.2 drafts it (a number at the start, or after 'Version', 'Ver', 'v' or 'OTF'), and that a string that is not a version is shown as it is and decides nothing",
+            "the owner confirms the character guard as a guard (drafted in E65.4: a copy that alone has characters is kept), or makes it a note: the copy is still recommended for removal and its line says how many characters go with it",
+            "the owner confirms the words: 'Same name, another font' for the new row of the overview; 'These {count} copies draw alike' and 'This copy draws differently' inside a set; 'No readable version'; 'Drawn by Font Fu: this system's text engine did not load the file.'",
+            "the owner allows the changes to fm-api this epic needs (rule 6), all of them additive: new `serde(default)` fields on `DuplicateSet`, `DuplicateSetCopy`, `KeptCopy` and `DuplicatesOverview`, and one new value each of `KeeperOutcome`, `KeptBecause` and `RecommendationFilter`. No field is removed or renamed",
+            "the owner confirms that the module's additions need no new board, because they use the parts board 14 has (the rows of the overview, the copy card, its badge and its line); or asks for a board first, and E65.6 waits for it",
+            "the owner says whether E65.7 (the same three states in the lists and on the family page) is in this epic, or closes it",
+            "the owner confirms the new milestone 'After launch' for this epic, or moves it"
+          ]
+        },
+        {
+          "id": "E65.2",
+          "title": "A version that is no version decides nothing",
+          "size": "M",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [
+            "E65.1"
+          ],
+          "criteria": [
+            "one rule says whether a version string is readable, in fm-api beside `VersionKey`, so that the core and both mocks use the same one: the string, trimmed, starts with a number (digits, with an optional dot and digits), or with one of the words 'version', 'ver', 'v' or 'otf' (any case, with an optional '.' or ':' and spaces) followed by such a number. Everything else (the name of a tool, a path, a date, a sentence) is not a version",
+            "a copy whose string is not a version is compared as a copy without a version (ADR 0027: its own value, never older or newer than another): in the level of its set (`duplicate_sets::version_key`), in `KeeperRule::NewestVersion` and `choose_keeper` (`VersionKey::of`), and in the folder pairs. The string is still returned unchanged in `version`",
+            "two readable versions are compared exactly as today (the whole string, digit runs as numbers), so no set of readable versions changes its level or its keeper: a test lists `fixtures/duplicates/set-cases.json` and the mock library before and after and finds no difference",
+            "`fixtures/duplicates/version-cases.json` holds real strings with the expected answer and runs against the core, `fm_api::mock` and the TypeScript mock. Readable: 'Version 1.000', '1.0', '001.000', 'v1.2', 'Version 2.001;PS 2.1;hotconv 1.0.88;makeotf.lib2.5.647800', 'OTF 1.0;PS 001.001;Core 116;AOCW 1.0 161'. Not readable: 'Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE', 'Converted from c:\\sample.tf1 by ALLTYPE', 'Macromedia Fontographer 4.1 12/5/97', 'Altsys Metamorphosis:4/28/93', a blank string",
+            "`DuplicateSetCopy` says whether its version is readable (a new `serde(default)` field; a copy without a version string has none)",
+            "'newest version' never decides between two copies when one of them has no readable version: the tie goes to the next rule, and no reason sentence quotes as a version a string that is not one. A fixture set of six copies with converter notes and one copy with a real version gets its keeper from a later rule, and the test names that rule",
+            "the PR records, over the reference library, how many version strings are not readable and their distinct forms (the first 40), so the rule is checked against real fonts before it is merged. A form among them that plainly is a version is added to the rule and to the cases",
+            "the CLI's duplicates output and the MCP tools say 'no readable version' where they print a version today, and give the string after it",
+            "ADR 0027 gains the rule, why a converter's note must not decide, and the date (Goran, 27 Dec 2026)"
+          ]
+        },
+        {
+          "id": "E65.3",
+          "title": "One name, two fonts: the copies of a set are compared by their drawing",
+          "size": "L",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [
+            "E65.1"
+          ],
+          "criteria": [
+            "for every name set the listing compares the drawings of its copies from the index: the vector and the measures of `face_fingerprint` (E23.1), read together with the files and faces the listing reads today. The listing opens no font file",
+            "two copies draw alike when the closeness of their letter shapes (the correlation `fm_core::similar` uses for 'similar letter shapes') and of their measured x-height and width are over the thresholds the ADR sets. The thresholds come from numbers: `fixtures/duplicates/design-cases.json` labels pairs of `fixtures/fonts` as one font (two versions of a font, one font as OTF and as TTF, a variable font and its static default) or as two fonts (two families of one classification that a designer would call different, a regular and its italic). The thresholds are set so that no pair labelled two fonts is judged alike; at least 95 % of the pairs labelled one font must then be judged alike, and the PR lists the pairs that are not",
+            "a wrong 'not alike' costs a recommendation; a wrong 'alike' can cost a font. Where the two pull apart the thresholds lean to 'not alike', and the ADR says so",
+            "the copies of a set form groups of copies that draw alike. A copy is in exactly one group, and the groups do not depend on the order of the files (a test shuffles them). Copies that are one file (`identical_with`) are always in one group",
+            "when exactly one of two copies has a fingerprint they do not draw alike: one has Latin letters to draw and the other has not. When neither has one (a symbol or non-Latin face, a face indexed before fingerprints were taken) they are not compared: they stay in one group as today, and the set says that their drawing was not compared",
+            "`DuplicateSet` gains its groups (the paths of each group, the largest group first, then by path) and whether a drawing was not compared, as new `serde(default)` fields. A set with one group is in every other way the set it is today. The id and the level of a set do not change, so what the user already decided on it (the draft, 'not duplicates', 'keep both', hidden copies) still applies",
+            "the listing budget of ADR 0027 holds (500 ms for a page over the reference library with one folder copied beside it). `scripts/bench.sh` gives the number with the comparison in it, and the PR records it beside the number before",
+            "the mocks have no fingerprints: `fixtures/duplicates/mock-library.json` gives its copies a drawing hint, and `set-cases.json` gains cases that run against all three implementations: one group; six copies that draw alike and one that does not; one copy with a fingerprint and one without; no copy with a fingerprint",
+            "ADR 0027 is amended: a name set may hold more than one font, how the drawings are compared, the thresholds and the numbers they come from, and that fonts that look alike under different names stay out of scope (similarity, E23)"
+          ]
+        },
+        {
+          "id": "E65.4",
+          "title": "The keeper policy stays inside one font, and a copy that alone has characters is kept",
+          "size": "L",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [
+            "E65.2",
+            "E65.3"
+          ],
+          "criteria": [
+            "the keeper policy runs once for each group of a set: every group gets its keeper by the saved rules, and a copy is never recommended for removal because of a copy of another group. A group of one copy is kept, with the sentence 'Kept: it draws differently from the other copies of this name.'",
+            "a set of more than one group has its own outcome (a new value of `KeeperOutcome`). `keep` lists the keeper of each group in the order of the groups; a copy kept for its drawing says so (a new value of `KeptBecause`); `remove` holds only copies whose own group keeps another copy",
+            "the character guard stands beside the language guard and, like it, is not a rule and cannot be switched off by the order of the rules: a copy is not recommended for removal when it maps characters that no kept copy of its group maps. The characters come from the coverage the index holds for each face, never from the files. Control characters, spaces and the private use areas do not count, and a difference up to the allowance the ADR sets from the fixtures (the few characters converters add) is no loss",
+            "a copy the character guard keeps says how many characters only it has and gives the first of them (new `serde(default)` fields of `KeptCopy`), with the sentence 'Kept: it has {count} characters the kept copy does not have.' If the owner chose the note in E65.1, the copy is recommended for removal as before and the same number stands in its line",
+            "the language guard is unchanged and is applied first; a copy it keeps is not reported by the character guard as well",
+            "`list_duplicates`, `fm doctor` and `list_problems` give the same answer, as they follow the policy since E56.4: none recommends removing a copy for a copy of another group, or a copy the character guard keeps, and such a copy is no Problems entry",
+            "the cleanup plan (E56.7), the plan of a folder pair (E56.6) and `preview_keeper_policy` follow: no plan trashes a copy for a copy of another group, a folder's plan leaves such copies where they are and counts them, and the preview counts the sets of several fonts on their own",
+            "`DuplicatesOverview` gains the sets of several fonts as a `LevelSummary` (a new `serde(default)` field). Such a set is counted there and not under its level, so the rows of the overview still add up to `fonts` (a test); `RecommendationFilter` gains a value that lists them",
+            "a fixture set of six copies that draw alike, with converter notes for versions, and one copy that draws differently gives: the seventh kept for its drawing, one keeper among the six by the rules that come after 'newest version', five recommended for removal. The same seven all drawing alike, with the six mapping characters the seventh lacks, gives: the seventh and one of the six kept, five recommended for removal. Both are tests in the core and cases for the mocks",
+            "every new sentence is made where the reason sentences are made today, so the UI, the CLI and MCP say the same. The CLI's duplicates output and the MCP plan show the groups; MCP still plans and never applies",
+            "ADR 0027 records the policy per group, the character guard and why it is not a rule, the allowance and the numbers it comes from"
+          ]
+        },
+        {
+          "id": "E65.5",
+          "title": "A copy the webview does not load is drawn by the core, and says so",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E65.1"
+          ],
+          "criteria": [
+            "a face that is held is in one of three states, loading, loaded or failed: `useHeldFace` (or a composable beside it) gives the state. `FaceLoader.acquire` already rejects when a file does not load; today that rejection is dropped",
+            "`DuplicateCopyCard.vue` and `DuplicateCompare.vue`, while a face loads: the specimen's place holds a quiet placeholder of the specimen's height and no text. The sample is never drawn in the interface's typeface, as the card's own rule says ('never a fallback')",
+            "when the load failed, the card asks the core for the same sample as an image (`render_preview`, at the specimen's size times the device's pixel ratio, in the theme's text colour on a transparent ground) and shows it in the specimen's place, with the sample as its text for screen readers. Under it stands the note 'Drawn by Font Fu: this system's text engine did not load the file.' The image is asked for again when the theme or the interface size changes",
+            "when the core cannot draw the face either, the specimen's place says 'This file cannot be drawn.', with the core's reason where it gives one. Nothing else on the card changes, and its three outcomes stay",
+            "nothing about a font is computed in the frontend (rule 1): the state is the loader's and the image is the core's",
+            "a load that fails is written to the app's log with the face, the file's format and what the webview reported, so a case from any collection can be told apart without the file: the app did not serve it (`font_response`), or the webview refused it. The story makes a fixture from an OFL font that the core reads and the webview refuses, finds out on it why, and writes that into the PR; the tests use that fixture. If no such file can be made, the mock's failing face stands in and the PR says so. A failure that comes from how the app serves a file (the media type, the response) is fixed here, and the note stays for files the webview truly refuses",
+            "the new strings are in all nine catalogs",
+            "Vitest for the three states. A Playwright spec on the mock with a face whose file does not load: the image and its note are shown in both themes, and no specimen of the module is in the interface's typeface (the spec reads the computed font family of every specimen). The a11y specs pass in both themes"
+          ]
+        },
+        {
+          "id": "E65.6",
+          "title": "The module shows two fonts under one name as two fonts",
+          "size": "M",
+          "track": "ui",
+          "depends": [
+            "E65.4",
+            "E65.5"
+          ],
+          "criteria": [
+            "the overview's 'To decide' gains a third row, 'Same name, another font', with its fonts and files from the overview's new summary and the line 'One name on fonts that draw differently. No copy is recommended for removal for a copy of another font.' The row is not shown when there is no such set. It opens the queue with those sets, as the two rows above it do",
+            "in the queue the head of such a set reads '{count} copies · Same name, another font · set {n} of {total}'. Its cards stand in their groups, each group under a small heading: 'These {count} copies draw alike' (with plural forms) or 'This copy draws differently'. Each group shows its own 'Keep' badge and reason; the frontend lays out what the API gives and groups nothing itself (rule 1)",
+            "the keys work as today: 1 to 9 keep a copy by its place in the set across the groups, T, H and K set the focused copy, B keeps all, N answers 'not duplicates', C compares. The count at the foot ('{count} files to the Recycle Bin') is the plan's",
+            "a set whose drawing was not compared says so in one muted line under its head: 'These copies have no Latin letters to compare; they are listed by name.'",
+            "a copy without a readable version shows 'No readable version' where the version stands, and after it the string as it is, muted, cut with an ellipsis and complete in its tooltip",
+            "a copy the character guard keeps shows the core's sentence in its line and the first characters it alone has, drawn in that copy's own face (or by the core, as E65.5 has it)",
+            "the queue's filter for the recommendation gains 'Same name, another font'; 'Keep both' in the overview counts the sets the character guard answered as well, and its line names both guards",
+            "the new strings are in all nine catalogs, with plural forms and with the names and counts as placeholders",
+            "`docs/user/duplicates.md` describes the third row, the groups inside a set, the character guard and what 'No readable version' means; the in-app help follows it",
+            "the TypeScript mock gives a set of six copies and one, a set that was not compared and a copy without a readable version. A Playwright spec checks the row of the overview, the two headings, that the seventh copy is kept by default, and the keys; the a11y specs pass in both themes and at the three interface sizes of E58"
+          ]
+        },
+        {
+          "id": "E65.7",
+          "title": "The same three states wherever a specimen is drawn",
+          "size": "S",
+          "track": "ui",
+          "depends": [
+            "E65.5"
+          ],
+          "criteria": [
+            "every place that draws a specimen through the face loader follows the three states of E65.5: List, Table, Waterfall, the list beside Layout, the live text of a Grid card, the family page, Compare, the Pairing Studio and Similar. None of them draws a sample in the interface's typeface for a face that did not load",
+            "in the lists the core's image stands in the place of the row's sample, and the note is the row's tooltip and its accessible description (a row has no room for a line). On the family page and in Compare the note stands under the specimen as in the module",
+            "a failed face asks for its image once for a size and a theme and keeps it as the thumbnails are kept; rows that scroll away release it. The wall's 60 fps budget and the idle memory budget hold with 200 failed faces in a list of 10,000 (the PR records the numbers)",
+            "the font list stays virtual and its rows keep their height: an image is never taller than the sample it stands for",
+            "a Playwright spec on the mock scrolls a list with failed faces in each of the views and reads the computed font family of every sample; the a11y specs pass in both themes"
+          ]
+        },
+        {
+          "id": "E65.8",
+          "title": "The owner's check on his own collection",
+          "size": "S",
+          "track": "ops",
+          "human": true,
+          "depends": [
+            "E65.6",
+            "E65.9",
+            "E65.10"
+          ],
+          "criteria": [
+            "the owner opens Duplicates on the collection of 27 Dec 2026 (then: 10,225 fonts with more than one copy, 3,776 under 'Another version', 3,445 under 'Same version, another file') and writes the new numbers into this issue: the sets under 'Same name, another font', the sets the character guard answered, and the copies without a readable version",
+            "the owner checks five sets with a copy the webview did not load (the note 'Drawn by Font Fu'): the image is the font, and no specimen of the module is in the interface's typeface",
+            "the owner looks through the first 30 sets of 'Same name, another font' and the first 30 sets the character guard answered. Where the module is wrong more than a few times (two fonts that are one, or one that is two), the thresholds or the allowance are changed in a follow-up story, and ADR 0027 records the new numbers",
+            "in the first 30 sets with a copy without a readable version, no line quotes the note of a tool as a version, and 'newest version' is the reason of none of them",
+            "on the same collection the owner scrolls the list of sets from the top to about row 300 in one move and writes the times into this issue: until the rows in view have their names, and until the fonts of the set in view are drawn. Neither waits for the pages that were scrolled past",
+            "the three-system run for the stories of this epic marked `ci:defer` is green"
+          ]
+        },
+        {
+          "id": "E65.9",
+          "title": "The lists of the module ask for a page once, and only for the page in view",
+          "size": "S",
+          "track": "ui",
+          "depends": [],
+          "criteria": [
+            "`ensure` in `stores/duplicates.ts` keeps the requests that are on their way, by page number, as `stores/glyphs.ts` and `stores/library.ts` keep theirs (`pending`): a page is asked for once, however often `ensure` is called before its answer. A request that failed leaves the map, so the page can be asked for again; a new filter, a new order or a decision (a new `generation`) empties it",
+            "`DuplicatesQueue.vue` asks for the pages of the range in view once the scroll has rested (drafted: 120 ms without a change of the range), not at every change of the range. Pages that were only scrolled past are not asked for. A row of a page that has not arrived shows 'Loading…' as today, and no row changes its height",
+            "a move by a key or a click does not wait for the rest: ↑ and ↓, a click on a row and `select` ask for their page at once, as today",
+            "the same two rules for the Folders view (`ensurePair`), and for the files of a pair where they page the same way",
+            "Vitest: 600 calls of `ensure` over three pages before any answer send three requests; a failed request is asked for again; a new generation drops the answers of the old one. A Playwright spec on the mock counts the calls of `listDuplicateSets` while the list is scrolled from the top to row 300 in one move: two at most, and the rows in view have their names",
+            "frontend only, and nothing about fonts is computed here (rule 1); the story takes the short frontend CI job"
+          ]
+        },
+        {
+          "id": "E65.10",
+          "title": "The sets are built once and kept until something changes, and the index is locked only while it is read",
+          "size": "M",
+          "track": "core",
+          "labels": [
+            "ci:defer"
+          ],
+          "depends": [],
+          "criteria": [
+            "what the listing is built from is kept in the core between calls: the files and faces `duplicate_set_files` reads and the sets `sets_with` builds from them for a scope, and the recommendations of all sets where a filter or an order needs them. `list_duplicate_sets` cuts its page from what is kept and reads the facts of the page's copies as today",
+            "nothing is built at start: the first call builds, and cold start stays under 1 s",
+            "what is kept is dropped when something it was built from changes: a scan or a watched folder changed the files (the library's change events), a cleanup was applied or undone, a set was answered 'not duplicates' or 'keep both', a copy was hidden or shown again, a source was paused, removed or added, the keeper policy or the languages I work in changed. Each has a test in which the next listing is the new one. The draft of the plan is applied when the page is cut, so adding a set to the plan drops nothing",
+            "the other requests that build the same sets today take the kept ones: the overview, the plan of a scope and of one set (`plan_cleanup`, which the queue asks at every set it shows), `preview_keeper_policy`, the duplicate summary and the folder pairs. Their answers do not change: a test asks each of them over the fixtures with and without the kept sets and compares",
+            "the lock of the index is held only while the index is read. Building the sets and applying the policy are pure functions over what was read and run without it, so `font_source` and `sample_texts` answer while a listing is being built (a test with a build that is held back proves it)",
+            "the idle memory budget (350 MB) holds with the sets of the reference library kept; the PR records the bytes kept. Only the scope asked for last is kept, unless the numbers show that two are worth it",
+            "`scripts/bench.sh` gives two numbers in place of one: the first page of `list_duplicate_sets` (it builds) and a following page (it does not), over the reference library with one folder copied beside it. The first stays within the 500 ms of ADR 0027; the ADR sets the budget of a following page from the measured number, and the PR records both beside the number before",
+            "ADR 0027 is amended: the listing is no longer computed on each call but built at the first call and kept, what drops it, and the date (Goran, 28 Dec 2026)",
+            "no fm-api type changes; the mocks, which hold their sets in memory, give the same answers as before"
           ]
         }
       ]
