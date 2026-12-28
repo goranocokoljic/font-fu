@@ -80,7 +80,35 @@ describe('the mock cleanup draft', () => {
       frees: 200,
       myLanguages: 'notSet',
     };
-    expect(overviewFromPlan(plan)).toEqual({
+    const row = (id: string, level: DuplicateLevel, groups: string[][] = []) => ({
+      ...set(),
+      id,
+      level,
+      groups,
+    });
+    const sets = [
+      row('identical:1', 'identical'),
+      row('name:Y', 'otherVersion'),
+      row('name:Z', 'otherVersion'),
+      row('name:W', 'sameVersion'),
+    ];
+    // A set of several fonts leaves the row of its level (E65.4), and a set with no file
+    // of its own in the plan still counts.
+    const several = overviewFromPlan({ ...plan, sets: 5 }, [
+      sets[0]!,
+      row('name:Y', 'otherVersion', [['/a/y.otf'], ['/b/y.otf']]),
+      ...sets.slice(2),
+      row('name:V', 'sameVersion'),
+    ]);
+    expect(several.severalFonts).toEqual({ sets: 1, files: 1, frees: 0, folders: 1 });
+    expect(several.otherVersion).toEqual({ sets: 1, files: 0, frees: 0, folders: 0 });
+    expect(
+      several.identical.sets +
+        several.sameVersion.sets +
+        several.otherVersion.sets +
+        several.severalFonts!.sets,
+    ).toBe(several.fonts);
+    expect(overviewFromPlan(plan, sets)).toEqual({
       fonts: 4,
       extraFiles: 3,
       folders: 2,
@@ -88,6 +116,7 @@ describe('the mock cleanup draft', () => {
       identical: { sets: 1, files: 2, frees: 200, folders: 2 },
       sameVersion: { sets: 1, files: 0, frees: 0, folders: 0 },
       otherVersion: { sets: 2, files: 1, frees: 0, folders: 1 },
+      severalFonts: { sets: 0, files: 0, frees: 0, folders: 0 },
       keepBoth: 1,
       myLanguages: 'notSet',
     });

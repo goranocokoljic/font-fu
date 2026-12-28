@@ -5,6 +5,8 @@ use fm_api::library::{DuplicateCopy, DuplicateKind, DuplicateLevel, DuplicateSet
 use super::*;
 use crate::duplicate_sets::SetFace;
 
+mod groups;
+
 fn facts() -> CopyFacts {
     CopyFacts {
         modified: None,
@@ -57,7 +59,7 @@ fn langs(ids: &[&str]) -> Vec<String> {
 fn run(copies: &[Candidate], policy: &KeeperPolicy, my: &[&str]) -> KeeperRecommendation {
     let my = langs(my);
     let names = LanguageNames::load(&my).expect("names");
-    recommend(copies, policy, &my, &names)
+    recommend(copies, &[], policy, &my, &names)
 }
 
 fn kept(rec: &KeeperRecommendation) -> Vec<(&str, KeptBecause)> {
@@ -528,6 +530,7 @@ fn when_every_holder_of_a_font_would_go_the_first_ranked_one_is_kept() {
         &mut groups,
         &files,
         &HashMap::new(),
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -596,6 +599,7 @@ fn a_group_ranks_the_format_by_extension_as_choose_keeper_does() {
         &mut groups,
         &files,
         &HashMap::new(),
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -607,6 +611,7 @@ fn a_group_ranks_the_format_by_extension_as_choose_keeper_does() {
     apply_to_sets(
         &mut sets,
         &files,
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -653,6 +658,7 @@ fn a_group_is_ordered_keeper_first_and_protected_copies_are_no_problem() {
         &mut groups,
         &files,
         &facts,
+        &Characters::new(),
         &policy(&[KeeperRule::Path]),
         &my,
         &names,
@@ -688,6 +694,7 @@ fn a_system_copy_in_a_group_is_kept_and_never_the_keeper() {
         &mut groups,
         &files,
         &HashMap::new(),
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -748,6 +755,7 @@ fn a_preview_counts_keepers_keep_both_and_changes_against_the_saved_policy() {
     let got = preview(
         &sets,
         &[],
+        &Characters::new(),
         &policy(&[KeeperRule::Path]),
         &KeeperPolicy::default(),
         &my,
@@ -761,6 +769,7 @@ fn a_preview_counts_keepers_keep_both_and_changes_against_the_saved_policy() {
     let same = preview(
         &sets,
         &[],
+        &Characters::new(),
         &KeeperPolicy::default(),
         &KeeperPolicy::default(),
         &my,
@@ -775,6 +784,7 @@ fn apply_to_sets_fills_every_recommendation() {
     apply_to_sets(
         &mut sets,
         &[],
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),
@@ -859,6 +869,7 @@ fn recommended(set: &DuplicateSet) -> KeeperRecommendation {
     apply_to_sets(
         &mut sets,
         &[],
+        &Characters::new(),
         &KeeperPolicy::default(),
         &[],
         &LanguageNames::default(),

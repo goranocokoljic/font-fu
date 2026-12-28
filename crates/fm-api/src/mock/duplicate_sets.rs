@@ -47,6 +47,8 @@ pub(super) struct SetFace {
     /// What it draws, as a hint: two faces draw alike when their hints are
     /// equal; `None` for a face without a fingerprint (E65.3).
     pub(super) drawing: Option<String>,
+    /// The characters it maps, for the character guard (E65.4).
+    pub(super) characters: BTreeSet<char>,
 }
 
 /// A piece of a version key: a run of digits by value, or other text.
@@ -335,6 +337,8 @@ mod tests {
         /// The keeper of the first set, where the case states one (E65.2).
         #[serde(default)]
         keeper: Option<String>,
+        #[serde(default)]
+        answer: Option<CaseAnswer>,
         sets: Value,
     }
 
@@ -356,6 +360,24 @@ mod tests {
         /// The drawing hint (E65.3).
         #[serde(default)]
         drawing: Option<String>,
+        /// The characters it maps (E65.4).
+        #[serde(default)]
+        characters: String,
+    }
+
+    /// What the policy answers for the first set of a case (E65.4).
+    #[derive(serde::Deserialize)]
+    struct CaseAnswer {
+        kept: Vec<CaseKept>,
+        removed: Vec<String>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct CaseKept {
+        path: String,
+        /// The sentence, for a copy kept for its drawing or its characters.
+        #[serde(default)]
+        sentence: Option<String>,
     }
 
     #[test]
@@ -378,6 +400,7 @@ mod tests {
                 name: "A".to_owned(),
                 version: version.map(str::to_owned),
                 drawing: None,
+                characters: BTreeSet::new(),
             }],
         };
         for case in &cases {
@@ -407,6 +430,7 @@ mod tests {
         .expect("set cases");
         assert!(cases.len() >= 10, "the table is there");
         assert!(cases.iter().any(|c| c.keeper.is_some()));
+        assert_eq!(cases.iter().filter(|c| c.answer.is_some()).count(), 3);
         for case in cases {
             let files: Vec<SetFile> = case
                 .files
@@ -427,14 +451,40 @@ mod tests {
                             name: x.name.clone(),
                             version: x.version.clone(),
                             drawing: x.drawing.clone(),
+                            characters: x.characters.chars().collect(),
                         })
                         .collect(),
                 })
                 .collect();
             let sets = sets_with(&files, &case.scope, &case.decided);
             if case.keeper.is_some() {
-                let keeper = crate::mock::cleanup::keeper(&sets[0]);
+                let keeper = crate::mock::cleanup::ranked(&sets[0].copies)
+                    .into_iter()
+                    .next();
                 assert_eq!(keeper, case.keeper, "{}", case.name);
+            }
+            if let Some(answer) = &case.answer {
+                let (_, rows) = crate::mock::cleanup::plan(
+                    &sets,
+                    &files,
+                    &crate::cleanup::PlanCleanupRequest::default(),
+                    &std::collections::HashMap::new(),
+                    &|_| true,
+                )
+                .expect("plan");
+                let leaving: Vec<&String> = rows
+                    .iter()
+                    .filter(|r| r.action != crate::cleanup::CleanupAction::Stays)
+                    .map(|r| &r.path)
+                    .collect();
+                assert_eq!(leaving, answer.removed.iter().collect::<Vec<_>>());
+                assert_eq!(rows.len(), answer.kept.len() + answer.removed.len());
+                for kept in &answer.kept {
+                    let row = rows.iter().find(|r| r.path == kept.path).expect("row");
+                    if let Some(sentence) = &kept.sentence {
+                        assert_eq!(&row.sentence, sentence, "{}", case.name);
+                    }
+                }
             }
             let got: Value = sets
                 .iter()

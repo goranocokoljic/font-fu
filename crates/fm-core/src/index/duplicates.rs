@@ -18,13 +18,15 @@ use std::sync::Arc;
 
 use fm_api::library::{CopyFacts, DuplicateCopy, DuplicateGroup, DuplicateKind};
 use fm_api::{FaceId, SourceId};
-use rusqlite::Row;
 use rusqlite::types::{Value, ValueRef};
+use rusqlite::{OptionalExtension, Row};
 
 use super::files::{fingerprint_from_row, format_from_sql, path_from_sql};
 use super::{Index, db_error};
+use crate::coverage::CodePointSet;
 use crate::duplicate_sets::{SetFace, SetFile, in_system_folder};
 use crate::error::{FmError, FmResult};
+use crate::keeper_policy::Characters;
 use crate::scanner::FileHash;
 
 /// The files the library shows that have been read, as `visible`, and their
@@ -169,6 +171,30 @@ impl Index {
                     Names::Sets => &mut facts.sets,
                     Names::Documents => &mut facts.activation_documents,
                 } = names;
+            }
+        }
+        Ok(out)
+    }
+
+    /// The characters of each of `faces`, from the coverage stored with it
+    /// (E65.4). A face indexed before coverage was stored, or whose coverage
+    /// is damaged, is left out: the character guard has nothing to weigh.
+    pub fn face_characters(&self, faces: &[FaceId]) -> FmResult<Characters> {
+        let mut out = HashMap::with_capacity(faces.len());
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT cmap FROM face WHERE id = ?1")
+            .map_err(|e| db_error(&e))?;
+        for &face in faces {
+            if out.contains_key(&face) {
+                continue;
+            }
+            let blob: Option<Option<Vec<u8>>> = stmt
+                .query_row([face.0], |row| row.get(0))
+                .optional()
+                .map_err(|e| db_error(&e))?;
+            if let Some(set) = blob.flatten().and_then(|b| CodePointSet::from_bytes(&b)) {
+                out.insert(face, Arc::new(set));
             }
         }
         Ok(out)

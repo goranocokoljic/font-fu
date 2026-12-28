@@ -24,7 +24,7 @@
 //! files the library shows. `fm_api::mock` and the TypeScript mock carry
 //! copies of it; `fixtures/duplicates/set-cases.json` runs against all three.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -297,6 +297,47 @@ pub fn sets_with(
     out
 }
 
+/// For each of `names` (PostScript names), the paths of the files that draw
+/// alike, as the [`DuplicateSet::groups`] of its name set, for the older
+/// listing (`list_duplicates`) that knows no sets.
+pub fn name_groups(
+    files: &[SetFile],
+    names: &HashSet<String>,
+) -> HashMap<String, Vec<Vec<String>>> {
+    let mut by_name: HashMap<&str, Vec<(usize, Option<usize>)>> = HashMap::new();
+    for (fi, file) in files.iter().enumerate() {
+        let mut seen = HashSet::new();
+        for (k, face) in file.faces.iter().enumerate() {
+            if names.contains(&face.name) && seen.insert(face.name.as_str()) {
+                by_name
+                    .entry(face.name.as_str())
+                    .or_default()
+                    .push((fi, Some(k)));
+            }
+        }
+    }
+    by_name
+        .into_iter()
+        .map(|(name, members)| (name.to_owned(), groups_of(files, &members).0))
+        .collect()
+}
+
+/// The groups of `members` (a file and the face the set is about) that draw
+/// alike, and whether files were put together without a comparison.
+fn groups_of(files: &[SetFile], members: &[(usize, Option<usize>)]) -> (Vec<Vec<String>>, bool) {
+    let drawn: Vec<DrawnCopy<'_, &Fingerprint>> = members
+        .iter()
+        .map(|&(fi, k)| DrawnCopy {
+            path: &files[fi].path,
+            hash: &files[fi].hash,
+            drawing: k
+                .and_then(|k| files[fi].faces.get(k))
+                .and_then(|f| f.drawing.as_deref()),
+        })
+        .collect();
+    drawing_groups(&drawn, |a, b| drawing::draws_alike(a, b))
+}
+
 /// Whether every font in the identical files `members` already has a name
 /// set that holds all of them: then the identical set says nothing new. A
 /// collection file with a second font no name set covers stays listed.
@@ -365,17 +406,7 @@ fn build(
         })
         .collect();
     let formats: HashSet<Option<FontFormat>> = copies.iter().map(|c| c.format).collect();
-    let drawn: Vec<DrawnCopy<'_, &Fingerprint>> = members
-        .iter()
-        .map(|&(fi, k)| DrawnCopy {
-            path: &files[fi].path,
-            hash: &files[fi].hash,
-            drawing: k
-                .and_then(|k| files[fi].faces.get(k))
-                .and_then(|f| f.drawing.as_deref()),
-        })
-        .collect();
-    let (groups, drawing_not_compared) = drawing_groups(&drawn, |a, b| drawing::draws_alike(a, b));
+    let (groups, drawing_not_compared) = groups_of(files, &members);
     DuplicateSet {
         id: draft.id.clone(),
         level: draft.level,
@@ -389,4 +420,4 @@ fn build(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -152,8 +152,33 @@ fn my_languages_and_the_guard_decide_the_keeper_in_every_listing() {
     let rec = set().recommendation.expect("recommendation");
     assert_eq!(rec.keeper.as_deref(), Some(cut_path.as_str()));
     assert_eq!(rec.reason.as_ref().map(|r| r.rule), Some(KeeperRule::Path));
-    assert_eq!(group().copies[0].path, cut_path);
-    assert!(problem_paths().contains(&original_path));
+    // The original maps characters the cut copy lost: the character guard
+    // keeps it in every listing, and it is no problem (E65.4).
+    assert!(rec.remove.is_empty(), "{rec:?}");
+    let more = &rec.keep[1];
+    assert_eq!(more.path, original_path);
+    assert_eq!(more.because, KeptBecause::Drawing);
+    let count = more.characters_only_here.count;
+    assert!(count > 100, "{more:?}");
+    assert_eq!(
+        more.sentence,
+        format!("Kept: it has {count} characters the kept copy does not have.")
+    );
+    assert_eq!(more.characters_only_here.first.len(), 10);
+    let g = group();
+    assert_eq!(g.copies[0].path, cut_path);
+    assert!(g.copies.iter().all(|c| c.keep), "{g:?}");
+    assert!(!problem_paths().contains(&original_path));
+    let trashed = |api: &CoreApi| -> Vec<String> {
+        api.plan_cleanup(fm_api::cleanup::PlanCleanupRequest::default())
+            .expect("plan")
+            .files
+            .into_iter()
+            .filter(|f| f.action != fm_api::cleanup::CleanupAction::Stays)
+            .map(|f| f.path)
+            .collect()
+    };
+    assert!(!trashed(&lib.api).contains(&original_path));
 
     // German set: the copy that covers it is the keeper, with its reason.
     lib.api
@@ -227,7 +252,7 @@ fn my_languages_and_the_guard_decide_the_keeper_in_every_listing() {
     assert!(preview.changed >= 1, "{preview:?}");
     assert_eq!(preview.my_languages, MyLanguagesStatus::Set);
     assert_eq!(
-        preview.with_keeper + preview.keep_both,
+        preview.with_keeper + preview.keep_both + preview.several_fonts,
         preview.sets,
         "no system copies here"
     );
@@ -267,4 +292,92 @@ fn my_languages_and_the_guard_decide_the_keeper_in_every_listing() {
         })
         .expect_err("a relative folder");
     assert_eq!(err.code, ErrorCode::InvalidRequest);
+}
+
+/// Two fonts under one PostScript name (E65.4): every listing keeps one copy
+/// of each, and the overview counts the set on its own row.
+#[test]
+fn one_name_on_two_fonts_is_kept_in_every_listing_and_counted_once() {
+    use fm_api::library::{DuplicateSetFilter, RecommendationFilter};
+    let lib = Lib::new("api-keeper-two-fonts");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+    // The variable fonts of Merriweather Sans and of its italic carry one
+    // PostScript name.
+    let cases: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(fixtures.join("duplicates/design-cases.json")).expect("cases"),
+    )
+    .expect("json");
+    let pair = cases["pairs"]
+        .as_array()
+        .expect("pairs")
+        .iter()
+        .find(|p| {
+            p["label"] == "twoFonts"
+                && ["a", "b"].iter().all(|k| {
+                    p[*k]
+                        .as_str()
+                        .is_some_and(|x| x.contains("erriweatherSans"))
+                })
+        })
+        .expect("the pair of one name");
+    let dir = lib.root.join("two-fonts");
+    std::fs::create_dir_all(&dir).expect("folder");
+    let mut ours = Vec::new();
+    for (side, copies) in [("a", 1), ("b", 2)] {
+        let from = fixtures.join(pair[side].as_str().expect("path"));
+        for n in 0..copies {
+            let to = dir.join(format!("{side}{n}.ttf"));
+            std::fs::copy(&from, &to).expect("copy");
+            ours.push(to.display().to_string());
+        }
+    }
+    scan(&lib);
+    let set = lib
+        .api
+        .list_duplicate_sets(ListDuplicateSetsRequest {
+            filter: DuplicateSetFilter {
+                recommendation: Some(RecommendationFilter::SeveralFonts),
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+        .expect("sets")
+        .items
+        .into_iter()
+        .find(|s| s.copies.iter().any(|c| ours.contains(&c.path)))
+        .expect("the set of two fonts");
+    let rec = set.recommendation.expect("recommendation");
+    assert_eq!(rec.outcome, KeeperOutcome::SeveralFonts);
+    let removed: Vec<&str> = rec.remove.iter().map(|r| r.path.as_str()).collect();
+    assert_eq!(
+        removed,
+        [ours[2].as_str()],
+        "only the second copy of one file"
+    );
+    let gone_in_groups: BTreeSet<String> = lib
+        .api
+        .list_duplicates()
+        .expect("duplicates")
+        .iter()
+        .flat_map(|g| &g.copies)
+        .filter(|c| !c.keep && ours.contains(&c.path))
+        .map(|c| c.path.clone())
+        .collect();
+    assert!(
+        gone_in_groups.iter().all(|p| *p == ours[2]),
+        "{gone_in_groups:?}"
+    );
+    let overview = lib
+        .api
+        .duplicates_overview(fm_api::cleanup_draft::DuplicatesOverviewRequest::default())
+        .expect("overview");
+    assert_eq!(overview.several_fonts.sets, 1, "{overview:?}");
+    assert_eq!(overview.several_fonts.files, 1);
+    assert_eq!(
+        overview.identical.sets
+            + overview.same_version.sets
+            + overview.other_version.sets
+            + overview.several_fonts.sets,
+        overview.fonts
+    );
 }

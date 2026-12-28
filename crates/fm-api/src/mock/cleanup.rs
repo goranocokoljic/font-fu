@@ -3,8 +3,10 @@
 //! keeper is the user's pick or [`DuplicateGroup::choose_keeper`]'s, a
 //! system copy and an active copy stay (an active identical copy can move
 //! its activation), a file another set keeps stays, and a folder pair plans
-//! the identical copies of the removed side only. fm-core adds the language
-//! guard, the policy and the disk.
+//! the identical copies of the removed side only. As in fm-core each group
+//! of copies that draw alike has its own keeper, and a copy with characters
+//! the kept copies lack stays (E65.4). fm-core adds the language guard, the
+//! policy and the disk.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -15,17 +17,20 @@ use crate::cleanup::{
     ActivationMove, CleanupAction, CleanupFile, CleanupScope, PlanCleanupRequest, RemoveAs,
     StayReason,
 };
-use crate::library::{DuplicateCopy, DuplicateGroup, DuplicateKind, DuplicateLevel, DuplicateSet};
-use crate::{ApiError, ApiResult, ErrorCode};
+use crate::library::{
+    CHARACTER_ALLOWANCE, DuplicateCopy, DuplicateGroup, DuplicateKind, DuplicateLevel,
+    DuplicateSet, DuplicateSetCopy, character_counts,
+};
+use crate::mock::duplicate_sets::SetFile;
+use crate::{ApiError, ApiResult, ErrorCode, FaceId};
 
-/// The keeper of `set` by [`DuplicateGroup::choose_keeper`], among the
-/// copies outside the system folders; `None` when every copy is a system copy.
-pub(super) fn keeper(set: &DuplicateSet) -> Option<String> {
+/// `copies` outside the system folders, best first by
+/// [`DuplicateGroup::choose_keeper`]: the first is the keeper.
+pub(super) fn ranked(copies: &[DuplicateSetCopy]) -> Vec<String> {
     let mut group = DuplicateGroup {
         kind: DuplicateKind::Exact,
-        postscript_name: set.postscript_name.clone(),
-        copies: set
-            .copies
+        postscript_name: None,
+        copies: copies
             .iter()
             .filter(|c| !c.system)
             .map(|c| DuplicateCopy {
@@ -41,8 +46,97 @@ pub(super) fn keeper(set: &DuplicateSet) -> Option<String> {
             .collect(),
     };
     group.choose_keeper();
-    group.copies.first().map(|c| c.path.clone())
+    group.copies.into_iter().map(|c| c.path).collect()
 }
+
+/// What a set keeps: per copy the keeper of its group, and why a copy that
+/// is kept stays.
+#[derive(Default)]
+struct Answer {
+    keepers: HashMap<String, String>,
+    keep: HashMap<String, (StayReason, String)>,
+}
+
+/// The copies `set` keeps, group by group; `picks` are the user's keepers.
+fn answer(
+    set: &DuplicateSet,
+    picks: &[&str],
+    characters: &HashMap<FaceId, &BTreeSet<char>>,
+) -> Answer {
+    let mut out = Answer::default();
+    let whole = vec![set.copies.iter().map(|c| c.path.clone()).collect()];
+    let groups: &[Vec<String>] = if set.several_fonts() {
+        &set.groups
+    } else {
+        &whole
+    };
+    for group in groups {
+        let copies: Vec<DuplicateSetCopy> = set
+            .copies
+            .iter()
+            .filter(|c| group.contains(&c.path))
+            .cloned()
+            .collect();
+        let of = |path: &str| -> BTreeSet<char> {
+            copies
+                .iter()
+                .find(|c| c.path == path)
+                .and_then(|c| characters.get(&c.face?))
+                .map(|chars| {
+                    let counts = |c: &char| character_counts(*c);
+                    chars.iter().copied().filter(counts).collect()
+                })
+                .unwrap_or_default()
+        };
+        let mut left = ranked(&copies);
+        let pick = picks.iter().find(|p| group.iter().any(|g| g == *p));
+        let Some(keeper) = pick
+            .map(|p| (*p).to_owned())
+            .or_else(|| left.first().cloned())
+        else {
+            continue;
+        };
+        for path in group {
+            out.keepers.insert(path.clone(), keeper.clone());
+        }
+        let why = if set.several_fonts() && group.len() == 1 {
+            (StayReason::LastCopy, DRAWS_DIFFERENTLY.to_owned())
+        } else {
+            (StayReason::Keeper, sentence(StayReason::Keeper).to_owned())
+        };
+        out.keep.insert(keeper.clone(), why);
+        left.retain(|p| *p != keeper);
+        // The character guard: the copy with the most characters no kept
+        // copy has stays, until no copy has more than the allowance.
+        let mut held = of(&keeper);
+        for c in copies.iter().filter(|c| c.system) {
+            held.extend(of(&c.path));
+        }
+        loop {
+            let mut richest: Option<(String, usize)> = None;
+            for path in &left {
+                let n = of(path).difference(&held).count();
+                if n > CHARACTER_ALLOWANCE && richest.as_ref().is_none_or(|(_, most)| n > *most) {
+                    richest = Some((path.clone(), n));
+                }
+            }
+            let Some((path, n)) = richest else { break };
+            held.extend(of(&path));
+            left.retain(|p| *p != path);
+            out.keep.insert(
+                path,
+                (
+                    StayReason::LastCopy,
+                    format!("Kept: it has {n} characters the kept copy does not have."),
+                ),
+            );
+        }
+    }
+    out
+}
+
+/// Why the only copy of its group in a set of several fonts stays (E65.4).
+const DRAWS_DIFFERENTLY: &str = "Kept: it draws differently from the other copies of this name.";
 
 /// A plan that names a set that is gone: `duplicateSet.gone`, refused as an
 /// invalid plan (`InvalidRequest`, as fm-core's planner answers; the CLI
@@ -74,9 +168,11 @@ fn sentence(reason: StayReason) -> &'static str {
 }
 
 /// The files of a plan of `req` over the library's sets `all`; `in_scope`
-/// says whether a copy can leave, `active` which files are active.
+/// says whether a copy can leave, `active` which files are active. `files`
+/// holds the characters of the faces.
 pub(super) fn plan(
     all: &[DuplicateSet],
+    files: &[SetFile],
     req: &PlanCleanupRequest,
     active: &HashMap<String, ActivationMode>,
     in_scope: &dyn Fn(&str) -> bool,
@@ -93,32 +189,36 @@ pub(super) fn plan(
             ));
         }
     }
-    let keeper_of = |set: &DuplicateSet| {
-        req.keepers
+    let characters: HashMap<FaceId, &BTreeSet<char>> = files
+        .iter()
+        .flat_map(|f| f.faces.iter().map(|x| (x.face, &x.characters)))
+        .collect();
+    let answer_of = |set: &DuplicateSet| {
+        let picks: Vec<&str> = req
+            .keepers
             .iter()
-            .find(|k| k.set == set.id)
-            .map(|k| k.keep.clone())
-            .or_else(|| keeper(set))
+            .filter(|k| k.set == set.id)
+            .map(|k| k.keep.as_str())
+            .collect();
+        answer(set, &picks, &characters)
     };
     let leave = match req.remove_as {
         RemoveAs::Trash => (CleanupAction::Trash, "Goes to the trash"),
         RemoveAs::Hide => (CleanupAction::Hide, "Is hidden"),
     };
-    let row = |set: &DuplicateSet, c: &crate::library::DuplicateSetCopy, kept: Option<String>| {
-        CleanupFile {
-            path: c.path.clone(),
-            size: c.size,
-            hash: c.hash.clone(),
-            faces: c.face.into_iter().collect(),
-            set: set.id.clone(),
-            level: set.level,
-            action: CleanupAction::Stays,
-            reason: None,
-            kept,
-            also_kept: Vec::new(),
-            sentence: String::new(),
-            activation: None,
-        }
+    let row = |set: &DuplicateSet, c: &DuplicateSetCopy, kept: Option<String>| CleanupFile {
+        path: c.path.clone(),
+        size: c.size,
+        hash: c.hash.clone(),
+        faces: c.face.into_iter().collect(),
+        set: set.id.clone(),
+        level: set.level,
+        action: CleanupAction::Stays,
+        reason: None,
+        kept,
+        also_kept: Vec::new(),
+        sentence: String::new(),
+        activation: None,
     };
     if let CleanupScope::FolderPair { keep, remove, .. } = &req.scope {
         if keep == remove {
@@ -186,19 +286,20 @@ pub(super) fn plan(
     let mut files = Vec::new();
     let mut seen = HashSet::new();
     for set in &selected {
-        let kept = keeper_of(set);
+        let decided = answer_of(set);
         for c in &set.copies {
             if !seen.insert(c.path.clone()) {
                 continue;
             }
+            let kept = decided.keepers.get(&c.path).cloned();
             let mut r = row(set, c, kept.clone());
             let kept_elsewhere = c.other_sets.iter().any(|o| {
                 all.iter()
                     .find(|s| s.id == *o)
-                    .is_some_and(|s| keeper_of(s).as_deref() == Some(c.path.as_str()))
+                    .is_some_and(|s| answer_of(s).keep.contains_key(&c.path))
             });
-            let why = if kept.as_deref() == Some(c.path.as_str()) {
-                Some(StayReason::Keeper)
+            let why = if let Some((reason, _)) = decided.keep.get(&c.path) {
+                Some(*reason)
             } else if c.system || kept.is_none() {
                 Some(StayReason::System)
             } else if !in_scope(&c.path) {
@@ -221,7 +322,10 @@ pub(super) fn plan(
             match why {
                 Some(why) => {
                     r.reason = Some(why);
-                    r.sentence = sentence(why).to_owned();
+                    r.sentence = decided
+                        .keep
+                        .get(&c.path)
+                        .map_or_else(|| sentence(why).to_owned(), |(_, said)| said.clone());
                 }
                 None => {
                     r.action = leave.0;
@@ -241,10 +345,10 @@ pub(super) fn plan(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::SourceId;
     use crate::common::FontFormat;
     use crate::library::DuplicateScope;
-    use crate::mock::duplicate_sets::{SetFace, SetFile, sets};
-    use crate::{FaceId, SourceId};
+    use crate::mock::duplicate_sets::{SetFace, sets};
 
     fn file(path: &str, hash: &str, face: u32, name: &str, version: &str, system: bool) -> SetFile {
         SetFile {
@@ -260,6 +364,7 @@ mod tests {
                 name: name.to_owned(),
                 version: Some(version.to_owned()),
                 drawing: None,
+                characters: BTreeSet::new(),
             }],
         }
     }
@@ -277,8 +382,14 @@ mod tests {
         let all = sets(&files, &DuplicateScope::Library);
         let active: HashMap<String, ActivationMode> =
             [("/z/B.ttf".to_owned(), ActivationMode::Session)].into();
-        let (n, rows) =
-            plan(&all, &PlanCleanupRequest::default(), &active, &|_| true).expect("plan");
+        let (n, rows) = plan(
+            &all,
+            &files,
+            &PlanCleanupRequest::default(),
+            &active,
+            &|_| true,
+        )
+        .expect("plan");
         assert_eq!(n, 3);
         let of = |p: &str| {
             let r = rows.iter().find(|r| r.path == p).expect("row");

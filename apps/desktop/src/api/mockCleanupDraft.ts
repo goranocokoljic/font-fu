@@ -3,6 +3,7 @@
 // `DuplicatesOverview::from_plan`; a draft change follows `CleanupDraft::apply`. The
 // draft's plan (E56.15) follows `plan_draft`, the summary `DuplicateSummary::from_sets`.
 import { coded } from './errorKeys';
+import { severalFonts } from './mockDuplicates';
 import type {
   ApiError,
   ErrorKey,
@@ -31,20 +32,33 @@ import type {
 
 const cap = (n: number) => Math.min(n, 0xffff_ffff);
 
-/** What `plan` does, counted, as `DuplicatesOverview::from_plan`. */
-export const overviewFromPlan = (plan: CleanupPlan): DuplicatesOverview => {
+/** The row of the overview a set counts in: a set of several fonts has its own (E65.4). */
+type Row = DuplicateLevel | 'severalFonts';
+
+/**
+ * What `plan` does, counted, as `DuplicatesOverview::from_plan`; `sets` are the sets it
+ * covers. They are counted from there: a set whose files all belong to other sets too has
+ * no file of its own in the plan.
+ */
+export const overviewFromPlan = (plan: CleanupPlan, sets: DuplicateSet[]): DuplicatesOverview => {
   const levels = new Map<
-    DuplicateLevel,
-    { sets: Set<string>; files: number; frees: number; folders: Set<string> }
+    Row,
+    { sets: number; files: number; frees: number; folders: Set<string> }
   >();
+  const entryOf = (row: Row) => {
+    let entry = levels.get(row);
+    if (!entry) levels.set(row, (entry = { sets: 0, files: 0, frees: 0, folders: new Set() }));
+    return entry;
+  };
+  const rows = new Map<string, Row>(
+    sets.map((s) => [s.id, severalFonts(s) ? 'severalFonts' : s.level]),
+  );
+  for (const row of rows.values()) entryOf(row).sets += 1;
   const keepBoth = new Set<string>();
   const folders = new Set<string>();
   let extra = 0;
   for (const f of plan.files) {
-    let entry = levels.get(f.level);
-    if (!entry)
-      levels.set(f.level, (entry = { sets: new Set(), files: 0, frees: 0, folders: new Set() }));
-    entry.sets.add(f.set);
+    const entry = entryOf(rows.get(f.set) ?? f.level);
     if (f.reason === 'keepBoth') keepBoth.add(f.set);
     if (f.action === 'stays') continue;
     extra += 1;
@@ -57,10 +71,10 @@ export const overviewFromPlan = (plan: CleanupPlan): DuplicatesOverview => {
       entry.folders.add(dir);
     }
   }
-  const level = (l: DuplicateLevel): LevelSummary => {
+  const level = (l: Row): LevelSummary => {
     const e = levels.get(l);
     return e
-      ? { sets: e.sets.size, files: e.files, frees: e.frees, folders: e.folders.size }
+      ? { sets: e.sets, files: e.files, frees: e.frees, folders: e.folders.size }
       : { sets: 0, files: 0, frees: 0, folders: 0 };
   };
   return {
@@ -71,6 +85,7 @@ export const overviewFromPlan = (plan: CleanupPlan): DuplicatesOverview => {
     identical: level('identical'),
     sameVersion: level('sameVersion'),
     otherVersion: level('otherVersion'),
+    severalFonts: level('severalFonts'),
     keepBoth: keepBoth.size,
     myLanguages: plan.myLanguages,
   };
@@ -210,9 +225,14 @@ export const planDraft = async (
     if (decision.kind === 'copies') {
       const choice = (path: string) =>
         decision.copies.find((c) => c.path === path)?.choice ?? 'keep';
-      const keep = set.copies.find((c) => choice(c.path) === 'keep');
-      if (!keep) continue;
-      keepers.push({ set: set.id, keep: keep.path });
+      const kept = set.copies.map((c) => c.path).filter((p) => choice(p) === 'keep');
+      if (!kept.length) continue;
+      // The first copy the user kept is the keeper; in a set of several fonts, of each
+      // group (E65.4).
+      for (const group of severalFonts(set) ? set.groups! : [kept]) {
+        const keep = kept.find((p) => group.includes(p));
+        if (keep !== undefined) keepers.push({ set: set.id, keep });
+      }
       for (const c of set.copies) chosen.set(key(set.id, c.path), choice(c.path));
       byChoice.add(set.id);
       if (!ids.includes(set.id)) ids.push(set.id);

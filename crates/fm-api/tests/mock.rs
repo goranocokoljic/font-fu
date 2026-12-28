@@ -4670,7 +4670,20 @@ fn the_mock_filters_sorts_and_leaves_decided_sets_out_of_the_queue() {
         .unwrap();
     assert_eq!(overview.fonts, 2);
     assert_eq!(overview.identical.sets, 1);
-    assert_eq!(overview.other_version.files, 2);
+    // Inter's third copy draws another font (E65.4): it stays, and the set
+    // is counted on its own row.
+    assert_eq!(overview.other_version.sets, 0);
+    assert_eq!(overview.several_fonts.sets, 1);
+    assert_eq!(overview.several_fonts.files, 1);
+    let several = list(
+        DuplicateSetFilter {
+            recommendation: Some(fm_api::library::RecommendationFilter::SeveralFonts),
+            ..Default::default()
+        },
+        DuplicateSetSort::Name,
+    );
+    assert_eq!(several.total, 1);
+    assert_eq!(several.items[0].id, "name:Inter-Regular");
 }
 
 #[test]
@@ -4859,8 +4872,13 @@ fn the_mock_previews_a_keeper_policy_without_saving_it() {
     assert_ne!(default.policy, preview.policy);
     assert_eq!(preview.sets, 2);
     assert_eq!(
-        (preview.with_keeper, preview.keep_both, preview.changed),
-        (2, 0, 0)
+        (
+            preview.with_keeper,
+            preview.keep_both,
+            preview.several_fonts,
+            preview.changed
+        ),
+        (1, 0, 1, 0)
     );
     assert_eq!(preview.my_languages, MyLanguagesStatus::NotSet);
     assert_eq!(

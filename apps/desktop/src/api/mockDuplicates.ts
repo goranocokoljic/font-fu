@@ -31,8 +31,13 @@ export interface SetFile {
      * equal; without one the face has no fingerprint.
      */
     drawing?: string | null;
+    /** The characters it maps (E65.4); left out, none is known. */
+    characters?: string;
   }[];
 }
+
+/** Whether the copies draw as several fonts under one name, as `DuplicateSet::several_fonts`. */
+export const severalFonts = (set: DuplicateSet): boolean => (set.groups?.length ?? 0) > 1;
 
 /** The most sets one page holds, as fm-core. */
 const MAX_PAGE = 500;
@@ -284,10 +289,12 @@ const matches = (
     (!f.levels?.length || f.levels.includes(set.level)) &&
     (f.format == null || set.copies.some((c) => c.format === f.format)) &&
     (f.recommendation == null ||
-      (r != null &&
-        (f.recommendation === 'keepBoth'
-          ? r.outcome === 'keepBoth'
-          : r.outcome === 'keeper' && r.remove.length > 0))) &&
+      (f.recommendation === 'severalFonts'
+        ? severalFonts(set)
+        : r != null &&
+          (f.recommendation === 'keepBoth'
+            ? r.outcome === 'keepBoth'
+            : r.outcome !== 'keepBoth' && r.outcome !== 'allSystem' && r.remove.length > 0))) &&
     !(f.undecided && drafted.has(set.id)) &&
     (!f.ids?.length || f.ids.includes(set.id))
   );

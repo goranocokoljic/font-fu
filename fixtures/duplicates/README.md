@@ -5,7 +5,7 @@ mock run the same files.
 
 | File | What |
 |------|------|
-| `set-cases.json` | libraries and the duplicate sets they give (E56.1); `drawing` on a face is a hint, and equal hints draw alike (E65.3) |
+| `set-cases.json` | libraries and the duplicate sets they give (E56.1); `drawing` on a face is a hint, and equal hints draw alike (E65.3); `characters` are those the face maps, and `answer` is what the keeper policy keeps and removes (E65.4) |
 | `pair-cases.json` | folders that hold the same fonts (E56.6) |
 | `version-cases.json` | strings that are a version and strings that are not (E65.2) |
 | `mock-library.json` | the copies both mocks add to the sample library, and the sets both list |

@@ -24,18 +24,19 @@
 //! The mutating tools ask the [`ToolGate`] first, after their arguments are
 //! read: a call with bad arguments is refused before the user is asked.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use fm_api::activation::{
     ActivateRequest, ActivationMode, ConflictPolicy, DeactivateRequest, Target,
 };
-use fm_api::cleanup::{CleanupScope, PlanCleanupRequest, RemoveAs};
+use fm_api::cleanup::{CleanupPlan, CleanupScope, PlanCleanupRequest, RemoveAs};
 use fm_api::common::{AxisValue, Classification, FeatureSetting, Page};
 use fm_api::export::{ExportWebRequest, SpecimenFormat, SpecimenRequest, Subset, WebFormat};
 use fm_api::library::{
     CompareCopiesRequest, DuplicateLevel, DuplicateScope, DuplicateSetFilter, FamilyOrder,
     FamilySortKey, LicenseType, ListDuplicateSetsRequest, ListFolderPairsRequest,
+    RecommendationFilter,
 };
 use fm_api::organization::TagFacesRequest;
 use fm_api::preview::{
@@ -874,7 +875,7 @@ pub fn list() -> Vec<Tool> {
         ),
         tool::<PlanCleanupInput>(
             PLAN_CLEANUP,
-            "Plan a cleanup of duplicates: per file, whether it would go to the trash, be hidden or stay, and why in one sentence, with a summary and the space freed. Changes nothing, and no tool applies it: the answer's `apply` says where the user does.",
+            "Plan a cleanup of duplicates: per file, whether it would go to the trash, be hidden or stay, and why in one sentence, with a summary and the space freed. `severalFonts` lists the sets whose copies draw as several fonts under one name, with the groups of copies that draw alike: a copy of each group stays. Changes nothing, and no tool applies it: the answer's `apply` says where the user does.",
         ),
     ]
 }
@@ -983,6 +984,44 @@ fn duplicate_scope(
         }),
         (None, Some(path)) => Ok(DuplicateScope::Folder { path }),
         (None, None) => Ok(DuplicateScope::Library),
+    }
+}
+
+/// Sets asked for per page while reading a plan's sets.
+const MAX_SETS_PAGE: u32 = 500;
+
+/// The sets of `plan` whose copies draw as several fonts under one name
+/// (E65.4), each with its groups: the plan keeps a copy of every group.
+fn several_fonts(api: &dyn Api, plan: &CleanupPlan) -> Result<Vec<Value>, ApiError> {
+    let planned: HashSet<&str> = plan.files.iter().map(|f| f.set.as_str()).collect();
+    let mut out = Vec::new();
+    let mut offset = 0;
+    loop {
+        let page = api.list_duplicate_sets(ListDuplicateSetsRequest {
+            page: Page {
+                offset,
+                limit: MAX_SETS_PAGE,
+            },
+            filter: DuplicateSetFilter {
+                recommendation: Some(RecommendationFilter::SeveralFonts),
+                ..DuplicateSetFilter::default()
+            },
+            ..ListDuplicateSetsRequest::default()
+        })?;
+        let read = u32::try_from(page.items.len()).unwrap_or(u32::MAX);
+        offset = offset.saturating_add(read);
+        for set in page.items {
+            if planned.contains(set.id.as_str()) {
+                out.push(json!({
+                    "set": set.id,
+                    "postscriptName": set.postscript_name,
+                    "groups": set.groups,
+                }));
+            }
+        }
+        if read == 0 || offset >= page.total {
+            return Ok(out);
+        }
     }
 }
 
@@ -1411,6 +1450,7 @@ fn dispatch(api: &dyn Api, name: &str, value: Value) -> Result<Value, ApiError> 
             Ok(json!({
                 "plan": to_json(&plan)?,
                 "summary": to_json(&plan.summary())?,
+                "severalFonts": several_fonts(api, &plan)?,
                 "apply": PLAN_APPLY,
             }))
         }
