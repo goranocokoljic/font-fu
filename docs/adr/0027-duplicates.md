@@ -1,6 +1,6 @@
 # 0027 — Duplicates
 
-Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-28, E65.5)
+Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5)
 
 ## Context
 
@@ -45,6 +45,24 @@ as numbers, other text without case (`Version 1.000` is `version 1.0`). A copy
 without a version is its own value: two copies without one are the same
 version, and a copy without one is never called older or newer than another.
 The set ranks no copy; which copy to keep is the keeper policy (E56.4).
+
+**A string that is not a version counts as no version (E65.2; Goran,
+27 Dec 2026).** Name ID 5 holds what the tool that wrote the font put there,
+and old converters put a note: "Converted from C:\FONTS\SAMPLE.TF1 by
+ALLTYPE". Compared as text, such a note is older or newer than a real version
+by its letters, so the policy sent files to the trash because of a
+converter's path. A note must not decide, because it says nothing about the
+age of the font. A string is a version when, trimmed, it starts with a
+number, or with "version", "ver", "v" or "otf" (any case, then an optional
+`.` or `:` and spaces) and a number; "release" may stand between the word and
+the number ("Version Release 0.2.3", the one form the reference library has
+beyond the first draft of the rule). A string that starts with a date
+(`4/28/93`, `1997-05-12`) is not one. The rule is
+`fm_api::library::readable_version`, used by the core and the Rust mock; the
+TypeScript mock has a copy, and `fixtures/duplicates/version-cases.json` runs
+against all three. A string that is not a version is still returned as it is
+(`version`), the copy says so (`versionReadable`), and the CLI and MCP print
+"no readable version" before it.
 
 **What counts.** Only the files the library shows: not gone, source not
 paused, read (hashed). Files in the system font folders are listed, because
@@ -127,7 +145,8 @@ rule wins the set; a tie goes to the next rule; the last rule is always the
 path A to Z (`KeeperPolicy::normalized` moves it there), so the answer never
 depends on chance. The rules: covers more of my languages; has `locl` forms
 for more of my languages; newest version (as the versions above are
-compared; no version ranks after any version); format, in an order the user
+compared; it says nothing between two copies when one has no readable
+version, see below); format, in an order the user
 sets (default OpenType CFF, TrueType, WOFF2, WOFF, Type 1; a format not in
 the order ranks after every one in it); variable over static; most glyphs;
 in a folder the user prefers (an ordered list of absolute folders); in the
@@ -141,6 +160,18 @@ ranks the format by the file's extension, because `DuplicateCopy` has no
 format and its type does not change; so the format rule ranks every copy by
 its extension too (an `.otf` with TrueType outlines ranks as OpenType CFF),
 and the two always agree.
+
+**The newest version decides only between two versions (E65.2).** When one of
+two copies has no readable version, the rule is a tie and the next rule
+decides (before E65.2 no version ranked last). Such a tie gives no order by
+itself: 1.0 can come before a note by the path, the note before 2.0 by the
+path, and 2.0 is newer than 1.0. So the copies with a readable version and
+those without are each ordered, and the best of what is left of the two comes
+next (`fm_api::library::rank_copies`). The keeper is then never the older of
+two versions, and the answer does not depend on the order of the files. When
+the keeper has no readable version, an older version is removed for the newer
+version it lost to, and its reason names that copy. A set in which every copy
+has a readable version, or none has, is ranked as before.
 
 **The language guard is not a rule.** A rule can be moved down or taken out;
 the guard cannot, because losing the only copy of a language the user works

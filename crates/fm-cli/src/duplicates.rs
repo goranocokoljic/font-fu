@@ -482,7 +482,8 @@ pub fn print_sets(sets: &[DuplicateSet], out: &mut dyn Write) -> io::Result<()> 
                 _ => "      ",
             };
             let face = copy.face.map_or_else(|| "-".to_owned(), |f| f.to_string());
-            let version = copy.version.as_deref().unwrap_or("no version");
+            let version = copy.version_text();
+            let version = version.as_deref().unwrap_or("no version");
             let system = if copy.system { "  (system)" } else { "" };
             writeln!(out, "  {mark} {face:>6}  {version}  {}{system}", copy.path)?;
             // A removed copy's reason is the keeper's win over it; it is

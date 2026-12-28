@@ -36,12 +36,25 @@ const number = (run: string) => {
 };
 
 /**
+ * `version`, trimmed, when it is a version, else `null`: the rule of
+ * `fm_api::library::readable_version` (E65.2). `fixtures/duplicates/version-cases.json`
+ * runs against both.
+ */
+export const readableVersion = (version: string | null | undefined): string | null => {
+  const v = version?.trim();
+  if (!v) return null;
+  const date = /^\d+(?:\/\d|-\d+-\d)/;
+  const word = /^(?:version|ver|v|otf)[ \t]*[.:]?[ \t]*(?:release[ \t]*[.:]?[ \t]*)?\d/i;
+  return (/^\d/.test(v) ? !date.test(v) : word.test(v)) ? v : null;
+};
+
+/**
  * The value two versions are compared by: trimmed, digit runs as numbers, other
- * text lower-cased; `null` for no version (its own value). As a string, so equal
- * keys are equal strings.
+ * text lower-cased; `null` for no readable version (its own value). As a string, so
+ * equal keys are equal strings.
  */
 export const versionKey = (version: string | null): string | null => {
-  const v = version?.trim();
+  const v = readableVersion(version);
   if (!v) return null;
   return (v.match(/\d+|\D+/g) ?? [])
     .map((run) => (/^\d/.test(run) ? `#${number(run)}` : `t${run.toLowerCase()}`))
@@ -156,6 +169,7 @@ export const duplicateSets = (
           hash: file.hash,
           face: face?.face ?? null,
           version: face?.version ?? null,
+          versionReadable: face?.version?.trim() ? readableVersion(face.version) != null : null,
           format: file.format,
           source: file.source,
           inLibraryFolder: file.inLibraryFolder,

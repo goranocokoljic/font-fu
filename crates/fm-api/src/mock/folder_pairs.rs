@@ -31,7 +31,7 @@ pub(super) struct Root {
 /// The most pairs, or files, one page holds.
 pub(super) const MAX_PAGE: u32 = 500;
 
-/// A version as two copies compare it; `None` for no version.
+/// A version as two copies compare it; `None` for no readable version.
 type VersionKey = Option<Vec<Part>>;
 
 /// One font file, with what a copy of it is known by.
