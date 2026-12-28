@@ -1,0 +1,20 @@
+{
+  "id": "a-list-view-must-ask-for-its-page-when-it-mounts-not-only-wh",
+  "title": "A list view must ask for its page when it mounts, not only when its range changes",
+  "category": "correctness",
+  "rule": "When a component pages a store's list through a watch on its visible range, make the first request part of the mount (`immediate: true`, or a call in `onMounted`). The store outlives the component: it can come back with a known total and without the page of its first rows, and a measured height can give the same start and end as the initial one, so a watch on start/end never fires and the rows stay on 'Loading…'. Comparing numbers instead of a fresh range object makes this worse. Test it: load only a later page into the store, mount the component again at the same height, and assert the first page is asked for and its rows have names.",
+  "rationale": "E65.9 (#879): useRangeRest watched start, end and generation without `immediate`; after a decision at set 250 and a visit to Plan, the queue of sets stayed on 'Loading…' in windows about 734-797 px high.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    879
+  ],
+  "file_globs": [
+    "apps/desktop/src/components/**/*.vue",
+    "apps/desktop/src/list/**/*.ts",
+    "apps/desktop/src/stores/**/*.ts"
+  ],
+  "first_seen": "2026-12-28T11:04:52.771Z",
+  "last_seen": "2026-12-28T11:04:52.771Z"
+}

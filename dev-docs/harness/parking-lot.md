@@ -751,3 +751,5 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 ## 2026-12-28
 
 - [E36.7 #861] packaging/flatpak/flathub/app.fontfu.desktop.yml:98 — the Flatpak has no AppIndicator library (the GNOME runtime ships none and the manifest builds none; a stand-in pkg-config file only lets Tauri's CLI finish), so the tray icon of ADR 0010 probably does not show in the Flatpak; not tested.
+- [E65.9 #879] apps/desktop/src/components/DuplicatesQueue.vue:762 — at 1,000×700 the "Add to plan and go on" label wraps to four lines and spills out of its button (`.primary` has a fixed height of 36px), and the Enter hint is cut off.
+- [E65.9 #879] apps/desktop/src/components/DuplicatesFolders.vue:451 — the placeholder of a folder pair not yet loaded is an empty `aria-hidden` card, so a screen reader gets a list item with no text; the rows of the queue say "Loading…" in the same state.
