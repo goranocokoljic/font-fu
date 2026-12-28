@@ -24,5 +24,7 @@ export function useRangeRest(
       // Runs before the next change and when the view goes.
       onCleanup(() => clearTimeout(timer));
     },
+    // A view that opens again on a known list may miss the page of its first rows.
+    { immediate: true },
   );
 }

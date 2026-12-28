@@ -134,6 +134,19 @@ describe('the queue of sets', () => {
     expect(row(250).text()).toContain(store.at(250)!.postscriptName!);
   });
 
+  it('opened again without the page of its first rows, asks for it', async () => {
+    const { store, w, offsets } = await queue();
+    w.unmount();
+    // A decision at set 250 drops the pages and reads that set's page only.
+    await store.reload(250);
+    expect(offsets()).toEqual([200]);
+    // The list has the height the range starts with, so the range does not change.
+    const again = await mountIt(DuplicatesQueue, { languages: [], trash: 'Trash' });
+    await flushPromises();
+    expect(offsets()).toEqual([200, 0]);
+    expect(again.get('[data-index="0"]').text()).toContain(store.at(0)!.postscriptName!);
+  });
+
   it('asks for nothing after it is gone', async () => {
     const { w, offsets, rows } = await queue();
     await scroll(rows, 250 * ROW);
