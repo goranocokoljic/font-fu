@@ -215,6 +215,8 @@ function cargoAbout(triple) {
       '--format',
       'json',
       '--locked',
+      // The from-source Flatpak builds with no network (E36.7): the crates are vendored.
+      ...(process.env.CARGO_NET_OFFLINE === 'true' ? ['--offline'] : []),
       '-c',
       join(ROOT, 'about.toml'),
       '-m',
