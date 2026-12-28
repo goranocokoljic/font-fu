@@ -32,8 +32,9 @@ the copy that covers more of your languages, then the newest version, then the f
 then the copy in the library folder, then the path from A to Z.
 
 Some old fonts have a note of a converter in the place of the version, for example
-"Converted from …". Font Fu shows this text, but it does not use it as a version. The
-next rule then chooses the copy.
+"Converted from …". The copy then shows **No readable version**, and after it the text as
+it is in the file. Font Fu does not use this text as a version. The next rule then chooses
+the copy.
 
 Some copies always stay:
 
@@ -55,12 +56,46 @@ bar at the top of the screen. You can also open it from the command palette (Ctr
 a cleanup frees. Work through the sets, or clean up two folders that hold the same
 fonts. Then apply the plan. Undo it from the list of sessions.
 
+Under **To decide**, the overview has a row for each kind of set that you have:
+
+- **Another version**: one font in files with different versions.
+- **Same version, another file**: one font with one version, in files that are not the same.
+- **Same name, another font**: one name on fonts that draw differently. See
+  [Two fonts with one name](#two-fonts-with-one-name).
+- **Keep both**: no copy covers all your languages that the others cover, or no copy has
+  all the characters of the others. Font Fu recommends no removal.
+
+Select a row to see its sets.
+
 ![One set of three copies of Inter-Regular: the first copy is marked Keep, the other two go to the trash, and the bar at the bottom says 2 files to the Trash with the button Add to plan and go on](img/duplicates-set.webp "One set. The copy that stays is marked; the bar at the bottom adds the decision to the plan.")
 
 Each copy shows your sample text in its own font. Some font files, often very old ones, do
 not load in the text engine of your system. Font Fu then draws the sample itself and says
 so under it: "Drawn by Font Fu: this system's text engine did not load the file." When Font
 Fu cannot draw the file either, you see "This file cannot be drawn." and the reason.
+
+### Two fonts with one name
+
+Old conversions and free fonts sometimes use a name that another font has too. Font Fu
+compares how the copies of a set draw. When they draw differently, the set is **Same name,
+another font**, and its copies stand in groups:
+
+- "These 6 copies draw alike": these files hold one font. One of them stays.
+- "This copy draws differently": this file holds another font. It stays.
+
+Each group has its own copy with the **Keep** mark. Font Fu never recommends that you remove
+a copy because of a copy in another group. When you press a number to keep a copy, only the
+copies in its group change.
+
+Fonts without Latin letters, for example symbol fonts, cannot be compared in this way. The
+set then says "These copies have no Latin letters to compare; they are listed by name." Look
+at the samples before you decide.
+
+### Characters that only one copy has
+
+A copy can have characters that the kept copy does not have, for example Cyrillic letters or
+a currency sign. When there are more than 3 of them, Font Fu keeps that copy too. The copy
+says how many characters it has more, and shows the first ones in its own font.
 
 ## On the command line
 

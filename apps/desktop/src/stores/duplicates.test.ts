@@ -5,6 +5,7 @@ import {
   createMockClient,
   mockDuplicateCopies,
   mockFolderPairCopies,
+  mockSeveralFonts,
   MOCK_FOLDER_PAIR_FACES,
 } from '../api/mock';
 import { PAIR_PAGE, pairShare, QUEUE_PAGE, useDuplicatesStore } from './duplicates';
@@ -44,6 +45,83 @@ describe('the duplicates store', () => {
       '/Users/demo/Fonts/Inter/Inter[wght].ttf': 'keep',
       '/Users/demo/Fonts/Old/Inter-Regular.ttf': 'trash',
       '/Users/demo/Fonts/Older/Inter-Regular.ttf': 'trash',
+    });
+  });
+
+  describe('one name on several fonts (E65.6)', () => {
+    /** The store on Sample 1; `split` puts its six converted copies into groups of three. */
+    async function several(split = false) {
+      const mock = createMockClient({ extraFaces: 3, ...mockSeveralFonts() });
+      const list = mock.listDuplicateSets;
+      const plan = mock.planCleanup;
+      if (split) {
+        const three = (paths: string[]) => [paths.slice(0, 3), paths.slice(3)];
+        mock.listDuplicateSets = async (req) => {
+          const page = await list(req);
+          const set = page.items.find((s) => s.id === 'name:Sample1-Regular');
+          if (set) set.groups = [...three(set.groups![0]!), set.groups![1]!];
+          return page;
+        };
+        // The plan of the core names a keeper per group.
+        mock.planCleanup = async (req) => {
+          const answer = await plan(req);
+          const second = answer.files.filter((f) => /Usb|Web|Zip/.test(f.path));
+          for (const f of second) f.kept = second[0]!.path;
+          Object.assign(second[0]!, { action: 'stays', reason: 'keeper', sentence: 'Second.' });
+          return answer;
+        };
+      }
+      setClient(mock);
+      const store = useDuplicatesStore();
+      await store.reload(0);
+      expect(store.current?.id).toBe('name:Sample1-Regular');
+      return store;
+    }
+    const at = (folder: string) => `/Users/demo/Fonts/${folder}/Sample1-Regular.ttf`;
+
+    it('marks a keeper in each group, with its own sentence', async () => {
+      const store = await several(true);
+      const paths = store.current!.copies.map((c) => c.path);
+      expect(paths.filter(store.isKeeper).sort()).toEqual([
+        at('Archive'),
+        at('Samples'),
+        at('Usb'),
+      ]);
+      expect(store.sentenceOf(at('Usb'))).toBe('Second.');
+      expect(store.sentenceOf(at('Samples'))).toBe(
+        'Kept: it draws differently from the other copies of this name.',
+      );
+    });
+
+    it('keeps a pick inside its own font: the keeper of another group is not removed', async () => {
+      const store = await several(true);
+      store.keepOnly(at('Old'));
+      const kept = Object.keys(store.choices).filter((p) => store.choices[p] === 'keep');
+      expect(kept.sort()).toEqual([at('Old'), at('Samples'), at('Usb')]);
+    });
+
+    it('lists the sets of its chip, and a level without them', async () => {
+      const store = await several();
+      const ids = () => [0, 1, 2].map((i) => store.at(i)?.id).filter((x) => x);
+      await store.showChip('severalFonts');
+      expect(store.chip).toBe('severalFonts');
+      expect(ids()).toEqual(['name:Sample1-Regular']);
+      await store.showChip('otherVersion');
+      expect(store.filter.recommendation).toBeNull();
+      expect(ids()).toEqual(['name:Sample2-Regular', 'name:Sample3-Regular']);
+    });
+
+    it("gives the guard's characters and sentence also when the plan says 'keep both'", async () => {
+      const store = await several();
+      await store.select(2);
+      const older = '/Users/demo/Fonts/Samples/Sample3-Regular.ttf';
+      const newer = '/Users/demo/Fonts/New/Sample3-Regular.ttf';
+      store.planFiles = store.planFiles.map((f) => ({ ...f, sentence: 'Stays: both are kept.' }));
+      expect(store.charactersOf(older)?.count).toBe(30);
+      expect(store.sentenceOf(older)).toBe(
+        'Kept: it has 30 characters the kept copy does not have.',
+      );
+      expect(store.charactersOf(newer)).toBeNull();
     });
   });
 
@@ -108,6 +186,7 @@ describe('the duplicates store', () => {
       expect.objectContaining({
         filter: {
           levels: ['sameVersion'],
+          oneFont: true,
           format: 'type1',
           recommendation: null,
           undecided: true,

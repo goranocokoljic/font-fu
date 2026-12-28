@@ -3371,8 +3371,10 @@
       "otherVersionBody": "Confrontate in base alle lingue in cui lavori, poi in base alla versione. Ogni gruppo mostra cosa guadagna o perde il file più recente.",
       "sameVersion": "Stessa versione, un altro file",
       "sameVersionBody": "Per lo più lo stesso font come OpenType e TrueType. Decide l’ordine dei formati nelle tue regole.",
+      "severalFonts": "Stesso nome, un altro font",
+      "severalFontsBody": "Un solo nome su font dal disegno diverso. Nessuna copia viene consigliata per la rimozione a causa di una copia di un altro font.",
       "keepBoth": "Tieni entrambe",
-      "keepBothBody": "Nessuna copia copre tutto ciò che coprono le altre nelle tue lingue. Non viene consigliata nessuna rimozione.",
+      "keepBothBody": "Nessuna copia copre tutto ciò che coprono le altre nelle tue lingue, oppure nessuna ha tutti i caratteri delle altre. Non viene consigliata nessuna rimozione.",
       "protected": "protette",
       "fonts": {
         "one": "{count} font",
@@ -3429,6 +3431,7 @@
         "identical": "Identiche",
         "sameVersion": "Stessa versione",
         "otherVersion": "Un’altra versione",
+        "severalFonts": "Stesso nome, un altro font",
         "formatsDiffer": "Stessa versione · {formats}"
       },
       "family": {
@@ -3454,6 +3457,14 @@
       "hide": "Nascondi",
       "stays": "Resta",
       "noVersion": "Nessuna versione",
+      "noReadableVersion": "Nessuna versione leggibile",
+      "drawAlike": {
+        "one": "Questa {count} copia ha lo stesso disegno",
+        "many": "Queste {count} di copie hanno lo stesso disegno",
+        "other": "Queste {count} copie hanno lo stesso disegno"
+      },
+      "drawsDifferently": "Questa copia ha un disegno diverso",
+      "notCompared": "Queste copie non hanno lettere latine da confrontare; sono elencate in base al nome.",
       "glyphs": {
         "one": "{count} glifo",
         "many": "{count} di glifi",

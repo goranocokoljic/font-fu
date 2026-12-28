@@ -20,8 +20,11 @@ import type {
   SetDecision,
 } from '../api/types';
 import { t } from '../i18n';
+import { glyphItems, versionText } from '../list/duplicateCopy';
 import { sampleLanguages as languagesToSample } from '../search/languages';
 import { useHeldFaceState } from '../preview/useHeldFace';
+import { orderedCopies } from '../stores/duplicates';
+import CopyVersion from './CopyVersion.vue';
 import DuplicateGlyph from './DuplicateGlyph.vue';
 import DuplicateSpecimen from './DuplicateSpecimen.vue';
 import UiBadge from './ui/UiBadge.vue';
@@ -40,8 +43,8 @@ const props = defineProps<{
   sample: string;
   /** What the draft says about each copy. */
   choices: Record<string, CopyChoice>;
-  /** The copy the API recommends keeping. */
-  keeper: string | null;
+  /** Whether the API recommends keeping a copy. */
+  isKeeper: (path: string) => boolean;
   /** Whether a copy cannot leave (system, active, …). */
   fixed: (path: string) => boolean;
   /** The name of this system's trash. */
@@ -69,7 +72,8 @@ const fileName = (path: string) =>
     .slice(-2)
     .join('/') || path;
 const copyOf = (path: string) => props.set.copies.find((c) => c.path === path);
-const indexOf = (path: string) => props.set.copies.findIndex((c) => c.path === path);
+const copies = computed(() => orderedCopies(props.set));
+const indexOf = (path: string) => copies.value.findIndex((c) => c.path === path);
 const title = computed(() =>
   t('duplicatesModule.compare.title', {
     a: fileName(props.comparison.a.path),
@@ -77,12 +81,12 @@ const title = computed(() =>
   }),
 );
 const copyOptions = computed(() =>
-  props.set.copies.map((c, i) => ({
+  copies.value.map((c, i) => ({
     value: c.path,
     label: t('duplicatesModule.compare.copyOption', {
       n: i + 1,
       name: fileName(c.path),
-      version: c.version ?? t('duplicatesModule.set.noVersion'),
+      version: versionText(c),
     }),
   })),
 );
@@ -143,17 +147,13 @@ const halves = computed(() =>
       ...h,
       name: fileName(h.side.path),
       index: indexOf(h.side.path),
-      details: [
-        copy?.version ?? t('duplicatesModule.set.noVersion'),
-        format ? t(`info.formats.${format}`) : null,
-      ]
-        .filter((x): x is string => !!x)
-        .join(' · '),
+      copy,
+      format: format ? t(`info.formats.${format}`) : null,
       broken: h.side.health.kind === 'ok' ? null : h.side.health.reason,
       covers: new Set(h.side.languages ?? []),
       locl: new Set(h.side.locl ?? []),
       choice: props.choices[h.side.path] ?? 'keep',
-      recommended: h.side.path === props.keeper,
+      recommended: props.isKeeper(h.side.path),
       fixed: props.fixed(h.side.path),
     };
   }),
@@ -162,14 +162,8 @@ const choiceName = (c: CopyChoice) =>
   c === 'trash' ? props.trash : t(`duplicatesModule.compare.choice.${c}`);
 
 // The glyphs of a change, each drawn in the face of the copy that has it.
-function glyphs(change: GlyphChange) {
-  return change.first.map((label, i) => {
-    const cp = change.codePoints?.[i] ?? null;
-    return { label, char: cp == null ? null : String.fromCodePoint(cp) };
-  });
-}
-const added = computed(() => (d.value ? glyphs(d.value.glyphsAdded) : []));
-const removed = computed(() => (d.value ? glyphs(d.value.glyphsRemoved) : []));
+const added = computed(() => glyphItems(d.value?.glyphsAdded ?? null));
+const removed = computed(() => glyphItems(d.value?.glyphsRemoved ?? null));
 const more = (change: GlyphChange) => change.count - change.first.length;
 
 const COVERS = 'duplicatesModule.compare.onlyCovers' as const;
@@ -328,7 +322,10 @@ function onKey(e: KeyboardEvent): void {
             <strong
               ><bdi>{{ h.name }}</bdi></strong
             >
-            <span class="muted">{{ h.details }}</span>
+            <span class="muted details">
+              <CopyVersion :copy="h.copy" />
+              <span v-if="h.format">· {{ h.format }}</span>
+            </span>
           </p>
           <UiBadge v-if="h.recommended" tone="accent">
             {{ t('duplicatesModule.set.recommended') }}
@@ -598,6 +595,14 @@ function onKey(e: KeyboardEvent): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.details {
+  display: flex;
+  gap: var(--fm-space-1);
+  min-width: 0;
+}
+.details > :last-child:not(:first-child) {
+  flex: none;
 }
 .muted,
 .path,

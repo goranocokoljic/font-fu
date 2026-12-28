@@ -1824,6 +1824,12 @@ export type DuplicateSetCopy = {
 export type DuplicateSetFilter = {
 	/**  The levels to list; every level when empty. */
 	levels?: DuplicateLevel[],
+	/**
+	 *  Leave out the sets whose copies draw as several fonts
+	 *  ([`DuplicateSet::several_fonts`], E65.6): with a level, the sets the
+	 *  overview counts in that level's row.
+	 */
+	oneFont?: boolean,
 	/**  Only sets with a copy of this format. */
 	format?: FontFormat | null,
 	/**

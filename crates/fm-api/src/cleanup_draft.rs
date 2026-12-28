@@ -1216,6 +1216,21 @@ mod tests {
     }
 
     #[test]
+    fn a_level_filter_of_one_font_lists_the_sets_its_overview_row_counts() {
+        use crate::library::DuplicateSetFilter;
+        let level = |one_font| DuplicateSetFilter {
+            levels: vec![DuplicateLevel::OtherVersion],
+            one_font,
+            ..Default::default()
+        };
+        let mut s = set();
+        assert!(level(true).matches(&s, &HashSet::new()));
+        s.groups = vec![vec!["/a/A.otf".into()], vec!["/b/A.otf".into()]];
+        assert!(!level(true).matches(&s, &HashSet::new()));
+        assert!(level(false).matches(&s, &HashSet::new()));
+    }
+
+    #[test]
     fn the_draft_names_a_keeper_of_each_font_of_a_set() {
         let mut a = named("name:A", &["/a/A.otf", "/b/A.otf", "/c/A.otf", "/d/A.otf"]);
         a.groups = vec![

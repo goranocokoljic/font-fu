@@ -64,6 +64,7 @@ import {
   type ApiError,
   type CleanupDraft,
   type KeeperPolicy,
+  type KeeperRecommendation,
   type FoundryInfo,
   type AppFolders,
   type AppInfo,
@@ -1663,6 +1664,10 @@ export interface MockOptions {
     /** The copy's own rating (E56.15: a metadata conflict with the kept copy). */
     rating?: number;
   }[];
+  /** Sample faces without a fingerprint, as a font without Latin letters (E65.3). */
+  undrawnFaces?: FaceId[];
+  /** Ready answers of the keeper policy by set id; the mock has none of its own (E65.6). */
+  recommendations?: Record<string, KeeperRecommendation>;
   /** Sidecar conflicts waiting for the user (none by default); each is a Problems entry too. */
   sidecarConflicts?: SidecarConflict[];
   /** Project sets (none by default). */
@@ -1823,6 +1828,95 @@ export const mockCopyCompareCopies: NonNullable<MockOptions['copies']> = [
     format: 'woff2',
   },
 ];
+
+/** The version string of the converted copies of `mockSeveralFonts`: a note, no version. */
+export const MOCK_CONVERTED =
+  'Converted from D:\\ARCHIVE\\1993\\SAMPLE01.PFB by a font converter 1.0';
+
+/**
+ * The options of `?mockSeveralFonts=1` (E65.6), over the first three extra sample families:
+ * - Sample 1: six copies that draw alike, each with a converter's note for a version, and the
+ *   sample's own file, which draws differently. By path that file stands between them.
+ * - Sample 2: two versions without Latin letters, so their drawing was not compared.
+ * - Sample 3: a newer copy without Cyrillic, so the character guard keeps the older one.
+ */
+export const mockSeveralFonts = (): Pick<
+  MockOptions,
+  'copies' | 'undrawnFaces' | 'recommendations'
+> => {
+  const [first, second, third] = [EXTRA_ID_BASE, EXTRA_ID_BASE + 1, EXTRA_ID_BASE + 2];
+  const cyrillic = 'абвгдђежзијклљмнњопрстћуфхцчџш';
+  const alone = [...cyrillic].sort().slice(0, 10);
+  const older = '/Users/demo/Fonts/Samples/Sample3-Regular.ttf';
+  const newer = '/Users/demo/Fonts/New/Sample3-Regular.ttf';
+  const none = { count: 0, first: [], codePoints: [] };
+  const version = {
+    rule: 'newestVersion' as const,
+    kept: ['Version 9.000'],
+    other: ['Version 1.000'],
+    otherPath: older,
+    sentence: 'Kept: version 9.000 is newer than 1.000.',
+  };
+  return {
+    copies: [
+      ...['Archive', 'Backup', 'Old', 'Usb', 'Web', 'Zip'].map((folder, i) => ({
+        face: first,
+        path: `/Users/demo/Fonts/${folder}/Sample1-Regular.ttf`,
+        hash: `c0de${i}`,
+        version: MOCK_CONVERTED,
+        drawing: 'converted',
+      })),
+      {
+        face: second,
+        path: '/Users/demo/Fonts/Old/Sample2-Regular.ttf',
+        hash: 'b1a2c',
+        version: 'Version 0.5',
+        drawing: null,
+      },
+      {
+        face: third,
+        path: newer,
+        hash: '9e3e4',
+        version: 'Version 9.000',
+        compare: { lacks: cyrillic },
+      },
+    ],
+    undrawnFaces: [second],
+    recommendations: {
+      'name:Sample3-Regular': {
+        outcome: 'keeper',
+        keeper: newer,
+        reason: version,
+        keep: [
+          {
+            path: newer,
+            because: 'policy',
+            languagesOnlyHere: [],
+            fontsOnlyHere: [],
+            charactersOnlyHere: none,
+            sentence: version.sentence,
+          },
+          {
+            path: older,
+            because: 'drawing',
+            languagesOnlyHere: [],
+            fontsOnlyHere: [],
+            charactersOnlyHere: {
+              count: cyrillic.length,
+              first: alone.map(
+                (c) => `${c} (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`,
+              ),
+              codePoints: alone.map((c) => c.codePointAt(0)!),
+            },
+            sentence: `Kept: it has ${cyrillic.length} characters the kept copy does not have.`,
+          },
+        ],
+        remove: [],
+        myLanguages: 'notSet',
+      },
+    },
+  };
+};
 
 /** The key of the mock's saved settings in `MockOptions.settingsStorage`. */
 export const MOCK_SETTINGS_KEY = 'fm.mock.settings.v1';
@@ -3838,6 +3932,7 @@ export function createMockClient(options: MockOptions = {}): FmClient {
     if (c.rating != null) copy.rating = c.rating;
     faces.push(copy);
   }
+  for (const f of faces) if (options.undrawnFaces?.includes(f.face.id)) COPY_DRAWINGS.set(f, null);
   for (const [id, stars] of Object.entries(options.ratings ?? {})) {
     const f = faces.find((x) => x.face.id === Number(id));
     if (f && stars != null) f.rating = stars;
@@ -5576,7 +5671,9 @@ export function createMockClient(options: MockOptions = {}): FmClient {
       if (scope?.kind === 'source' && !sources.some((s) => s.id === scope.source))
         throw coded('source.notFound', { id: scope.source });
       const drafted = new Set((cleanupDraft.decisions ?? []).map((d) => d.set));
-      return structuredClone(listDuplicateSets(setFiles(), req, decided(), drafted));
+      return structuredClone(
+        listDuplicateSets(setFiles(), req, decided(), drafted, options.recommendations),
+      );
     },
     // As the Rust mock (E56.6): the sources' folders are the roots, and
     // there are no files on disk, so no side has other files.
@@ -6515,11 +6612,15 @@ const browserOptions: MockOptions = {
   ...(countFromUrl('mockDuplicateSets', 1000)
     ? { copies: mockDuplicateSets(countFromUrl('mockDuplicateSets', 1000)) }
     : {}),
+  // `?mockSeveralFonts=1` lists a name on two fonts, a set that was not compared and a copy
+  // the character guard keeps (E65.6).
+  ...(countFromUrl('mockSeveralFonts', 1) ? mockSeveralFonts() : {}),
   // `?mockComparisons=1` starts with a saved comparison that names a missing font.
   comparisons: countFromUrl('mockComparisons', 1) ? mockComparisons : [],
   extraFaces:
     countFromUrl('mockFaces', 100_000) ||
     countFromUrl('mockDuplicateSets', 1000) ||
+    (countFromUrl('mockSeveralFonts', 1) ? 3 : 0) ||
     (countFromUrl('mockFolderPairs', 1) ? MOCK_FOLDER_PAIR_FACES : 0),
   stylesPerFamily: countFromUrl('mockStyles', EXTRA_STYLES.length) || 1,
   // `?mockActive=1` starts with face 1 active, `=6` with face 6 (Document fonts, E32.2).

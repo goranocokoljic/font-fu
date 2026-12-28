@@ -1138,6 +1138,11 @@ pub struct DuplicateSetFilter {
     /// The levels to list; every level when empty.
     #[serde(default)]
     pub levels: Vec<DuplicateLevel>,
+    /// Leave out the sets whose copies draw as several fonts
+    /// ([`DuplicateSet::several_fonts`], E65.6): with a level, the sets the
+    /// overview counts in that level's row.
+    #[serde(default)]
+    pub one_font: bool,
     /// Only sets with a copy of this format.
     #[serde(default)]
     pub format: Option<FontFormat>,
@@ -1170,6 +1175,7 @@ impl DuplicateSetFilter {
     /// draft has a decision for.
     pub fn matches(&self, set: &DuplicateSet, decided: &std::collections::HashSet<String>) -> bool {
         (self.levels.is_empty() || self.levels.contains(&set.level))
+            && !(self.one_font && set.several_fonts())
             && self
                 .format
                 .is_none_or(|f| set.copies.iter().any(|c| c.format == Some(f)))

@@ -3275,8 +3275,10 @@
       "otherVersionBody": "Compared by the languages you work in, then by version. Each set shows what the newer file gains or loses.",
       "sameVersion": "Same version, another file",
       "sameVersionBody": "Mostly the same font as OpenType and TrueType. The format order in your rules decides.",
+      "severalFonts": "Same name, another font",
+      "severalFontsBody": "One name on fonts that draw differently. No copy is recommended for removal for a copy of another font.",
       "keepBoth": "Keep both",
-      "keepBothBody": "No copy covers everything the others cover in your languages. Nothing is recommended for removal.",
+      "keepBothBody": "No copy covers everything the others cover in your languages, or none has every character the others have. Nothing is recommended for removal.",
       "protected": "protected",
       "fonts": {
         "one": "{count} font",
@@ -3328,6 +3330,7 @@
         "identical": "Identical",
         "sameVersion": "Same version",
         "otherVersion": "Another version",
+        "severalFonts": "Same name, another font",
         "formatsDiffer": "Same version · {formats}"
       },
       "family": {
@@ -3351,6 +3354,13 @@
       "hide": "Hide",
       "stays": "Stays",
       "noVersion": "No version",
+      "noReadableVersion": "No readable version",
+      "drawAlike": {
+        "one": "This {count} copy draws alike",
+        "other": "These {count} copies draw alike"
+      },
+      "drawsDifferently": "This copy draws differently",
+      "notCompared": "These copies have no Latin letters to compare; they are listed by name.",
       "glyphs": {
         "one": "{count} glyph",
         "other": "{count} glyphs"

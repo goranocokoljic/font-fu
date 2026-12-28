@@ -110,10 +110,11 @@ const counts = computed<Record<Section, number | null>>(() => ({
 }));
 
 // Overview.
+type OverviewRow = DuplicateLevel | 'severalFonts' | 'keepBoth';
 const levels = computed(() => {
   const v = o.value;
   if (!v) return [];
-  const row = (level: DuplicateLevel | 'keepBoth', sets: number, files: number | null) => ({
+  const row = (level: OverviewRow, sets: number, files: number | null) => ({
     level,
     title: t(`duplicatesModule.overview.${level}` as MessageKey),
     body: t(`duplicatesModule.overview.${level}Body` as MessageKey),
@@ -127,13 +128,14 @@ const levels = computed(() => {
   return [
     row('otherVersion', v.otherVersion.sets, v.otherVersion.files),
     row('sameVersion', v.sameVersion.sets, v.sameVersion.files),
+    row('severalFonts', v.severalFonts?.sets ?? 0, v.severalFonts?.files ?? 0),
     row('keepBoth', v.keepBoth, null),
   ].filter((r) => r.sets > 0);
 });
-async function openLevel(level: DuplicateLevel | 'keepBoth'): Promise<void> {
+async function openLevel(level: OverviewRow): Promise<void> {
   await store.setFilter(
-    level === 'keepBoth'
-      ? { level: null, recommendation: 'keepBoth' }
+    level === 'keepBoth' || level === 'severalFonts'
+      ? { level: null, recommendation: level }
       : { level, recommendation: null },
   );
   await open('sets');

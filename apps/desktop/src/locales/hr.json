@@ -3371,8 +3371,10 @@
       "otherVersionBody": "Uspoređuje se prema jezicima na kojima radiš, zatim prema verziji. Svaka skupina pokazuje što novija datoteka dobiva, a što gubi.",
       "sameVersion": "Ista verzija, druga datoteka",
       "sameVersionBody": "Najčešće isti font kao OpenType i kao TrueType. Odlučuje redoslijed formata u tvojim pravilima.",
+      "severalFonts": "Isti naziv, drugi font",
+      "severalFontsBody": "Jedan naziv na fontovima koji izgledaju različito. Nijedna se kopija ne preporučuje za uklanjanje zbog kopije drugog fonta.",
       "keepBoth": "Zadrži obje",
-      "keepBothBody": "Nijedna kopija ne pokriva sve što ostale pokrivaju na tvojim jezicima. Ništa se ne preporučuje za uklanjanje.",
+      "keepBothBody": "Nijedna kopija ne pokriva sve što ostale pokrivaju na tvojim jezicima ili nijedna nema sve znakove koje imaju ostale. Ništa se ne preporučuje za uklanjanje.",
       "protected": "zaštićeno",
       "fonts": {
         "one": "{count} font",
@@ -3429,6 +3431,7 @@
         "identical": "Identične",
         "sameVersion": "Ista verzija",
         "otherVersion": "Druga verzija",
+        "severalFonts": "Isti naziv, drugi font",
         "formatsDiffer": "Ista verzija · {formats}"
       },
       "family": {
@@ -3454,6 +3457,14 @@
       "hide": "Sakrij",
       "stays": "Ostaje",
       "noVersion": "Bez verzije",
+      "noReadableVersion": "Bez čitljive verzije",
+      "drawAlike": {
+        "one": "Ova {count} kopija izgleda isto",
+        "few": "Ove {count} kopije izgledaju isto",
+        "other": "Ovih {count} kopija izgleda isto"
+      },
+      "drawsDifferently": "Ova kopija izgleda drukčije",
+      "notCompared": "Ove kopije nemaju latinična slova za usporedbu; navedene su prema nazivu.",
       "glyphs": {
         "one": "{count} glif",
         "few": "{count} glifa",
