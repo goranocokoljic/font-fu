@@ -223,6 +223,8 @@ pub fn sets_with(
     scope: &DuplicateScope,
     decided: &HashSet<String>,
 ) -> Vec<DuplicateSet> {
+    #[cfg(test)]
+    BUILDS.with(|n| n.set(n.get() + 1));
     // Name sets: one per PostScript name, the first face of each file.
     let mut by_name: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
     for (fi, file) in files.iter().enumerate() {
@@ -385,6 +387,13 @@ fn build(
 }
 
 pub(crate) mod kept;
+
+#[cfg(test)]
+thread_local! {
+    /// How often this thread built sets, whoever asked: a request that goes
+    /// around the kept sets is seen here (E65.10).
+    pub(crate) static BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 #[cfg(test)]
 mod tests;

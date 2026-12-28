@@ -284,7 +284,16 @@ fn nothing_is_built_at_start_and_one_build_serves_every_request() {
 
     // Every scope, page and plan is cut from that one build; an order by the
     // recommendation weighs every set, once.
+    // Counted in the build itself, so a request that goes around the kept
+    // sets is seen too.
+    let builds = crate::duplicate_sets::BUILDS.with(std::cell::Cell::get);
+    assert!(builds >= 1, "this thread built the first list");
     answers(&lib, || {});
+    assert_eq!(
+        crate::duplicate_sets::BUILDS.with(std::cell::Cell::get),
+        builds,
+        "a request built sets of its own"
+    );
     assert_eq!(built(&lib), [1, 1]);
     assert!(
         lib.api.kept_duplicate_bytes() > sets,
