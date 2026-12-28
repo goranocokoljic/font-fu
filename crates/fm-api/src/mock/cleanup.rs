@@ -259,6 +259,7 @@ mod tests {
                 face: FaceId(face),
                 name: name.to_owned(),
                 version: Some(version.to_owned()),
+                drawing: None,
             }],
         }
     }

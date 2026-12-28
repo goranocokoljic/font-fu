@@ -4551,6 +4551,8 @@ struct MockLibraryCopy {
     path: String,
     hash: Option<String>,
     version: Option<String>,
+    /// What the copy draws, as a hint (E65.3).
+    drawing: Option<String>,
 }
 
 const MOCK_LIBRARY: &str = concat!(
@@ -4564,12 +4566,13 @@ fn with_duplicate_files() -> (MockApi, MockDuplicateLibrary) {
         serde_json::from_str(&std::fs::read_to_string(MOCK_LIBRARY).unwrap()).unwrap();
     let mock = MockApi::new();
     for c in &lib.copies {
-        match &c.hash {
+        let id = match &c.hash {
             None => mock.add_copy(FaceId(c.face), &c.path).unwrap(),
             Some(hash) => mock
                 .add_file_of(FaceId(c.face), &c.path, hash, c.version.as_deref())
                 .unwrap(),
         };
+        mock.set_drawing(id, c.drawing.as_deref()).unwrap();
     }
     (mock, lib)
 }

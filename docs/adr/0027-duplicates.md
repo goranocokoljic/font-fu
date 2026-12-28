@@ -1,6 +1,6 @@
 # 0027 — Duplicates
 
-Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5)
+Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5, E65.3)
 
 ## Context
 
@@ -31,6 +31,13 @@ copies in view, not a state the library hides. So a name set holds every file
 with that PostScript name, as long as at least two files differ, and its level
 is `sameVersion` when every copy has the same version and `otherVersion`
 otherwise.
+
+**A name set may hold more than one font (E65.3, 28 Dec 2026).** One name is
+one font to the OS, which can have only one of the files active, but it is no
+proof of one font: old conversions and free fonts reuse names. So a name set
+stays every file with the name, with the id and the level it had, and it also
+says which of its copies draw alike (`groups`, below). What the user already
+decided on a set still applies, because its key does not change.
 
 **A file is listed once per font it duplicates.** An identical set whose fonts
 all sit in name sets that hold all its files is not listed again; those name
@@ -407,6 +414,72 @@ the library and leaves its file where it is. *These are not duplicates* and
 - The mocks keep both lists in memory and answer the same way; the case
   file has cases with answered sets.
 
+**The copies of a set are compared by their drawing (E65.3).** The index holds
+a fingerprint of every face with Latin letters (`face_fingerprint`, E23.1).
+The listing reads it with the files and faces and opens no font file. Two
+copies draw alike when all three hold (`fm_core::duplicate_sets::drawing`):
+
+| Measure | Threshold |
+|---------|-----------|
+| letter shapes: the correlation `fm_core::similar` uses | 0.999 or more |
+| x-height over cap height, as measured | differs by 0.010 or less |
+| mean advance over the x-height, as measured | differs by 2.5 % or less |
+
+*Where the numbers come from.* `fixtures/duplicates/design-cases.json` labels
+57 pairs of real fonts: 31 pairs of one font (two versions, OTF and TTF, a
+variable font and its static default) and 26 pairs of two fonts (two families
+of one classification, a regular and its italic; the closest such pairs of the
+corpus). No pair of two fonts is judged alike; the closest correlates 0.9985
+(Nunito ExtraLight and its italic). 30 of the 31 pairs of one font are (97 %),
+and they correlate 0.9996 or more. The one that is not is Exo Italic: the
+variable font of that name has its thin weight as default, the static font is
+the regular weight, so they do draw differently. In the reference library
+5,510 of the 5,696 pairs of files with one PostScript name draw alike
+(96.7 %); most of the others are Literata 3.021 against 3.103 and variable
+fonts whose default is another weight or optical size than the static font of
+their name. The library also holds the case this rule is for: the variable
+fonts of Merriweather Sans and of its italic carry one name (0.974).
+
+*The thresholds lean to "not alike".* A wrong "not alike" costs a
+recommendation; a wrong "alike" can cost a font. At 0.998 the library would
+have 98.8 % of its pairs alike, and no labelled pair of two families would be
+wrong, but Nunito ExtraLight would be its own italic.
+
+*What the thresholds do not see.* The correlation says where the ink is, not
+how much of it. Neighbouring weights of one design with equal widths can
+therefore draw alike: 294 of the 1,035 Regular and Medium pairs in the library
+do, and 16 of the 1,200 Regular and Bold pairs. A few italics are close to
+their regular as well (8 of 498; among them Noto Serif Tamil, whose italic has
+the same Latin letters). This matters only when two such files carry one
+PostScript name. The stroke width is in the index, should a real case ask for
+a fourth measure.
+
+*Groups.* The copies of a set form groups of copies that draw alike; each copy
+is in exactly one, the largest group first, then by path. Drawing alike is not
+transitive, so a group takes a copy only when it draws alike with **every**
+copy in it: a chain of small differences never joins two fonts. The files are
+taken by path, so the groups do not depend on the order they were read in.
+Copies of one file (`identicalWith`) are never compared and are always in one
+group.
+
+*Copies without a fingerprint.* When exactly one of two copies has one they do
+not draw alike: one has Latin letters to draw and the other has not. When
+neither has (a symbol or non-Latin face, or a face indexed before fingerprints
+were taken) they are not compared: they stay in one group, as they were one set
+before, and the set says so (`drawingNotCompared`). Comparing them by the
+glyphs both have (ADR 0023) is left for later.
+
+The mocks have no fingerprints: each sample face has a drawing hint, and equal
+hints draw alike.
+
+*Cost.* On 28 Dec 2026 on Windows, over the reference library with one folder
+copied beside it (17,069 files, 1,208 sets), `scripts/bench.sh` gave a p95 of
+162 and 167 ms for a page before the comparison and 182 and 352 ms with it; the
+machine was busy in the last run. Ten runs of each version in turn: the fastest
+p95 was 140 ms before and 139 ms with it, and the fastest first call, which
+reads the files, the faces and now the fingerprints, 420 ms and 441 ms. The
+500 ms budget of a page does not change.
+
 **A specimen is the copy's own drawing, or says it is not (E65.5).** The user
 decides on the specimens, so the module never draws one in the interface's
 typeface. A face the webview does not load is drawn by the core
@@ -417,7 +490,9 @@ one error for that and for a file the app did not serve, so the shell writes
 which of the two it was to the log, without the file's path.
 
 **Out of scope.** Fonts that only look alike (another name, another foundry,
-the same design): that is similarity (E23, ADR 0023), not duplication. Files
+the same design): that is similarity (E23, ADR 0023), not duplication. The
+comparison by drawing (E65.3) only ever divides the files of one name; it never
+puts files of different names into one set. Files
 that are not read, and fonts without a PostScript name, are found only as
 identical files.
 

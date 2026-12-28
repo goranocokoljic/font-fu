@@ -4,19 +4,22 @@
       "face": 6,
       "path": "/Users/demo/Downloads/JetBrainsMono-Regular.ttf",
       "hash": null,
-      "version": null
+      "version": null,
+      "drawing": "JetBrainsMono-Regular"
     },
     {
       "face": 1,
       "path": "/Users/demo/Fonts/Old/Inter-Regular.ttf",
       "hash": "1f00d",
-      "version": null
+      "version": null,
+      "drawing": "Inter-Regular"
     },
     {
       "face": 1,
       "path": "/Users/demo/Fonts/Older/Inter-Regular.ttf",
       "hash": "2beef",
-      "version": "Version 0.9"
+      "version": "Version 0.9",
+      "drawing": "another font"
     }
   ],
   "sets": {
@@ -72,7 +75,17 @@
             "versionReadable": true
           }
         ],
+        "drawingNotCompared": false,
         "formatsDiffer": false,
+        "groups": [
+          [
+            "/Users/demo/Fonts/Inter/Inter[wght].ttf",
+            "/Users/demo/Fonts/Old/Inter-Regular.ttf"
+          ],
+          [
+            "/Users/demo/Fonts/Older/Inter-Regular.ttf"
+          ]
+        ],
         "id": "name:Inter-Regular",
         "level": "otherVersion",
         "postscriptName": "Inter-Regular",
@@ -117,7 +130,14 @@
             "versionReadable": true
           }
         ],
+        "drawingNotCompared": false,
         "formatsDiffer": false,
+        "groups": [
+          [
+            "/Users/demo/Downloads/JetBrainsMono-Regular.ttf",
+            "/Users/demo/Fonts/JetBrainsMono-Regular.ttf"
+          ]
+        ],
         "id": "identical:0000000000000000000000000000000000000000000000000000000000000006",
         "level": "identical",
         "postscriptName": "JetBrainsMono-Regular",

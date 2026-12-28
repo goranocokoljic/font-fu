@@ -1493,6 +1493,17 @@ pub struct DuplicateSet {
     pub formats_differ: bool,
     /// The copies, two or more, by path.
     pub copies: Vec<DuplicateSetCopy>,
+    /// The copies by how they draw (E65.3): the paths of each group of
+    /// copies that draw alike, the largest group first, then by path. Every
+    /// copy is in exactly one group; more than one group means one name on
+    /// several fonts. Empty from a service that does not compare drawings.
+    #[serde(default)]
+    pub groups: Vec<Vec<String>>,
+    /// Files that differ stand in one group although their drawing was not
+    /// compared: they have no Latin letters to compare, or were indexed
+    /// before drawings were taken (E65.3).
+    #[serde(default)]
+    pub drawing_not_compared: bool,
     /// What the saved keeper policy and the language guard recommend for
     /// this set (E56.4); `None` from a service without an index to read the
     /// copies' facts from (the mocks).
@@ -1725,6 +1736,92 @@ pub fn rank_copies<T>(
     out.extend(with);
     out.extend(without);
     out
+}
+
+/// One copy of a duplicate set, as [`drawing_groups`] looks at it.
+#[derive(Debug, Clone)]
+pub struct DrawnCopy<'a, D> {
+    /// Its path.
+    pub path: &'a str,
+    /// Its file's hash: copies with one hash are one file.
+    pub hash: &'a str,
+    /// What its face draws; `None` for a face without Latin letters to
+    /// compare.
+    pub drawing: Option<D>,
+}
+
+/// The groups of the copies of one set that draw alike (E65.3, ADR 0027),
+/// as [`DuplicateSet::groups`], and whether files that differ were put
+/// together without a comparison ([`DuplicateSet::drawing_not_compared`]).
+///
+/// - Copies of one file are one: they are never compared, and share the
+///   drawing one of them has.
+/// - A copy with a drawing and a copy without one do not draw alike; the
+///   copies without one are one group, not compared.
+/// - The files with a drawing are taken by path. Each joins the first group
+///   it draws alike with **every** member of, else it starts a group: a
+///   chain of small differences never puts two fonts together.
+///
+/// The answer does not depend on the order of `copies`. The one rule of the
+/// core and the Rust mock; the TypeScript mock has a copy, and
+/// `fixtures/duplicates/set-cases.json` runs against all three.
+pub fn drawing_groups<D>(
+    copies: &[DrawnCopy<'_, D>],
+    alike: impl Fn(&D, &D) -> bool,
+) -> (Vec<Vec<String>>, bool) {
+    struct File<'a, D> {
+        hash: &'a str,
+        paths: Vec<&'a str>,
+        drawing: Option<&'a D>,
+    }
+    let mut by_path: Vec<&DrawnCopy<'_, D>> = copies.iter().collect();
+    by_path.sort_by_key(|c| c.path);
+    let mut files: Vec<File<'_, D>> = Vec::new();
+    for copy in by_path {
+        if let Some(file) = files.iter_mut().find(|f| f.hash == copy.hash) {
+            file.paths.push(copy.path);
+            file.drawing = file.drawing.or(copy.drawing.as_ref());
+        } else {
+            files.push(File {
+                hash: copy.hash,
+                paths: vec![copy.path],
+                drawing: copy.drawing.as_ref(),
+            });
+        }
+    }
+    let (drawn, blank): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.drawing.is_some());
+    let not_compared = blank.len() > 1;
+    let mut groups: Vec<Vec<File<'_, D>>> = Vec::new();
+    for file in drawn {
+        let fits = |group: &&mut Vec<File<'_, D>>| {
+            group.iter().all(|other| {
+                other
+                    .drawing
+                    .zip(file.drawing)
+                    .is_some_and(|(a, b)| alike(a, b))
+            })
+        };
+        match groups.iter_mut().find(fits) {
+            Some(group) => group.push(file),
+            None => groups.push(vec![file]),
+        }
+    }
+    if !blank.is_empty() {
+        groups.push(blank);
+    }
+    let mut paths: Vec<Vec<String>> = groups
+        .into_iter()
+        .map(|group| {
+            let mut paths: Vec<String> = group
+                .iter()
+                .flat_map(|f| f.paths.iter().map(|p| (*p).to_owned()))
+                .collect();
+            paths.sort();
+            paths
+        })
+        .collect();
+    paths.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    (paths, not_compared)
 }
 
 /// The words a version string can start with before its number.

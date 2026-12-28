@@ -20,6 +20,8 @@ const summary = (sets: DuplicateSet[]) =>
     level: s.level,
     postscriptName: s.postscriptName,
     formatsDiffer: s.formatsDiffer,
+    groups: s.groups,
+    drawingNotCompared: s.drawingNotCompared,
     copies: s.copies.map((c) => ({
       path: c.path,
       face: c.face,

@@ -8,6 +8,7 @@
     "sets": [
       {
         "id": "identical:aa", "level": "identical", "postscriptName": "Inter-Regular", "formatsDiffer": false,
+        "groups": [["/fonts/a/Inter.ttf", "/fonts/b/Inter.ttf"]], "drawingNotCompared": false,
         "copies": [
           { "path": "/fonts/a/Inter.ttf", "face": 2, "version": "Version 4.0", "system": false, "inScope": true, "identicalWith": ["/fonts/b/Inter.ttf"], "otherSets": [] },
           { "path": "/fonts/b/Inter.ttf", "face": 1, "version": "Version 4.0", "system": false, "inScope": true, "identicalWith": ["/fonts/a/Inter.ttf"], "otherSets": [] }
@@ -24,6 +25,7 @@
     "sets": [
       {
         "id": "name:Lato-Regular", "level": "sameVersion", "postscriptName": "Lato-Regular", "formatsDiffer": true,
+        "groups": [["/fonts/Lato.otf", "/fonts/Lato.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/Lato.otf", "face": 2, "version": " version 1.0 ", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/Lato.ttf", "face": 1, "version": "Version 1.000", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
@@ -41,6 +43,7 @@
     "sets": [
       {
         "id": "name:Roboto-Regular", "level": "otherVersion", "postscriptName": "Roboto-Regular", "formatsDiffer": false,
+        "groups": [["/fonts/a/Roboto.ttf", "/fonts/b/Roboto.ttf", "/fonts/c/Roboto.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/a/Roboto.ttf", "face": 1, "version": "Version 2.10", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/b/Roboto.ttf", "face": 2, "version": "Version 2.9", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
@@ -58,6 +61,7 @@
     "sets": [
       {
         "id": "name:Old-Regular", "level": "sameVersion", "postscriptName": "Old-Regular", "formatsDiffer": false,
+        "groups": [["/fonts/a/Old.ttf", "/fonts/b/Old.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/a/Old.ttf", "face": 1, "version": null, "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/b/Old.ttf", "face": 2, "version": "  ", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
@@ -75,6 +79,7 @@
     "sets": [
       {
         "id": "name:Mono-Regular", "level": "otherVersion", "postscriptName": "Mono-Regular", "formatsDiffer": false,
+        "groups": [["/fonts/a/Mono.ttf", "/fonts/b/Mono.ttf", "/fonts/c/Mono.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/a/Mono.ttf", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/b/Mono.ttf"], "otherSets": [] },
           { "path": "/fonts/b/Mono.ttf", "face": 2, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/a/Mono.ttf"], "otherSets": [] },
@@ -93,6 +98,7 @@
     "sets": [
       {
         "id": "name:Fam-Bold", "level": "otherVersion", "postscriptName": "Fam-Bold", "formatsDiffer": true,
+        "groups": [["/fonts/Fam-Bold.otf", "/fonts/Family.ttc"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/Fam-Bold.otf", "face": 5, "version": "2.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/Family.ttc", "face": 2, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": ["name:Fam-Regular"] }
@@ -100,6 +106,7 @@
       },
       {
         "id": "name:Fam-Regular", "level": "sameVersion", "postscriptName": "Fam-Regular", "formatsDiffer": true,
+        "groups": [["/fonts/Fam-Regular.ttf", "/fonts/Family.ttc"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/Fam-Regular.ttf", "face": 4, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/Family.ttc", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": ["name:Fam-Bold"] }
@@ -117,6 +124,7 @@
     "sets": [
       {
         "id": "identical:g0", "level": "identical", "postscriptName": "Pair-A", "formatsDiffer": false,
+        "groups": [["/fonts/a/Pair.ttc", "/fonts/b/Pair.ttc"]], "drawingNotCompared": false,
         "copies": [
           { "path": "/fonts/a/Pair.ttc", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/b/Pair.ttc"], "otherSets": ["name:Pair-A"] },
           { "path": "/fonts/b/Pair.ttc", "face": 3, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/a/Pair.ttc"], "otherSets": ["name:Pair-A"] }
@@ -124,6 +132,7 @@
       },
       {
         "id": "name:Pair-A", "level": "sameVersion", "postscriptName": "Pair-A", "formatsDiffer": true,
+        "groups": [["/fonts/a/Pair.ttc", "/fonts/b/Pair.ttc", "/fonts/c/Pair-A.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/a/Pair.ttc", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/b/Pair.ttc"], "otherSets": ["identical:g0"] },
           { "path": "/fonts/b/Pair.ttc", "face": 3, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/a/Pair.ttc"], "otherSets": ["identical:g0"] },
@@ -142,6 +151,7 @@
     "sets": [
       {
         "id": "identical:h0", "level": "identical", "postscriptName": null, "formatsDiffer": false,
+        "groups": [["/fonts/a/broken.ttf", "/fonts/b/broken.ttf"]], "drawingNotCompared": false,
         "copies": [
           { "path": "/fonts/a/broken.ttf", "face": null, "version": null, "system": false, "inScope": true, "identicalWith": ["/fonts/b/broken.ttf"], "otherSets": [] },
           { "path": "/fonts/b/broken.ttf", "face": null, "version": null, "system": false, "inScope": true, "identicalWith": ["/fonts/a/broken.ttf"], "otherSets": [] }
@@ -158,6 +168,7 @@
     "sets": [
       {
         "id": "name:ArialMT", "level": "otherVersion", "postscriptName": "ArialMT", "formatsDiffer": false,
+        "groups": [["/System/Fonts/Arial.ttf", "/fonts/Arial.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/System/Fonts/Arial.ttf", "face": 1, "version": "7.0", "system": true, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/Arial.ttf", "face": 2, "version": "5.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
@@ -179,6 +190,7 @@
     "sets": [
       {
         "id": "identical:j3", "level": "identical", "postscriptName": "Alpha", "formatsDiffer": false,
+        "groups": [["/fonts/Alpha.ttf", "/lib/Alpha.ttf"]], "drawingNotCompared": false,
         "copies": [
           { "path": "/fonts/Alpha.ttf", "face": 3, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/lib/Alpha.ttf"], "otherSets": [] },
           { "path": "/lib/Alpha.ttf", "face": 4, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/Alpha.ttf"], "otherSets": [] }
@@ -186,6 +198,7 @@
       },
       {
         "id": "name:Beta", "level": "sameVersion", "postscriptName": "Beta", "formatsDiffer": true,
+        "groups": [["/fonts/beta.otf", "/fonts/beta.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/beta.otf", "face": 5, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/beta.ttf", "face": 6, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
@@ -193,6 +206,7 @@
       },
       {
         "id": "name:zeta", "level": "otherVersion", "postscriptName": "zeta", "formatsDiffer": false,
+        "groups": [["/fonts/zeta-1.ttf", "/fonts/zeta-2.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/zeta-1.ttf", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/zeta-2.ttf", "face": 2, "version": "2.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
@@ -212,6 +226,7 @@
     "sets": [
       {
         "id": "identical:k1", "level": "identical", "postscriptName": "One", "formatsDiffer": false,
+        "groups": [["/a/One.ttf", "/b/One.ttf"]], "drawingNotCompared": false,
         "copies": [
           { "path": "/a/One.ttf", "face": 1, "version": "1.0", "system": false, "inScope": false, "identicalWith": ["/b/One.ttf"], "otherSets": [] },
           { "path": "/b/One.ttf", "face": 2, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/a/One.ttf"], "otherSets": [] }
@@ -231,6 +246,7 @@
     "sets": [
       {
         "id": "identical:l1", "level": "identical", "postscriptName": "One", "formatsDiffer": false,
+        "groups": [["/fonts/other/One.ttf", "/fonts/sub/deep/One.ttf"]], "drawingNotCompared": false,
         "copies": [
           { "path": "/fonts/other/One.ttf", "face": 2, "version": "1.0", "system": false, "inScope": false, "identicalWith": ["/fonts/sub/deep/One.ttf"], "otherSets": [] },
           { "path": "/fonts/sub/deep/One.ttf", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/other/One.ttf"], "otherSets": [] }
@@ -249,6 +265,7 @@
     "sets": [
       {
         "id": "name:Fam-Regular", "level": "sameVersion", "postscriptName": "Fam-Regular", "formatsDiffer": true,
+        "groups": [["/fonts/Fam-Regular.ttf", "/fonts/Family.ttc"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/Fam-Regular.ttf", "face": 4, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/Family.ttc", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
@@ -267,6 +284,7 @@
     "sets": [
       {
         "id": "identical:m1", "level": "identical", "postscriptName": "One", "formatsDiffer": false,
+        "groups": [["/fonts/a/One.ttf", "/fonts/b/One.ttf", "/fonts/c/One.ttf"]], "drawingNotCompared": false,
         "copies": [
           { "path": "/fonts/a/One.ttf", "face": 1, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/b/One.ttf", "/fonts/c/One.ttf"], "otherSets": [] },
           { "path": "/fonts/b/One.ttf", "face": 2, "version": "1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/a/One.ttf", "/fonts/c/One.ttf"], "otherSets": [] },
@@ -291,6 +309,7 @@
     "sets": [
       {
         "id": "name:Sample", "level": "otherVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "groups": [["/fonts/1/Sample.ttf", "/fonts/2/Sample.ttf", "/fonts/3/Sample.ttf", "/fonts/5/Sample.ttf", "/fonts/6/Sample.ttf", "/fonts/7/Sample.ttf", "/lib/Sample.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Converted from c:\\sample.tf1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
@@ -312,9 +331,107 @@
     "sets": [
       {
         "id": "name:Sample", "level": "sameVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "groups": [["/fonts/1/Sample.ttf", "/fonts/2/Sample.ttf"]], "drawingNotCompared": true,
         "copies": [
           { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Converted from c:\\sample.tf1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
           { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "one name, one font: two versions that draw alike are one group (E65.3)",
+    "files": [
+      { "path": "/fonts/2/Sample.ttf", "hash": "x2", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 2, "name": "Sample", "version": "Version 2.0", "drawing": "roman" }] },
+      { "path": "/fonts/1/Sample.ttf", "hash": "x1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 1, "name": "Sample", "version": "Version 1.0", "drawing": "roman" }] }
+    ],
+    "sets": [
+      {
+        "id": "name:Sample", "level": "otherVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "groups": [["/fonts/1/Sample.ttf", "/fonts/2/Sample.ttf"]], "drawingNotCompared": false,
+        "copies": [
+          { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Version 2.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "one name, two fonts: six copies draw alike and one does not, the largest group first (E65.3)",
+    "files": [
+      { "path": "/fonts/0/Sample.otf", "hash": "y0", "format": "otf", "source": 1, "kind": "watched", "faces": [{ "face": 7, "name": "Sample", "version": "Version 1.0", "drawing": "blackletter" }] },
+      { "path": "/fonts/6/Sample.ttf", "hash": "y6", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 6, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE6.TF1 by a tool", "drawing": "roman" }] },
+      { "path": "/fonts/5/Sample.ttf", "hash": "y5", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 5, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE5.TF1 by a tool", "drawing": "roman" }] },
+      { "path": "/fonts/4/Sample.ttf", "hash": "y4", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 4, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE4.TF1 by a tool", "drawing": "roman" }] },
+      { "path": "/fonts/3/Sample.ttf", "hash": "y3", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 3, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE3.TF1 by a tool", "drawing": "roman" }] },
+      { "path": "/fonts/2/Sample.ttf", "hash": "y2", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 2, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE2.TF1 by a tool", "drawing": "roman" }] },
+      { "path": "/fonts/1/Sample.ttf", "hash": "y1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 1, "name": "Sample", "version": "Converted from C:\\FONTS\\SAMPLE1.TF1 by a tool", "drawing": "roman" }] }
+    ],
+    "sets": [
+      {
+        "id": "name:Sample", "level": "otherVersion", "postscriptName": "Sample", "formatsDiffer": true,
+        "groups": [["/fonts/1/Sample.ttf", "/fonts/2/Sample.ttf", "/fonts/3/Sample.ttf", "/fonts/4/Sample.ttf", "/fonts/5/Sample.ttf", "/fonts/6/Sample.ttf"], ["/fonts/0/Sample.otf"]], "drawingNotCompared": false,
+        "copies": [
+          { "path": "/fonts/0/Sample.otf", "face": 7, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Converted from C:\\FONTS\\SAMPLE1.TF1 by a tool", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Converted from C:\\FONTS\\SAMPLE2.TF1 by a tool", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/3/Sample.ttf", "face": 3, "version": "Converted from C:\\FONTS\\SAMPLE3.TF1 by a tool", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/4/Sample.ttf", "face": 4, "version": "Converted from C:\\FONTS\\SAMPLE4.TF1 by a tool", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/5/Sample.ttf", "face": 5, "version": "Converted from C:\\FONTS\\SAMPLE5.TF1 by a tool", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/6/Sample.ttf", "face": 6, "version": "Converted from C:\\FONTS\\SAMPLE6.TF1 by a tool", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a copy with Latin letters to draw and a copy without do not draw alike (E65.3)",
+    "files": [
+      { "path": "/fonts/1/Sample.ttf", "hash": "z1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 1, "name": "Sample", "version": "Version 1.0" }] },
+      { "path": "/fonts/2/Sample.ttf", "hash": "z2", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 2, "name": "Sample", "version": "Version 1.0", "drawing": "roman" }] }
+    ],
+    "sets": [
+      {
+        "id": "name:Sample", "level": "sameVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "groups": [["/fonts/1/Sample.ttf"], ["/fonts/2/Sample.ttf"]], "drawingNotCompared": false,
+        "copies": [
+          { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "no copy has a drawing: they stay together and were not compared (E65.3)",
+    "files": [
+      { "path": "/fonts/1/Sample.ttf", "hash": "w1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 1, "name": "Sample", "version": "Version 1.0" }] },
+      { "path": "/fonts/2/Sample.ttf", "hash": "w2", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 2, "name": "Sample", "version": "Version 2.0" }] }
+    ],
+    "sets": [
+      {
+        "id": "name:Sample", "level": "otherVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "groups": [["/fonts/1/Sample.ttf", "/fonts/2/Sample.ttf"]], "drawingNotCompared": true,
+        "copies": [
+          { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Version 2.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "copies of one file are one group though only one of them has its drawing (E65.3)",
+    "files": [
+      { "path": "/fonts/1/Sample.ttf", "hash": "v1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 1, "name": "Sample", "version": "Version 1.0" }] },
+      { "path": "/fonts/3/Sample.ttf", "hash": "v1", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 3, "name": "Sample", "version": "Version 1.0", "drawing": "roman" }] },
+      { "path": "/fonts/2/Sample.ttf", "hash": "v2", "format": "ttf", "source": 1, "kind": "watched", "faces": [{ "face": 2, "name": "Sample", "version": "Version 1.0", "drawing": "italic" }] }
+    ],
+    "sets": [
+      {
+        "id": "name:Sample", "level": "sameVersion", "postscriptName": "Sample", "formatsDiffer": false,
+        "groups": [["/fonts/1/Sample.ttf", "/fonts/3/Sample.ttf"], ["/fonts/2/Sample.ttf"]], "drawingNotCompared": false,
+        "copies": [
+          { "path": "/fonts/1/Sample.ttf", "face": 1, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/3/Sample.ttf"], "otherSets": [] },
+          { "path": "/fonts/2/Sample.ttf", "face": 2, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": [], "otherSets": [] },
+          { "path": "/fonts/3/Sample.ttf", "face": 3, "version": "Version 1.0", "system": false, "inScope": true, "identicalWith": ["/fonts/1/Sample.ttf"], "otherSets": [] }
         ]
       }
     ]

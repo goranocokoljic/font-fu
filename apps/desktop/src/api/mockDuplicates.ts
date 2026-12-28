@@ -22,7 +22,16 @@ export interface SetFile {
   source: SourceId;
   inLibraryFolder: boolean;
   system: boolean;
-  faces: { face: FaceId; name: string; version: string | null }[];
+  faces: {
+    face: FaceId;
+    name: string;
+    version: string | null;
+    /**
+     * What the face draws, as a hint (E65.3): two faces draw alike when their hints are
+     * equal; without one the face has no fingerprint.
+     */
+    drawing?: string | null;
+  }[];
 }
 
 /** The most sets one page holds, as fm-core. */
@@ -79,6 +88,35 @@ interface Draft {
 }
 
 const byString = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** One copy of a set, as `drawingGroups` looks at it. */
+interface DrawnCopy {
+  path: string;
+  hash: string;
+  drawing: string | null;
+}
+
+/**
+ * The copies of one set that draw alike, as groups, and whether files that differ were put
+ * together without a comparison: the rule of `fm_api::library::drawing_groups` (E65.3).
+ */
+export const drawingGroups = (copies: DrawnCopy[]): { groups: string[][]; blank: boolean } => {
+  const files = new Map<string, { paths: string[]; drawing: string | null }>();
+  for (const c of copies.slice().sort((a, b) => byString(a.path, b.path))) {
+    const file = files.get(c.hash);
+    if (file) {
+      file.paths.push(c.path);
+      file.drawing ??= c.drawing;
+    } else files.set(c.hash, { paths: [c.path], drawing: c.drawing });
+  }
+  // Equal hints draw alike, so a group is a hint; the copies without one stay together.
+  const byDrawing = new Map<string | null, string[]>();
+  for (const f of files.values())
+    byDrawing.set(f.drawing, [...(byDrawing.get(f.drawing) ?? []), ...f.paths]);
+  const groups = [...byDrawing.values()].map((g) => g.sort(byString));
+  groups.sort((a, b) => b.length - a.length || byString(a[0]!, b[0]!));
+  return { groups, blank: [...files.values()].filter((f) => f.drawing == null).length > 1 };
+};
 
 /**
  * Every duplicate set among `files` with a copy in `scope`, sets by PostScript name
@@ -183,12 +221,21 @@ export const duplicateSets = (
           facts: null,
         };
       });
+      const { groups, blank } = drawingGroups(
+        members.map((m) => ({
+          path: files[m.file]!.path,
+          hash: files[m.file]!.hash,
+          drawing: (m.face == null ? null : files[m.file]!.faces[m.face]!.drawing) ?? null,
+        })),
+      );
       return {
         id: d.id,
         level: d.level,
         postscriptName: d.name,
         formatsDiffer: new Set(copies.map((c) => c.format)).size > 1,
         copies,
+        groups,
+        drawingNotCompared: blank,
         // The keeper policy needs the facts of fm-core's index (E56.4).
         recommendation: null,
       };
