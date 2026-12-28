@@ -5,6 +5,7 @@
 // a file another set keeps stays, and a folder pair plans the identical copies of
 // the removed side only.
 import { coded } from './errorKeys';
+import { readableVersion } from './mockDuplicates';
 import type {
   ActivationMode,
   ApiError,
@@ -20,15 +21,15 @@ const byString = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Version parts: digit runs as numbers, other text lower-cased. */
 const parts = (v: string | null): (bigint | string)[] | null => {
-  const t = v?.trim();
+  const t = readableVersion(v);
   if (!t) return null;
   return (t.match(/\d+|\D+/g) ?? []).map((r) => (/^\d/.test(r) ? BigInt(r) : r.toLowerCase()));
 };
 
-/** Newer first; no version last. */
+/** Newer first; equal when either has no readable version (E65.2). */
 const byVersion = (a: string | null, b: string | null): number => {
   const [x, y] = [parts(a), parts(b)];
-  if (!x || !y) return x ? -1 : y ? 1 : 0;
+  if (!x || !y) return 0;
   for (let i = 0; i < Math.max(x.length, y.length); i++) {
     const [p, q] = [x[i], y[i]];
     if (p === undefined) return 1;
@@ -49,18 +50,23 @@ const formatRank = (path: string): number => {
   return i < 0 ? order.length : i;
 };
 
-/** The keeper of `set` among its copies outside the system folders. */
+/**
+ * The keeper of `set` among its copies outside the system folders: the better one of
+ * the best copy with a readable version and the best without, as
+ * `fm_api::library::rank_copies` (the version alone gives no order across the two).
+ */
 export const mockKeeper = (set: DuplicateSet): string | null => {
-  const copies = set.copies
-    .filter((c) => !c.system)
-    .sort(
-      (a, b) =>
-        byVersion(a.version, b.version) ||
-        formatRank(a.path) - formatRank(b.path) ||
-        Number(b.inLibraryFolder) - Number(a.inLibraryFolder) ||
-        byString(a.path, b.path),
-    );
-  return copies[0]?.path ?? null;
+  const compare = (a: DuplicateSetCopy, b: DuplicateSetCopy) =>
+    byVersion(a.version, b.version) ||
+    formatRank(a.path) - formatRank(b.path) ||
+    Number(b.inLibraryFolder) - Number(a.inLibraryFolder) ||
+    byString(a.path, b.path);
+  const best = (readable: boolean) =>
+    set.copies
+      .filter((c) => !c.system && (readableVersion(c.version) != null) === readable)
+      .sort(compare)
+      .slice(0, 1);
+  return [...best(true), ...best(false)].sort(compare)[0]?.path ?? null;
 };
 
 /** A plan that names a set that is gone: refused as an invalid plan, as the core does. */

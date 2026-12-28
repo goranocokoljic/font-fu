@@ -744,6 +744,7 @@ mod tests {
             hash: "h".to_owned(),
             face: None,
             version: None,
+            version_readable: None,
             format: None,
             source: SourceId(1),
             in_library_folder: false,

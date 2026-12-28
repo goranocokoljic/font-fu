@@ -10,6 +10,7 @@ use crate::common::FontFormat;
 use crate::common::Paged;
 use crate::library::{
     DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy, ListDuplicateSetsRequest,
+    readable_version, version_is_readable,
 };
 use crate::{FaceId, SourceId};
 
@@ -53,9 +54,10 @@ pub(super) enum Part {
 }
 
 /// The value two versions are compared by: trimmed, digit runs as numbers,
-/// other text lower-cased; `None` for no version (its own value).
+/// other text lower-cased; `None` for no readable version (its own value,
+/// [`readable_version`]).
 pub(super) fn version_key(version: Option<&str>) -> Option<Vec<Part>> {
-    let v = version.map(str::trim).filter(|v| !v.is_empty())?;
+    let v = readable_version(version)?;
     let mut parts = Vec::new();
     let mut rest = v;
     while let Some(c) = rest.chars().next() {
@@ -273,6 +275,7 @@ fn build(
                 hash: file.hash.clone(),
                 face: face.map(|f| f.face),
                 version: face.and_then(|f| f.version.clone()),
+                version_readable: version_is_readable(face.and_then(|f| f.version.as_deref())),
                 format: file.format,
                 source: file.source,
                 in_library_folder: file.in_library_folder,
@@ -313,6 +316,9 @@ mod tests {
         #[serde(default)]
         decided: HashSet<String>,
         files: Vec<CaseFile>,
+        /// The keeper of the first set, where the case states one (E65.2).
+        #[serde(default)]
+        keeper: Option<String>,
         sets: Value,
     }
 
@@ -333,6 +339,45 @@ mod tests {
         version: Option<String>,
     }
 
+    #[test]
+    fn every_version_case_is_read_as_the_case_file_says() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../../fixtures/duplicates/version-cases.json"
+        ))
+        .expect("version cases");
+        assert!(cases.len() >= 11, "the table is there");
+        let file = |path: &str, version: Option<&str>| SetFile {
+            path: path.to_owned(),
+            size: 1,
+            hash: path.to_owned(),
+            format: Some(FontFormat::Ttf),
+            source: SourceId(1),
+            in_library_folder: false,
+            system: false,
+            faces: vec![SetFace {
+                face: FaceId(1),
+                name: "A".to_owned(),
+                version: version.map(str::to_owned),
+            }],
+        };
+        for case in &cases {
+            let v = case["version"].as_str().expect("version");
+            let readable = case["readable"].as_bool().expect("readable");
+            let files = [file("/a.ttf", Some(v)), file("/b.ttf", None)];
+            let set = &sets(&files, &DuplicateScope::Library)[0];
+            let level = if readable {
+                DuplicateLevel::OtherVersion
+            } else {
+                DuplicateLevel::SameVersion
+            };
+            assert_eq!(set.level, level, "{v:?}");
+            assert_eq!(set.copies[0].version.as_deref(), Some(v), "unchanged");
+            let stated = (!v.trim().is_empty()).then_some(readable);
+            assert_eq!(set.copies[0].version_readable, stated, "{v:?}");
+            assert_eq!(set.copies[1].version_readable, None);
+        }
+    }
+
     /// The same table `fm_core::duplicate_sets` and the TypeScript mock run.
     #[test]
     fn the_set_rule_gives_the_core_answer_for_every_shared_case() {
@@ -341,6 +386,7 @@ mod tests {
         ))
         .expect("set cases");
         assert!(cases.len() >= 10, "the table is there");
+        assert!(cases.iter().any(|c| c.keeper.is_some()));
         for case in cases {
             let files: Vec<SetFile> = case
                 .files
@@ -364,7 +410,12 @@ mod tests {
                         .collect(),
                 })
                 .collect();
-            let got: Value = sets_with(&files, &case.scope, &case.decided)
+            let sets = sets_with(&files, &case.scope, &case.decided);
+            if case.keeper.is_some() {
+                let keeper = crate::mock::cleanup::keeper(&sets[0]);
+                assert_eq!(keeper, case.keeper, "{}", case.name);
+            }
+            let got: Value = sets
                 .iter()
                 .map(|s| {
                     json!({

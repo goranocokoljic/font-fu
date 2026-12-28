@@ -984,23 +984,36 @@ pub struct DuplicateGroup {
 impl DuplicateGroup {
     /// Orders the copies keeper first and marks the keeper by the default
     /// [`KeeperPolicy`] with no language set (E56.4): the newest version
-    /// (digit runs compared as numbers, no version last), then the format
+    /// (digit runs compared as numbers; it says nothing between two copies
+    /// when one has no readable version, [`rank_copies`]), then the format
     /// in the default order (by the file's extension), then a copy in the
     /// library folder, then the path A to Z. A service with an index
     /// applies the saved policy and the language guard instead, which gives
     /// this keeper while no language is set and the policy is the default.
     pub fn choose_keeper(&mut self) {
         let policy = KeeperPolicy::default();
-        self.copies.sort_by_cached_key(|c| {
-            let version = VersionKey::of(c.version.as_deref());
+        let copies: Vec<(Option<VersionKey>, DuplicateCopy)> = std::mem::take(&mut self.copies)
+            .into_iter()
+            .map(|c| (VersionKey::of(c.version.as_deref()), c))
+            .collect();
+        let rest = |c: &DuplicateCopy| {
             (
-                version.is_none(),
-                std::cmp::Reverse(version),
                 policy.format_rank(format_from_extension(&c.path)),
                 !c.in_library_folder,
-                c.path.clone(),
             )
-        });
+        };
+        self.copies = rank_copies(
+            copies,
+            |(version, _)| version.is_some(),
+            |(va, a), (vb, b)| {
+                VersionKey::newer_first(va.as_ref(), vb.as_ref())
+                    .then_with(|| rest(a).cmp(&rest(b)))
+                    .then_with(|| a.path.cmp(&b.path))
+            },
+        )
+        .into_iter()
+        .map(|(_, c)| c)
+        .collect();
         for (i, copy) in self.copies.iter_mut().enumerate() {
             copy.keep = i == 0;
         }
@@ -1031,11 +1044,7 @@ impl DuplicateGroup {
                     ),
                     DuplicateKind::Near => {
                         let name = self.postscript_name.as_deref().unwrap_or("This font");
-                        let version = copy
-                            .version
-                            .as_deref()
-                            .map(str::trim)
-                            .filter(|v| !v.is_empty())
+                        let version = readable_version(copy.version.as_deref())
                             .map(|v| format!(" ({v})"))
                             .unwrap_or_default();
                         (
@@ -1277,6 +1286,11 @@ pub struct DuplicateSetCopy {
     pub face: Option<FaceId>,
     /// Version string (name ID 5) of that face.
     pub version: Option<String>,
+    /// Whether [`Self::version`] is a version ([`readable_version`], E65.2):
+    /// `false` for a string that is not one (a converter's note), which is
+    /// compared as no version; `None` for a copy without a version string.
+    #[serde(default)]
+    pub version_readable: Option<bool>,
     /// The file format, when the file is a font.
     pub format: Option<FontFormat>,
     /// The source the file was found in.
@@ -1299,6 +1313,19 @@ pub struct DuplicateSetCopy {
     /// or the service has no index to read them from (the mocks).
     #[serde(default)]
     pub facts: Option<CopyFacts>,
+}
+
+impl DuplicateSetCopy {
+    /// The version as a text answer prints it: the string of a readable
+    /// version, "no readable version" and the string for one that is not a
+    /// version, `None` without a string. The CLI and MCP both print this.
+    pub fn version_text(&self) -> Option<String> {
+        let version = self.version.as_deref()?;
+        Some(match version_is_readable(Some(version))? {
+            true => version.to_owned(),
+            false => format!("no readable version: {}", version.trim()),
+        })
+    }
 }
 
 /// The facts of one copy of a duplicate set that a decision needs (E56.2),
@@ -1482,7 +1509,8 @@ pub enum KeeperRule {
     MyLanguages,
     /// Has `locl` forms for more of my languages.
     MyLanguagesLocl,
-    /// The newest version (digit runs as numbers; no version last).
+    /// The newest version (digit runs as numbers). It says nothing between
+    /// two copies when one has no readable version ([`readable_version`]).
     NewestVersion,
     /// The format that stands first in [`KeeperPolicy::format_order`].
     Format,
@@ -1645,18 +1673,119 @@ where
 
 /// The ordering key of a version string for [`KeeperRule::NewestVersion`]
 /// and [`DuplicateGroup::choose_keeper`]: trimmed, digit runs as numbers,
-/// other text without case; `None` for no version. A greater key is newer.
+/// other text without case; `None` for no readable version
+/// ([`readable_version`]). A greater key is newer.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct VersionKey(Vec<NaturalPart>);
 
 impl VersionKey {
-    /// The key of `version`, or `None` when it is missing or blank.
+    /// The key of `version`, or `None` when it is missing, blank or not a
+    /// version.
     pub fn of(version: Option<&str>) -> Option<Self> {
-        version
-            .map(str::trim)
-            .filter(|v| !v.is_empty())
-            .map(|v| Self(natural(v)))
+        readable_version(version).map(|v| Self(natural(v)))
     }
+
+    /// `a` against `b`, the newer first; equal when either has no readable
+    /// version, which is never older or newer than another (ADR 0027).
+    pub fn newer_first(a: Option<&Self>, b: Option<&Self>) -> std::cmp::Ordering {
+        match (a, b) {
+            (Some(a), Some(b)) => b.cmp(a),
+            _ => std::cmp::Ordering::Equal,
+        }
+    }
+}
+
+/// `copies` best first by `compare`, a list of rules that has
+/// [`KeeperRule::NewestVersion`] among them. That rule says nothing between
+/// a copy with a readable version and one without, so `compare` alone is no
+/// order (1.0 before a note by the path, the note before 2.0 by the path,
+/// 2.0 before 1.0 by the version). The copies with a readable version
+/// (`readable`) and those without are each ordered, and the best of what is
+/// left of the two comes next: the first copy is one that no other copy
+/// beats by the newest version. Without a mix this is `compare`'s order.
+pub fn rank_copies<T>(
+    copies: Vec<T>,
+    readable: impl Fn(&T) -> bool,
+    compare: impl Fn(&T, &T) -> std::cmp::Ordering,
+) -> Vec<T> {
+    let mut out = Vec::with_capacity(copies.len());
+    let (mut with, mut without): (Vec<T>, Vec<T>) = copies.into_iter().partition(readable);
+    with.sort_by(&compare);
+    without.sort_by(&compare);
+    let mut with = with.into_iter().peekable();
+    let mut without = without.into_iter().peekable();
+    while let (Some(a), Some(b)) = (with.peek(), without.peek()) {
+        let next = if compare(a, b).is_le() {
+            with.next()
+        } else {
+            without.next()
+        };
+        out.extend(next);
+    }
+    out.extend(with);
+    out.extend(without);
+    out
+}
+
+/// The words a version string can start with before its number.
+const VERSION_WORDS: [&str; 4] = ["version", "ver", "v", "otf"];
+
+/// `version`, trimmed, when it is a version (E65.2, ADR 0027): it starts
+/// with a number, or with one of the words "version", "ver", "v" or "otf"
+/// (any case, then an optional `.` or `:` and spaces) and a number; the word
+/// "release" may stand between the two ("Version Release 0.2.3"). The note
+/// of a converter, a path, a date or a sentence is `None`: such a string is
+/// shown, and compared as no version. The one rule of the core and both
+/// mocks; `fixtures/duplicates/version-cases.json` holds its cases.
+pub fn readable_version(version: Option<&str>) -> Option<&str> {
+    let v = version?.trim();
+    if starts_with_digit(v) {
+        return (!starts_with_date(v)).then_some(v);
+    }
+    let rest = VERSION_WORDS.iter().find_map(|word| after_word(v, word))?;
+    let rest = after_word(rest, "release").unwrap_or(rest);
+    starts_with_digit(rest).then_some(v)
+}
+
+fn starts_with_digit(s: &str) -> bool {
+    s.starts_with(|c: char| c.is_ascii_digit())
+}
+
+/// What follows `word` (any case) at the start of `s`, without an optional
+/// `.` or `:` and the spaces around it.
+fn after_word<'a>(s: &'a str, word: &str) -> Option<&'a str> {
+    let (start, rest) = s.split_at_checked(word.len())?;
+    if !start.eq_ignore_ascii_case(word) {
+        return None;
+    }
+    let blank = |c: char| c == ' ' || c == '\t';
+    let rest = rest.trim_start_matches(blank);
+    let rest = rest.strip_prefix(['.', ':']).unwrap_or(rest);
+    Some(rest.trim_start_matches(blank))
+}
+
+/// Whether `s` starts with a date and not a number: `12/5/97`, `1997-05-12`.
+/// (`4.28.93` cannot be told from a version, and is one.)
+fn starts_with_date(s: &str) -> bool {
+    fn after_digits(s: &str) -> &str {
+        s.trim_start_matches(|c: char| c.is_ascii_digit())
+    }
+    let rest = after_digits(s);
+    if let Some(day) = rest.strip_prefix('/') {
+        return starts_with_digit(day);
+    }
+    rest.strip_prefix('-')
+        .filter(|month| starts_with_digit(month))
+        .and_then(|month| after_digits(month).strip_prefix('-'))
+        .is_some_and(starts_with_digit)
+}
+
+/// Whether `version` is a version ([`readable_version`]); `None` when it is
+/// missing or blank ([`DuplicateSetCopy::version_readable`]).
+pub fn version_is_readable(version: Option<&str>) -> Option<bool> {
+    version
+        .filter(|v| !v.trim().is_empty())
+        .map(|v| readable_version(Some(v)).is_some())
 }
 
 /// What the keeper policy answers for a set (E56.4).
@@ -1731,7 +1860,10 @@ pub struct KeptCopy {
 pub struct RemovedCopy {
     /// Absolute file path.
     pub path: String,
-    /// The rule that put the keeper before it.
+    /// The rule that put the keeper before it. Next to a keeper without a
+    /// readable version this can be [`KeeperRule::NewestVersion`] against
+    /// another copy, a newer one: `kept` then holds that copy's version, and
+    /// the sentence names its path.
     pub reason: KeeperReason,
 }
 
@@ -2881,7 +3013,58 @@ mod tests {
             copy("/c.ttf", None, true),
             copy("/d.ttf", Some(" "), true),
         ]);
-        assert_eq!(order, ["/b.ttf", "/lib/a.ttf", "/c.ttf", "/d.ttf"]);
+        // The two without a version are never older: the library folder puts
+        // them before 2.10, and 2.10 stays before 2.9.
+        assert_eq!(order, ["/c.ttf", "/d.ttf", "/b.ttf", "/lib/a.ttf"]);
+        let order = keeper_order(vec![
+            copy("/lib/a.ttf", Some("Version 2.9"), true),
+            copy("/b.ttf", Some("Version 2.10"), false),
+        ]);
+        assert_eq!(order, ["/b.ttf", "/lib/a.ttf"]);
+    }
+
+    /// 1.0 comes before the note by the path and the note before 2.0, yet
+    /// 2.0 is newer than 1.0: any order of the copies gives one answer, and
+    /// the keeper is never the older of two versions.
+    #[test]
+    fn a_note_among_versions_gives_one_order_and_never_keeps_the_older_version() {
+        const NOTE: &str = "Converted from C:\\FONTS\\SAMPLE.TF1 by ALLTYPE";
+        let copies = [
+            copy("/a.ttf", Some("1.0"), false),
+            copy("/b.ttf", Some(NOTE), false),
+            copy("/c.ttf", Some("2.0"), false),
+            copy("/d.ttf", None, false),
+        ];
+        for shift in 0..copies.len() {
+            let mut turned = copies.to_vec();
+            turned.rotate_left(shift);
+            assert_eq!(
+                keeper_order(turned.clone()),
+                ["/b.ttf", "/c.ttf", "/a.ttf", "/d.ttf"]
+            );
+            turned.reverse();
+            assert_eq!(
+                keeper_order(turned),
+                ["/b.ttf", "/c.ttf", "/a.ttf", "/d.ttf"]
+            );
+        }
+    }
+
+    #[test]
+    fn every_version_case_is_read_as_the_case_file_says() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+            "../../../fixtures/duplicates/version-cases.json"
+        ))
+        .expect("version cases");
+        for case in &cases {
+            let v = case["version"].as_str();
+            let readable = case["readable"].as_bool().expect("readable");
+            assert_eq!(readable_version(v).is_some(), readable, "{v:?}");
+            assert_eq!(VersionKey::of(v).is_some(), readable, "{v:?}");
+        }
+        assert_eq!(readable_version(None), None);
+        assert_eq!(readable_version(Some(" 1.0 ")), Some("1.0"));
+        assert_eq!(version_is_readable(Some(" ")), None);
     }
 
     #[test]
@@ -3050,6 +3233,14 @@ mod tests {
         assert_eq!(p.face, Some(FaceId(7)));
         assert_eq!(p.other.as_deref(), Some("/new.ttf"));
         assert_eq!(p.message, "Inter-Regular (2.0) is also in /new.ttf.");
+        // A string that is not a version is not quoted as one.
+        for c in &mut near.copies {
+            c.version = Some("Altsys Metamorphosis:4/28/93".into());
+        }
+        assert_eq!(
+            near.problems()[0].message,
+            "Inter-Regular is also in /new.ttf."
+        );
     }
 
     #[test]

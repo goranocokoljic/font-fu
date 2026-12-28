@@ -31,6 +31,10 @@ The **keeper policy** chooses the copy to keep. You set it in the app, under the
 the copy that covers more of your languages, then the newest version, then the format,
 then the copy in the library folder, then the path from A to Z.
 
+Some old fonts have a note of a converter in the place of the version, for example
+"Converted from …". Font Fu shows this text, but it does not use it as a version. The
+next rule then chooses the copy.
+
 Some copies always stay:
 
 - the only copy that covers one of your languages,
@@ -60,7 +64,7 @@ Fu cannot draw the file either, you see "This file cannot be drawn." and the rea
 
 | Command | What it does |
 |---------|--------------|
-| `fm duplicates list [--level <level>] [--folder <dir> \| --source <id>]` | List the duplicate sets. Each copy shows its face id, its version and its path. The copy to keep and the copies to remove show the reason in one sentence. Repeat `--level` for more levels. |
+| `fm duplicates list [--level <level>] [--folder <dir> \| --source <id>]` | List the duplicate sets. Each copy shows its face id, its version and its path. A copy whose version text is not a version shows `no readable version` and the text. The copy to keep and the copies to remove show the reason in one sentence. Repeat `--level` for more levels. |
 | `fm duplicates folders [--min-shared 5]` | List pairs of folders that hold the same fonts, with the space that removing one side frees. |
 | `fm duplicates compare <a> <b>` | Show what differs between two copies: languages, glyphs, features, axes and metrics. Give the face ids from `fm duplicates list`. |
 | `fm duplicates plan [--out plan.json] [--force]` | Plan a cleanup. Shows each file with what happens to it and why, then a summary. Changes nothing. `--out` saves the plan. |

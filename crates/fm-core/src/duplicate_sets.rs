@@ -9,7 +9,8 @@
 //! two of them differ; its level is `sameVersion` when every copy has the
 //! same version and `otherVersion` otherwise. Versions are compared as the
 //! keeper rule compares them (trimmed, digit runs as numbers, other text
-//! without case); a copy without a version is its own value. An identical
+//! without case); a copy without a version is its own value, and a string
+//! that is not a version (a converter's note) counts as none (E65.2). An identical
 //! set whose fonts all sit in name sets that hold all its files is not
 //! listed again: the name sets show those copies as `identical_with` each
 //! other. So a file is listed
@@ -26,6 +27,7 @@ use fm_api::common::FontFormat;
 use fm_api::common::Paged;
 use fm_api::library::{
     DuplicateLevel, DuplicateScope, DuplicateSet, DuplicateSetCopy, ListDuplicateSetsRequest,
+    readable_version, version_is_readable,
 };
 use fm_api::{FaceId, SourceId};
 use fm_platform::paths::{Os, is_within, resolve_links, system_font_folders};
@@ -70,9 +72,10 @@ pub(crate) enum Part {
 }
 
 /// The value two versions are compared by: trimmed, digit runs as numbers,
-/// other text lower-cased; `None` for no version (its own value).
+/// other text lower-cased; `None` for no readable version (its own value,
+/// [`readable_version`]).
 pub(crate) fn version_key(version: Option<&str>) -> Option<Vec<Part>> {
-    let v = version.map(str::trim).filter(|v| !v.is_empty())?;
+    let v = readable_version(version)?;
     let mut parts = Vec::new();
     let mut rest = v;
     while let Some(c) = rest.chars().next() {
@@ -333,6 +336,7 @@ fn build(
                 hash: file.hash.clone(),
                 face: face.map(|f| f.face),
                 version: face.and_then(|f| f.version.clone()),
+                version_readable: version_is_readable(face.and_then(|f| f.version.as_deref())),
                 format: file.format,
                 source: file.source,
                 in_library_folder: file.in_library_folder,
