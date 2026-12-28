@@ -78,6 +78,10 @@ const imageStyle = computed(() => {
   const fit = props.fitPx ? Math.min(1, props.fitPx / width) : 1;
   return { width: `${width * fit}px`, height: `${Math.min(height * fit, boxPx.value)}px` };
 });
+/** The message is the interface's: it takes the size back that the true-size box took. */
+const messageStyle = computed(() => ({
+  fontSize: `calc(var(--fm-text-sm) * ${toTruePx(1, factor.value)})`,
+}));
 const note = computed(() => (shows.value === 'loading' ? undefined : noteOf(props.face)));
 </script>
 
@@ -105,7 +109,7 @@ const note = computed(() => (shows.value === 'loading' ? undefined : noteOf(prop
       />
     </template>
     <!-- A place that needs another word than this line (a font's name in a picker) gives it. -->
-    <span v-else-if="shows === 'nothing'" class="line"
+    <span v-else-if="shows === 'nothing'" class="line" :style="messageStyle"
       ><slot name="nothing">{{ t('duplicatesModule.specimen.cannotDraw') }}</slot></span
     >
   </span>
@@ -139,12 +143,10 @@ const note = computed(() => (shows.value === 'loading' ? undefined : noteOf(prop
   max-width: none;
   object-fit: cover;
 }
-/* A message of the interface, so it takes the interface size the true-size box took back. */
 .line {
   overflow: hidden;
   color: var(--fm-muted);
   font-family: var(--fm-font-ui);
-  font-size: calc(var(--fm-text-sm) * var(--fm-interface-factor));
   letter-spacing: normal;
   line-height: 1;
   text-overflow: ellipsis;

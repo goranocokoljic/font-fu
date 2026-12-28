@@ -165,6 +165,15 @@ describe('UnloadedSample', () => {
 });
 
 describe('FaceNote', () => {
+  it('sets the message at the interface size, inside the box that takes that size back', async () => {
+    document.documentElement.style.setProperty('--fm-interface-factor', '1.25');
+    await flushPromises();
+    client({ undrawable: [1] });
+    const w = await show();
+    expect(w.classes()).toContain('fm-true-size');
+    expect(w.get<HTMLElement>('.line').attributes('style')).toMatch(/var\(--fm-text-sm\).*1\.25/);
+  });
+
   it('says who drew the sample for a face that did not load, and nothing for one that did', async () => {
     const loader = useFaceLoader();
     void loader.acquire(1).catch(() => undefined);
