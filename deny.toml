@@ -25,6 +25,14 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant 5, Linux only, via tauri-plugin-single-instance; no zbus 6 release of the plugin" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names 4, Linux only, via tauri-plugin-single-instance; no zbus 6 release of the plugin" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive 5, Linux only, via tauri-plugin-single-instance; no zbus 6 release of the plugin" },
+  # zbus 5 stops reading from D-Bus after a message with an unknown header
+  # field. It comes in only on Linux, through tauri-plugin-single-instance, on
+  # the session bus of the user: a program of the same user can cut the app off
+  # from the bus, so a second start may not reach the first window. No data is
+  # read or changed. No fixed zbus 5 exists and the plugin needs zbus ^5.9.
+  # Decided by the owner on 27 Dec 2026. Revisit when the plugin moves to zbus 6
+  # or zbus 5 gets the fix.
+  { id = "RUSTSEC-2026-0724", reason = "zbus 5, Linux only, session bus, via tauri-plugin-single-instance; no fixed zbus 5 and no zbus 6 release of the plugin" },
 ]
 
 [licenses]
