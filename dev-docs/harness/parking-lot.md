@@ -747,3 +747,7 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 ## 2026-12-16
 
 - [E64.6 #847] scripts/docs/markdown.mjs:45 — a link whose target does not fit `[a-z0-9-]+.md` (such as `Install.md` or `../building.md`) silently becomes plain text, so neither docs build reports it as a broken link.
+
+## 2026-12-28
+
+- [E36.7 #861] packaging/flatpak/flathub/app.fontfu.desktop.yml:98 — the Flatpak has no AppIndicator library (the GNOME runtime ships none and the manifest builds none; a stand-in pkg-config file only lets Tauri's CLI finish), so the tray icon of ADR 0010 probably does not show in the Flatpak; not tested.
