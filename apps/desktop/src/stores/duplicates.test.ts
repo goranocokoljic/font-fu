@@ -7,7 +7,7 @@ import {
   mockFolderPairCopies,
   MOCK_FOLDER_PAIR_FACES,
 } from '../api/mock';
-import { pairShare, QUEUE_PAGE, useDuplicatesStore } from './duplicates';
+import { PAIR_PAGE, pairShare, QUEUE_PAGE, useDuplicatesStore } from './duplicates';
 import type { DuplicateSet, FolderPair, ListDuplicateSetsRequest } from '../api/types';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: () => false }));
@@ -302,5 +302,132 @@ describe('the duplicates store: folder pairs (E56.12)', () => {
       }) satisfies FolderPair['a'];
     expect(pairShare({ a: side(10, 4, 1), b: side(100, 5, 0), frees: 0 })).toBe(0.5);
     expect(pairShare({ a: side(0, 0, 0), b: side(4, 1, 0), frees: 0 })).toBe(0.25);
+  });
+});
+
+describe('the duplicates store: a page is asked for once (E65.9)', () => {
+  /** A request the test answers itself. */
+  interface Asked<T> {
+    offset: number;
+    answer: (page: { items: T[]; total: number }) => void;
+    fail: (error: unknown) => void;
+  }
+  const TOTAL = QUEUE_PAGE * 3;
+  /** Makes `method` wait for the test; returns the requests in order. */
+  function hold<T>(method: 'listDuplicateSets' | 'listFolderPairs' | 'listFolderPairFiles') {
+    const asked: Asked<T>[] = [];
+    vi.spyOn(client, method).mockImplementation(
+      ((req: { page?: { offset: number } }) =>
+        new Promise((answer, fail) => {
+          asked.push({ offset: req.page?.offset ?? 0, answer: answer as never, fail });
+        })) as never,
+    );
+    return asked;
+  }
+  const oneSet = (id: string): DuplicateSet => ({
+    id,
+    level: 'sameVersion',
+    postscriptName: id,
+    formatsDiffer: false,
+    copies: [],
+    recommendation: null,
+  });
+  const onePair = (path: string) => ({ a: { path }, b: { path: `${path}-b` } }) as FolderPair;
+
+  it('600 calls over three pages before any answer send three requests', async () => {
+    const store = useDuplicatesStore();
+    const asked = hold<DuplicateSet>('listDuplicateSets');
+    const calls = Array.from({ length: 600 }, (_, i) => store.ensure(i % TOTAL));
+    expect(asked.map((a) => a.offset)).toEqual([0, QUEUE_PAGE, QUEUE_PAGE * 2]);
+    for (const a of asked) a.answer({ items: [oneSet(`at ${a.offset}`)], total: TOTAL });
+    // Every caller waits for the one answer.
+    await Promise.all(calls);
+    expect(store.at(QUEUE_PAGE * 2)?.id).toBe(`at ${QUEUE_PAGE * 2}`);
+    await store.ensure(0);
+    expect(asked).toHaveLength(3);
+  });
+
+  it('a request that failed is asked for again', async () => {
+    const store = useDuplicatesStore();
+    const asked = hold<DuplicateSet>('listDuplicateSets');
+    const first = store.ensure(0);
+    asked[0]!.fail({ code: 'internal' });
+    await first;
+    expect(store.error).toMatchObject({ code: 'internal' });
+    expect(store.at(0)).toBeUndefined();
+    const second = store.ensure(0);
+    expect(asked).toHaveLength(2);
+    asked[1]!.answer({ items: [oneSet('second')], total: 1 });
+    await second;
+    expect(store.at(0)?.id).toBe('second');
+    expect(store.error).toBeNull();
+  });
+
+  it('a new generation asks again and drops the answers and errors of the old one', async () => {
+    const store = useDuplicatesStore();
+    const asked = hold<DuplicateSet>('listDuplicateSets');
+    const old = [store.ensure(0), store.ensure(QUEUE_PAGE)];
+    const sorted = store.setSort('frees');
+    // The new list does not wait for the old one's request of the same page.
+    expect(asked.map((a) => a.offset)).toEqual([0, QUEUE_PAGE, 0]);
+    asked[0]!.answer({ items: [oneSet('old')], total: 999 });
+    asked[1]!.fail({ code: 'internal' });
+    await Promise.all(old);
+    expect(store.at(0)).toBeUndefined();
+    expect(store.total).toBeNull();
+    expect(store.error).toBeNull();
+    // The old answer did not take the new request off the list: still asked for once.
+    const again = store.ensure(0);
+    expect(asked).toHaveLength(3);
+    asked[2]!.answer({ items: [oneSet('new')], total: 1 });
+    await Promise.all([again, sorted]);
+    expect(store.at(0)?.id).toBe('new');
+    expect(store.total).toBe(1);
+  });
+
+  it('the folder pairs: once per page, again after a failure, nothing from an older list', async () => {
+    const store = useDuplicatesStore();
+    const asked = hold<FolderPair>('listFolderPairs');
+    const calls = Array.from({ length: 600 }, (_, i) => store.ensurePair(i % (PAIR_PAGE * 3)));
+    expect(asked.map((a) => a.offset)).toEqual([0, PAIR_PAGE, PAIR_PAGE * 2]);
+    asked[1]!.fail({ code: 'internal' });
+    await calls[PAIR_PAGE];
+    void store.ensurePair(PAIR_PAGE);
+    expect(asked.map((a) => a.offset)).toEqual([0, PAIR_PAGE, PAIR_PAGE * 2, PAIR_PAGE]);
+    const reloaded = store.reloadPairs();
+    expect(asked).toHaveLength(5);
+    asked[0]!.answer({ items: [onePair('/old')], total: 999 });
+    await calls[0];
+    expect(store.pairAt(0)).toBeUndefined();
+    asked[4]!.answer({ items: [onePair('/new')], total: 1 });
+    await reloaded;
+    expect(store.pairAt(0)?.a.path).toBe('/new');
+    expect(store.pairTotal).toBe(1);
+  });
+
+  it('the files of a pair: "more" pressed twice adds the next page once', async () => {
+    const store = useDuplicatesStore();
+    const asked = hold<{ path: string }>('listFolderPairFiles');
+    const pair = onePair('/x');
+    const opened = store.showPair(pair);
+    expect(asked).toHaveLength(4);
+    for (const a of asked) a.answer({ items: [{ path: 'one' }], total: 2 });
+    await opened;
+    const more = [store.morePairFiles('both'), store.morePairFiles('both')];
+    expect(asked.map((a) => a.offset)).toEqual([0, 0, 0, 0, 1]);
+    asked[4]!.answer({ items: [{ path: 'two' }], total: 2 });
+    await Promise.all(more);
+    expect(store.pairFiles.both?.items.map((f) => f.path)).toEqual(['one', 'two']);
+
+    // A page still on its way when the pair is closed and opened again is dropped.
+    const late = store.morePairFiles('differ');
+    await store.showPair(null);
+    const reopened = store.showPair(pair);
+    asked[5]!.answer({ items: [{ path: 'late' }], total: 2 });
+    await late;
+    expect(store.pairFiles.differ).toBeUndefined();
+    for (const a of asked.slice(6)) a.answer({ items: [{ path: 'one' }], total: 2 });
+    await reopened;
+    expect(store.pairFiles.differ?.items.map((f) => f.path)).toEqual(['one']);
   });
 });
