@@ -32,6 +32,8 @@ and a check with the network (`flatpak-builder-lint appstream`) warns about it.
 - `appid-url-not-reachable` — the linter checks that https://fontfu.app, the domain of
   the app id, answers. The domain does not resolve yet. Remove this exception once the
   site is online; the submission (E36.4) needs the site, and Flathub verifies the domain.
-- `appstream-missing-screenshots`, `metainfo-missing-screenshots` — the metainfo names no
-  screenshots yet: they need a stable public address, which the Flathub submission
-  (E36.4) adds with the screenshots of the website.
+- `appstream-missing-screenshots`, `metainfo-missing-screenshots`,
+  `appstream-screenshots-not-mirrored-in-ostree` — the metainfo names no screenshots yet:
+  they need a stable public address, which the Flathub submission (E36.4) adds with the
+  screenshots of the website. With no screenshots, the built repository has no mirror of
+  them, which is what the third check looks for.
