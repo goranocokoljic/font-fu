@@ -1,0 +1,21 @@
+{
+  "id": "the-count-a-view-shows-for-an-action-comes-from-the-plan-not",
+  "title": "The count a view shows for an action comes from the plan, not from the choices as pressed",
+  "category": "correctness",
+  "rule": "When a view tells the user what an action will do (files to the Trash, files hidden, faces activated) while the user is still choosing, do not count the choices in the store or component. The API can refuse or change a choice (it keeps the last copy of a font, a guarded or fixed file). Ask the API's plan for exactly the request the button will send, without saving anything, and count what the plan answers. Drop answers of older choices. Test it with a choice the plan overrides, such as sending away every copy of one group, and assert the plan's number, not the number of pressed choices.",
+  "rationale": "E65.6 (#876): the foot of a duplicate set counted the raw choices, so with every copy of one font on Trash it said 6 files while the plan removed 5 and kept the last copy; an e2e test had asserted the wrong number.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    876
+  ],
+  "file_globs": [
+    "apps/desktop/src/stores/**",
+    "apps/desktop/src/components/**",
+    "apps/desktop/e2e/**",
+    "crates/fm-api/src/cleanup*.rs"
+  ],
+  "first_seen": "2026-12-29T01:02:25.638Z",
+  "last_seen": "2026-12-29T01:02:25.638Z"
+}
