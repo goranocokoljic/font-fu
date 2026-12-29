@@ -71,6 +71,11 @@ is a public contract. Its shape has to suit all four and survive additive change
   changes only by adding: a new `Option<T>` or `#[serde(default)]` field, a new type, a
   new method. Anything else needs a human decision and, if it breaks, the next major
   (ADR 0015, "Versions").
+- **1.1.0 (December 2026), with the app's version 1.1.0.** Epic E65 added to the
+  contract and removed nothing: new `serde(default)` fields on `DuplicateSet`,
+  `DuplicateSetCopy`, `KeptCopy` and `DuplicatesOverview`, and one new value each of
+  `KeeperOutcome`, `KeptBecause` and `RecommendationFilter` (Goran, 28 Dec 2026). An
+  addition moves the minor number (ADR 0015, "Versions").
 - A new type that crosses the API must be added to `fm_api::types()`, or the UI will not
   see it; CI fails when the committed `types.ts` differs from a fresh `pnpm gen:types`.
 - The UI can be built against `MockApi` before the core exists.
