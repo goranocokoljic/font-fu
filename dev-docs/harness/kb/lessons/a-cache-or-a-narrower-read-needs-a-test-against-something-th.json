@@ -1,0 +1,18 @@
+{
+  "id": "a-cache-or-a-narrower-read-needs-a-test-against-something-th",
+  "title": "A cache or a narrower read needs a test against something the new code did not make",
+  "category": "testing",
+  "rule": "When a change keeps a built result, or reads less than before (a cache, a shared list, facts for some items only, a shortcut branch such as `if x.is_empty() { kept } else { build }`), a test that compares the answers with and without the cache runs the new code on both sides and proves too little. Add three things: (1) an expectation the new code did not make, such as the full read or a named outcome, over data where the left-out part changes the answer (copies that differ, not identical ones); (2) a case for each side of the shortcut branch; (3) a count of the expensive work taken inside the builder itself, asserted to stay the same for every kind of request, because a counter in the cache does not see a caller that goes around it. Then put each fault in and see its test fail.",
+  "rationale": "E65.10 (#880): plan_cleanup began to read the facts of some faces only and a folder pair got a second branch for answered sets. The with-and-without test passed for both even if they were wrong, which could have planned a copy the user kept for the trash; and the build counter sat in the cache, so a request that built its own sets was not seen.",
+  "severity": "must",
+  "status": "candidate",
+  "occurrences": 1,
+  "source_issues": [
+    880
+  ],
+  "file_globs": [
+    "crates/fm-core/src/**/*.rs"
+  ],
+  "first_seen": "2026-12-28T11:38:21.418Z",
+  "last_seen": "2026-12-28T11:38:21.418Z"
+}

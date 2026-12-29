@@ -552,6 +552,21 @@ impl Index {
         Ok(())
     }
 
+    /// Keeps the searchable rows and the duplicate reads over a write of this
+    /// connection that changed nothing either is read from: the draft of the
+    /// cleanup (E65.10), a value of the app beside the library. `before` is
+    /// [`Index::search_stamp`] taken just before the write; the rules of
+    /// [`Index::keep_search_rows`] apply.
+    pub(super) fn keep_every_read(&self, before: SearchStamp) -> FmResult<()> {
+        let after = self.search_stamp()?;
+        self.keep_derived(before, after);
+        let mut cache = self.search_cache.borrow_mut();
+        if cache.stamp == Some(before) && after.0 == before.0 {
+            cache.stamp = Some(after);
+        }
+        Ok(())
+    }
+
     /// Keeps the searchable rows over a write of this connection that
     /// changed only the favorite mark or the rating of `faces`
     /// ([`Index::update_user_meta`]): those rows take the new values where

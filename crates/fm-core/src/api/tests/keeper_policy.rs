@@ -4,6 +4,7 @@
 
 use std::collections::BTreeSet;
 
+use fm_api::cleanup::{CleanupAction, CleanupScope, PlanCleanupRequest, StayReason};
 use fm_api::library::{
     DuplicateGroup, KeeperOutcome, KeeperPolicy, KeeperRule, KeptBecause,
     PreviewKeeperPolicyRequest,
@@ -198,6 +199,34 @@ fn my_languages_and_the_guard_decide_the_keeper_in_every_listing() {
     assert_eq!(group().copies[0].path, original_path);
     let problems = problem_paths();
     assert!(problems.contains(&cut_path) && !problems.contains(&original_path));
+    // The plan weighs the same facts (E65.10): the copy with German stays,
+    // for the whole library and for this set alone.
+    for scope in [
+        CleanupScope::Library,
+        CleanupScope::Sets {
+            ids: vec![set().id],
+        },
+    ] {
+        let plan = lib
+            .api
+            .plan_cleanup(PlanCleanupRequest {
+                scope,
+                ..Default::default()
+            })
+            .expect("plan");
+        let action = |path: &str| {
+            plan.files
+                .iter()
+                .find(|f| f.path == path)
+                .map(|f| (f.action, f.reason))
+        };
+        assert_eq!(
+            action(&original_path),
+            Some((CleanupAction::Stays, Some(StayReason::Keeper))),
+            "{plan:#?}"
+        );
+        assert_eq!(action(&cut_path), Some((CleanupAction::Trash, None)));
+    }
 
     // A policy without the language rule: the path picks the cut copy, but
     // the guard keeps the only copy with German, and neither is a problem.

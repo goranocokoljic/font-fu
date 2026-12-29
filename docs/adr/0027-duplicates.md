@@ -1,6 +1,6 @@
 # 0027 — Duplicates
 
-Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5, E65.3, E65.4; 2026-12-29, E65.6)
+Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5, E65.3, E65.4, E65.10; 2026-12-29, E65.6)
 
 ## Context
 
@@ -80,8 +80,9 @@ chosen for removal (rule 4): "Keep this one" skips such a copy.
 library, one source, or one folder with its subfolders. A set is listed when
 one of its copies is in the scope, with all its copies, each marked `inScope`:
 the user cleans up a folder, but decides with every copy in view. It pages, so
-the UI never holds every set. It is computed on each call and never at start,
-so cold start does not change. The E8.1 `list_duplicates` groups and their
+the UI never holds every set. It is built at the first call, kept, and never
+built at start, so cold start does not change (E65.10, below; until then it
+was computed on each call). The E8.1 `list_duplicates` groups and their
 types (`DuplicateGroup`, `DuplicateCopy`, `KeepCopyRequest`) do not change.
 
 **Budget.** `scripts/bench.sh` measures one page of `list_duplicate_sets` over
@@ -91,7 +92,61 @@ the reference library with its first folder copied beside it
 nearly all of it reading the files and faces from the index. The budget is
 **500 ms** on every OS: twice the measured number, for slower CI machines, and
 under the half second in which a user opening the module still reads it as
-immediate.
+immediate. Since E65.10 this is the budget of the first page after a change;
+a following page has its own, below.
+
+**The sets are built once and kept (E65.10; Goran, 28 Dec 2026).** Until now
+every call built the sets of the whole library, and so did the overview, the
+plan of one set and the summary, each holding the one lock of the index, so
+the font files and the sample texts waited behind them. Now the first call
+builds and `fm_core::duplicate_sets::kept` keeps, in memory only: the files
+and faces read from the index, the sets of the library, and, once a filter or
+an order needs them, the recommendation of every set. A page is cut from
+these; the facts of its copies, and the characters the character guard
+weighs (E65.4), are read from the index for each page, as before. The overview, `plan_cleanup`, the draft's plan, the keeper preview,
+the summary and a decision take the same sets; the folder pairs take the same
+files.
+
+- *One list for every scope.* The sets of the library are kept, and the sets
+  of a source or a folder are cut from them. The queue of a folder and the
+  plan of one of its sets, which needs the whole library, would otherwise
+  put each other out.
+- *What drops it.* The files, and with them the sets, are dropped by any
+  write to the index that is not known to leave them alone, by this process or
+  another: a scan or the watcher changed files, a cleanup was applied or
+  undone, a set was answered or its answer taken back, a copy was hidden or
+  shown, a source was paused, resumed, added or removed. This errs on the side
+  of building again (activating a font drops them too). The recommendations
+  are weighed again, over the same sets, when the keeper policy or the
+  languages I work in changed, and, when the policy weighs facts, when a
+  rating, a tag or a note changed. The characters change only with a file,
+  which drops the sets.
+- *What does not.* The draft of the plan is applied when the page is cut, so
+  adding a set to the plan drops nothing.
+- *The lock.* The index is locked to read, and free while the sets are built
+  and the policy is applied. Requests that need the sets during a build wait
+  for that build and do not start their own. What a request read can be
+  older than its answer by the time of a build; `apply_cleanup` checks every
+  file again, as it always did.
+
+The bench measures two pages (28 Dec 2026, Windows, the same library and
+folder, 1,208 sets, a p95 of 20 rounds, three runs): the **first page** after
+a change took 320–325 ms (`duplicate_sets`, its budget stays 500 ms), and a
+**following page** 32–36 ms (`duplicate_sets_next`), nearly all of it the
+facts of its copies. Before, every page took 104–121 ms while the index had
+kept the files. The budget of a following page is **100 ms** on every OS:
+three times the measured number, for slower CI machines, and still the time
+in which a list under the hand reads as immediate. What is kept is 13 MB
+for this library with every recommendation, of the 350 MB the app may hold.
+These numbers are from before the fingerprints (E65.3) and the character guard
+(E65.4). With both, one run on the same day gave 362 ms, 61 ms and 19 MB.
+
+The first page is slower than the number it replaces because it now reads the
+files again each time, which the old bench did once. That read was made
+cheaper in the same story: the system folders are prepared once and not for
+every file (`fm_platform::paths::FolderSet`), and a face's version is taken
+from its JSON in one parse, not two. On one busy machine, old and new in turn,
+the median first page went from 331-570 ms to 252-333 ms.
 
 **What differs between two copies (E56.2).** Each copy of a listed set
 carries the facts a decision needs (`facts`): the file's time, the glyph
@@ -590,5 +645,5 @@ identical files.
 - The folder-pair rule has the same three copies (`fm_core::folder_pairs`,
   `fm_api::mock`, the TypeScript mock); `fixtures/duplicates/pair-cases.json`
   runs against all three.
-- Every page reads the whole index again. If a later story needs pages faster
-  than the budget, it caches the sets until the next library change.
+- The first page after a change reads the whole index; the pages after it read
+  only the facts and the characters of their copies (E65.10).

@@ -106,6 +106,7 @@ use fm_platform::{AppPaths, DragSupport, FontActivator, Os, PdfPrinter, Trash, T
 
 use crate::activation::ActivationManager;
 use crate::catalog::Catalogs;
+use crate::duplicate_sets::kept::{KeptSets, LibrarySets, Weighing};
 use crate::endpoint::EndpointKeys;
 use crate::error::{FmError, FmResult};
 use crate::framework_snippet::{self, SnippetFace};
@@ -172,6 +173,9 @@ pub struct CoreApi {
     /// (E29.5): [`fetch_missing::FETCH_BUDGET`]; tests wait less.
     fetch_budget: std::time::Duration,
     events: Arc<Broadcast>,
+    /// The duplicate sets, kept between requests (E65.10); empty until the
+    /// first one asks for them.
+    duplicate_sets: KeptSets,
     /// The files read so far; loaded from the index by the first scan.
     files: Arc<Mutex<Option<FileIndex>>>,
     next_job: Arc<AtomicU32>,
@@ -304,6 +308,7 @@ impl CoreApi {
             mcp_shim: None,
             fetch_budget: fetch_missing::FETCH_BUDGET,
             events,
+            duplicate_sets: KeptSets::default(),
             files: Arc::new(Mutex::new(None)),
             next_job: Arc::new(AtomicU32::new(1)),
             trait_pass: None,
@@ -1198,55 +1203,61 @@ impl LibraryService for CoreApi {
         policy_groups(&self.lock(), &settings)
     }
 
+    /// A page of the kept sets ([`crate::duplicate_sets::kept`], E65.10). The
+    /// index is locked twice, each time only to read: what the sets are built
+    /// from, then the facts of the page's copies.
     fn list_duplicate_sets(&self, req: ListDuplicateSetsRequest) -> ApiResult<Paged<DuplicateSet>> {
-        let index = self.lock();
-        if let DuplicateScope::Source { source } = req.scope
-            && !index.sources()?.iter().any(|s| s.id == source)
-        {
-            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
-        }
-        let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-        // Sets answered "not duplicates" or "keep both" for exactly their
-        // files are not listed (E56.8); the draft's decided sets leave the
-        // queue only when the request asks for the undecided ones (E56.11).
-        let answered = index.decided_keys()?;
-        let drafted = index.cleanup_draft()?.decided();
         let settings = self.settings.read()?;
-        let names = crate::keeper_policy::LanguageNames::load(&settings.my_languages)?;
+        let (policy, langs) = (&settings.keeper_policy, &settings.my_languages);
+        let names = crate::keeper_policy::LanguageNames::load(langs)?;
+        let (reads, drafted, facts) = {
+            let index = self.lock();
+            check_scope(&index, &req.scope)?;
+            // Sets answered "not duplicates" or "keep both" for exactly their
+            // files are not listed (E56.8); the draft's decided sets leave the
+            // queue only when the request asks for the undecided ones (E56.11).
+            (
+                index.set_reads()?,
+                index.cleanup_draft()?.decided(),
+                index.facts_state()?,
+            )
+        };
+        let library = self.duplicate_sets.library(reads);
         // A filter or an order by the recommendation needs it for every set
         // before the page is cut (E56.11); otherwise only the page's sets
         // are weighed, so the listing budget (ADR 0027) is spent on the sets.
         let whole = req.filter.needs_recommendation() || req.sort.needs_recommendation();
-        let policy = &settings.keeper_policy;
-        let mut all = crate::duplicate_sets::sets_with(&files, &req.scope, &answered);
-        if whole {
-            if crate::keeper_policy::needs_facts(policy, &settings.my_languages) {
-                fill_copy_facts(&index, &mut all)?;
-            }
-            let characters = index.face_characters(&crate::keeper_policy::faces_to_weigh(&all))?;
-            crate::keeper_policy::apply_to_sets(
-                &mut all,
-                &files,
-                &characters,
-                policy,
-                &settings.my_languages,
-                &names,
-            );
-        }
-        let mut page = DuplicateSet::page(all, &req, &drafted, crate::duplicate_sets::MAX_PAGE);
+        let sets = if whole {
+            let weighing = Weighing::new(policy, langs, facts);
+            self.recommended_sets(&library, weighing, &settings, &names)?
+        } else {
+            Arc::clone(&library.sets)
+        };
+        let mut page = DuplicateSet::page(
+            crate::duplicate_sets::of_scope(&sets, &req.scope),
+            &req,
+            &drafted,
+            crate::duplicate_sets::MAX_PAGE,
+        );
+        crate::duplicate_sets::mark_scope(&mut page.items, &req.scope);
         // The facts of the copies on this page (E56.2): the listing budget
         // (ADR 0027) is spent on the sets, not on every copy.
-        fill_copy_facts(&index, &mut page.items)?;
+        let characters = {
+            let index = self.lock();
+            fill_copy_facts(&index, &mut page.items)?;
+            if whole {
+                HashMap::new()
+            } else {
+                index.face_characters(&crate::keeper_policy::faces_to_weigh(&page.items))?
+            }
+        };
         if !whole {
-            let characters =
-                index.face_characters(&crate::keeper_policy::faces_to_weigh(&page.items))?;
-            drop(index);
             crate::keeper_policy::apply_to_sets(
                 &mut page.items,
-                &files,
+                &library.files,
                 &characters,
                 policy,
-                &settings.my_languages,
+                langs,
                 &names,
             );
         }
@@ -1261,33 +1272,30 @@ impl LibraryService for CoreApi {
         let settings = self.settings.read()?;
         let (tried, saved) = (&req.policy, &settings.keeper_policy);
         let langs = &settings.my_languages;
-        let index = self.lock();
-        if let DuplicateScope::Source { source } = req.scope
-            && !index.sources()?.iter().any(|s| s.id == source)
-        {
-            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
-        }
-        let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-        let decided = index.decided_keys()?;
-        let mut sets = crate::duplicate_sets::sets_with(&files, &req.scope, &decided);
-        if crate::keeper_policy::needs_facts(tried, langs)
-            || crate::keeper_policy::needs_facts(saved, langs)
-        {
-            let faces: Vec<FaceId> = sets
-                .iter()
-                .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
-                .collect();
-            let facts = index.copy_facts(&faces)?;
-            for copy in sets.iter_mut().flat_map(|s| s.copies.iter_mut()) {
-                copy.facts = copy.face.and_then(|f| facts.get(&f).cloned());
-            }
-        }
-        let characters = index.face_characters(&crate::keeper_policy::faces_to_weigh(&sets))?;
-        drop(index);
         let names = crate::keeper_policy::LanguageNames::load(langs)?;
+        let reads = {
+            let index = self.lock();
+            check_scope(&index, &req.scope)?;
+            index.set_reads()?
+        };
+        let library = self.duplicate_sets.library(reads);
+        let mut sets: Vec<DuplicateSet> =
+            crate::duplicate_sets::of_scope(&library.sets, &req.scope)
+                .into_iter()
+                .cloned()
+                .collect();
+        let characters = {
+            let index = self.lock();
+            if crate::keeper_policy::needs_facts(tried, langs)
+                || crate::keeper_policy::needs_facts(saved, langs)
+            {
+                fill_copy_facts(&index, &mut sets)?;
+            }
+            index.face_characters(&crate::keeper_policy::faces_to_weigh(&sets))?
+        };
         Ok(crate::keeper_policy::preview(
             &sets,
-            &files,
+            &library.files,
             &characters,
             tried,
             saved,
@@ -1298,11 +1306,7 @@ impl LibraryService for CoreApi {
 
     fn list_folder_pairs(&self, req: ListFolderPairsRequest) -> ApiResult<Paged<FolderPair>> {
         let index = self.lock();
-        if let DuplicateScope::Source { source } = req.scope
-            && !index.sources()?.iter().any(|s| s.id == source)
-        {
-            return Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]));
-        }
+        check_scope(&index, &req.scope)?;
         let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
         let roots = folder_roots(&index)?;
         drop(index);
@@ -1406,26 +1410,38 @@ impl LibraryService for CoreApi {
         &self,
         update: fm_api::cleanup_draft::CleanupDraftUpdate,
     ) -> ApiResult<fm_api::cleanup_draft::CleanupDraft> {
+        use fm_api::cleanup_draft::CleanupDraftUpdate;
+        // What the update names is found before the draft is locked for the
+        // change: the index is not held while the sets are built.
+        let set = match &update {
+            // A set answered for good (E56.8) is not listed, so it is not
+            // decided again.
+            CleanupDraftUpdate::Decide { set, .. } => {
+                let library = self.library_sets()?;
+                library.sets.iter().find(|s| s.id == *set).cloned()
+            }
+            _ => None,
+        };
+        let pair = match &update {
+            CleanupDraftUpdate::KeepSide { keep, remove } if keep != remove => {
+                let (files, roots) = {
+                    let index = self.lock();
+                    (
+                        index.duplicate_set_files(&crate::duplicate_sets::system_folders())?,
+                        folder_roots(&index)?,
+                    )
+                };
+                crate::folder_pairs::find(&files, &roots, keep, remove)
+            }
+            _ => None,
+        };
         let index = self.lock();
         let mut draft = index.cleanup_draft()?;
         draft.apply(
             update,
             crate::catalog::now_rfc3339(),
-            |id| {
-                let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-                // A set answered for good (E56.8) is not listed, so it is not decided again.
-                let answered = index.decided_keys()?;
-                Ok(
-                    crate::duplicate_sets::sets_with(&files, &DuplicateScope::Library, &answered)
-                        .into_iter()
-                        .find(|s| s.id == id),
-                )
-            },
-            |a, b| {
-                let files = index.duplicate_set_files(&crate::duplicate_sets::system_folders())?;
-                let roots = folder_roots(&index)?;
-                Ok(crate::folder_pairs::find(&files, &roots, a, b))
-            },
+            |_| Ok(set),
+            |_, _| Ok(pair),
         )?;
         index.set_cleanup_draft(&draft)?;
         Ok(draft)
@@ -2746,6 +2762,68 @@ impl EventSource for CoreApi {
 mod cleanup;
 mod fetch_missing;
 mod install;
+
+/// Refuses a scope whose source the index does not have.
+fn check_scope(index: &Index, scope: &DuplicateScope) -> ApiResult<()> {
+    match scope {
+        DuplicateScope::Source { source } if !index.sources()?.iter().any(|s| s.id == *source) => {
+            Err(ApiError::coded(ErrorKey::SourceNotFound, [("id", source)]))
+        }
+        _ => Ok(()),
+    }
+}
+
+impl CoreApi {
+    /// The library's duplicate sets: the kept ones, or built from what the
+    /// index holds now, without holding it (E65.10).
+    fn library_sets(&self) -> ApiResult<LibrarySets> {
+        let reads = self.lock().set_reads()?;
+        Ok(self.duplicate_sets.library(reads))
+    }
+
+    /// Every set of `library` with its recommendation: the kept ones, or
+    /// weighed now, with the index held only to read the facts and the
+    /// characters.
+    fn recommended_sets(
+        &self,
+        library: &LibrarySets,
+        weighing: Weighing,
+        settings: &Settings,
+        names: &crate::keeper_policy::LanguageNames,
+    ) -> ApiResult<Arc<Vec<DuplicateSet>>> {
+        if let Some(sets) = self.duplicate_sets.recommended(library, &weighing) {
+            return Ok(sets);
+        }
+        let index = self.lock();
+        let characters =
+            index.face_characters(&crate::keeper_policy::faces_to_weigh(library.sets.iter()))?;
+        let (weighing, facts) = if weighing.needs_facts() {
+            let faces: Vec<FaceId> = library
+                .sets
+                .iter()
+                .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
+                .collect();
+            // The state the facts are read in, which may be newer.
+            let state = index.facts_state()?;
+            (
+                Weighing::new(&settings.keeper_policy, &settings.my_languages, state),
+                index.copy_facts(&faces)?,
+            )
+        } else {
+            (weighing, HashMap::new())
+        };
+        drop(index);
+        Ok(self
+            .duplicate_sets
+            .recommend(library, weighing, &facts, &characters, names))
+    }
+
+    /// The bytes the kept duplicate sets hold now, their files included; 0
+    /// before the first request. For the bench (E65.10).
+    pub fn kept_duplicate_bytes(&self) -> usize {
+        self.duplicate_sets.bytes()
+    }
+}
 
 /// The folders a folder pair climbs no higher than and never removes as a
 /// whole (E56.6): every source's folder, and the system font folders.

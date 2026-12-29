@@ -424,3 +424,38 @@ fn a_rating_names_the_family_it_changed() {
     );
     close(lib);
 }
+
+/// The kept duplicate sets (E65.10) are the old ones no longer once the
+/// watcher wrote a change: the next listing has the copy it saw.
+#[test]
+fn a_copy_the_watcher_saw_is_in_the_next_listing_of_duplicate_sets() {
+    let (lib, source) = watched("api-watch-sets", WatchSettings::default());
+    let original = lib.root.join("bebasneue").join("BebasNeue-Regular.ttf");
+    let copy = lib.root.join("BebasNeue-copy.ttf");
+    let has_copy = || {
+        lib.api
+            .list_duplicate_sets(ListDuplicateSetsRequest::default())
+            .expect("sets")
+            .items
+            .iter()
+            .any(|s| s.copies.iter().any(|c| Path::new(&c.path) == copy))
+    };
+    assert!(!has_copy());
+    let rx = lib.api.subscribe();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    // Copied again when no change came, as `copied_until_seen` does.
+    loop {
+        std::fs::copy(&original, &copy).expect("copy");
+        let seen = expected_changes_of(
+            &rx,
+            source.id,
+            Duration::from_secs(3),
+            Duration::from_millis(500),
+        );
+        if !seen.is_empty() || Instant::now() >= deadline {
+            break;
+        }
+    }
+    assert!(has_copy(), "the listing after the change is the new one");
+    close(lib);
+}

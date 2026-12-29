@@ -8671,6 +8671,7 @@ mod cleanup_plan_draft;
 mod folder_pairs;
 mod interface_size;
 mod keeper_policy;
+mod kept_sets;
 mod my_languages;
 mod setup;
 mod update_family;

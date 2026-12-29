@@ -7,8 +7,14 @@
 //! nothing changed (the problems list, the duplicate summary, the queue), so
 //! they are read once per database state, stamped as the search cache is
 //! ([`Index::search_stamp`]).
+//!
+//! The files are shared, not copied, so a caller builds from them after it
+//! let the index go ([`crate::duplicate_sets::kept`], E65.10). As long as the
+//! answer is the kept one, it is the same allocation: that is how the sets
+//! built from it are known to be current.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use fm_api::library::DuplicateGroup;
 
@@ -16,13 +22,27 @@ use super::search::SearchStamp;
 use super::{FmResult, Index};
 use crate::duplicate_sets::SetFile;
 
+/// A mark of what the index said about the faces (ratings, tags,
+/// activations and so on) at one moment: equal to a later one only when
+/// nothing of it changed between.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct FactsState(Arc<()>);
+
+impl PartialEq for FactsState {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 /// The kept answers and the database state they were read at.
 #[derive(Default)]
 pub(super) struct Derived {
     stamp: Option<SearchStamp>,
     duplicates: Option<Vec<DuplicateGroup>>,
     /// The files, and the system folders they were read with.
-    set_files: Option<(Vec<PathBuf>, Vec<SetFile>)>,
+    set_files: Option<(Vec<PathBuf>, Arc<Vec<SetFile>>)>,
+    /// Which facts of the copies the index holds now.
+    facts: FactsState,
     /// The groups under a keeper policy, and the caller's key of that policy.
     policy_groups: Option<(String, Vec<DuplicateGroup>)>,
 }
@@ -69,12 +89,19 @@ impl Index {
         if derived.stamp == Some(before) && after.0 == before.0 {
             derived.stamp = Some(after);
             derived.policy_groups = None;
+            derived.facts = FactsState::default();
         }
     }
 
     /// Forgets the kept answers, whatever their stamp says.
-    pub(super) fn forget_derived(&self) {
+    pub(crate) fn forget_derived(&self) {
         *self.derived.borrow_mut() = Derived::default();
+    }
+
+    /// Which facts of the copies ([`Index::copy_facts`]) the index holds now.
+    pub(crate) fn facts_state(&self) -> FmResult<FactsState> {
+        self.fresh_derived()?;
+        Ok(self.derived.borrow().facts.clone())
     }
 
     /// The kept duplicate groups, or those `read` finds.
@@ -97,15 +124,15 @@ impl Index {
         &self,
         system: &[PathBuf],
         read: impl FnOnce() -> FmResult<Vec<SetFile>>,
-    ) -> FmResult<Vec<SetFile>> {
+    ) -> FmResult<Arc<Vec<SetFile>>> {
         self.fresh_derived()?;
         if let Some((folders, files)) = &self.derived.borrow().set_files
             && folders == system
         {
-            return Ok(files.clone());
+            return Ok(Arc::clone(files));
         }
-        let files = read()?;
-        self.derived.borrow_mut().set_files = Some((system.to_vec(), files.clone()));
+        let files = Arc::new(read()?);
+        self.derived.borrow_mut().set_files = Some((system.to_vec(), Arc::clone(&files)));
         Ok(files)
     }
 

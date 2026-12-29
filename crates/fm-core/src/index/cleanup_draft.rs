@@ -38,7 +38,15 @@ impl Index {
     }
 
     /// Stores `draft`, replacing the one stored; an empty draft removes it.
+    /// The draft changes no file, face or fact: what was read from the
+    /// library stays kept.
     pub fn set_cleanup_draft(&self, draft: &CleanupDraft) -> FmResult<()> {
+        let before = self.search_stamp()?;
+        self.write_cleanup_draft(draft)?;
+        self.keep_every_read(before)
+    }
+
+    fn write_cleanup_draft(&self, draft: &CleanupDraft) -> FmResult<()> {
         if *draft == CleanupDraft::default() {
             self.conn
                 .execute("DELETE FROM index_meta WHERE key = ?1", [DRAFT_KEY])

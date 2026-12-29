@@ -22,8 +22,8 @@ use fm_api::common::{Classification, Page};
 use fm_api::ids::FaceId;
 use fm_api::layout::{ExportLayoutPngRequest, LayoutFont, LayoutService, LayoutSurface};
 use fm_api::library::{
-    FamilyOrder, FamilySortKey, LibraryService, ListDuplicateSetsRequest, ListFamiliesRequest,
-    SourceKind,
+    DuplicateSetSort, FamilyOrder, FamilySortKey, LibraryService, ListDuplicateSetsRequest,
+    ListFamiliesRequest, SetSourcePausedRequest, SourceKind,
 };
 use fm_api::organization::{CreateCollectionRequest, Rule, RuleGroup, RuleOp};
 use fm_api::preview::PreviewRequest;
@@ -1411,7 +1411,7 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
 #[cfg(test)]
 mod tests;
 
-/// What the duplicate-set listing measured (E56.1).
+/// What the duplicate-set listing measured (E56.1, E65.10).
 #[derive(Debug, Serialize)]
 pub struct DuplicatesTimed {
     /// The library folder copied beside the library.
@@ -1420,16 +1420,27 @@ pub struct DuplicatesTimed {
     pub copied_files: usize,
     /// Sets in the whole library.
     pub sets: u32,
-    /// Timed listings.
+    /// Timed listings of each kind.
     pub samples: usize,
     /// The first listing (not budgeted, as every other first call).
     pub first_ms: f64,
-    /// Median, in milliseconds.
+    /// Median of a first page, which reads the files and builds the sets, in
+    /// milliseconds.
     pub p50_ms: f64,
-    /// 95th percentile, in milliseconds: the budgeted number.
+    /// 95th percentile of a first page, in milliseconds: the budgeted number.
     pub p95_ms: f64,
-    /// Slowest, in milliseconds.
+    /// Slowest first page, in milliseconds.
     pub max_ms: f64,
+    /// Median of a following page, cut from the kept sets, in milliseconds.
+    pub next_p50_ms: f64,
+    /// 95th percentile of a following page, in milliseconds: the budgeted
+    /// number.
+    pub next_p95_ms: f64,
+    /// Slowest following page, in milliseconds.
+    pub next_max_ms: f64,
+    /// Bytes kept for the pages: the files, the sets and a recommendation
+    /// for each, the most the core ever keeps.
+    pub kept_bytes: usize,
 }
 
 /// The library's first subfolder by name: the one [`duplicates`] copies.
@@ -1460,9 +1471,10 @@ fn copy_tree(from: &Path, to: &Path) -> BenchResult<()> {
 }
 
 /// Copies the library's first subfolder into `<home>/duplicates` (once),
-/// indexes the copy as a second watched folder, then times one page of
+/// indexes the copy as a second watched folder, then times two pages of
 /// `list_duplicate_sets` over the whole library `rounds` times after one
-/// untimed listing. Run it after the other measurements: the copy adds files
+/// untimed listing: the first page after a change of the index, which builds
+/// the sets, and the page after it, which does not. Run it after the other measurements: the copy adds files
 /// to the bench index.
 pub fn duplicates(library: &Path, home: &Path, rounds: usize) -> BenchResult<DuplicatesTimed> {
     let paths = home_paths(home);
@@ -1493,13 +1505,36 @@ pub fn duplicates(library: &Path, home: &Path, rounds: usize) -> BenchResult<Dup
     let begin = Instant::now();
     let first = api.list_duplicate_sets(req.clone())?;
     let first_ms = ms(begin.elapsed());
+    let following = ListDuplicateSetsRequest {
+        page: Page {
+            offset: req.page.limit.min(first.total / 2),
+            ..req.page
+        },
+        ..req.clone()
+    };
     let mut samples = Vec::with_capacity(rounds);
+    let mut next = Vec::with_capacity(rounds);
     for _ in 0..rounds {
+        // A write to the index drops what is kept; it leaves the source as
+        // it is.
+        api.set_source_paused(SetSourcePausedRequest {
+            source,
+            paused: false,
+        })?;
         let begin = Instant::now();
         api.list_duplicate_sets(req.clone())?;
         samples.push(ms(begin.elapsed()));
+        let begin = Instant::now();
+        api.list_duplicate_sets(following.clone())?;
+        next.push(ms(begin.elapsed()));
     }
     samples.sort_by(f64::total_cmp);
+    next.sort_by(f64::total_cmp);
+    // An order by the recommendation keeps one for every set.
+    api.list_duplicate_sets(ListDuplicateSetsRequest {
+        sort: DuplicateSetSort::Frees,
+        ..req
+    })?;
     Ok(DuplicatesTimed {
         copied_folder: name.to_string_lossy().into_owned(),
         copied_files: scanned.added + scanned.changed + scanned.unchanged,
@@ -1509,6 +1544,10 @@ pub fn duplicates(library: &Path, home: &Path, rounds: usize) -> BenchResult<Dup
         p50_ms: percentile(&samples, 50),
         p95_ms: percentile(&samples, 95),
         max_ms: samples.last().copied().unwrap_or_default(),
+        next_p50_ms: percentile(&next, 50),
+        next_p95_ms: percentile(&next, 95),
+        next_max_ms: next.last().copied().unwrap_or_default(),
+        kept_bytes: api.kept_duplicate_bytes(),
     })
 }
 
