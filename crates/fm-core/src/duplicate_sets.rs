@@ -172,6 +172,31 @@ pub fn in_scope(file: &SetFile, scope: &DuplicateScope) -> bool {
     }
 }
 
+/// [`in_scope`] for a copy of a built set.
+pub fn copy_in_scope(copy: &DuplicateSetCopy, scope: &DuplicateScope) -> bool {
+    match scope {
+        DuplicateScope::Library => true,
+        DuplicateScope::Source { source } => copy.source == *source,
+        DuplicateScope::Folder { path } => Path::new(&copy.path).starts_with(path),
+    }
+}
+
+/// The sets of `scope` among the `library`'s: those with a copy in it. Their
+/// copies are not marked yet ([`mark_scope`]).
+pub fn of_scope<'a>(library: &'a [DuplicateSet], scope: &DuplicateScope) -> Vec<&'a DuplicateSet> {
+    library
+        .iter()
+        .filter(|s| s.copies.iter().any(|c| copy_in_scope(c, scope)))
+        .collect()
+}
+
+/// Marks the copies of `sets` that are in `scope`.
+pub fn mark_scope(sets: &mut [DuplicateSet], scope: &DuplicateScope) {
+    for copy in sets.iter_mut().flat_map(|s| s.copies.iter_mut()) {
+        copy.in_scope = copy_in_scope(copy, scope);
+    }
+}
+
 /// A set before its copies are built: the level, the name and, per file,
 /// the face it is about.
 struct Draft {
@@ -213,6 +238,8 @@ pub fn sets_with(
     scope: &DuplicateScope,
     decided: &HashSet<String>,
 ) -> Vec<DuplicateSet> {
+    #[cfg(test)]
+    BUILDS.with(|n| n.set(n.get() + 1));
     // Name sets: one per PostScript name, the first face of each file.
     let mut by_name: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
     for (fi, file) in files.iter().enumerate() {
@@ -417,6 +444,15 @@ fn build(
         drawing_not_compared,
         recommendation: None,
     }
+}
+
+pub(crate) mod kept;
+
+#[cfg(test)]
+thread_local! {
+    /// How often this thread built sets, whoever asked: a request that goes
+    /// around the kept sets is seen here (E65.10).
+    pub(crate) static BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[cfg(test)]

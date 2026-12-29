@@ -507,6 +507,30 @@ fn holdings_name_every_file_that_holds_each_font() {
     assert!(of("/c.ttf").is_empty(), "a face without a name is no font");
 }
 
+/// A page of sets asks for its own files only, and gets for them what the
+/// whole library says (E65.10).
+#[test]
+fn the_holdings_of_a_page_are_those_of_the_library_for_its_files() {
+    let files = [
+        file("/a.ttc", &["Inter-Regular", "Inter-Bold", "Inter-Bold"]),
+        file("/b.ttf", &["Inter-Regular"]),
+        file("/c.ttf", &["Inter-Bold"]),
+        file("/d.ttf", &["Other"]),
+    ];
+    let sets = crate::duplicate_sets::sets(&files, &fm_api::library::DuplicateScope::Library);
+    let bold = sets
+        .iter()
+        .filter(|s| s.postscript_name.as_deref() == Some("Inter-Bold"));
+    let (page, all) = (holdings_of(&files, bold), holdings(&files));
+    let mut paths: Vec<&str> = page.keys().copied().collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/a.ttc", "/c.ttf"]);
+    for path in paths {
+        assert_eq!(page[path], all[path]);
+    }
+    assert_eq!(page["/a.ttc"][1].holders, ["/a.ttc", "/b.ttf"]);
+}
+
 #[test]
 fn when_every_holder_of_a_font_would_go_the_first_ranked_one_is_kept() {
     // Two identical collections (Foo and Bar) and a Foo TTF: the TTF wins

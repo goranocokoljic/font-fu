@@ -131,8 +131,12 @@ impl World {
         };
         let names = LanguageNames::default();
         let exists = |p: &str| !self.gone.iter().any(|g| g == p);
+        let decided = self.decided.keys().cloned().collect();
+        let sets =
+            crate::duplicate_sets::sets_with(&self.files, &DuplicateScope::Library, &decided);
         let ctx = PlanContext {
             files: &self.files,
+            sets: &sets,
             roots: &[],
             facts: &self.facts,
             characters: &self.characters,
@@ -411,6 +415,152 @@ fn a_folder_pair_removes_only_the_copies_on_the_side_to_remove() {
         outcome(&p, "/lib/z/H.ttf"),
         (CleanupAction::Stays, Some(StayReason::NotThere))
     );
+}
+
+/// The context's sets leave an answered one out (E65.10); the plan of a pair
+/// must still see it, or a copy the user chose to keep goes to the trash.
+#[test]
+fn a_folder_pair_never_removes_a_copy_of_an_answered_set() {
+    for (answer, says) in [
+        (DuplicateAnswer::KeepBoth, "keep every copy"),
+        (DuplicateAnswer::NotDuplicates, "not duplicates"),
+    ] {
+        let mut w = World::new();
+        let every = sets(&w.files, &DuplicateScope::Library);
+        let a = every
+            .iter()
+            .find(|s| s.copies.iter().any(|c| c.path == "/lib/z/A.ttf"))
+            .expect("the A set");
+        w.decided.insert(set_key(a), answer);
+        let p = w
+            .plan(&PlanCleanupRequest {
+                scope: CleanupScope::FolderPair {
+                    keep: "/lib/a".into(),
+                    remove: "/lib/z".into(),
+                    other_levels: false,
+                },
+                ..PlanCleanupRequest::default()
+            })
+            .expect("plan");
+        assert_eq!(
+            outcome(&p, "/lib/z/A.ttf"),
+            (CleanupAction::Stays, Some(StayReason::KeepBoth))
+        );
+        let sentence = &row(&p, "/lib/z/A.ttf").sentence;
+        assert!(sentence.contains(says), "{sentence}");
+    }
+}
+
+/// A plan reads the facts of [`faces_weighed`] only (E65.10): with those it
+/// is the plan made with the facts of every face, for each set and scope.
+#[test]
+fn the_faces_weighed_are_enough_for_the_same_plan() {
+    let mut w = World::new();
+    // The `G2` set would remove the collection file by its version, but it
+    // alone covers Serbian there: so a plan of the `G1` set keeps it only
+    // when it knows the facts of the `G2` set's copies.
+    w.files.retain(|f| f.path != "/lib/a/G2.ttf");
+    w.files
+        .push(file("/lib/a/G2.ttf", "g2", &[(14, "G2", "3.0")], false));
+    w.facts.insert(FaceId(14), facts_of(&["de"]));
+    w.facts.insert(FaceId(16), facts_of(&["de", "sr"]));
+    let all = sets(&w.files, &DuplicateScope::Library);
+    let mut scopes = vec![
+        CleanupScope::Library,
+        CleanupScope::Folder {
+            path: "/lib/a".into(),
+        },
+        CleanupScope::FolderPair {
+            keep: "/lib/a".into(),
+            remove: "/lib/z".into(),
+            other_levels: true,
+        },
+    ];
+    scopes.extend(all.iter().map(|s| CleanupScope::Sets {
+        ids: vec![s.id.clone()],
+    }));
+    let every = w.facts.clone();
+    for scope in scopes {
+        let req = PlanCleanupRequest {
+            scope,
+            ..PlanCleanupRequest::default()
+        };
+        w.facts.clone_from(&every);
+        let whole = w.plan(&req).expect("plan");
+        let weighed = faces_weighed(&w.files, &all, &req);
+        w.facts.retain(|face, _| weighed.contains(face));
+        assert_eq!(w.plan(&req).expect("plan"), whole, "{:?}", req.scope);
+    }
+
+    // One set asks for its own copies and those of the sets they share.
+    let g1 = PlanCleanupRequest {
+        scope: CleanupScope::Sets {
+            ids: vec!["name:G1".into()],
+        },
+        ..PlanCleanupRequest::default()
+    };
+    let mut faces = faces_weighed(&w.files, &all, &g1);
+    faces.sort();
+    assert_eq!(faces, [13, 14, 15, 16].map(FaceId));
+    w.facts = every;
+    assert_eq!(
+        outcome(&w.plan(&g1).expect("plan"), "/lib/z/G.ttc"),
+        (CleanupAction::Stays, Some(StayReason::KeptByOtherSet))
+    );
+}
+
+/// The same for the characters (E65.4) of [`faces_compared`]: a plan of the
+/// `G1` set knows that the collection file alone has characters of `G2`.
+#[test]
+fn the_faces_compared_are_enough_for_the_same_plan() {
+    let mut w = World::new();
+    w.files.retain(|f| f.path != "/lib/a/G2.ttf");
+    w.files
+        .push(file("/lib/a/G2.ttf", "g2", &[(14, "G2", "3.0")], false));
+    w.facts.clear();
+    for face in 1..=18 {
+        let text = if [6, 16].contains(&face) {
+            "abcdefg"
+        } else {
+            "abc"
+        };
+        let set = CodePointSet::from_code_points(text.chars().map(u32::from));
+        w.characters.insert(FaceId(face), std::sync::Arc::new(set));
+    }
+    let all = sets(&w.files, &DuplicateScope::Library);
+    let mut scopes = vec![
+        CleanupScope::Library,
+        CleanupScope::FolderPair {
+            keep: "/lib/a".into(),
+            remove: "/lib/z".into(),
+            other_levels: true,
+        },
+    ];
+    scopes.extend(all.iter().map(|s| CleanupScope::Sets {
+        ids: vec![s.id.clone()],
+    }));
+    let every = w.characters.clone();
+    for scope in scopes {
+        let req = PlanCleanupRequest {
+            scope,
+            ..PlanCleanupRequest::default()
+        };
+        w.characters.clone_from(&every);
+        let whole = w.plan(&req).expect("plan");
+        if req.scope
+            == (CleanupScope::Sets {
+                ids: vec!["name:G1".into()],
+            })
+        {
+            assert_eq!(
+                outcome(&whole, "/lib/z/G.ttc"),
+                (CleanupAction::Stays, Some(StayReason::KeptByOtherSet))
+            );
+        }
+        let compared = faces_compared(&w.files, &all, &req);
+        w.characters.retain(|face, _| compared.contains(face));
+        assert_eq!(w.plan(&req).expect("plan"), whole, "{:?}", req.scope);
+    }
 }
 
 #[test]

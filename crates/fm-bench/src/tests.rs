@@ -513,6 +513,8 @@ fn the_duplicates_bench_copies_a_folder_into_the_home_and_lists_its_sets() {
     assert!(timed.copied_files > 0, "{timed:?}");
     assert!(timed.sets > 0, "the copied files are duplicates: {timed:?}");
     assert_eq!(timed.samples, 2);
+    assert!(timed.p95_ms > 0.0 && timed.next_p95_ms > 0.0, "{timed:?}");
+    assert!(timed.kept_bytes > 0, "the sets are kept: {timed:?}");
     assert_eq!(listing(&fixtures()), before, "the library is only read");
     // A second run reuses the copy.
     let again = duplicates(&fixtures(), home.path(), 1).expect("again");

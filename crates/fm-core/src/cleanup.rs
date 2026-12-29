@@ -38,12 +38,12 @@ use fm_api::settings::MyLanguagesStatus;
 use fm_api::{ApiError, ApiResult, FaceId};
 
 use crate::coverage::CodePointSet;
-use crate::duplicate_sets::{SetFile, in_scope, set_key, sets, sets_with};
+use crate::duplicate_sets::{SetFile, in_scope, set_key, sets};
 use crate::folder_pairs::Root;
 use crate::folder_pairs::plan::{PairPlanRequest, PairStay, PolicyInput, removals};
 use crate::keeper_policy::characters::{ALLOWANCE, only_in};
 use crate::keeper_policy::{
-    Candidate, Characters, HeldFont, LanguageNames, Weighed, characters_sentence, holdings,
+    Candidate, Characters, HeldFont, LanguageNames, Weighed, characters_sentence, holdings_of,
     members_of, set_candidates, weigh,
 };
 
@@ -51,11 +51,14 @@ use crate::keeper_policy::{
 pub struct PlanContext<'a> {
     /// The files the library shows.
     pub files: &'a [SetFile],
+    /// The library's duplicate sets among `files`, without those answered
+    /// (`decided`), as [`crate::duplicate_sets::sets_with`] builds them.
+    pub sets: &'a [DuplicateSet],
     /// The sources' folders and the system font folders (folder pairs).
     pub roots: &'a [Root],
     /// The facts of the faces, by id.
     pub facts: &'a HashMap<FaceId, CopyFacts>,
-    /// The characters of the [`faces_to_weigh`], by id.
+    /// The characters of the [`faces_compared`], by id.
     pub characters: &'a Characters,
     /// The files the app activated, by path, with the mode.
     pub active: &'a HashMap<String, ActivationMode>,
@@ -92,7 +95,7 @@ pub struct PlannedFiles {
     pub my_languages: MyLanguagesStatus,
 }
 
-/// The faces whose characters a plan over `files` weighs (E65.4): those of
+/// The faces whose characters a folder pair over `files` weighs (E65.4): those of
 /// the fonts that files that differ hold.
 pub(crate) fn faces_to_weigh(files: &[SetFile]) -> Vec<FaceId> {
     let mut hashes: HashMap<&str, HashSet<&str>> = HashMap::new();
@@ -358,6 +361,58 @@ fn answered_sentence(answer: DuplicateAnswer) -> String {
     }
 }
 
+/// The faces whose facts [`plan`] weighs for `req`: those of the copies of
+/// the sets it decides. A folder pair weighs its files font by font, so it
+/// may ask for any.
+pub fn faces_weighed(
+    files: &[SetFile],
+    sets: &[DuplicateSet],
+    req: &PlanCleanupRequest,
+) -> Vec<FaceId> {
+    if let CleanupScope::FolderPair { .. } = req.scope {
+        return files
+            .iter()
+            .flat_map(|f| f.faces.iter().map(|x| x.face))
+            .collect();
+    }
+    sets_decided(sets, req)
+        .iter()
+        .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
+        .collect()
+}
+
+/// The faces whose characters [`plan`] weighs for `req` (E65.4): of the
+/// [`faces_weighed`], those of files that differ.
+pub(crate) fn faces_compared(
+    files: &[SetFile],
+    sets: &[DuplicateSet],
+    req: &PlanCleanupRequest,
+) -> Vec<FaceId> {
+    if let CleanupScope::FolderPair { .. } = req.scope {
+        return faces_to_weigh(files);
+    }
+    crate::keeper_policy::faces_to_weigh(sets_decided(sets, req))
+}
+
+/// The sets [`plan`] decides for `req`, which is no folder pair: those asked
+/// for, and those their files are a copy in too.
+fn sets_decided<'a>(sets: &'a [DuplicateSet], req: &PlanCleanupRequest) -> Vec<&'a DuplicateSet> {
+    match &req.scope {
+        CleanupScope::Sets { ids } => {
+            let mut wanted: HashSet<&str> = ids.iter().map(String::as_str).collect();
+            for set in sets.iter().filter(|s| ids.contains(&s.id)) {
+                for c in &set.copies {
+                    wanted.extend(c.other_sets.iter().map(String::as_str));
+                }
+            }
+            sets.iter()
+                .filter(|s| wanted.contains(s.id.as_str()))
+                .collect()
+        }
+        _ => sets.iter().collect(),
+    }
+}
+
 /// Plans `req` over `ctx`. `InvalidRequest` for a set id that is not a set,
 /// a keeper that is not a copy of its set, or a folder pair whose removed
 /// side is protected.
@@ -378,8 +433,7 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
             }
         });
     }
-    let decided: HashSet<String> = ctx.decided.keys().cloned().collect();
-    let mut all = sets_with(ctx.files, &DuplicateScope::Library, &decided);
+    let all = ctx.sets;
     let by_path: HashMap<&str, &SetFile> = ctx.files.iter().map(|f| (f.path.as_str(), f)).collect();
     let scope_of = |path: &str| -> bool {
         let Some(file) = by_path.get(path) else {
@@ -429,25 +483,30 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
     }
     // Every set a planned file takes part in is decided, so a collection
     // file never leaves for one set while another keeps it.
-    let ids: HashMap<String, usize> = all
+    let ids: HashMap<&str, usize> = all
         .iter()
         .enumerate()
-        .map(|(i, s)| (s.id.clone(), i))
+        .map(|(i, s)| (s.id.as_str(), i))
         .collect();
     let mut needed: BTreeSet<usize> = selected.iter().copied().collect();
     for &i in &selected {
         for c in &all[i].copies {
-            needed.extend(c.other_sets.iter().filter_map(|o| ids.get(o).copied()));
+            needed.extend(
+                c.other_sets
+                    .iter()
+                    .filter_map(|o| ids.get(o.as_str()).copied()),
+            );
         }
     }
-    let held = holdings(ctx.files);
+    let held = holdings_of(ctx.files, needed.iter().map(|&i| &all[i]));
     let mut decisions: HashMap<usize, Decision> = HashMap::new();
     for &i in &needed {
-        let set = &mut all[i];
-        for c in &mut set.copies {
-            c.facts = c.face.and_then(|f| ctx.facts.get(&f).cloned());
+        let set = &all[i];
+        let mut cands = set_candidates(set, &held, ctx.characters);
+        // The sets of the context carry no facts (E65.10).
+        for (cand, copy) in cands.iter_mut().zip(&set.copies) {
+            cand.facts = copy.face.and_then(|f| ctx.facts.get(&f).cloned());
         }
-        let cands = set_candidates(set, &held, ctx.characters);
         let by_policy = Decision::from_weighed(weigh(
             &cands,
             &set.groups,
@@ -494,7 +553,7 @@ pub fn plan(ctx: &PlanContext<'_>, req: &PlanCleanupRequest) -> ApiResult<Planne
             let others: Vec<(&DuplicateSet, &Decision)> = copy
                 .other_sets
                 .iter()
-                .filter_map(|o| ids.get(o))
+                .filter_map(|o| ids.get(o.as_str()))
                 .filter_map(|&j| decisions.get(&j).map(|d| (&all[j], d)))
                 .collect();
             let also_kept: Vec<String> = others
@@ -614,7 +673,15 @@ fn plan_pair(
         characters: ctx.characters,
     };
     let answer = removals(ctx.files, ctx.roots, &pair, &policy)?;
-    let all = sets(ctx.files, &DuplicateScope::Library);
+    // With an answered set in the pair's files, every set is needed: the
+    // context's leave the answered ones out.
+    let every;
+    let all: &[DuplicateSet] = if ctx.decided.is_empty() {
+        ctx.sets
+    } else {
+        every = sets(ctx.files, &DuplicateScope::Library);
+        &every
+    };
     // The answer the user gave a set, when they did (E56.8).
     let answered: HashMap<&str, DuplicateAnswer> = all
         .iter()

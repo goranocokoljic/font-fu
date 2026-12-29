@@ -785,6 +785,26 @@ pub(crate) fn characters_sentence(count: u32) -> String {
 /// For each file path, the fonts (PostScript names) it holds, each with
 /// every file of `files` that holds it.
 pub fn holdings(files: &[SetFile]) -> HashMap<&str, Vec<HeldFont>> {
+    holdings_where(files, |_| true)
+}
+
+/// [`holdings`] of the files that are a copy in one of `sets` only: a page
+/// of sets does not pay for the whole library.
+pub(crate) fn holdings_of<'a, 's>(
+    files: &'a [SetFile],
+    sets: impl IntoIterator<Item = &'s DuplicateSet>,
+) -> HashMap<&'a str, Vec<HeldFont>> {
+    let wanted: HashSet<&str> = sets
+        .into_iter()
+        .flat_map(|s| s.copies.iter().map(|c| c.path.as_str()))
+        .collect();
+    holdings_where(files, |path| wanted.contains(path))
+}
+
+fn holdings_where(
+    files: &[SetFile],
+    wanted: impl Fn(&str) -> bool,
+) -> HashMap<&str, Vec<HeldFont>> {
     let names_of = |file: &SetFile| -> BTreeSet<String> {
         file.faces
             .iter()
@@ -792,23 +812,37 @@ pub fn holdings(files: &[SetFile]) -> HashMap<&str, Vec<HeldFont>> {
             .filter(|n| !n.is_empty())
             .collect()
     };
-    let mut holders: HashMap<String, Vec<String>> = HashMap::new();
+    let asked: Vec<(&str, BTreeSet<String>)> = files
+        .iter()
+        .filter(|f| wanted(&f.path))
+        .map(|f| (f.path.as_str(), names_of(f)))
+        .collect();
+    let mut holders: HashMap<&str, Vec<String>> = asked
+        .iter()
+        .flat_map(|(_, names)| names.iter().map(|n| (n.as_str(), Vec::new())))
+        .collect();
     for file in files {
-        for name in names_of(file) {
-            holders.entry(name).or_default().push(file.path.clone());
+        for (i, face) in file.faces.iter().enumerate() {
+            // A file that names a font twice holds it once.
+            if file.faces[..i].iter().any(|f| f.name == face.name) {
+                continue;
+            }
+            if let Some(paths) = holders.get_mut(face.name.as_str()) {
+                paths.push(file.path.clone());
+            }
         }
     }
-    files
+    asked
         .iter()
-        .map(|file| {
-            let held = names_of(file)
-                .into_iter()
+        .map(|(path, names)| {
+            let held = names
+                .iter()
                 .map(|name| HeldFont {
-                    holders: holders.get(&name).cloned().unwrap_or_default(),
-                    name,
+                    holders: holders.get(name.as_str()).cloned().unwrap_or_default(),
+                    name: name.clone(),
                 })
                 .collect();
-            (file.path.as_str(), held)
+            (*path, held)
         })
         .collect()
 }
@@ -836,8 +870,8 @@ pub(crate) fn set_candidates(
 
 /// The faces of `sets` whose characters the guard weighs: those of files
 /// that differ. Identical files have the same characters.
-pub fn faces_to_weigh(sets: &[DuplicateSet]) -> Vec<FaceId> {
-    sets.iter()
+pub fn faces_to_weigh<'a>(sets: impl IntoIterator<Item = &'a DuplicateSet>) -> Vec<FaceId> {
+    sets.into_iter()
         .filter(|s| s.level != DuplicateLevel::Identical)
         .flat_map(|s| s.copies.iter().filter_map(|c| c.face))
         .collect()
@@ -854,7 +888,7 @@ pub fn apply_to_sets(
     my_languages: &[String],
     names: &LanguageNames,
 ) {
-    let held = holdings(files);
+    let held = holdings_of(files, sets.iter());
     for set in sets {
         let candidates = set_candidates(set, &held, characters);
         set.recommendation = Some(recommend(
@@ -950,7 +984,7 @@ pub fn preview(
     my_languages: &[String],
     names: &LanguageNames,
 ) -> KeeperPolicyPreview {
-    let held = holdings(files);
+    let held = holdings_of(files, sets);
     let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
     let (mut with_keeper, mut keep_both, mut several_fonts, mut changed) = (0, 0, 0, 0);
     for set in sets {
