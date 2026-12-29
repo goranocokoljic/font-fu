@@ -208,12 +208,6 @@ const keptCount = computed(() => {
   if (!s) return 0;
   return s.copies.filter((c) => (store.choices[c.path] ?? 'keep') === 'keep').length;
 });
-const leaving = computed(() => {
-  const s = set.value;
-  if (!s) return { trash: 0, hide: 0 };
-  const of = (c: CopyChoice) => s.copies.filter((x) => store.choices[x.path] === c).length;
-  return { trash: of('trash'), hide: of('hide') };
-});
 const sample = computed(() => {
   const lines = props.languages
     .map((l) => l.pangram ?? l.sampleGlyphs)
@@ -573,9 +567,9 @@ onBeforeUnmount(() => observer?.disconnect());
         <span class="summary" aria-live="polite">
           <template v-if="keptCount === 0">{{ t('duplicatesModule.set.noKeeper') }}</template>
           <template v-else>
-            {{ t('duplicatesModule.set.leaving', { count: leaving.trash, trash }) }}
-            <template v-if="leaving.hide">
-              · {{ t('duplicatesModule.set.hiding', { count: leaving.hide }) }}
+            {{ t('duplicatesModule.set.leaving', { count: store.leaving.trash, trash }) }}
+            <template v-if="store.leaving.hide">
+              · {{ t('duplicatesModule.set.hiding', { count: store.leaving.hide }) }}
             </template>
           </template>
         </span>

@@ -165,10 +165,8 @@ test('the keys work across the groups', async ({ page }) => {
   // T, H and K act on the copy chosen by number, or on the card with the focus.
   await page.keyboard.press('h');
   await expect(outcome(page, 7, 'Hide')).toHaveAttribute('aria-pressed', 'true');
-  await expect(setPanel(page).locator('.summary')).toContainText('1 hidden');
   await page.keyboard.press('t');
   await expect(outcome(page, 7, 'Trash')).toHaveAttribute('aria-pressed', 'true');
-  await expect(setPanel(page).locator('.summary')).toHaveText('6 files to the Trash');
   await page.keyboard.press('k');
   await expect(outcome(page, 7, 'Keep')).toHaveAttribute('aria-pressed', 'true');
   await outcome(page, 4, 'Trash').focus();
@@ -191,6 +189,29 @@ test('the keys work across the groups', async ({ page }) => {
   const plan = page.getByTestId('duplicates-plan');
   await expect(plan.locator('[data-set="name:Sample1-Regular"]')).toContainText('Keep all');
   await expect(plan.locator('[data-set="name:Sample2-Regular"]')).toContainText('Not duplicates');
+});
+
+test('the count at the foot is what the plan removes, not what was pressed', async ({ page }) => {
+  await open(page, 'sets');
+  await expect(copies(page)).toHaveCount(7);
+  const summary = setPanel(page).locator('.summary');
+  await rows(page).first().focus();
+  // A copy of the first font is hidden instead: the plan has four in the trash and one hidden.
+  await outcome(page, 4, 'Hide').click();
+  await expect(summary).toHaveText('4 files to the Trash · 1 hidden');
+  await outcome(page, 4, 'Trash').click();
+  await expect(summary).toHaveText('5 files to the Trash');
+  // The only copy of the other font stays in every plan. The kept copy of the six changes in
+  // the same step, so the foot has a new count to wait for.
+  await outcome(page, 7, 'Trash').click();
+  await outcome(page, 4, 'Keep').click();
+  await expect(outcome(page, 7, 'Trash')).toHaveAttribute('aria-pressed', 'true');
+  await expect(summary).toHaveText('4 files to the Trash');
+  await setPanel(page)
+    .getByRole('button', { name: /^Add to plan and go on/ })
+    .click();
+  await page.getByRole('button', { name: /^Plan/ }).click();
+  await expect(page.getByTestId('plan-apply')).toContainText('4 files');
 });
 
 test('a set whose drawing was not compared says so and has no groups', async ({ page }) => {

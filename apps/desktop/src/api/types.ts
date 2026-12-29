@@ -4634,6 +4634,12 @@ export type PlanDraftRequest = {
 	 *  kept copy ([`crate::cleanup::PlanCleanupRequest::move_activations`]).
 	 */
 	moveActivations?: boolean,
+	/**
+	 *  Plan this draft instead of the stored one, which stays as it is
+	 *  (E65.6): what a decision would do before it is made. The plan's
+	 *  [`CleanupPlan::draft`] is then `None`, as no stored decision is in it.
+	 */
+	draft?: CleanupDraft | null,
 };
 
 /**  A set the draft answered without moving a file (E56.15). */

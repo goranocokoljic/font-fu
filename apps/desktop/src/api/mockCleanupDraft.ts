@@ -199,11 +199,12 @@ const KEPT_FOR_ANOTHER = 'Stays: another file of this plan leaves for it, so it 
  * removes a copy another part keeps; "keep both" and "not duplicates" are its answers.
  */
 export const planDraft = async (
-  draft: CleanupDraft,
+  stored: CleanupDraft,
   sets: DuplicateSet[],
   req: PlanDraftRequest,
   plan: (req: PlanCleanupRequest) => Promise<CleanupPlan>,
 ): Promise<CleanupPlan> => {
+  const draft = req.draft ?? stored;
   const byId = new Map(sets.map((s) => [s.id, s]));
   const ids: string[] = [];
   const keepers: CleanupKeeper[] = [];
@@ -306,7 +307,7 @@ export const planDraft = async (
   );
   out.frees = cap(out.files.filter((f) => f.action === 'trash').reduce((n, f) => n + f.size, 0));
   out.answers = answers;
-  out.draft = planned;
+  out.draft = req.draft ? null : planned;
   return out;
 };
 

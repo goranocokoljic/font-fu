@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setClient, type FmClient } from '../api/client';
+import { setClient, useClient, type FmClient } from '../api/client';
 import {
   createMockClient,
   mockDuplicateCopies,
@@ -98,6 +98,36 @@ describe('the duplicates store', () => {
       store.keepOnly(at('Old'));
       const kept = Object.keys(store.choices).filter((p) => store.choices[p] === 'keep');
       expect(kept.sort()).toEqual([at('Old'), at('Samples'), at('Usb')]);
+    });
+
+    it('counts what the plan removes: the last copy of a font stays, whatever was chosen', async () => {
+      const store = await several();
+      await vi.waitFor(() => expect(store.leaving).toEqual({ trash: 5, hide: 0 }));
+      store.choose(at('Usb'), 'hide');
+      await vi.waitFor(() => expect(store.leaving).toEqual({ trash: 4, hide: 1 }));
+      store.choose(at('Samples'), 'trash');
+      store.choose(at('Usb'), 'trash');
+      await vi.waitFor(() => expect(store.leaving).toEqual({ trash: 5, hide: 0 }));
+      expect(store.choices[at('Samples')]).toBe('trash');
+    });
+
+    it('drops the count of older choices that arrives late', async () => {
+      const store = await several();
+      const plan = useClient().planCleanupDraft;
+      let serve = () => {};
+      const first = new Promise<void>((resolve) => (serve = resolve));
+      let calls = 0;
+      useClient().planCleanupDraft = async (req) => {
+        const answer = await plan(req);
+        if (++calls === 1) await first;
+        return answer;
+      };
+      store.choose(at('Usb'), 'hide');
+      store.choose(at('Usb'), 'keep');
+      await vi.waitFor(() => expect(store.leaving).toEqual({ trash: 4, hide: 0 }));
+      serve();
+      await new Promise((r) => setTimeout(r));
+      expect(store.leaving).toEqual({ trash: 4, hide: 0 });
     });
 
     it('lists the sets of its chip, and a level without them', async () => {

@@ -152,6 +152,10 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   const planFiles = ref<CleanupFile[]>([]);
   /** The outcome the user picked per copy path. */
   const choices = ref<Record<string, CopyChoice>>({});
+  /** The copies of the set in view that leave with these choices: the plan's count. */
+  const leaving = ref({ trash: 0, hide: 0 });
+  /** Bumped when the choices change; the plan of older ones is dropped. */
+  let choicesAsked = 0;
   const comparison = ref<CopyComparison | null>(null);
   /** Bumped on every queue reload, so a late page or plan of an older queue is dropped. */
   const generation = ref(0);
@@ -307,7 +311,45 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
       next[copy.path] =
         file?.action === 'trash' ? 'trash' : file?.action === 'hide' ? 'hide' : 'keep';
     }
+    leaving.value = leavingIn(planFiles.value);
+    if (plan) void setChoices(next);
+    else choices.value = next;
+  }
+
+  const leavingIn = (files: CleanupFile[]) => {
+    const of = (action: CleanupFile['action']) => files.filter((f) => f.action === action).length;
+    return { trash: of('trash'), hide: of('hide') };
+  };
+
+  /** The decision "Add to plan" makes with the choices in view. */
+  const copiesDecision = (set: DuplicateSet): SetDecision => ({
+    kind: 'copies',
+    copies: set.copies
+      .filter((c) => !fixed(c.path))
+      .map((c) => ({ path: c.path, choice: choices.value[c.path] ?? 'keep' })),
+  });
+
+  /**
+   * Takes `next` as the choices and asks the plan what leaves with them: the API can keep a
+   * copy the user sent away (the last one of its font, a guarded one).
+   */
+  async function setChoices(next: Record<string, CopyChoice>): Promise<void> {
     choices.value = next;
+    const set = current.value;
+    const asked = ++choicesAsked;
+    // Without a kept copy there is no decision to plan; the queue says so.
+    if (!set || !set.copies.some((c) => (next[c.path] ?? 'keep') === 'keep')) return;
+    const live = () => asked === choicesAsked && current.value?.id === set.id;
+    const decided = {
+      set: set.id,
+      level: set.level,
+      postscriptName: set.postscriptName,
+      decision: copiesDecision(set),
+      at: new Date().toISOString(),
+    };
+    const draft = { decisions: [decided] };
+    const plan = await guard(() => client().planCleanupDraft({ draft }), live);
+    if (plan && live()) leaving.value = leavingIn(plan.files);
   }
 
   /** What the plan says about one copy of the set in view. */
@@ -371,7 +413,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
 
   function choose(path: string, choice: CopyChoice): void {
     if (fixed(path)) return;
-    choices.value = { ...choices.value, [path]: choice };
+    void setChoices({ ...choices.value, [path]: choice });
   }
 
   /**
@@ -384,7 +426,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     const next = { ...choices.value };
     for (const c of copyGroups(set).find((g) => g.some((x) => x.path === path)) ?? [])
       next[c.path] = c.path === path || fixed(c.path) || isProtected(c.path) ? 'keep' : 'trash';
-    choices.value = next;
+    void setChoices(next);
   }
 
   async function change(update: CleanupDraftUpdate): Promise<boolean> {
@@ -401,15 +443,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   async function decide(kind: SetDecision['kind']): Promise<boolean> {
     const set = current.value;
     if (!set) return false;
-    const decision: SetDecision =
-      kind === 'copies'
-        ? {
-            kind,
-            copies: set.copies
-              .filter((c) => !fixed(c.path))
-              .map((c) => ({ path: c.path, choice: choices.value[c.path] ?? 'keep' })),
-          }
-        : { kind };
+    const decision: SetDecision = kind === 'copies' ? copiesDecision(set) : { kind };
     if (!(await change({ kind: 'decide', set: set.id, decision }))) return false;
     await reload(cursor.value);
     return true;
@@ -600,6 +634,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     current,
     planFiles,
     choices,
+    leaving,
     comparison,
     keeper,
     reason,

@@ -4,8 +4,8 @@
 
 use fm_api::cleanup::{ApplyCleanupRequest, CleanupAction, DuplicateAnswer, StayReason};
 use fm_api::cleanup_draft::{
-    CleanupDraftUpdate, CopyChoice, CopyDecision, DuplicateSummaryRequest, PlanDraftRequest,
-    SetDecision,
+    CleanupDraft, CleanupDraftUpdate, CopyChoice, CopyDecision, DuplicateSummaryRequest,
+    PlanDraftRequest, SetDecision,
 };
 
 use super::cleanup::{apply, library, session};
@@ -97,6 +97,23 @@ fn the_draft_is_one_plan_and_applying_it_empties_the_draft() {
     let size = u32::try_from(std::fs::metadata(bebas_copy).expect("size").len()).expect("small");
     assert_eq!(plan.frees, size, "only the trashed copy frees space");
     assert!(made.iter().all(|p| p.is_file()), "a plan touches nothing");
+
+    // Another draft can be tried: the stored one stays.
+    let tried = lib
+        .api
+        .plan_cleanup_draft(PlanDraftRequest {
+            draft: Some(CleanupDraft::default()),
+            ..Default::default()
+        })
+        .expect("tried");
+    assert!(
+        tried.files.is_empty() && tried.answers.is_empty(),
+        "{tried:#?}"
+    );
+    assert_eq!(
+        lib.api.get_cleanup_draft().expect("draft").decisions.len(),
+        3
+    );
 
     let (_job, events) = apply(
         &lib,

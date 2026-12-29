@@ -553,7 +553,9 @@ three. They still carry no recommendation, and never answer "keep both".
 *In the module (E65.6)* the copies of such a set stand in the API's groups and are
 numbered across them; a number key changes the copy's own group only. Because the overview
 counts the set on its own row, `DuplicateSetFilter::one_font` leaves such sets out of a
-level's list, so a level lists what its row counts. The browser mock can be given ready
+level's list, so a level lists what its row counts. The count at the foot of a set is a
+plan's: `PlanDraftRequest::draft` plans the choices in view without saving them, because
+the plan keeps the last copy of a font whatever was chosen. The browser mock can be given ready
 recommendations (`MockOptions.recommendations`); it still computes none.
 
 **A specimen is the copy's own drawing, or says it is not (E65.5).** The user
