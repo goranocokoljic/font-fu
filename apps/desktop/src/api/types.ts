@@ -6336,7 +6336,7 @@ export type WidthRange = {
 	max: number,
 };
 
-export const API_VERSION: ApiVersion = { major: 1, minor: 0, patch: 0 };
+export const API_VERSION: ApiVersion = { major: 1, minor: 1, patch: 0 };
 
 /** One error's own code (E59.2): its kind, its English sentence with `{placeholders}`, the names of its values and one sample of them. */
 export type ErrorKeyInfo = {
