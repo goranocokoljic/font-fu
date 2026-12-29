@@ -26,7 +26,13 @@ import { t } from '../i18n';
 import { useRangeRest } from '../list/rangeRest';
 import { poolSize, scrollToShow, windowRange } from '../list/virtual';
 import { fadeIn } from '../motion/fadeIn';
-import { useDuplicatesStore, type QueueChip } from '../stores/duplicates';
+import {
+  copyGroups,
+  isSeveralFonts,
+  orderedCopies,
+  useDuplicatesStore,
+  type QueueChip,
+} from '../stores/duplicates';
 import { useSourcesStore } from '../stores/sources';
 import DuplicateCompare from './DuplicateCompare.vue';
 import DuplicateCopyCard from './DuplicateCopyCard.vue';
@@ -82,18 +88,21 @@ useRangeRest(
   },
 );
 
-const levelName = (s: DuplicateSet) =>
-  s.level === 'sameVersion' && s.formatsDiffer
+function levelName(s: DuplicateSet): string {
+  if (isSeveralFonts(s)) return t('duplicatesModule.queue.level.severalFonts');
+  return s.level === 'sameVersion' && s.formatsDiffer
     ? t('duplicatesModule.queue.level.formatsDiffer', {
         formats: [...new Set(s.copies.map((c) => c.format).filter((f) => f != null))]
           .map((f) => f!.toUpperCase())
           .join(' · '),
       })
     : t(`duplicatesModule.queue.level.${s.level}`);
+}
 const setName = (s: DuplicateSet) =>
   s.postscriptName ?? s.copies[0]?.path.split(/[\\/]/).pop() ?? s.id;
 
-// Level chips: All, then each level the queue holds, then "Keep both".
+// Level chips: All, then each level the queue holds, then "Same name, another font" and
+// "Keep both".
 type Chip = QueueChip;
 const chip = computed(() => store.chip);
 const chips = computed(() => {
@@ -112,6 +121,13 @@ const chips = computed(() => {
       label: t('duplicatesModule.queue.chip', {
         name: t('duplicatesModule.queue.level.sameVersion'),
         count: o?.sameVersion.sets ?? 0,
+      }),
+    },
+    {
+      id: 'severalFonts' as Chip,
+      label: t('duplicatesModule.queue.chip', {
+        name: t('duplicatesModule.queue.level.severalFonts'),
+        count: o?.severalFonts?.sets ?? 0,
       }),
     },
     {
@@ -172,16 +188,25 @@ const filtered = computed(
 
 // The set in view.
 const set = computed(() => store.current);
+/** Its copies in the API's groups, each with its place in the set across the groups. */
+const groups = computed(() => {
+  if (!set.value) return [];
+  const several = isSeveralFonts(set.value);
+  let index = 0;
+  return copyGroups(set.value).map((copies, g) => ({
+    id: `copy-group-${g}`,
+    heading: !several
+      ? null
+      : copies.length === 1
+        ? t('duplicatesModule.set.drawsDifferently')
+        : t('duplicatesModule.set.drawAlike', { count: copies.length }),
+    copies: copies.map((copy) => ({ copy, index: index++ })),
+  }));
+});
 const keptCount = computed(() => {
   const s = set.value;
   if (!s) return 0;
   return s.copies.filter((c) => (store.choices[c.path] ?? 'keep') === 'keep').length;
-});
-const leaving = computed(() => {
-  const s = set.value;
-  if (!s) return { trash: 0, hide: 0 };
-  const of = (c: CopyChoice) => s.copies.filter((x) => store.choices[x.path] === c).length;
-  return { trash: of('trash'), hide: of('hide') };
 });
 const sample = computed(() => {
   const lines = props.languages
@@ -254,9 +279,10 @@ function onKey(e: KeyboardEvent): void {
     return;
   }
   if (!s) return;
+  const copies = orderedCopies(s);
   if (/^[1-9]$/.test(key)) {
     const i = Number(key) - 1;
-    const copy = s.copies[i];
+    const copy = copies[i];
     if (!copy) return;
     e.preventDefault();
     focusedCopy.value = i;
@@ -265,7 +291,7 @@ function onKey(e: KeyboardEvent): void {
   }
   const outcome: Record<string, CopyChoice> = { t: 'trash', h: 'hide', k: 'keep' };
   if (outcome[key]) {
-    const copy = s.copies[copyIndexOfFocus()];
+    const copy = copies[copyIndexOfFocus()];
     if (!copy) return;
     e.preventDefault();
     store.choose(copy.path, outcome[key]);
@@ -279,7 +305,7 @@ function onKey(e: KeyboardEvent): void {
     void decide('notDuplicates');
   } else if (key === 'c') {
     e.preventDefault();
-    void store.compare(s.copies[copyIndexOfFocus()]?.path);
+    void store.compare(copies[copyIndexOfFocus()]?.path);
   } else if (key === 'Enter') {
     const target = e.target as HTMLElement | null;
     if (target?.closest('button, a')) return;
@@ -472,6 +498,9 @@ onBeforeUnmount(() => observer?.disconnect());
           <kbd>{{ t('duplicatesModule.set.compareKey') }}</kbd>
         </UiButton>
       </header>
+      <p v-if="set.drawingNotCompared" class="not-compared" data-testid="set-not-compared">
+        {{ t('duplicatesModule.set.notCompared') }}
+      </p>
       <p v-if="store.error" role="alert" class="error"><ErrorText :error="store.error" /></p>
       <DuplicateCompare
         v-if="store.comparison"
@@ -482,7 +511,7 @@ onBeforeUnmount(() => observer?.disconnect());
         :presets="store.presets"
         :sample="sample"
         :choices="store.choices"
-        :keeper="store.keeper"
+        :is-keeper="store.isKeeper"
         :fixed="store.fixed"
         :trash="trash"
         @pick="(a, b) => store.compare(b, a)"
@@ -493,24 +522,34 @@ onBeforeUnmount(() => observer?.disconnect());
       />
       <div v-else class="cards">
         <div
-          v-for="(copy, i) in set.copies"
-          :key="copy.path"
-          :data-copy-index="i"
-          @focusin="focusedCopy = i"
+          v-for="g in groups"
+          :key="g.id"
+          class="cards"
+          :role="g.heading ? 'group' : undefined"
+          :aria-labelledby="g.heading ? g.id : undefined"
+          data-testid="copy-group"
         >
-          <DuplicateCopyCard
-            :copy="copy"
-            :index="i + 1"
-            :file="store.fileOf(copy.path)"
-            :choice="store.choices[copy.path] ?? 'keep'"
-            :recommended="copy.path === store.keeper"
-            :reason="store.reason"
-            :fixed="store.fixed(copy.path)"
-            :languages="languages"
-            :sample="sample"
-            :trash="trash"
-            @choose="store.choose(copy.path, $event)"
-          />
+          <h3 v-if="g.heading" :id="g.id" class="group-heading">{{ g.heading }}</h3>
+          <div
+            v-for="{ copy, index } in g.copies"
+            :key="copy.path"
+            :data-copy-index="index"
+            @focusin="focusedCopy = index"
+          >
+            <DuplicateCopyCard
+              :copy="copy"
+              :index="index + 1"
+              :choice="store.choices[copy.path] ?? 'keep'"
+              :recommended="store.isKeeper(copy.path)"
+              :line="store.sentenceOf(copy.path)"
+              :characters="store.charactersOf(copy.path)"
+              :fixed="store.fixed(copy.path)"
+              :languages="languages"
+              :sample="sample"
+              :trash="trash"
+              @choose="store.choose(copy.path, $event)"
+            />
+          </div>
         </div>
       </div>
       <footer class="actions">
@@ -528,9 +567,9 @@ onBeforeUnmount(() => observer?.disconnect());
         <span class="summary" aria-live="polite">
           <template v-if="keptCount === 0">{{ t('duplicatesModule.set.noKeeper') }}</template>
           <template v-else>
-            {{ t('duplicatesModule.set.leaving', { count: leaving.trash, trash }) }}
-            <template v-if="leaving.hide">
-              · {{ t('duplicatesModule.set.hiding', { count: leaving.hide }) }}
+            {{ t('duplicatesModule.set.leaving', { count: store.leaving.trash, trash }) }}
+            <template v-if="store.leaving.hide">
+              · {{ t('duplicatesModule.set.hiding', { count: store.leaving.hide }) }}
             </template>
           </template>
         </span>
@@ -728,6 +767,10 @@ onBeforeUnmount(() => observer?.disconnect());
   margin: var(--fm-space-1) 0 0;
   color: var(--fm-muted);
 }
+.not-compared {
+  margin: 0;
+  color: var(--fm-muted);
+}
 .outlined {
   height: 32px;
   border: 1px solid var(--fm-control-border);
@@ -746,8 +789,17 @@ kbd {
   flex-direction: column;
   gap: var(--fm-space-3);
 }
+.cards + .cards {
+  margin-top: var(--fm-space-3);
+}
+.group-heading {
+  margin: 0;
+  font-size: var(--fm-text-sm);
+  font-weight: 600;
+}
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--fm-space-3);
   margin-top: auto;

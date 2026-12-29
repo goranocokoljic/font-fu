@@ -3275,8 +3275,10 @@
       "otherVersionBody": "Verglichen nach deinen Sprachen, dann nach Version. Jeder Satz zeigt, was die neuere Datei gewinnt oder verliert.",
       "sameVersion": "Gleiche Version, andere Datei",
       "sameVersionBody": "Meist dieselbe Schrift als OpenType und TrueType. Die Formatreihenfolge in deinen Regeln entscheidet.",
+      "severalFonts": "Gleicher Name, andere Schrift",
+      "severalFontsBody": "Ein Name auf Schriften, die verschieden aussehen. Keine Kopie wird wegen einer Kopie einer anderen Schrift zum Entfernen empfohlen.",
       "keepBoth": "Beide behalten",
-      "keepBothBody": "Keine Kopie deckt alles ab, was die anderen in deinen Sprachen abdecken. Nichts wird zum Entfernen empfohlen.",
+      "keepBothBody": "Keine Kopie deckt alles ab, was die anderen in deinen Sprachen abdecken, oder keine hat alle Zeichen der anderen. Nichts wird zum Entfernen empfohlen.",
       "protected": "geschützt",
       "fonts": {
         "one": "{count} Schrift",
@@ -3328,6 +3330,7 @@
         "identical": "Identisch",
         "sameVersion": "Gleiche Version",
         "otherVersion": "Andere Version",
+        "severalFonts": "Gleicher Name, andere Schrift",
         "formatsDiffer": "Gleiche Version · {formats}"
       },
       "family": {
@@ -3351,6 +3354,13 @@
       "hide": "Ausblenden",
       "stays": "Bleibt",
       "noVersion": "Keine Version",
+      "noReadableVersion": "Keine lesbare Version",
+      "drawAlike": {
+        "one": "Diese {count} Kopie sieht gleich aus",
+        "other": "Diese {count} Kopien sehen gleich aus"
+      },
+      "drawsDifferently": "Diese Kopie sieht anders aus",
+      "notCompared": "Diese Kopien haben keine lateinischen Buchstaben zum Vergleichen; sie sind nach dem Namen aufgeführt.",
       "glyphs": {
         "one": "{count} Glyphe",
         "other": "{count} Glyphen"

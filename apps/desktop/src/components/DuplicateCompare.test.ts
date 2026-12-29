@@ -59,7 +59,7 @@ describe('DuplicateCompare sample languages (E58.3)', () => {
         presets,
         sample: 'Hamburgefonstiv',
         choices: {},
-        keeper: null,
+        isKeeper: () => false,
         fixed: () => false,
         trash: 'Trash',
       },

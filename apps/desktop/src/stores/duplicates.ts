@@ -19,6 +19,7 @@ import type {
   DuplicateLevel,
   DuplicateScope,
   DuplicateSet,
+  DuplicateSetCopy,
   DuplicateSetSort,
   DuplicatesOverview,
   DraftPair,
@@ -26,6 +27,7 @@ import type {
   FolderPairFile,
   FolderPairSide,
   FontFormat,
+  GlyphChange,
   LanguagePreset,
   PairSide,
   RecommendationFilter,
@@ -97,8 +99,27 @@ export interface QueueFilter {
   ids?: string[] | null;
 }
 
+/** The recommendations that are a chip of the queue, beside the levels. */
+type RecommendationChip = Exclude<RecommendationFilter, 'hasRecommendation'>;
+const isRecommendationChip = (x: string | null): x is RecommendationChip =>
+  x === 'keepBoth' || x === 'severalFonts';
+
 /** The level chips of the queue. */
-export type QueueChip = 'all' | DuplicateLevel | 'keepBoth';
+export type QueueChip = 'all' | DuplicateLevel | RecommendationChip;
+
+/** Whether the API answers more than one group: one name on several fonts (E65.4). */
+export const isSeveralFonts = (set: DuplicateSet): boolean => (set.groups?.length ?? 0) > 1;
+
+/** The copies of a set as the module shows them: group after group, as the API lists them. */
+export const copyGroups = (set: DuplicateSet): DuplicateSetCopy[][] =>
+  isSeveralFonts(set)
+    ? set.groups!.map((paths) =>
+        paths.map((p) => set.copies.find((c) => c.path === p)).filter((c) => c != null),
+      )
+    : [set.copies];
+
+/** The copies in the order of their numbers, across the groups. */
+export const orderedCopies = (set: DuplicateSet): DuplicateSetCopy[] => copyGroups(set).flat();
 
 const emptyDraft = (): CleanupDraft => ({ identical: false, decisions: [], pairs: [] });
 
@@ -131,6 +152,10 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   const planFiles = ref<CleanupFile[]>([]);
   /** The outcome the user picked per copy path. */
   const choices = ref<Record<string, CopyChoice>>({});
+  /** The copies of the set in view that leave with these choices: the plan's count. */
+  const leaving = ref({ trash: 0, hide: 0 });
+  /** Bumped when the choices change; the plan of older ones is dropped. */
+  let choicesAsked = 0;
   const comparison = ref<CopyComparison | null>(null);
   /** Bumped on every queue reload, so a late page or plan of an older queue is dropped. */
   const generation = ref(0);
@@ -211,6 +236,8 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
       filter: {
         // A family's sets are listed at every level, identical ones too.
         levels: f.level ? [f.level] : f.ids ? [] : QUEUE_LEVELS,
+        // The overview counts a set of several fonts on its own row, not under its level.
+        oneFont: f.level !== null,
         ids: f.ids ?? [],
         format: f.format,
         recommendation: f.recommendation,
@@ -284,7 +311,45 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
       next[copy.path] =
         file?.action === 'trash' ? 'trash' : file?.action === 'hide' ? 'hide' : 'keep';
     }
+    leaving.value = leavingIn(planFiles.value);
+    if (plan) void setChoices(next);
+    else choices.value = next;
+  }
+
+  const leavingIn = (files: CleanupFile[]) => {
+    const of = (action: CleanupFile['action']) => files.filter((f) => f.action === action).length;
+    return { trash: of('trash'), hide: of('hide') };
+  };
+
+  /** The decision "Add to plan" makes with the choices in view. */
+  const copiesDecision = (set: DuplicateSet): SetDecision => ({
+    kind: 'copies',
+    copies: set.copies
+      .filter((c) => !fixed(c.path))
+      .map((c) => ({ path: c.path, choice: choices.value[c.path] ?? 'keep' })),
+  });
+
+  /**
+   * Takes `next` as the choices and asks the plan what leaves with them: the API can keep a
+   * copy the user sent away (the last one of its font, a guarded one).
+   */
+  async function setChoices(next: Record<string, CopyChoice>): Promise<void> {
     choices.value = next;
+    const set = current.value;
+    const asked = ++choicesAsked;
+    // Without a kept copy there is no decision to plan; the queue says so.
+    if (!set || !set.copies.some((c) => (next[c.path] ?? 'keep') === 'keep')) return;
+    const live = () => asked === choicesAsked && current.value?.id === set.id;
+    const decided = {
+      set: set.id,
+      level: set.level,
+      postscriptName: set.postscriptName,
+      decision: copiesDecision(set),
+      at: new Date().toISOString(),
+    };
+    const draft = { decisions: [decided] };
+    const plan = await guard(() => client().planCleanupDraft({ draft }), live);
+    if (plan && live()) leaving.value = leavingIn(plan.files);
   }
 
   /** What the plan says about one copy of the set in view. */
@@ -310,6 +375,31 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     return planFiles.value.find((f) => f.path === keeper.value)?.sentence ?? null;
   });
 
+  /**
+   * Whether the API keeps `path` as the keeper of its font: in a set of several fonts each
+   * group has its own, which the plan names for every copy of the group.
+   */
+  const isKeeper = (path: string) =>
+    current.value && isSeveralFonts(current.value)
+      ? fileOf(path)?.kept === path
+      : path === keeper.value;
+
+  const keptAs = (path: string) => current.value?.recommendation?.keep.find((k) => k.path === path);
+
+  /** The characters the character guard keeps `path` for; null for every other copy. */
+  const charactersOf = (path: string): GlyphChange | null => {
+    const only = keptAs(path)?.charactersOnlyHere;
+    return only?.count ? only : null;
+  };
+
+  /** Why `path` stays or goes, as the API says it. */
+  const sentenceOf = (path: string): string => {
+    const planned = fileOf(path)?.sentence ?? '';
+    if (path === keeper.value) return reason.value ?? planned;
+    if (isKeeper(path) || charactersOf(path)) return keptAs(path)?.sentence ?? planned;
+    return planned;
+  };
+
   /** Whether a copy cannot leave (active, system, kept by another set, gone). */
   const fixed = (path: string) => {
     const r = fileOf(path)?.reason;
@@ -323,17 +413,20 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
 
   function choose(path: string, choice: CopyChoice): void {
     if (fixed(path)) return;
-    choices.value = { ...choices.value, [path]: choice };
+    void setChoices({ ...choices.value, [path]: choice });
   }
 
-  /** Keeps `path` and sends every other copy that may leave to the trash. */
+  /**
+   * Keeps `path` and sends every other copy of its font that may leave to the trash; a copy
+   * of another group is another font, so its choice stays (ADR 0027).
+   */
   function keepOnly(path: string): void {
     const set = current.value;
     if (!set || fixed(path)) return;
-    const next: Record<string, CopyChoice> = {};
-    for (const c of set.copies)
+    const next = { ...choices.value };
+    for (const c of copyGroups(set).find((g) => g.some((x) => x.path === path)) ?? [])
       next[c.path] = c.path === path || fixed(c.path) || isProtected(c.path) ? 'keep' : 'trash';
-    choices.value = next;
+    void setChoices(next);
   }
 
   async function change(update: CleanupDraftUpdate): Promise<boolean> {
@@ -350,15 +443,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   async function decide(kind: SetDecision['kind']): Promise<boolean> {
     const set = current.value;
     if (!set) return false;
-    const decision: SetDecision =
-      kind === 'copies'
-        ? {
-            kind,
-            copies: set.copies
-              .filter((c) => !fixed(c.path))
-              .map((c) => ({ path: c.path, choice: choices.value[c.path] ?? 'keep' })),
-          }
-        : { kind };
+    const decision: SetDecision = kind === 'copies' ? copiesDecision(set) : { kind };
     if (!(await change({ kind: 'decide', set: set.id, decision }))) return false;
     await reload(cursor.value);
     return true;
@@ -382,23 +467,21 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   }
 
   /**
-   * The chip in view: "All", one queue level, or "Keep both" (the sets whose
-   * recommendation keeps several copies, at either level).
+   * The chip in view: "All", one queue level, "Same name, another font", or "Keep both"
+   * (the sets whose recommendation keeps several copies, at either level).
    */
-  const chip = computed<QueueChip>(() =>
-    filter.value.recommendation === 'keepBoth' ? 'keepBoth' : (filter.value.level ?? 'all'),
-  );
+  const chip = computed<QueueChip>(() => {
+    const r = filter.value.recommendation;
+    return isRecommendationChip(r) ? r : (filter.value.level ?? 'all');
+  });
 
-  /** Shows the queue of one chip; leaving "Keep both" drops its recommendation filter. */
+  /** Shows the queue of one chip; leaving a recommendation's chip drops its filter. */
   async function showChip(id: QueueChip): Promise<void> {
+    const r = filter.value.recommendation;
     await setFilter(
-      id === 'keepBoth'
-        ? { level: null, recommendation: 'keepBoth' }
-        : {
-            level: id === 'all' ? null : id,
-            recommendation:
-              filter.value.recommendation === 'keepBoth' ? null : filter.value.recommendation,
-          },
+      isRecommendationChip(id)
+        ? { level: null, recommendation: id }
+        : { level: id === 'all' ? null : id, recommendation: isRecommendationChip(r) ? null : r },
     );
   }
 
@@ -414,10 +497,11 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
   async function compare(other?: string, first?: string): Promise<void> {
     const set = current.value;
     if (!set) return;
-    const keep = set.copies.find((c) => c.path === (first ?? keeper.value)) ?? set.copies[0];
+    const copies = orderedCopies(set);
+    const keep = copies.find((c) => c.path === (first ?? keeper.value)) ?? copies[0];
     const with_ =
-      set.copies.find((c) => c.path === other && c.path !== keep?.path) ??
-      set.copies.find((c) => c.path !== keep?.path);
+      copies.find((c) => c.path === other && c.path !== keep?.path) ??
+      copies.find((c) => c.path !== keep?.path);
     if (keep?.face == null || with_?.face == null) return;
     const result = await guard(() => client().compareCopies({ a: keep.face!, b: with_.face! }));
     if (result && current.value?.id === set.id) comparison.value = result;
@@ -550,6 +634,7 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     current,
     planFiles,
     choices,
+    leaving,
     comparison,
     keeper,
     reason,
@@ -572,7 +657,9 @@ export const useDuplicatesStore = defineStore('duplicates', () => {
     at,
     reload,
     select,
-    fileOf,
+    isKeeper,
+    charactersOf,
+    sentenceOf,
     fixed,
     isProtected,
     choose,

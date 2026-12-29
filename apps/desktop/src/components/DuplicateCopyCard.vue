@@ -6,11 +6,16 @@
 // with a check or "missing", and what the user put on it. The recommended copy has the
 // accent ring and a "Keep" badge with the API's reason; a copy that may leave has the
 // three outcomes (the trash of this system, Hide, Keep); a copy that cannot leave says
-// why in their place. Everything shown comes from the API; the card only lays it out.
+// why in their place. A copy the character guard keeps shows the first characters it alone
+// has, in its own face (E65.6). Everything shown comes from the API; the card only lays it out.
 import { computed } from 'vue';
-import type { CleanupFile, CopyChoice, DuplicateSetCopy, LanguagePreset } from '../api/types';
+import type { CopyChoice, DuplicateSetCopy, GlyphChange, LanguagePreset } from '../api/types';
 import { t } from '../i18n';
 import { fileSizeText } from '../list/columns';
+import { glyphItems } from '../list/duplicateCopy';
+import { useHeldFaceState } from '../preview/useHeldFace';
+import CopyVersion from './CopyVersion.vue';
+import DuplicateGlyph from './DuplicateGlyph.vue';
 import DuplicateSpecimen from './DuplicateSpecimen.vue';
 import UiBadge from './ui/UiBadge.vue';
 import UiSegmentedControl from './ui/UiSegmentedControl.vue';
@@ -19,12 +24,12 @@ const props = defineProps<{
   copy: DuplicateSetCopy;
   /** Its place in the set, 1-based: the key that keeps it. */
   index: number;
-  /** What the plan says about it. */
-  file: CleanupFile | undefined;
   choice: CopyChoice;
   recommended: boolean;
-  /** The API's reason for the recommended copy. */
-  reason: string | null;
+  /** Why it stays or goes, as the API says it. */
+  line: string;
+  /** The characters the character guard keeps it for. */
+  characters: GlyphChange | null;
   fixed: boolean;
   /** The user's languages, in their order. */
   languages: LanguagePreset[];
@@ -66,10 +71,12 @@ const options = computed(() => [
   { value: 'hide' as const, label: t('duplicatesModule.set.hide') },
   { value: 'keep' as const, label: t('duplicatesModule.set.keep') },
 ]);
-/** The line under the facts: the API's reason for the keeper, else the plan's sentence. */
-const line = computed(() =>
-  props.recommended && props.reason ? props.reason : (props.file?.sentence ?? ''),
+// The specimen holds the face too; the loader registers it once.
+const { family, state } = useHeldFaceState(
+  computed(() => (props.characters ? props.copy.face : null)),
 );
+const glyphs = computed(() => glyphItems(props.characters));
+const moreGlyphs = computed(() => (props.characters?.count ?? 0) - glyphs.value.length);
 </script>
 
 <template>
@@ -90,7 +97,7 @@ const line = computed(() =>
       <kbd class="key" aria-hidden="true">{{ index }}</kbd>
     </div>
     <p class="facts">
-      <strong class="version">{{ copy.version ?? t('duplicatesModule.set.noVersion') }}</strong>
+      <CopyVersion class="version" :copy="copy" />
       <span class="muted">{{ details.join(' · ') }}</span>
       <span class="path" :title="copy.path"
         ><bdi>{{ copy.path }}</bdi></span
@@ -116,7 +123,23 @@ const line = computed(() =>
       <p v-if="userMeta.length" class="meta">{{ userMeta.join(' · ') }}</p>
     </div>
     <div class="foot">
-      <p class="line">{{ line }}</p>
+      <div>
+        <p class="line">{{ line }}</p>
+        <ul v-if="glyphs.length" class="characters" data-testid="copy-characters">
+          <li v-for="g in glyphs" :key="g.label" :title="g.label">
+            <DuplicateGlyph
+              :face="copy.face"
+              :family="family"
+              :state="state"
+              :char="g.char"
+              :label="g.label"
+            />
+          </li>
+          <li v-if="moreGlyphs > 0" class="more">
+            {{ t('duplicatesModule.compare.more', { count: moreGlyphs }) }}
+          </li>
+        </ul>
+      </div>
       <UiSegmentedControl
         v-if="!fixed"
         class="outcome"
@@ -162,8 +185,25 @@ const line = computed(() =>
   align-items: baseline;
   margin: 0;
 }
+.version {
+  max-width: 100%;
+  font-weight: 700;
+}
+.characters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-1) var(--fm-space-3);
+  margin: var(--fm-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.more {
+  font-size: var(--fm-text-sm);
+}
 .muted,
 .meta,
+.more,
 .line {
   color: var(--fm-muted);
 }
@@ -197,6 +237,7 @@ const line = computed(() =>
 }
 .foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--fm-space-3);

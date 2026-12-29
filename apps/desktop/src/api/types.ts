@@ -1824,6 +1824,12 @@ export type DuplicateSetCopy = {
 export type DuplicateSetFilter = {
 	/**  The levels to list; every level when empty. */
 	levels?: DuplicateLevel[],
+	/**
+	 *  Leave out the sets whose copies draw as several fonts
+	 *  ([`DuplicateSet::several_fonts`], E65.6): with a level, the sets the
+	 *  overview counts in that level's row.
+	 */
+	oneFont?: boolean,
 	/**  Only sets with a copy of this format. */
 	format?: FontFormat | null,
 	/**
@@ -4628,6 +4634,12 @@ export type PlanDraftRequest = {
 	 *  kept copy ([`crate::cleanup::PlanCleanupRequest::move_activations`]).
 	 */
 	moveActivations?: boolean,
+	/**
+	 *  Plan this draft instead of the stored one, which stays as it is
+	 *  (E65.6): what a decision would do before it is made. The plan's
+	 *  [`CleanupPlan::draft`] is then `None`, as no stored decision is in it.
+	 */
+	draft?: CleanupDraft | null,
 };
 
 /**  A set the draft answered without moving a file (E56.15). */

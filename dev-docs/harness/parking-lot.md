@@ -756,3 +756,9 @@ Format: `- [<story id> #<issue>] path:line — <one sentence>` under a date head
 - [E65.5 #875] crates/fm-core/src/scanner/watch.rs:503 — `sources_added_paused_resumed_and_removed_change_what_is_watched` failed once more on macOS (run 52299875058: no event in 30 s; a re-run passed). Suspected, not proven: notify 8.2.0 ignores the result of `FSEventStreamStart`, so a failed start is a dead watch with no error; notify 9 reports it, but `Worker::watch` only logs an error for a readable folder as "partly watched" and does not try again, so it would need a retry too.
 - [E65.7 #877] dev-docs/perf/webview-2026-12-28-e65.7.md:25 — Grid at wheel pace has 25.9 % late frames on `main` with a clean library, against 0 % in `webview-2026-10-30-final.md:37`.
 - [E65.7 #877] apps/desktop/src/components/LayoutBlock.vue:390 — while a block is edited, its textarea shows the text of a refused face in the fallback font.
+
+## 2026-12-29
+
+- [E65.6 #876] apps/desktop/src/components/DuplicateCopyCard.vue:97 — the `<kbd>` with the number that keeps a copy is `aria-hidden`, so a screen-reader user is not told which of the keys 1 to 9 belongs to which card.
+- [E65.6 #876] apps/desktop/src/components/DuplicatesQueue.vue:492 — at interface size 150 % and 1,280×800 "Compare two copies" in the set's head reaches into the pane's padding; it stays visible and usable, and `main` did the same.
+- [E65.6 #876] apps/desktop/src/stores/duplicates.ts:300 — `select` sets `current` before the set's plan arrives while `choices` still belongs to the previous set, so Enter in that moment adds the new set with every copy kept; no file is lost.

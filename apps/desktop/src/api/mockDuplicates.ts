@@ -8,6 +8,7 @@ import type {
   DuplicateSetCopy,
   FaceId,
   FontFormat,
+  KeeperRecommendation,
   ListDuplicateSetsRequest,
   Paged,
   SourceId,
@@ -287,6 +288,7 @@ const matches = (
   const r = set.recommendation;
   return (
     (!f.levels?.length || f.levels.includes(set.level)) &&
+    !(f.oneFont && severalFonts(set)) &&
     (f.format == null || set.copies.some((c) => c.format === f.format)) &&
     (f.recommendation == null ||
       (f.recommendation === 'severalFonts'
@@ -317,17 +319,19 @@ export const setKey = (set: DuplicateSet): string =>
 /**
  * The page `req` asks for of the sets among `files`: without the sets answered for
  * exactly their files (`decided`, E56.8), filtered and sorted as `DuplicateSet::page`;
- * `drafted` holds the sets the cleanup draft has a decision for (E56.11).
+ * `drafted` holds the sets the cleanup draft has a decision for (E56.11). The mock
+ * recommends nothing itself; `recommendations` are ready answers by set id (E65.6).
  */
 export const listDuplicateSets = (
   files: SetFile[],
   req: ListDuplicateSetsRequest,
   decided: ReadonlySet<string> = new Set(),
   drafted: ReadonlySet<string> = new Set(),
+  recommendations: Readonly<Record<string, KeeperRecommendation>> = {},
 ): Paged<DuplicateSet> => {
-  const all = duplicateSets(files, req.scope ?? { kind: 'library' }, decided).filter((s) =>
-    matches(s, req, drafted),
-  );
+  const all = duplicateSets(files, req.scope ?? { kind: 'library' }, decided)
+    .map((s) => ({ ...s, recommendation: recommendations[s.id] ?? null }))
+    .filter((s) => matches(s, req, drafted));
   const name = (s: DuplicateSet) => s.postscriptName ?? '';
   const byName = (a: DuplicateSet, b: DuplicateSet) =>
     byString(name(a), name(b)) || byString(a.id, b.id);

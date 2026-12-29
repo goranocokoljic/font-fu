@@ -397,6 +397,11 @@ pub struct PlanDraftRequest {
     /// kept copy ([`crate::cleanup::PlanCleanupRequest::move_activations`]).
     #[serde(default)]
     pub move_activations: bool,
+    /// Plan this draft instead of the stored one, which stays as it is
+    /// (E65.6): what a decision would do before it is made. The plan's
+    /// [`CleanupPlan::draft`] is then `None`, as no stored decision is in it.
+    #[serde(default)]
+    pub draft: Option<CleanupDraft>,
 }
 
 /// What of the draft a plan holds (E56.15). Applying the plan takes these
@@ -456,6 +461,7 @@ pub fn plan_draft(
     req: &PlanDraftRequest,
     plan: impl Fn(PlanCleanupRequest) -> ApiResult<CleanupPlan>,
 ) -> ApiResult<CleanupPlan> {
+    let draft = req.draft.as_ref().unwrap_or(draft);
     let by_id: HashMap<&str, &DuplicateSet> = sets.iter().map(|s| (s.id.as_str(), s)).collect();
     let mut ids: Vec<String> = Vec::new();
     let mut keepers: Vec<CleanupKeeper> = Vec::new();
@@ -633,7 +639,7 @@ pub fn plan_draft(
         .filter(|f| f.action == CleanupAction::Trash)
         .fold(0u32, |sum, f| sum.saturating_add(f.size));
     out.answers = answers;
-    out.draft = Some(planned);
+    out.draft = req.draft.is_none().then_some(planned);
     Ok(out)
 }
 
@@ -1213,6 +1219,54 @@ mod tests {
         s.groups = vec![vec!["/a/A.otf".into()], vec!["/b/A.otf".into()]];
         assert!(filter.matches(&s, &HashSet::new()));
         assert_eq!(s.overview_row(), None, "its own row, not its level's");
+    }
+
+    #[test]
+    fn a_draft_in_the_request_is_planned_instead_of_the_stored_one() {
+        let a = named("name:A", &["/a/A.otf", "/b/A.otf"]);
+        let sets = vec![a];
+        let stored = CleanupDraft {
+            decisions: vec![decision("name:A", SetDecision::KeepAll)],
+            ..Default::default()
+        };
+        let tried = CleanupDraft {
+            decisions: vec![decision(
+                "name:A",
+                SetDecision::Copies {
+                    copies: vec![choose("/a/A.otf", CopyChoice::Trash)],
+                },
+            )],
+            ..Default::default()
+        };
+        let plan = |draft| {
+            let req = PlanDraftRequest {
+                draft,
+                ..Default::default()
+            };
+            plan_draft(&stored, &sets, &req, fake_plan(sets.clone())).unwrap()
+        };
+        let tried = plan(Some(tried));
+        assert_eq!(tried.request.keepers[0].keep, "/b/A.otf");
+        assert!(tried.answers.is_empty());
+        assert_eq!(tried.draft, None, "it holds no stored decision");
+        let stored = plan(None);
+        assert_eq!(stored.answers.len(), 1);
+        assert!(stored.draft.is_some());
+    }
+
+    #[test]
+    fn a_level_filter_of_one_font_lists_the_sets_its_overview_row_counts() {
+        use crate::library::DuplicateSetFilter;
+        let level = |one_font| DuplicateSetFilter {
+            levels: vec![DuplicateLevel::OtherVersion],
+            one_font,
+            ..Default::default()
+        };
+        let mut s = set();
+        assert!(level(true).matches(&s, &HashSet::new()));
+        s.groups = vec![vec!["/a/A.otf".into()], vec!["/b/A.otf".into()]];
+        assert!(!level(true).matches(&s, &HashSet::new()));
+        assert!(level(false).matches(&s, &HashSet::new()));
     }
 
     #[test]

@@ -3371,8 +3371,10 @@
       "otherVersionBody": "Comparées selon tes langues de travail, puis selon la version. Chaque groupe montre ce que le fichier le plus récent gagne ou perd.",
       "sameVersion": "Même version, autre fichier",
       "sameVersionBody": "Le plus souvent la même police en OpenType et en TrueType. L’ordre des formats dans tes règles décide.",
+      "severalFonts": "Même nom, autre police",
+      "severalFontsBody": "Un seul nom pour des polices au dessin différent. Aucune copie n’est proposée à la suppression à cause d’une copie d’une autre police.",
       "keepBoth": "Garder les deux",
-      "keepBothBody": "Aucune copie ne couvre tout ce que couvrent les autres dans tes langues. Aucune suppression n’est proposée.",
+      "keepBothBody": "Aucune copie ne couvre tout ce que couvrent les autres dans tes langues, ou aucune n’a tous les caractères des autres. Aucune suppression n’est proposée.",
       "protected": "protégé",
       "fonts": {
         "one": "{count} police",
@@ -3429,6 +3431,7 @@
         "identical": "Identique",
         "sameVersion": "Même version",
         "otherVersion": "Une autre version",
+        "severalFonts": "Même nom, autre police",
         "formatsDiffer": "Même version · {formats}"
       },
       "family": {
@@ -3454,6 +3457,14 @@
       "hide": "Masquer",
       "stays": "Reste",
       "noVersion": "Sans version",
+      "noReadableVersion": "Pas de version lisible",
+      "drawAlike": {
+        "one": "Cette {count} copie a le même dessin",
+        "many": "Ces {count} de copies ont le même dessin",
+        "other": "Ces {count} copies ont le même dessin"
+      },
+      "drawsDifferently": "Cette copie a un dessin différent",
+      "notCompared": "Ces copies n’ont pas de lettres latines à comparer ; elles sont regroupées par leur nom.",
       "glyphs": {
         "one": "{count} glyphe",
         "many": "{count} de glyphes",

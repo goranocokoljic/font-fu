@@ -1,6 +1,6 @@
 # 0027 — Duplicates
 
-Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5, E65.3, E65.4, E65.10)
+Status: Accepted (2026-11-20, E56.1; amended 2026-11-20, E56.2, E56.3, E56.4, E56.5; 2026-11-21, E56.6, E56.7, E56.13; 2026-12-27, E65.2; 2026-12-28, E65.5, E65.3, E65.4, E65.10; 2026-12-29, E65.6)
 
 ## Context
 
@@ -604,6 +604,14 @@ a p95 of 165, 169 and 220 ms; the 500 ms budget does not change.
 *The mocks* have the same groups, guard, allowance and sentences for their
 plans, and the cases with an `answer` in `set-cases.json` run against all
 three. They still carry no recommendation, and never answer "keep both".
+
+*In the module (E65.6)* the copies of such a set stand in the API's groups and are
+numbered across them; a number key changes the copy's own group only. Because the overview
+counts the set on its own row, `DuplicateSetFilter::one_font` leaves such sets out of a
+level's list, so a level lists what its row counts. The count at the foot of a set is a
+plan's: `PlanDraftRequest::draft` plans the choices in view without saving them, because
+the plan keeps the last copy of a font whatever was chosen. The browser mock can be given ready
+recommendations (`MockOptions.recommendations`); it still computes none.
 
 **A specimen is the copy's own drawing, or says it is not (E65.5).** The user
 decides on the specimens, so the module never draws one in the interface's

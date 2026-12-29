@@ -3371,8 +3371,10 @@
       "otherVersionBody": "Comparadas pelos idiomas em que trabalhas e depois pela versão. Cada grupo mostra o que o ficheiro mais recente ganha ou perde.",
       "sameVersion": "Mesma versão, outro ficheiro",
       "sameVersionBody": "Quase sempre o mesmo tipo de letra em OpenType e em TrueType. Decide a ordem de formatos das tuas regras.",
+      "severalFonts": "Mesmo nome, outro tipo de letra",
+      "severalFontsBody": "Um só nome em tipos de letra com desenhos diferentes. Não se recomenda remover nenhuma cópia por causa de uma cópia de outro tipo de letra.",
       "keepBoth": "Manter ambas",
-      "keepBothBody": "Nenhuma cópia cobre tudo o que as outras cobrem nos teus idiomas. Não se recomenda remover nada.",
+      "keepBothBody": "Nenhuma cópia cobre tudo o que as outras cobrem nos teus idiomas, ou nenhuma tem todos os caracteres das outras. Não se recomenda remover nada.",
       "protected": "protegida",
       "fonts": {
         "one": "{count} tipo de letra",
@@ -3429,6 +3431,7 @@
         "identical": "Idênticas",
         "sameVersion": "Mesma versão",
         "otherVersion": "Outra versão",
+        "severalFonts": "Mesmo nome, outro tipo de letra",
         "formatsDiffer": "Mesma versão · {formats}"
       },
       "family": {
@@ -3454,6 +3457,14 @@
       "hide": "Ocultar",
       "stays": "Fica",
       "noVersion": "Sem versão",
+      "noReadableVersion": "Sem versão legível",
+      "drawAlike": {
+        "one": "Esta {count} cópia tem o mesmo desenho",
+        "many": "Estas {count} de cópias têm o mesmo desenho",
+        "other": "Estas {count} cópias têm o mesmo desenho"
+      },
+      "drawsDifferently": "Esta cópia tem um desenho diferente",
+      "notCompared": "Estas cópias não têm letras latinas para comparar; são listadas pelo nome.",
       "glyphs": {
         "one": "{count} glifo",
         "many": "{count} de glifos",
