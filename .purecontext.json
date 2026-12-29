@@ -1,0 +1,6 @@
+{
+  "contract": {
+    "paths": ["crates/fm-api/**"],
+    "baseBranch": "main"
+  }
+}
